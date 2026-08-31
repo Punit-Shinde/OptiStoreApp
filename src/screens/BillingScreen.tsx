@@ -337,15 +337,24 @@ export const BillingScreen: React.FC = () => {
                 ]}
                 onPress={() => setSelectedCustomer(c)}
               >
-                <Text
-                  style={{
-                    color: selectedCustomer?.id === c.id ? '#FFF' : colors.text,
-                    fontWeight: '600',
-                    fontSize: 13,
-                  }}
-                >
-                  {c.name} {c.tier === 'Wholesale_Distributor' ? '👑' : ''}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text
+                    style={{
+                      color: selectedCustomer?.id === c.id ? '#FFF' : colors.text,
+                      fontWeight: '600',
+                      fontSize: 13,
+                    }}
+                  >
+                    {c.name}
+                  </Text>
+                  {c.tier === 'Wholesale_Distributor' && (
+                    <IconifyIcon
+                      name="lucide:shield"
+                      size={12}
+                      color={selectedCustomer?.id === c.id ? '#FFF' : colors.primary}
+                    />
+                  )}
+                </View>
               </TouchableOpacity>
             ))}
           </ScrollView>
