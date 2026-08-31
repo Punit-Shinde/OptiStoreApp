@@ -8,14 +8,40 @@ import {
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { useAppStore } from '../../lib/store';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive';
+export const buttonVariants = cva(
+  'flex-row items-center justify-center rounded-xl border font-semibold transition-all',
+  {
+    variants: {
+      variant: {
+        primary: 'bg-indigo-600 border-indigo-600',
+        secondary: 'bg-slate-800 border-slate-700',
+        outline: 'bg-transparent border-indigo-500',
+        destructive: 'bg-rose-600 border-rose-600',
+        ghost: 'bg-transparent border-transparent',
+      },
+      size: {
+        sm: 'py-2 px-3 text-xs',
+        md: 'py-3 px-4 text-sm',
+        lg: 'py-3.5 px-5 text-base',
+      },
+    },
+    defaultVariants: {
+      variant: 'primary',
+      size: 'md',
+    },
+  }
+);
+
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-export interface ButtonProps {
-  title: string;
-  onPress: () => void;
+export interface ButtonProps extends VariantProps<typeof buttonVariants> {
+  title?: string;
+  children?: React.ReactNode;
+  onPress?: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
   disabled?: boolean;
@@ -23,10 +49,12 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   icon?: React.ReactNode;
+  className?: string;
 }
 
 export const Button: React.FC<ButtonProps> = ({
   title,
+  children,
   onPress,
   variant = 'primary',
   size = 'md',
@@ -46,6 +74,8 @@ export const Button: React.FC<ButtonProps> = ({
         return { bg: 'transparent', border: colors.primary, text: colors.primary };
       case 'destructive':
         return { bg: colors.danger, border: colors.danger, text: '#FFFFFF' };
+      case 'ghost':
+        return { bg: 'transparent', border: 'transparent', text: colors.primary };
       case 'primary':
       default:
         return { bg: colors.primary, border: colors.primary, text: '#FFFFFF' };
@@ -88,16 +118,20 @@ export const Button: React.FC<ButtonProps> = ({
       ) : (
         <>
           {icon}
-          <Text
-            style={[
-              styles.text,
-              { color: disabled ? colors.textTertiary : vStyles.text, fontSize: sStyles.fontSize },
-              icon ? { marginLeft: 8 } : null,
-              textStyle,
-            ]}
-          >
-            {title}
-          </Text>
+          {title ? (
+            <Text
+              style={[
+                styles.text,
+                { color: disabled ? colors.textTertiary : vStyles.text, fontSize: sStyles.fontSize },
+                icon ? { marginLeft: 8 } : null,
+                textStyle,
+              ]}
+            >
+              {title}
+            </Text>
+          ) : (
+            children
+          )}
         </>
       )}
     </TouchableOpacity>

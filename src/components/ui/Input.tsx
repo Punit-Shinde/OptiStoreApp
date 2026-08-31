@@ -5,6 +5,7 @@ import { useAppStore } from '../../lib/store';
 export interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
+  helperText?: string;
   containerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<TextStyle>;
 }
@@ -12,6 +13,7 @@ export interface InputProps extends TextInputProps {
 export const Input: React.FC<InputProps> = ({
   label,
   error,
+  helperText,
   containerStyle,
   style,
   ...rest
@@ -34,7 +36,11 @@ export const Input: React.FC<InputProps> = ({
         ]}
         {...rest}
       />
-      {error && <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>}
+      {error ? (
+        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+      ) : helperText ? (
+        <Text style={[styles.helper, { color: colors.textTertiary }]}>{helperText}</Text>
+      ) : null}
     </View>
   );
 };
@@ -57,6 +63,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   error: {
+    fontSize: 12,
+    marginTop: 4,
+  },
+  helper: {
     fontSize: 12,
     marginTop: 4,
   },
