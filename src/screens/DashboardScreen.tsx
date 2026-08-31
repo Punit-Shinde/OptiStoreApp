@@ -5,6 +5,7 @@ import { Card } from '../components/ui/Card';
 import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export interface DashboardScreenProps {
   navigation: {
@@ -29,16 +30,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
-      {/* Location / Address Sub-header (Matching Design Template) */}
+      {/* Location / Address Sub-header */}
       <View style={styles.locationContainer}>
+        <IconifyIcon name="lucide:map-pin" size={13} color={colors.textSecondary} />
         <Text style={[styles.locationText, { color: colors.textSecondary }]}>
-          📍 {businessProfile.address.toUpperCase() || 'MAIN STORE, INDIA'} ∨
+          {businessProfile.address.toUpperCase() || 'MAIN STORE, INDIA'} ∨
         </Text>
       </View>
 
-      {/* Pill Search Input Bar (Matching Design Template) */}
+      {/* Search Bar */}
       <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
-        <Text style={{ marginRight: 8 }}>🔍</Text>
+        <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
         <TextInput
           placeholder="Search Product Name or Stock..."
           placeholderTextColor={colors.textTertiary}
@@ -46,7 +48,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
         />
       </View>
 
-      {/* Hero Primary Blue Card Widget (Matching Design Template) */}
+      {/* Hero Primary Blue Card Widget */}
       <TouchableOpacity
         activeOpacity={0.9}
         style={[styles.heroCard, { backgroundColor: '#156DFF' }]}
@@ -54,9 +56,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
       >
         <View style={styles.heroHeader}>
           <View style={styles.heroIconBadge}>
-            <Text style={{ color: '#FFFFFF', fontSize: 16 }}>📋</Text>
+            <IconifyIcon name="lucide:receipt" size={18} color="#FFFFFF" />
           </View>
-          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>→</Text>
+          <IconifyIcon name="lucide:arrow-right" size={20} color="#FFFFFF" />
         </View>
 
         <Text style={styles.heroValue}>₹{totalSalesRevenue.toLocaleString('en-IN')}</Text>
@@ -69,13 +71,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
           title="Catalog SKUs"
           value={products.length}
           subtitle={`${outOfStockCount} Out of stock`}
-          icon="📦"
+          icon={<IconifyIcon name="lucide:box" size={18} color={colors.primary} />}
         />
         <StatCard
           title="Vendors"
           value={suppliers.length}
           subtitle="Registered Suppliers"
-          icon="🚚"
+          icon={<IconifyIcon name="lucide:truck" size={18} color={colors.primary} />}
         />
       </View>
 
@@ -84,13 +86,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
           title="CRM Customers"
           value={customers.length}
           subtitle="Active Profiles"
-          icon="👥"
+          icon={<IconifyIcon name="lucide:users" size={18} color={colors.primary} />}
         />
         <StatCard
           title="Low Stock"
           value={lowStockItems.length}
           subtitle="Needs Reorder"
-          icon="⚠️"
+          icon={<IconifyIcon name="lucide:alert-triangle" size={18} color={colors.danger} />}
         />
       </View>
 
@@ -98,9 +100,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
       {lowStockItems.length > 0 && (
         <Card style={[styles.alertCard, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}>
           <View style={styles.alertHeader}>
-            <Text style={[styles.alertTitle, { color: colors.warning }]}>
-              ⚠️ Low Stock Warning ({lowStockItems.length} SKUs)
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <IconifyIcon name="lucide:alert-triangle" size={16} color={colors.danger} />
+              <Text style={[styles.alertTitle, { color: colors.danger, marginLeft: 6 }]}>
+                Low Stock Warning ({lowStockItems.length} SKUs)
+              </Text>
+            </View>
           </View>
           <Text style={[styles.alertText, { color: colors.text }]}>
             {outOfStockCount > 0
@@ -193,16 +198,19 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 16,
-    paddingBottom: 90,
+    paddingBottom: 80,
   },
   locationContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
   },
   locationText: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
+    marginLeft: 4,
   },
   searchBar: {
     height: 44,
@@ -216,6 +224,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
+    marginLeft: 8,
   },
   heroCard: {
     borderRadius: 20,

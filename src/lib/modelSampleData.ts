@@ -1,6 +1,5 @@
 import type { Product, Supplier, Customer, Invoice, BusinessProfile } from './store';
 import type { BusinessTypeId } from './businessConfig';
-import { calculateGST } from './taxEngine';
 
 export interface ModelSampleDataset {
   businessProfile: BusinessProfile;

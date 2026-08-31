@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 type FilterTab = 'all' | 'finished' | 'raw' | 'low' | 'out';
 
@@ -82,7 +83,7 @@ export const InventoryScreen: React.FC = () => {
           <Text style={[styles.title, { color: colors.text }]}>Inventory Snapshot</Text>
           {businessConfig.showProductionRunButton && manufacturedProducts.length > 0 && (
             <Button
-              title="⚙️ Production Run"
+              title="Production Run"
               size="sm"
               onPress={() => {
                 setSelectedProduct(manufacturedProducts[0]);
@@ -92,23 +93,23 @@ export const InventoryScreen: React.FC = () => {
           )}
         </View>
 
-        {/* Inventory Snapshot Breakdown Card (Matching Reference Template) */}
+        {/* Inventory Snapshot Breakdown Card */}
         <Card style={styles.snapshotCard}>
           <Text style={[styles.snapshotTitle, { color: colors.text }]}>Inventory Snapshot</Text>
           <View style={styles.snapshotRow}>
             <View style={styles.snapshotLabelRow}>
-              <Text style={{ fontSize: 18, marginRight: 8 }}>📦</Text>
-              <Text style={[styles.snapshotItemLabel, { color: colors.textSecondary }]}>Shelf Stock</Text>
+              <IconifyIcon name="lucide:box" size={20} color={colors.primary} />
+              <Text style={[styles.snapshotItemLabel, { color: colors.textSecondary, marginLeft: 8 }]}>Shelf Stock</Text>
             </View>
             <Text style={[styles.snapshotItemVal, { color: colors.text }]}>
               {Math.round(totalStockUnits * 0.45).toLocaleString('en-IN')}
             </Text>
           </View>
 
-          <View style={[styles.snapshotRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
+          <View style={[styles.snapshotRow, { borderBottomWidth: 0, paddingBottom: 80 }]}>
             <View style={styles.snapshotLabelRow}>
-              <Text style={{ fontSize: 18, marginRight: 8 }}>📋</Text>
-              <Text style={[styles.snapshotItemLabel, { color: colors.textSecondary }]}>Back Room Stock</Text>
+              <IconifyIcon name="lucide:layers" size={20} color={colors.primary} />
+              <Text style={[styles.snapshotItemLabel, { color: colors.textSecondary, marginLeft: 8 }]}>Back Room Stock</Text>
             </View>
             <Text style={[styles.snapshotItemVal, { color: colors.text }]}>
               {Math.round(totalStockUnits * 0.55).toLocaleString('en-IN')}
@@ -116,10 +117,13 @@ export const InventoryScreen: React.FC = () => {
           </View>
         </Card>
 
-        {/* AI Recommendation Widget (Matching Reference Template) */}
+        {/* AI Recommendation Widget */}
         <Card style={[styles.aiCard, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
           <View style={styles.aiHeader}>
-            <Text style={[styles.aiTitle, { color: colors.primary }]}>✨ Units AI Recommends</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <IconifyIcon name="lucide:sparkles" size={16} color={colors.primary} />
+              <Text style={[styles.aiTitle, { color: colors.primary, marginLeft: 6 }]}>Units AI Recommends</Text>
+            </View>
             <Badge label="OPTIMAL" variant="primary" />
           </View>
           <Text style={[styles.aiValue, { color: colors.text }]}>800 Units</Text>
@@ -134,6 +138,7 @@ export const InventoryScreen: React.FC = () => {
             title="Total Stock"
             value={totalStockUnits}
             subtitle={`${products.length} Catalog SKUs`}
+            icon={<IconifyIcon name="lucide:box" size={18} color={colors.primary} />}
           />
           <StatCard
             title="Asset Cost Value"
@@ -316,7 +321,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 90,
+    paddingBottom: 80,
   },
   header: {
     flexDirection: 'row',

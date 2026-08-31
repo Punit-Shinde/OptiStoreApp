@@ -8,12 +8,13 @@ import {
   Alert,
 } from 'react-native';
 import { useAppStore } from '../lib/store';
-import { BUSINESS_CONFIGS, type BusinessTypeId } from '../lib/businessConfig';
+import { BUSINESS_CONFIGS } from '../lib/businessConfig';
 import { INDIAN_STATES } from '../lib/taxEngine';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 import type { ThemeMode } from '../lib/theme';
 
 export const SettingsScreen: React.FC = () => {
@@ -112,9 +113,9 @@ export const SettingsScreen: React.FC = () => {
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Appearance & Theme</Text>
         <View style={styles.themeRow}>
           {[
-            { id: 'light', label: '☀️ Light' },
-            { id: 'dark', label: '🌙 Dark' },
-            { id: 'system', label: '💻 System' },
+            { id: 'light', label: 'Light', icon: 'lucide:sun' as const },
+            { id: 'dark', label: 'Dark', icon: 'lucide:moon' as const },
+            { id: 'system', label: 'System', icon: 'lucide:laptop' as const },
           ].map((t) => (
             <TouchableOpacity
               key={t.id}
@@ -124,9 +125,16 @@ export const SettingsScreen: React.FC = () => {
               ]}
               onPress={() => setThemeMode(t.id as ThemeMode)}
             >
-              <Text style={{ color: themeMode === t.id ? '#FFF' : colors.text, fontWeight: '700', fontSize: 13 }}>
-                {t.label}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <IconifyIcon
+                  name={t.icon}
+                  size={14}
+                  color={themeMode === t.id ? '#FFF' : colors.text}
+                />
+                <Text style={{ color: themeMode === t.id ? '#FFF' : colors.text, fontWeight: '700', fontSize: 12 }}>
+                  {t.label}
+                </Text>
+              </View>
             </TouchableOpacity>
           ))}
         </View>
@@ -211,17 +219,75 @@ export const SettingsScreen: React.FC = () => {
         </Text>
 
         <Button
-          title="📂 Load Sample Catalog Data"
+          title="Load Sample Catalog Data"
           variant="secondary"
           onPress={handleLoadSampleData}
           style={{ marginBottom: 10 }}
         />
 
         <Button
-          title="🗑️ Clear All Local Data"
+          title="Clear All Local Data"
           variant="destructive"
           onPress={handleClearData}
         />
+      </Card>
+
+      {/* Integrations Hub */}
+      <Card style={styles.sectionCard}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Integrations Hub</Text>
+        <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+          Connect third-party services to automate payments, messaging, and accounting exports.
+        </Text>
+
+        {[
+          {
+            icon: 'lucide:qr-code' as const,
+            title: 'UPI Dynamic QR Payments',
+            desc: 'Generate real-time UPI QR codes for instant checkout payments.',
+            connected: !!businessProfile.upiId,
+            color: '#8B5CF6',
+          },
+          {
+            icon: 'lucide:message-square' as const,
+            title: 'WhatsApp Business API',
+            desc: 'Send invoices and order confirmations via WhatsApp.',
+            connected: false,
+            color: '#22C55E',
+          },
+          {
+            icon: 'lucide:credit-card' as const,
+            title: 'Razorpay / Stripe Gateway',
+            desc: 'Accept online card and UPI payments through payment gateway.',
+            connected: false,
+            color: '#3B82F6',
+          },
+          {
+            icon: 'lucide:layers' as const,
+            title: 'Tally / Zoho Books Export',
+            desc: 'Export invoices and ledger data as JSON or CSV for accounting.',
+            connected: false,
+            color: '#F59E0B',
+          },
+        ].map((integration, i) => (
+          <View
+            key={i}
+            style={[styles.integrationCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+          >
+            <View style={[styles.integrationIcon, { backgroundColor: `${integration.color}15` }]}>
+              <IconifyIcon name={integration.icon} size={20} color={integration.color} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <Text style={[styles.integrationTitle, { color: colors.text }]}>{integration.title}</Text>
+                <Badge
+                  label={integration.connected ? 'Connected' : 'Not Connected'}
+                  variant={integration.connected ? 'success' : 'neutral'}
+                />
+              </View>
+              <Text style={[styles.integrationDesc, { color: colors.textSecondary }]}>{integration.desc}</Text>
+            </View>
+          </View>
+        ))}
       </Card>
     </ScrollView>
   );
@@ -233,7 +299,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 80,
   },
   title: {
     fontSize: 22,
@@ -287,5 +353,29 @@ const styles = StyleSheet.create({
   },
   rowInputs: {
     flexDirection: 'row',
+  },
+  integrationCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  integrationIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  integrationTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  integrationDesc: {
+    fontSize: 11,
+    marginTop: 3,
+    lineHeight: 16,
   },
 });

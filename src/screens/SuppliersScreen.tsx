@@ -14,6 +14,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export const SuppliersScreen: React.FC = () => {
   const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors } = useAppStore();
@@ -116,14 +117,23 @@ export const SuppliersScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Text style={[styles.metaText, { color: colors.textSecondary }]}>📞 {s.phone || 'N/A'}</Text>
-                  <Text style={[styles.metaText, { color: colors.textSecondary }]}>✉️ {s.email || 'N/A'}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <IconifyIcon name="lucide:phone" size={13} color={colors.textSecondary} />
+                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>{s.phone || 'N/A'}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <IconifyIcon name="lucide:mail" size={13} color={colors.textSecondary} />
+                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>{s.email || 'N/A'}</Text>
+                  </View>
                 </View>
 
                 <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
-                  <Text style={[styles.suppliedText, { color: colors.primary }]}>
-                    📦 {suppliedItemsCount} Supplied Catalog SKUs
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <IconifyIcon name="lucide:box" size={14} color={colors.primary} />
+                    <Text style={[styles.suppliedText, { color: colors.primary }]}>
+                      {suppliedItemsCount} Supplied Catalog SKUs
+                    </Text>
+                  </View>
                   <View style={{ flexDirection: 'row' }}>
                     <TouchableOpacity onPress={() => openEditModal(s)}>
                       <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
@@ -163,7 +173,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 80,
   },
   header: {
     flexDirection: 'row',

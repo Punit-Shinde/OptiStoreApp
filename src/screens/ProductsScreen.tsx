@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export const ProductsScreen: React.FC = () => {
   const { products, suppliers, addProduct, updateProduct, deleteProduct, colors } = useAppStore();
@@ -163,9 +164,9 @@ export const ProductsScreen: React.FC = () => {
           <Button title="+ Add Item" size="sm" onPress={openAddModal} />
         </View>
 
-        {/* Search Bar (Matching Reference Template) */}
+        {/* Search Bar */}
         <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
-          <Text style={{ marginRight: 8 }}>🔍</Text>
+          <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
           <TextInput
             placeholder="Search Product Name or SKU..."
             placeholderTextColor={colors.textTertiary}
@@ -180,7 +181,7 @@ export const ProductsScreen: React.FC = () => {
           ) : null}
         </View>
 
-        {/* Product Category Horizontal Filter Pills (Matching Reference Template) */}
+        {/* Product Category Horizontal Filter Pills */}
         <Text style={[styles.categoryHeading, { color: colors.textSecondary }]}>Product Categories</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesRow}>
           {categories.map((cat) => {
@@ -229,7 +230,7 @@ export const ProductsScreen: React.FC = () => {
               <Card key={p.id} style={styles.productCard}>
                 <View style={styles.cardHeader}>
                   <View style={styles.thumbBox}>
-                    <Text style={{ fontSize: 24 }}>📦</Text>
+                    <IconifyIcon name="lucide:box" size={24} color={colors.primary} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={[styles.prodName, { color: colors.text }]}>{p.name}</Text>
@@ -259,10 +260,16 @@ export const ProductsScreen: React.FC = () => {
 
                   <View style={styles.actionBtns}>
                     <TouchableOpacity onPress={() => openEditModal(p)} style={styles.btnIcon}>
-                      <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <IconifyIcon name="lucide:edit-3" size={14} color={colors.primary} />
+                        <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13, marginLeft: 4 }}>Edit</Text>
+                      </View>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleDelete(p.id, p.name)} style={[styles.btnIcon, { marginLeft: 12 }]}>
-                      <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />
+                        <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13, marginLeft: 4 }}>Delete</Text>
+                      </View>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -408,7 +415,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 90,
+    paddingBottom: 80,
   },
   header: {
     flexDirection: 'row',
@@ -432,6 +439,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
+    marginLeft: 8,
   },
   categoryHeading: {
     fontSize: 12,

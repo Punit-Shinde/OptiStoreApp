@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  FlatList,
   Alert,
   Share,
 } from 'react-native';
@@ -15,9 +14,9 @@ import { calculateGST } from '../lib/taxEngine';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export const BillingScreen: React.FC = () => {
   const {
@@ -231,14 +230,21 @@ export const BillingScreen: React.FC = () => {
               ]}
               onPress={() => setChannel('retail')}
             >
-              <Text
-                style={[
-                  styles.channelText,
-                  { color: channel === 'retail' ? '#FFF' : colors.textSecondary },
-                ]}
-              >
-                🛍️ Retail Counter
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <IconifyIcon
+                  name="lucide:shopping-bag"
+                  size={15}
+                  color={channel === 'retail' ? '#FFF' : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.channelText,
+                    { color: channel === 'retail' ? '#FFF' : colors.textSecondary },
+                  ]}
+                >
+                  Retail Counter
+                </Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
@@ -247,14 +253,21 @@ export const BillingScreen: React.FC = () => {
               ]}
               onPress={() => setChannel('wholesale')}
             >
-              <Text
-                style={[
-                  styles.channelText,
-                  { color: channel === 'wholesale' ? '#FFF' : colors.textSecondary },
-                ]}
-              >
-                🚚 B2B Wholesale
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <IconifyIcon
+                  name="lucide:truck"
+                  size={15}
+                  color={channel === 'wholesale' ? '#FFF' : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.channelText,
+                    { color: channel === 'wholesale' ? '#FFF' : colors.textSecondary },
+                  ]}
+                >
+                  B2B Wholesale
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
         )}
@@ -386,6 +399,13 @@ export const BillingScreen: React.FC = () => {
                 </View>
 
                 <Text style={[styles.cartLineTotal, { color: colors.text }]}>₹{item.total.toFixed(2)}</Text>
+
+                <TouchableOpacity
+                  onPress={() => removeFromCart(item.productId)}
+                  style={{ marginLeft: 8, padding: 4 }}
+                >
+                  <IconifyIcon name="lucide:trash-2" size={15} color={colors.danger} />
+                </TouchableOpacity>
               </View>
             ))
           )}
@@ -522,7 +542,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 80,
   },
   channelToggle: {
     flexDirection: 'row',

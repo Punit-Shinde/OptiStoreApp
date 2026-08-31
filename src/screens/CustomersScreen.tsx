@@ -8,13 +8,13 @@ import {
   Alert,
 } from 'react-native';
 import { useAppStore, type Customer, type CustomerTier } from '../lib/store';
-import { INDIAN_STATES } from '../lib/taxEngine';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export const CustomersScreen: React.FC = () => {
   const { customers, addCustomer, updateCustomer, deleteCustomer, colors } = useAppStore();
@@ -116,9 +116,16 @@ export const CustomersScreen: React.FC = () => {
               <View style={styles.cardHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
-                  <Text style={[styles.meta, { color: colors.textSecondary }]}>
-                    📞 {c.phone || 'No phone'} • ✉️ {c.email || 'No email'}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
+                      <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.phone || 'No phone'}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
+                      <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.email || 'No email'}</Text>
+                    </View>
+                  </View>
                 </View>
                 <Badge
                   label={c.tier === 'Wholesale_Distributor' ? 'B2B Wholesale' : c.tier === 'VIP' ? 'VIP' : 'Standard'}
@@ -222,7 +229,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 80,
   },
   header: {
     flexDirection: 'row',

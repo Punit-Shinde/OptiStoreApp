@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   BUSINESS_PROFILE: 'invent_business_profile',
   BUSINESS_TYPE: 'invent_business_type',
   THEME: 'invent_theme',
+  AUTH: 'invent_auth',
 } as const;
 
 export { STORAGE_KEYS };

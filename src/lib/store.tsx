@@ -175,6 +175,13 @@ interface AppContextType {
   colors: ThemeColors;
   isLoaded: boolean;
   
+  // Auth State & Handlers
+  isAuthenticated: boolean;
+  userSession: { name: string; email: string; role: string } | null;
+  login: (email: string, name?: string) => void;
+  logout: () => void;
+  signup: (email: string, name: string, storeName?: string) => void;
+  
   // Theme & Model
   setThemeMode: (mode: ThemeMode) => void;
   setBusinessType: (type: BusinessTypeId) => void;
@@ -215,6 +222,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [businessProfile, setBusinessProfile] = useState<BusinessProfile>(DEFAULT_BUSINESS_PROFILE);
   const [businessType, setBusinessTypeState] = useState<BusinessTypeId>('retail-wholesale');
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
 
   // Load local state from AsyncStorage on initial mount
   useEffect(() => {
@@ -227,6 +236,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const savedProfile = await getStorageItem<BusinessProfile>(STORAGE_KEYS.BUSINESS_PROFILE);
         const savedType = await getStorageItem<BusinessTypeId>(STORAGE_KEYS.BUSINESS_TYPE);
         const savedTheme = await getStorageItem<ThemeMode>(STORAGE_KEYS.THEME);
+        const savedAuth = await getStorageItem<{ isAuth: boolean; session: { name: string; email: string; role: string } | null }>(STORAGE_KEYS.AUTH);
 
         if (savedProducts) setProducts(savedProducts);
         if (savedSuppliers) setSuppliers(savedSuppliers);
@@ -235,6 +245,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (savedProfile) setBusinessProfile(savedProfile);
         if (savedType) setBusinessTypeState(savedType);
         if (savedTheme) setThemeModeState(savedTheme);
+        if (savedAuth !== null) {
+          setIsAuthenticated(savedAuth.isAuth);
+          setUserSession(savedAuth.session);
+        }
       } catch (err) {
         console.warn('Failed loading data from AsyncStorage:', err);
       } finally {
@@ -279,6 +293,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isLoaded) return;
     setStorageItem(STORAGE_KEYS.THEME, themeMode);
   }, [themeMode, isLoaded]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    setStorageItem(STORAGE_KEYS.AUTH, { isAuth: isAuthenticated, session: userSession });
+  }, [isAuthenticated, userSession, isLoaded]);
+
+  const login = (email: string, name?: string) => {
+    const session = {
+      name: name || email.split('@')[0] || 'Store Manager',
+      email: email.trim(),
+      role: 'Store Owner & Administrator',
+    };
+    setUserSession(session);
+    setIsAuthenticated(true);
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+    setUserSession(null);
+    setStorageItem(STORAGE_KEYS.AUTH, { isAuth: false, session: null });
+  };
+
+  const signup = (email: string, name: string, storeName?: string) => {
+    const session = {
+      name: name.trim(),
+      email: email.trim(),
+      role: 'Store Owner & Administrator',
+    };
+    setUserSession(session);
+    setIsAuthenticated(true);
+    if (storeName) {
+      updateBusinessProfile({ tradeName: storeName });
+    }
+  };
 
   const businessConfig = getBusinessConfig(businessType);
   const colors = getThemeColors(themeMode);
@@ -658,6 +706,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         themeMode,
         colors,
         isLoaded,
+        isAuthenticated,
+        userSession,
+        login,
+        logout,
+        signup,
         setThemeMode,
         setBusinessType,
         loadSampleDataForModel,
