@@ -53,7 +53,7 @@ export const AppNavigator: React.FC = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.surface} />
 
-      {/* Top Mobile Navbar */}
+      {/* Top Mobile Header (Matching Design Template) */}
       <View style={[styles.topNavbar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <View style={styles.brandRow}>
           <Text style={[styles.brandLogo, { color: colors.primary }]}>OptiStore</Text>
@@ -66,42 +66,47 @@ export const AppNavigator: React.FC = () => {
       {/* Main Screen Content */}
       <View style={styles.content}>{renderScreen()}</View>
 
-      {/* Bottom Navigation Bar */}
-      <View style={[styles.bottomBar, { backgroundColor: colors.tabBarBg, borderTopColor: colors.tabBarBorder }]}>
-        {[
-          { id: 'Dashboard', label: 'Overview', icon: '📊' },
-          { id: 'Billing', label: 'POS Billing', icon: '🛍️' },
-          { id: 'Inventory', label: 'Inventory', icon: '📦' },
-          { id: 'Products', label: 'Products', icon: '🏷️' },
-          { id: 'Suppliers', label: 'Vendors', icon: '🚚' },
-          { id: 'Customers', label: 'CRM', icon: '👥' },
-          { id: 'Settings', label: 'Settings', icon: '⚙️' },
-        ].map((tab) => {
-          const isActive = activeTab === tab.id;
-          const labelWeight: TextStyle['fontWeight'] = isActive ? '700' : '500';
+      {/* Floating Bottom Pill Navigation Bar (Matching Design Template) */}
+      <View style={styles.floatingNavContainer}>
+        <View style={[styles.floatingPillBar, { backgroundColor: '#171717', borderColor: '#282828' }]}>
+          {[
+            { id: 'Dashboard', label: 'Overview', icon: '🏠' },
+            { id: 'Billing', label: 'Billing', icon: '🛍️' },
+            { id: 'Inventory', label: 'Stock', icon: '📦' },
+            { id: 'Products', label: 'Catalog', icon: '🏷️' },
+            { id: 'Suppliers', label: 'Vendors', icon: '🚚' },
+            { id: 'Customers', label: 'CRM', icon: '👥' },
+            { id: 'Settings', label: 'Settings', icon: '⚙️' },
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            const labelWeight: TextStyle['fontWeight'] = isActive ? '700' : '500';
 
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              style={styles.tabItem}
-              onPress={() => setActiveTab(tab.id as TabName)}
-            >
-              <Text style={{ fontSize: 16 }}>{tab.icon}</Text>
-              <Text
+            return (
+              <TouchableOpacity
+                key={tab.id}
                 style={[
-                  styles.tabLabel,
-                  {
-                    color: isActive ? colors.primary : colors.textTertiary,
-                    fontWeight: labelWeight,
-                  },
+                  styles.tabItem,
+                  isActive && { backgroundColor: '#262626', borderRadius: 20 },
                 ]}
-                numberOfLines={1}
+                onPress={() => setActiveTab(tab.id as TabName)}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <Text style={{ fontSize: 16 }}>{tab.icon}</Text>
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    {
+                      color: isActive ? '#FFFFFF' : '#A1A1A1',
+                      fontWeight: labelWeight,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -145,22 +150,37 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
-  bottomBar: {
-    height: 60,
+  floatingNavContainer: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    right: 12,
+    alignItems: 'center',
+  },
+  floatingPillBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    borderTopWidth: 1,
-    paddingHorizontal: 4,
+    borderRadius: 32,
+    borderWidth: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 8,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
   },
   tabLabel: {
-    fontSize: 10,
+    fontSize: 9,
     marginTop: 2,
   },
 });

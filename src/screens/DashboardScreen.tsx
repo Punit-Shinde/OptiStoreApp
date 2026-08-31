@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { StatCard } from '../components/ui/StatCard';
@@ -13,7 +13,7 @@ export interface DashboardScreenProps {
 }
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: DashboardScreenProps) => {
-  const { products, suppliers, customers, invoices, colors } = useAppStore();
+  const { products, suppliers, customers, invoices, colors, businessProfile } = useAppStore();
 
   const totalSalesRevenue = invoices
     .filter((i) => i.status === 'Paid')
@@ -29,27 +29,77 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header Banner */}
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.welcomeTitle, { color: colors.text }]}>Dashboard Overview</Text>
-          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>
-            Enterprise stock & sales metrics
-          </Text>
-        </View>
-        <Button
-          title="+ New Sale"
-          size="sm"
-          onPress={() => navigation.navigate('Billing')}
+      {/* Location / Address Sub-header (Matching Design Template) */}
+      <View style={styles.locationContainer}>
+        <Text style={[styles.locationText, { color: colors.textSecondary }]}>
+          📍 {businessProfile.address.toUpperCase() || 'MAIN STORE, INDIA'} ∨
+        </Text>
+      </View>
+
+      {/* Pill Search Input Bar (Matching Design Template) */}
+      <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+        <Text style={{ marginRight: 8 }}>🔍</Text>
+        <TextInput
+          placeholder="Search Product Name or Stock..."
+          placeholderTextColor={colors.textTertiary}
+          style={[styles.searchInput, { color: colors.text }]}
         />
       </View>
 
-      {/* Low Stock Warning Banner */}
+      {/* Hero Primary Blue Card Widget (Matching Design Template) */}
+      <TouchableOpacity
+        activeOpacity={0.9}
+        style={[styles.heroCard, { backgroundColor: '#156DFF' }]}
+        onPress={() => navigation.navigate('Billing')}
+      >
+        <View style={styles.heroHeader}>
+          <View style={styles.heroIconBadge}>
+            <Text style={{ color: '#FFFFFF', fontSize: 16 }}>📋</Text>
+          </View>
+          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>→</Text>
+        </View>
+
+        <Text style={styles.heroValue}>₹{totalSalesRevenue.toLocaleString('en-IN')}</Text>
+        <Text style={styles.heroSubtitle}>Total Sales Revenue • {invoices.length} Orders</Text>
+      </TouchableOpacity>
+
+      {/* Grid Stat Cards */}
+      <View style={styles.grid}>
+        <StatCard
+          title="Catalog SKUs"
+          value={products.length}
+          subtitle={`${outOfStockCount} Out of stock`}
+          icon="📦"
+        />
+        <StatCard
+          title="Vendors"
+          value={suppliers.length}
+          subtitle="Registered Suppliers"
+          icon="🚚"
+        />
+      </View>
+
+      <View style={styles.grid}>
+        <StatCard
+          title="CRM Customers"
+          value={customers.length}
+          subtitle="Active Profiles"
+          icon="👥"
+        />
+        <StatCard
+          title="Low Stock"
+          value={lowStockItems.length}
+          subtitle="Needs Reorder"
+          icon="⚠️"
+        />
+      </View>
+
+      {/* Low Stock Warning Alert */}
       {lowStockItems.length > 0 && (
         <Card style={[styles.alertCard, { backgroundColor: colors.warningLight, borderColor: colors.warning }]}>
           <View style={styles.alertHeader}>
             <Text style={[styles.alertTitle, { color: colors.warning }]}>
-              ⚠️ Low Stock Alert ({lowStockItems.length} SKUs)
+              ⚠️ Low Stock Warning ({lowStockItems.length} SKUs)
             </Text>
           </View>
           <Text style={[styles.alertText, { color: colors.text }]}>
@@ -66,47 +116,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
         </Card>
       )}
 
-      {/* Stat Cards Grid */}
-      <View style={styles.grid}>
-        <StatCard
-          title="Total Sales"
-          value={`₹${totalSalesRevenue.toFixed(0)}`}
-          subtitle={`${invoices.length} Invoices`}
-        />
-        <StatCard
-          title="Catalog SKUs"
-          value={products.length}
-          subtitle={`${outOfStockCount} Out of stock`}
-        />
-      </View>
-
-      <View style={styles.grid}>
-        <StatCard
-          title="Suppliers"
-          value={suppliers.length}
-          subtitle="Registered Vendors"
-        />
-        <StatCard
-          title="Customers"
-          value={customers.length}
-          subtitle="Active Profiles"
-        />
-      </View>
-
       {/* Quick Action Buttons */}
       <Card style={styles.sectionCard}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
         <View style={styles.actionRow}>
           <Button
-            title="Create Sale"
-            variant="outline"
+            title="+ POS Bill"
+            variant="primary"
             size="sm"
             style={styles.actionBtn}
             onPress={() => navigation.navigate('Billing')}
           />
           <Button
-            title="Add Product"
-            variant="outline"
+            title="+ Product"
+            variant="secondary"
             size="sm"
             style={styles.actionBtn}
             onPress={() => navigation.navigate('Products')}
@@ -132,7 +155,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
 
         {recentInvoices.length === 0 ? (
           <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
-            No sales recorded yet. Click "+ New Sale" to create your first bill.
+            No sales recorded yet. Click "+ POS Bill" to create your first invoice.
           </Text>
         ) : (
           recentInvoices.map((inv) => (
@@ -170,24 +193,68 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 90,
   },
-  header: {
+  locationContainer: {
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  locationText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  searchBar: {
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+  },
+  heroCard: {
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 16,
+    shadowColor: '#156DFF',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  heroHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 12,
   },
-  welcomeTitle: {
-    fontSize: 22,
-    fontWeight: '800',
+  heroIconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  welcomeSubtitle: {
+  heroValue: {
+    color: '#FFFFFF',
+    fontSize: 32,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  heroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.85)',
     fontSize: 13,
-    marginTop: 2,
+    fontWeight: '500',
+    marginTop: 4,
   },
   alertCard: {
-    marginBottom: 16,
+    marginBottom: 12,
   },
   alertHeader: {
     marginBottom: 4,
@@ -210,7 +277,7 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     marginHorizontal: -4,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   sectionCard: {
     marginTop: 12,
@@ -236,7 +303,7 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
-    marginHorizontal: 4,
+    marginHorizontal: 3,
   },
   invoiceRow: {
     flexDirection: 'row',
