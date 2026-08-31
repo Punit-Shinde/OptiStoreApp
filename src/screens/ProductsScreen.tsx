@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   Alert,
 } from 'react-native';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
@@ -20,6 +21,8 @@ export const ProductsScreen: React.FC = () => {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
 
   // Form Fields State
   const [name, setName] = useState('');
@@ -36,7 +39,18 @@ export const ProductsScreen: React.FC = () => {
   const [supplierId, setSupplierId] = useState('');
   const [bom, setBom] = useState<BOMItem[]>([]);
 
-  // BOM picker state
+  // Category filter pills
+  const categories = ['All', 'Low Stock', 'Hot Sales Items', 'Recent Orders', 'Recommended'];
+
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          p.sku.toLowerCase().includes(searchQuery.toLowerCase());
+    if (activeCategory === 'Low Stock') {
+      return matchesSearch && p.stockQuantity <= p.reorderLevel;
+    }
+    return matchesSearch;
+  });
+
   const rawMaterials = products.filter((p) => p.itemType === 'raw_material' || p.itemType === 'trading_good');
 
   const openAddModal = () => {
@@ -145,65 +159,116 @@ export const ProductsScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Products Catalog ({products.length})</Text>
-          <Button title="+ Add Product" size="sm" onPress={openAddModal} />
+          <Text style={[styles.title, { color: colors.text }]}>Product Catalog ({products.length})</Text>
+          <Button title="+ Add Item" size="sm" onPress={openAddModal} />
         </View>
 
-        {/* Product Cards List */}
-        {products.length === 0 ? (
+        {/* Search Bar (Matching Reference Template) */}
+        <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+          <Text style={{ marginRight: 8 }}>🔍</Text>
+          <TextInput
+            placeholder="Search Product Name or SKU..."
+            placeholderTextColor={colors.textTertiary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            style={[styles.searchInput, { color: colors.text }]}
+          />
+          {searchQuery ? (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Text style={{ color: colors.textSecondary }}>✕</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {/* Product Category Horizontal Filter Pills (Matching Reference Template) */}
+        <Text style={[styles.categoryHeading, { color: colors.textSecondary }]}>Product Categories</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesRow}>
+          {categories.map((cat) => {
+            const isActive = activeCategory === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[
+                  styles.categoryPill,
+                  {
+                    backgroundColor: isActive ? '#156DFF' : colors.inputBg,
+                    borderColor: isActive ? '#156DFF' : colors.inputBorder,
+                  },
+                ]}
+                onPress={() => setActiveCategory(cat)}
+              >
+                <Text
+                  style={[
+                    styles.categoryText,
+                    {
+                      color: isActive ? '#FFFFFF' : colors.textSecondary,
+                      fontWeight: isActive ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Products List */}
+        {filteredProducts.length === 0 ? (
           <EmptyState
-            title="Product catalog is empty"
-            description="Start building your catalog by adding your first SKU."
+            title="No matching products found"
+            description="Try searching with a different SKU or name, or add a new product."
             actionLabel="+ Add Product"
             onAction={openAddModal}
           />
         ) : (
-          products.map((p) => (
-            <Card key={p.id} style={styles.productCard}>
-              <View style={styles.cardHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.prodName, { color: colors.text }]}>{p.name}</Text>
-                  <Text style={[styles.prodSku, { color: colors.textSecondary }]}>SKU: {p.sku}</Text>
-                </View>
-                <Badge
-                  label={p.itemType === 'raw_material' ? 'Raw Mat' : p.itemType === 'manufactured' ? 'Manufactured' : 'Trading Good'}
-                  variant={p.itemType === 'raw_material' ? 'info' : p.itemType === 'manufactured' ? 'primary' : 'neutral'}
-                />
-              </View>
+          filteredProducts.map((p) => {
+            const isLowStock = p.stockQuantity <= p.reorderLevel;
 
-              <View style={[styles.priceGrid, { backgroundColor: colors.surfaceElevated }]}>
-                <View>
-                  <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Cost Price</Text>
-                  <Text style={[styles.priceVal, { color: colors.text }]}>₹{p.costPrice}</Text>
-                </View>
-                <View>
-                  <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Retail Price</Text>
-                  <Text style={[styles.priceVal, { color: colors.primary }]}>₹{p.sellingPrice}</Text>
-                </View>
-                {p.wholesalePrice ? (
-                  <View>
-                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Wholesale Rate</Text>
-                    <Text style={[styles.priceVal, { color: colors.success }]}>₹{p.wholesalePrice}</Text>
+            return (
+              <Card key={p.id} style={styles.productCard}>
+                <View style={styles.cardHeader}>
+                  <View style={styles.thumbBox}>
+                    <Text style={{ fontSize: 24 }}>📦</Text>
                   </View>
-                ) : null}
-              </View>
-
-              <View style={styles.cardFooter}>
-                <Text style={[styles.stockText, { color: colors.textSecondary }]}>
-                  Stock: <Text style={{ color: colors.text, fontWeight: '700' }}>{p.stockQuantity} {p.unit || 'pcs'}</Text>
-                </Text>
-
-                <View style={styles.actionBtns}>
-                  <TouchableOpacity onPress={() => openEditModal(p)} style={styles.btnIcon}>
-                    <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(p.id, p.name)} style={[styles.btnIcon, { marginLeft: 12 }]}>
-                    <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
-                  </TouchableOpacity>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={[styles.prodName, { color: colors.text }]}>{p.name}</Text>
+                    <Text style={[styles.prodSku, { color: colors.textSecondary }]}>SKU: {p.sku}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                      {isLowStock ? (
+                        <Badge label="HIGH RISK" variant="danger" style={{ marginRight: 6 }} />
+                      ) : (
+                        <Badge label="IN STOCK" variant="success" style={{ marginRight: 6 }} />
+                      )}
+                      <Badge
+                        label={p.itemType === 'raw_material' ? 'Raw Mat' : p.itemType === 'manufactured' ? 'Manufactured' : 'Trading'}
+                        variant="neutral"
+                      />
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.priceVal, { color: colors.primary }]}>₹{p.sellingPrice}</Text>
+                    <Text style={[styles.stockText, { color: colors.textSecondary }]}>
+                      {p.stockQuantity} {p.unit || 'pcs'}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-            </Card>
-          ))
+
+                <View style={styles.cardFooter}>
+                  <Text style={[styles.costText, { color: colors.textTertiary }]}>Cost: ₹{p.costPrice}</Text>
+
+                  <View style={styles.actionBtns}>
+                    <TouchableOpacity onPress={() => openEditModal(p)} style={styles.btnIcon}>
+                      <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleDelete(p.id, p.name)} style={[styles.btnIcon, { marginLeft: 12 }]}>
+                      <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </Card>
+            );
+          })
         )}
       </ScrollView>
 
@@ -213,11 +278,10 @@ export const ProductsScreen: React.FC = () => {
         title={editingId ? 'Edit Product SKU' : 'Create New Product'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Product Name" value={name} onChangeText={setName} placeholder="e.g. Activa Seat Cover" />
-        <Input label="SKU / Barcode" value={sku} onChangeText={setSku} placeholder="ACT-001" />
-        <Input label="Category" value={category} onChangeText={setCategory} placeholder="Seat Covers" />
+        <Input label="Product Name" value={name} onChangeText={setName} placeholder="e.g. Sanpellegrino Aranciata 330ml" />
+        <Input label="SKU / Barcode" value={sku} onChangeText={setSku} placeholder="SKU-12345678" />
+        <Input label="Category" value={category} onChangeText={setCategory} placeholder="Beverages" />
 
-        {/* Item Type Picker */}
         <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Item Classification</Text>
         <View style={styles.typeRow}>
           {[
@@ -292,7 +356,6 @@ export const ProductsScreen: React.FC = () => {
           />
         </View>
 
-        {/* Visual BOM Recipe Builder for Manufactured Items */}
         {itemType === 'manufactured' && (
           <Card style={styles.bomCard}>
             <Text style={[styles.bomTitle, { color: colors.text }]}>Bill of Materials (BOM Recipe)</Text>
@@ -345,58 +408,93 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 90,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
+  },
+  searchBar: {
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+  },
+  categoryHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  categoriesRow: {
+    flexDirection: 'row',
+    marginBottom: 16,
+  },
+  categoryPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginRight: 8,
+  },
+  categoryText: {
+    fontSize: 13,
   },
   productCard: {
     marginBottom: 12,
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+  },
+  thumbBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#F5F5F5',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   prodName: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
   prodSku: {
     fontSize: 12,
-    marginTop: 2,
-  },
-  priceGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    padding: 10,
-    borderRadius: 12,
-    marginVertical: 8,
-  },
-  priceLabel: {
-    fontSize: 11,
+    marginTop: 1,
   },
   priceVal: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
+  },
+  stockText: {
+    fontSize: 12,
     marginTop: 2,
+  },
+  costText: {
+    fontSize: 12,
   },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
-  },
-  stockText: {
-    fontSize: 13,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F5F5F5',
   },
   actionBtns: {
     flexDirection: 'row',
