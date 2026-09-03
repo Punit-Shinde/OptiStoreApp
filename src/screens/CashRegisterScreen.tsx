@@ -16,6 +16,7 @@ import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
+import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
 
 interface CashMovement {
   id: string;
@@ -236,6 +237,9 @@ export const CashRegisterScreen: React.FC = () => {
          WHERE id = ?`,
         [now, actualPaise, variancePaise, expectedCashPaise, activeShift.id]
       );
+
+      // Phase 5: Clean up unreferenced media files from disk upon shift reconciliation
+      await purgeOrphanMediaFiles(db);
 
       setReconcileModalVisible(false);
       setPhysicalCountInput('');

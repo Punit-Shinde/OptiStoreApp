@@ -17,6 +17,8 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
+import { ScanReviewScreen } from './ScanReviewScreen';
 
 export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
 
@@ -31,11 +33,16 @@ export const InventoryScreen: React.FC = () => {
     executeProductionRun,
     businessConfig,
     colors,
+    reloadFromDatabase,
   } = useAppStore();
 
   const [activeSegment, setActiveSegment] = useState<InventorySegment>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  // Scanner Review Staging Modal State
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [reviewModalVisible, setReviewModalVisible] = useState(false);
 
   // Modals state
   const [adjustModalVisible, setAdjustModalVisible] = useState(false);
@@ -205,6 +212,14 @@ export const InventoryScreen: React.FC = () => {
     }
   };
 
+  const handleTriggerScan = async () => {
+    const result = await scanAndParseDocument();
+    if (result) {
+      setScanResult(result);
+      setReviewModalVisible(true);
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* 4-Tab Top Segmented Control */}
@@ -299,6 +314,12 @@ export const InventoryScreen: React.FC = () => {
           </View>
 
           <View style={styles.buttonRow}>
+            <Button
+              title="📷 Scan Inward Stock"
+              variant="outline"
+              size="sm"
+              onPress={handleTriggerScan}
+            />
             <Button
               title="+ Add Product"
               variant="primary"
@@ -595,6 +616,25 @@ export const InventoryScreen: React.FC = () => {
           onPress={handleSaveProduct}
         />
       </Modal>
+
+      {/* Document Scanner Staging Review Modal */}
+      {scanResult && (
+        <Modal
+          visible={reviewModalVisible}
+          title="Document Scanner"
+          onClose={() => setReviewModalVisible(false)}
+        >
+          <ScanReviewScreen
+            scanResult={scanResult}
+            onClose={() => setReviewModalVisible(false)}
+            onSaved={async () => {
+              setReviewModalVisible(false);
+              setScanResult(null);
+              await reloadFromDatabase();
+            }}
+          />
+        </Modal>
+      )}
     </View>
   );
 };

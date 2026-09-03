@@ -15,12 +15,18 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
+import { ScanReviewScreen } from './ScanReviewScreen';
 
 export const SuppliersScreen: React.FC = () => {
-  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors } = useAppStore();
+  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, reloadFromDatabase } = useAppStore();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  // Scanner Staging State
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [reviewModalVisible, setReviewModalVisible] = useState(false);
 
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
@@ -87,18 +93,29 @@ export const SuppliersScreen: React.FC = () => {
     );
   };
 
+  const handleScanVendorSlip = async () => {
+    const result = await scanAndParseDocument();
+    if (result) {
+      setScanResult(result);
+      setReviewModalVisible(true);
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Suppliers Directory ({suppliers.length})</Text>
-          <Button title="+ Add Supplier" size="sm" onPress={openAddModal} />
+          <Text style={[styles.title, { color: colors.text }]}>Suppliers ({suppliers.length})</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title="🧾 Scan Vendor Slip" variant="outline" size="sm" onPress={handleScanVendorSlip} />
+            <Button title="+ Add Supplier" size="sm" onPress={openAddModal} />
+          </View>
         </View>
 
         {suppliers.length === 0 ? (
           <EmptyState
             title="No suppliers registered"
-            description="Add vendor profiles to link inventory items to suppliers."
+            description="Add vendor profiles to link inventory items to suppliers and scan procurement slips."
             actionLabel="+ Add Supplier"
             onAction={openAddModal}
           />
@@ -118,27 +135,24 @@ export const SuppliersScreen: React.FC = () => {
 
                 <View style={styles.metaRow}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <IconifyIcon name="lucide:phone" size={13} color={colors.textSecondary} />
-                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>{s.phone || 'N/A'}</Text>
+                    <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
+                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>{s.phone || 'No phone'}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <IconifyIcon name="lucide:mail" size={13} color={colors.textSecondary} />
-                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>{s.email || 'N/A'}</Text>
+                    <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
+                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>{s.email || 'No email'}</Text>
                   </View>
                 </View>
 
                 <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <IconifyIcon name="lucide:box" size={14} color={colors.primary} />
-                    <Text style={[styles.suppliedText, { color: colors.primary }]}>
-                      {suppliedItemsCount} Supplied Catalog SKUs
-                    </Text>
-                  </View>
+                  <Text style={[styles.itemCount, { color: colors.textSecondary }]}>
+                    {suppliedItemsCount} linked products
+                  </Text>
                   <View style={{ flexDirection: 'row' }}>
                     <TouchableOpacity onPress={() => openEditModal(s)}>
                       <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDelete(s.id, s.name)} style={{ marginLeft: 12 }}>
+                    <TouchableOpacity onPress={() => handleDelete(s.id, s.name)} style={{ marginLeft: 14 }}>
                       <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
                     </TouchableOpacity>
                   </View>
@@ -149,20 +163,40 @@ export const SuppliersScreen: React.FC = () => {
         )}
       </ScrollView>
 
+      {/* Add / Edit Supplier Modal */}
       <Modal
         visible={modalVisible}
-        title={editingId ? 'Edit Supplier Profile' : 'Add New Supplier'}
+        title={editingId ? 'Edit Supplier' : 'Add New Supplier'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Contact Name" value={name} onChangeText={setName} placeholder="John Doe" />
-        <Input label="Company Name" value={company} onChangeText={setCompany} placeholder="National Polymer Mills" />
-        <Input label="Category" value={category} onChangeText={setCategory} placeholder="Rexine & Fabrics" />
-        <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" />
-        <Input label="Billing Address" value={address} onChangeText={setAddress} multiline numberOfLines={2} />
+        <Input label="Contact Person Name *" value={name} onChangeText={setName} placeholder="e.g. Ramesh Kumar" />
+        <Input label="Company / Business Name" value={company} onChangeText={setCompany} placeholder="e.g. ABC Textiles Ltd." />
+        <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91 98000 00000" />
+        <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="vendor@example.com" />
+        <Input label="Category" value={category} onChangeText={setCategory} placeholder="Raw Materials, Packaging, etc." />
+        <Input label="Address" value={address} onChangeText={setAddress} placeholder="Vendor warehouse address" />
 
-        <Button title={editingId ? 'Save Profile' : 'Create Supplier'} onPress={handleSave} style={{ marginTop: 12 }} />
+        <Button title={editingId ? 'Save Changes' : 'Create Supplier'} variant="primary" style={{ marginTop: 14 }} onPress={handleSave} />
       </Modal>
+
+      {/* Scan Review Staging Modal */}
+      {scanResult && (
+        <Modal
+          visible={reviewModalVisible}
+          title="Document Scanner"
+          onClose={() => setReviewModalVisible(false)}
+        >
+          <ScanReviewScreen
+            scanResult={scanResult}
+            onClose={() => setReviewModalVisible(false)}
+            onSaved={async () => {
+              setReviewModalVisible(false);
+              setScanResult(null);
+              await reloadFromDatabase();
+            }}
+          />
+        </Modal>
+      )}
     </View>
   );
 };
@@ -173,30 +207,32 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 40,
+    gap: 12,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: '800',
   },
   card: {
-    marginBottom: 12,
+    padding: 14,
+    borderRadius: 14,
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 8,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
   },
   company: {
     fontSize: 12,
@@ -204,22 +240,21 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginVertical: 6,
+    gap: 16,
+    marginVertical: 4,
   },
   metaText: {
-    fontSize: 12,
+    fontSize: 11.5,
   },
   cardFooter: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
     borderTopWidth: 1,
     paddingTop: 8,
-    marginTop: 8,
+    marginTop: 6,
   },
-  suppliedText: {
-    fontSize: 12,
-    fontWeight: '600',
+  itemCount: {
+    fontSize: 11.5,
   },
 });
