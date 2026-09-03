@@ -44,7 +44,18 @@ export type IconifyName =
   | 'lucide:message-square'
   | 'lucide:lock'
   | 'lucide:log-out'
-  | 'lucide:chevron-down';
+  | 'lucide:chevron-down'
+  | 'lucide:chevron-up'
+  | 'lucide:chevron-right'
+  | 'lucide:calculator'
+  | 'lucide:wallet'
+  | 'lucide:book-open'
+  | 'lucide:file-text'
+  | 'lucide:bar-chart-2'
+  | 'lucide:trending-up'
+  | 'lucide:arrow-left'
+  | 'lucide:alert-circle'
+  | (string & {});
 
 export interface IconifyIconProps {
   name: IconifyName;

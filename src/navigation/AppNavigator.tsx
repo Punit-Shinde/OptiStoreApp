@@ -20,6 +20,10 @@ import { SettingsScreen } from '../screens/SettingsScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { CollaboratorsScreen } from '../screens/CollaboratorsScreen';
 import { PlansScreen } from '../screens/PlansScreen';
+import { AccountingScreen } from '../screens/AccountingScreen';
+import { PayrollScreen } from '../screens/PayrollScreen';
+import { CashRegisterScreen } from '../screens/CashRegisterScreen';
+import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
@@ -32,6 +36,10 @@ export type TabName =
   | 'Products'
   | 'Suppliers'
   | 'Customers'
+  | 'Accounting'
+  | 'Payroll'
+  | 'CashRegister'
+  | 'Analytics'
   | 'Settings'
   | 'Account'
   | 'Collaborators'
@@ -44,6 +52,7 @@ export const AppNavigator: React.FC = () => {
   // Modals for Search, All-Pages Menu, Notifications, and Account Drawer
   const [searchModalVisible, setSearchModalVisible] = useState(false);
   const [menuModalVisible, setMenuModalVisible] = useState(false);
+  const [menuDropdownOpen, setMenuDropdownOpen] = useState(false);
   const [notificationsModalVisible, setNotificationsModalVisible] = useState(false);
   const [accountDrawerVisible, setAccountDrawerVisible] = useState(false);
 
@@ -79,17 +88,25 @@ export const AppNavigator: React.FC = () => {
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
   const totalNotifications = lowStockItems.length + pendingInvoices.length;
 
-  const pagesList: { id: TabName; label: string; icon: IconifyName; desc: string }[] = [
-    { id: 'Dashboard', label: 'Dashboard Overview', icon: 'lucide:grid', desc: 'Real-time sales & stock summary' },
-    { id: 'Billing', label: 'Billing & POS Terminal', icon: 'lucide:shopping-bag', desc: 'Quick POS checkout & GST invoices' },
-    { id: 'Inventory', label: 'Inventory & Stock Control', icon: 'lucide:box', desc: 'Stock levels, adjustments & BOM' },
+  const moduleOptions: { id: TabName; label: string; icon: IconifyName; desc: string; tag: string }[] = [
+    { id: 'Dashboard', label: 'Home Screen (Dashboard)', icon: 'bitcoin-icons:home-outline', desc: 'Real-time sales & stock summary', tag: 'Home' },
+    { id: 'Billing', label: 'Sales / POS Module', icon: 'lucide:shopping-bag', desc: 'BillingScreen POS checkout & invoices', tag: 'Sales' },
+    { id: 'Inventory', label: 'Inventory Module', icon: 'lucide:box', desc: 'InventoryScreen + Products catalog', tag: 'Stock' },
+    { id: 'Suppliers', label: 'Supplier Management Module', icon: 'lucide:truck', desc: 'SuppliersScreen management & orders', tag: 'Suppliers' },
+    { id: 'Customers', label: 'Customer Ledger Module', icon: 'lucide:users', desc: 'CustomersScreen CRM, credit & dues', tag: 'Ledger' },
+    { id: 'Accounting', label: 'Accounting Module', icon: 'lucide:calculator', desc: 'P&L, Expenses, GST & General Ledger', tag: 'Finance' },
+    { id: 'Payroll', label: 'Payroll Module', icon: 'lucide:user', desc: 'Staff wages, attendance & advances', tag: 'Payroll' },
+    { id: 'CashRegister', label: 'Cash Register Module', icon: 'lucide:wallet', desc: 'Daily cash position & verification', tag: 'Cash' },
+    { id: 'Analytics', label: 'Analytics Module', icon: 'lucide:bar-chart-2', desc: 'Business intelligence & trends', tag: 'Analytics' },
+    { id: 'Settings', label: 'Settings Module', icon: 'bitcoin-icons:settings-outline', desc: 'Business settings & preferences', tag: 'Settings' },
+  ];
+
+  const pagesList: { id: TabName; label: string; icon: IconifyName; desc: string; badge?: string }[] = [
+    ...moduleOptions.map(m => ({ id: m.id, label: m.label, icon: m.icon, desc: m.desc, badge: m.tag })),
     { id: 'Products', label: 'Products Catalog', icon: 'lucide:tag', desc: 'Manage SKUs, prices & classification' },
-    { id: 'Suppliers', label: 'Suppliers Management', icon: 'lucide:truck', desc: 'Supplier management & orders' },
-    { id: 'Customers', label: 'Customers CRM', icon: 'lucide:users', desc: 'Profiles, tier discounts & credit' },
-    { id: 'Settings', label: 'App & Business Settings', icon: 'bitcoin-icons:settings-outline', desc: 'Business profile & tax configuration' },
-    { id: 'Account', label: 'Account & Profile', icon: 'lucide:user', desc: 'Personal profile, subscription & security' },
-    { id: 'Collaborators', label: 'Team & Collaborators', icon: 'lucide:shield', desc: 'Team roster, roles & invite management' },
-    { id: 'Plans', label: 'Plans & Subscriptions', icon: 'lucide:credit-card', desc: '5-tier pricing, billing & referral rewards' },
+    { id: 'Account', label: 'Account & Profile', icon: 'lucide:user', desc: 'Personal profile & security' },
+    { id: 'Collaborators', label: 'Team & Collaborators', icon: 'lucide:shield', desc: 'Roles & invite management' },
+    { id: 'Plans', label: 'Plans & Subscriptions', icon: 'lucide:credit-card', desc: 'Pricing & billing plans' },
   ];
 
   const quickActionsList = [
@@ -195,6 +212,14 @@ export const AppNavigator: React.FC = () => {
         return <SuppliersScreen />;
       case 'Customers':
         return <CustomersScreen />;
+      case 'Accounting':
+        return <AccountingScreen />;
+      case 'Payroll':
+        return <PayrollScreen />;
+      case 'CashRegister':
+        return <CashRegisterScreen />;
+      case 'Analytics':
+        return <AnalyticsScreen />;
       case 'Settings':
         return <SettingsScreen />;
       case 'Account':
@@ -676,13 +701,84 @@ export const AppNavigator: React.FC = () => {
         </ScrollView>
       </Modal>
 
-      {/* All Pages Drawer Modal */}
+      {/* All Pages Drawer Modal with Module Selector Dropdown */}
       <Modal
         visible={menuModalVisible}
-        title="Navigation Menu (All Pages)"
-        onClose={() => setMenuModalVisible(false)}
+        title="Navigation Menu & Modules"
+        onClose={() => {
+          setMenuModalVisible(false);
+          setMenuDropdownOpen(false);
+        }}
       >
-        <ScrollView style={{ maxHeight: 420 }}>
+        {/* Module Dropdown Selector */}
+        <View style={styles.dropdownSection}>
+          <Text style={[styles.dropdownSectionLabel, { color: colors.textSecondary }]}>
+            SELECT ACTIVE MODULE ▼
+          </Text>
+          <TouchableOpacity
+            style={[
+              styles.dropdownHeaderBtn,
+              { backgroundColor: colors.inputBg, borderColor: colors.inputBorder },
+            ]}
+            onPress={() => setMenuDropdownOpen(!menuDropdownOpen)}
+            activeOpacity={0.8}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <IconifyIcon
+                name={(moduleOptions.find((m) => m.id === activeTab)?.icon || 'lucide:grid') as IconifyName}
+                size={18}
+                color={colors.primary}
+              />
+              <Text style={[styles.dropdownCurrentText, { color: colors.text }]}>
+                {moduleOptions.find((m) => m.id === activeTab)?.label || 'Select Module'}
+              </Text>
+            </View>
+            <IconifyIcon
+              name={menuDropdownOpen ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+              size={18}
+              color={colors.textSecondary}
+            />
+          </TouchableOpacity>
+
+          {menuDropdownOpen && (
+            <View
+              style={[
+                styles.dropdownOptionsList,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              {moduleOptions.map((opt) => (
+                <TouchableOpacity
+                  key={opt.id}
+                  style={[
+                    styles.dropdownOptionRow,
+                    { borderBottomColor: colors.divider },
+                    activeTab === opt.id && { backgroundColor: colors.primaryLight },
+                  ]}
+                  onPress={() => {
+                    setActiveTab(opt.id);
+                    setMenuDropdownOpen(false);
+                    setMenuModalVisible(false);
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <IconifyIcon name={opt.icon} size={16} color={colors.primary} />
+                    <Text style={[styles.dropdownOptionText, { color: colors.text }]}>
+                      {opt.label}
+                    </Text>
+                  </View>
+                  {activeTab === opt.id && <Badge label="ACTIVE" variant="primary" />}
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+
+        <Text style={[styles.dropdownSectionLabel, { color: colors.textSecondary, marginTop: 14, marginBottom: 8 }]}>
+          ALL MODULES & PAGES
+        </Text>
+
+        <ScrollView style={{ maxHeight: 340 }}>
           {pagesList.map((p) => {
             const isCurrent = activeTab === p.id;
             return (
@@ -1105,5 +1201,45 @@ const styles = StyleSheet.create({
   notifSub: {
     fontSize: 12,
     marginTop: 2,
+  },
+  dropdownSection: {
+    marginBottom: 8,
+  },
+  dropdownSectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 6,
+  },
+  dropdownHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  dropdownCurrentText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  dropdownOptionsList: {
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 6,
+    overflow: 'hidden',
+  },
+  dropdownOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  dropdownOptionText: {
+    fontSize: 13.5,
+    fontWeight: '600',
   },
 });

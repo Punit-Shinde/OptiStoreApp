@@ -16,12 +16,14 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { ProductsScreen } from './ProductsScreen';
 
 type FilterTab = 'all' | 'finished' | 'raw' | 'low' | 'out';
 
 export const InventoryScreen: React.FC = () => {
   const { products, adjustStock, executeProductionRun, businessConfig, colors } = useAppStore();
 
+  const [inventoryTab, setInventoryTab] = useState<'snapshot' | 'catalog'>('snapshot');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   
@@ -77,7 +79,39 @@ export const InventoryScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* Sub-Header Tabs: Stock & Valuation vs Products Catalog */}
+      <View style={[styles.moduleTabRow, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <TouchableOpacity
+          style={[
+            styles.moduleTabBtn,
+            inventoryTab === 'snapshot' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
+          ]}
+          onPress={() => setInventoryTab('snapshot')}
+        >
+          <IconifyIcon name="lucide:box" size={15} color={inventoryTab === 'snapshot' ? colors.primary : colors.textSecondary} />
+          <Text style={[styles.moduleTabText, { color: inventoryTab === 'snapshot' ? colors.primary : colors.textSecondary, fontWeight: inventoryTab === 'snapshot' ? '800' : '600' }]}>
+            Stock & Valuation
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.moduleTabBtn,
+            inventoryTab === 'catalog' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
+          ]}
+          onPress={() => setInventoryTab('catalog')}
+        >
+          <IconifyIcon name="lucide:tag" size={15} color={inventoryTab === 'catalog' ? colors.primary : colors.textSecondary} />
+          <Text style={[styles.moduleTabText, { color: inventoryTab === 'catalog' ? colors.primary : colors.textSecondary, fontWeight: inventoryTab === 'catalog' ? '800' : '600' }]}>
+            Products Catalog
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {inventoryTab === 'catalog' ? (
+        <ProductsScreen />
+      ) : (
+        <>
+          <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>Inventory Snapshot</Text>
@@ -311,6 +345,8 @@ export const InventoryScreen: React.FC = () => {
           </View>
         )}
       </Modal>
+        </>
+      )}
     </View>
   );
 };
@@ -318,6 +354,21 @@ export const InventoryScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  moduleTabRow: {
+    flexDirection: 'row',
+    height: 44,
+    borderBottomWidth: 1,
+  },
+  moduleTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  moduleTabText: {
+    fontSize: 13,
   },
   scrollContent: {
     padding: 16,
