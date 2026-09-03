@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,98 +6,169 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  TextInput,
 } from 'react-native';
 import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { Input } from '../components/ui/Input';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { getDatabase, generateUUID } from '../lib/db';
 
-interface AccountingEntry {
-  id: string;
-  type: 'revenue' | 'expense' | 'tax' | 'asset' | 'liability';
-  category: string;
-  amount: number;
-  date: string;
-  description: string;
-  ledger: string;
+interface HsnGstSummary {
+  hsn_code: string;
+  taxable_amount: number;
+  cgst_total: number;
+  sgst_total: number;
+  igst_total: number;
+  tax_total: number;
 }
 
-const INITIAL_ACCOUNTING_ENTRIES: AccountingEntry[] = [
-  { id: 'acc-1', type: 'revenue', category: 'Sales Revenue', amount: 500000, date: '2026-09-01', description: 'Monthly sales revenue', ledger: 'Sales' },
-  { id: 'acc-2', type: 'expense', category: 'Cost of Goods Sold', amount: 350000, date: '2026-09-01', description: 'Cost of goods sold', ledger: 'COGS' },
-  { id: 'acc-3', type: 'expense', category: 'Rent', amount: 30000, date: '2026-09-01', description: 'Monthly shop rent', ledger: 'Rent' },
-  { id: 'acc-4', type: 'expense', category: 'Staff Salary', amount: 45000, date: '2026-09-01', description: 'Staff wages & salaries', ledger: 'Payroll' },
-  { id: 'acc-5', type: 'expense', category: 'Utilities', amount: 8000, date: '2026-09-01', description: 'Electricity, water & internet', ledger: 'Utilities' },
-  { id: 'acc-6', type: 'expense', category: 'Other Expenses', amount: 12000, date: '2026-09-01', description: 'Miscellaneous expenses', ledger: 'Misc' },
-  { id: 'acc-7', type: 'tax', category: 'GST Payable', amount: 8000, date: '2026-09-01', description: 'Net GST output liability', ledger: 'GST' },
-  { id: 'acc-8', type: 'asset', category: 'Cash in Hand', amount: 50000, date: '2026-09-15', description: 'Counter register cash', ledger: 'Cash' },
-  { id: 'acc-9', type: 'asset', category: 'Bank Balance', amount: 150000, date: '2026-09-15', description: 'Current bank account', ledger: 'Bank' },
-  { id: 'acc-10', type: 'asset', category: 'Accounts Receivable', amount: 25000, date: '2026-09-15', description: 'Pending customer dues', ledger: 'Receivables' },
-  { id: 'acc-11', type: 'asset', category: 'Inventory Value', amount: 250000, date: '2026-09-15', description: 'Current catalog stock value', ledger: 'Inventory' },
-  { id: 'acc-12', type: 'liability', category: 'Accounts Payable', amount: 50000, date: '2026-09-15', description: 'Outstanding vendor dues', ledger: 'Payables' },
-];
+interface ExpenseRow {
+  id: string;
+  amount: number; // in paise
+  notes: string | null;
+  created_at: number;
+}
 
 export const AccountingScreen: React.FC = () => {
-  const { colors, invoices } = useAppStore();
-  const [entries, setEntries] = useState<AccountingEntry[]>(INITIAL_ACCOUNTING_ENTRIES);
+  const { colors } = useAppStore();
+
+  // Financial Metrics State (In Paise)
+  const [grossRevenuePaise, setGrossRevenuePaise] = useState(0);
+  const [cogsPaise, setCogsPaise] = useState(0);
+  const [operatingExpensesPaise, setOperatingExpensesPaise] = useState(0);
+  const [gstSummary, setGstSummary] = useState<HsnGstSummary[]>([]);
+  const [expenseList, setExpenseList] = useState<ExpenseRow[]>([]);
 
   // Modals
   const [expenseModalVisible, setExpenseModalVisible] = useState(false);
-  const [glModalVisible, setGlModalVisible] = useState(false);
   const [gstModalVisible, setGstModalVisible] = useState(false);
 
-  // Form
-  const [expCategory, setExpCategory] = useState('Utilities');
+  // Form State
+  const [expTitle, setExpTitle] = useState('');
   const [expAmount, setExpAmount] = useState('');
-  const [expDesc, setExpDesc] = useState('');
+  const [expCategory, setExpCategory] = useState<'Rent' | 'Utilities' | 'Wages' | 'Tea/Pooja' | 'Miscellaneous'>('Utilities');
+  const [expPaymentMode, setExpPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('CASH');
 
-  // Live sales revenue from store invoices if available
-  const realSales = invoices
-    .filter(i => i.status === 'Paid')
-    .reduce((s, i) => s + i.totalAmount, 0);
+  const loadFinancialData = useCallback(async () => {
+    try {
+      const db = await getDatabase();
 
-  const revenue = realSales > 0 ? realSales : entries.filter(e => e.type === 'revenue').reduce((s, e) => s + e.amount, 0);
-  const cogs = Math.round(revenue * 0.7);
-  const grossProfit = revenue - cogs;
-  const grossMargin = revenue > 0 ? ((grossProfit / revenue) * 100).toFixed(0) : '0';
+      // 1. Gross Revenue (Taxable amount of completed sales)
+      const revRow = await db.getFirstAsync<{ rev: number }>(
+        "SELECT COALESCE(SUM(total_amount), 0) AS rev FROM transactions WHERE transaction_type = 'SALE' AND status = 'COMPLETED' AND is_deleted = 0"
+      );
+      setGrossRevenuePaise(revRow?.rev || 0);
 
-  const opExpenses = entries
-    .filter(e => e.type === 'expense' && e.category !== 'Cost of Goods Sold')
-    .reduce((s, e) => s + e.amount, 0);
+      // 2. Cost of Goods Sold (COGS)
+      const cogsRow = await db.getFirstAsync<{ cogs: number }>(
+        `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cogs 
+         FROM transaction_items ti 
+         JOIN transactions t ON ti.transaction_id = t.id 
+         WHERE t.status = 'COMPLETED' AND t.is_deleted = 0`
+      );
+      setCogsPaise(cogsRow?.cogs || 0);
 
-  const netProfit = grossProfit - opExpenses;
-  const netMargin = revenue > 0 ? ((netProfit / revenue) * 100).toFixed(0) : '0';
-  const gstPayable = Math.round(revenue * 0.05);
+      // 3. Operating Expenses
+      const expRow = await db.getFirstAsync<{ exp: number }>(
+        "SELECT COALESCE(SUM(amount), 0) AS exp FROM ledger_entries WHERE account_category = 'EXPENSE' AND is_deleted = 0"
+      );
+      setOperatingExpensesPaise(expRow?.exp || 0);
 
-  const assets = entries.filter(e => e.type === 'asset');
-  const liabilities = entries.filter(e => e.type === 'liability');
+      // 4. GST Summary grouped by HSN code
+      const hsnRows = await db.getAllAsync<{
+        hsn_code: string;
+        taxable_amount: number;
+        cgst_total: number;
+        sgst_total: number;
+        igst_total: number;
+        tax_total: number;
+      }>(
+        `SELECT 
+           COALESCE(ti.hsn_code_snapshot, '0000') AS hsn_code,
+           COALESCE(SUM(ti.taxable_amount), 0) AS taxable_amount,
+           COALESCE(SUM(ROUND((ti.taxable_amount * ti.cgst_rate_snapshot) / 10000)), 0) AS cgst_total,
+           COALESCE(SUM(ROUND((ti.taxable_amount * ti.sgst_rate_snapshot) / 10000)), 0) AS sgst_total,
+           COALESCE(SUM(ROUND((ti.taxable_amount * ti.igst_rate_snapshot) / 10000)), 0) AS igst_total,
+           COALESCE(SUM(ti.tax_total), 0) AS tax_total
+         FROM transaction_items ti
+         JOIN transactions t ON ti.transaction_id = t.id
+         WHERE t.status = 'COMPLETED' AND t.is_deleted = 0
+         GROUP BY ti.hsn_code_snapshot
+         ORDER BY taxable_amount DESC`
+      );
+      setGstSummary(hsnRows);
 
-  const handleAddExpense = () => {
+      // 5. Recent Expenses
+      const recentExpenses = await db.getAllAsync<ExpenseRow>(
+        `SELECT id, amount, notes, created_at 
+         FROM ledger_entries 
+         WHERE account_category = 'EXPENSE' AND is_deleted = 0 
+         ORDER BY created_at DESC LIMIT 15`
+      );
+      setExpenseList(recentExpenses);
+    } catch (err) {
+      console.error('[AccountingScreen] Failed to load data:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFinancialData();
+  }, [loadFinancialData]);
+
+  // Derived P&L Metrics
+  const grossProfitPaise = grossRevenuePaise - cogsPaise;
+  const netProfitPaise = grossProfitPaise - operatingExpensesPaise;
+  const grossMargin = grossRevenuePaise > 0 ? ((grossProfitPaise / grossRevenuePaise) * 100).toFixed(1) : '0';
+  const netMargin = grossRevenuePaise > 0 ? ((netProfitPaise / grossRevenuePaise) * 100).toFixed(1) : '0';
+
+  const totalGstLiabilityPaise = gstSummary.reduce((sum, h) => sum + h.tax_total, 0);
+
+  const formatRupees = (paise: number) =>
+    `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const handleLogExpense = async () => {
     const amt = parseFloat(expAmount) || 0;
     if (amt <= 0) {
       Alert.alert('Invalid Amount', 'Please enter a valid expense amount.');
       return;
     }
-    const newEntry: AccountingEntry = {
-      id: `acc-${Date.now()}`,
-      type: 'expense',
-      category: expCategory,
-      amount: amt,
-      date: new Date().toISOString().split('T')[0],
-      description: expDesc || expCategory,
-      ledger: expCategory,
-    };
-    setEntries(prev => [newEntry, ...prev]);
-    setExpAmount('');
-    setExpDesc('');
-    setExpenseModalVisible(false);
-    Alert.alert('Expense Logged', `₹${amt} logged under ${expCategory}.`);
-  };
+    try {
+      const db = await getDatabase();
+      const amtPaise = Math.round(amt * 100);
+      const ledgerId = generateUUID();
+      const now = Date.now();
+      const title = expTitle.trim() || expCategory;
 
-  const formatCurrency = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+      await db.runAsync(
+        `INSERT INTO ledger_entries (
+          id, contact_id, transaction_id, account_category, entry_type,
+          amount, receipt_image_path, notes, is_deleted, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+        [
+          ledgerId,
+          null,
+          null,
+          'EXPENSE',
+          'DEBIT',
+          amtPaise,
+          null,
+          `${expCategory}: ${title} (${expPaymentMode})`,
+          now,
+        ]
+      );
+
+      setExpenseModalVisible(false);
+      setExpTitle('');
+      setExpAmount('');
+      await loadFinancialData();
+      Alert.alert('Expense Saved', `₹${amt.toFixed(2)} logged under ${expCategory}.`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to save expense');
+    }
+  };
 
   return (
     <ScrollView
@@ -105,228 +176,223 @@ export const AccountingScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Module Title Header */}
-      <View style={styles.moduleHeader}>
-        <View style={styles.titleRow}>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <IconifyIcon name="lucide:calculator" size={24} color={colors.primary} />
-          <Text style={[styles.moduleTitle, { color: colors.text }]}>Accounting Module</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Accounting & P&L</Text>
         </View>
-        <Badge label="P&L / Ledger" variant="primary" />
+        <Button
+          title="+ Log Expense"
+          variant="primary"
+          size="sm"
+          onPress={() => setExpenseModalVisible(true)}
+        />
       </View>
 
-      {/* 📈 PROFIT & LOSS CARD (Exact specification) */}
-      <Card style={[styles.plCard, { backgroundColor: '#156DFF' }]}>
-        <Text style={styles.plCardTitle}>📈 PROFIT & LOSS (This Month)</Text>
+      {/* 📊 P&L EXECUTIVE SUMMARY */}
+      <Card style={[styles.summaryCard, { backgroundColor: '#1E293B' }]}>
+        <Text style={styles.cardHeaderTitle}>PROFIT & LOSS STATEMENT</Text>
+        <Text style={styles.cardSubTitle}>Real-time calculations from settled SQLite transactions</Text>
 
-        <View style={styles.plRow}>
-          <Text style={styles.plLabel}>Sales</Text>
-          <Text style={styles.plVal}>{formatCurrency(revenue)}</Text>
-        </View>
-        <View style={styles.plRow}>
-          <Text style={styles.plLabel}>COGS</Text>
-          <Text style={styles.plVal}>-{formatCurrency(cogs)}</Text>
+        <View style={styles.metricRow}>
+          <Text style={styles.metricLabel}>Gross Sales Revenue:</Text>
+          <Text style={[styles.metricVal, { color: '#F8FAFC' }]}>{formatRupees(grossRevenuePaise)}</Text>
         </View>
 
-        <View style={styles.plDivider} />
-
-        <View style={styles.plRow}>
-          <Text style={[styles.plLabel, { fontWeight: '700' }]}>Gross Profit</Text>
-          <Text style={[styles.plVal, { fontWeight: '800' }]}>{formatCurrency(grossProfit)} ({grossMargin}%)</Text>
-        </View>
-        <View style={styles.plRow}>
-          <Text style={styles.plLabel}>Op. Expenses</Text>
-          <Text style={styles.plVal}>-{formatCurrency(opExpenses)}</Text>
+        <View style={styles.metricRow}>
+          <Text style={styles.metricLabel}>Less: Cost of Goods Sold (COGS):</Text>
+          <Text style={[styles.metricVal, { color: '#FDA4AF' }]}>-{formatRupees(cogsPaise)}</Text>
         </View>
 
-        <View style={styles.plDivider} />
+        <View style={[styles.divider, { backgroundColor: 'rgba(255,255,255,0.2)' }]} />
 
-        <View style={styles.plRow}>
-          <Text style={[styles.plLabel, { fontWeight: '900', fontSize: 15 }]}>Net Profit</Text>
-          <Text style={[styles.plVal, { fontWeight: '900', fontSize: 16, color: '#A7F3D0' }]}>
-            {formatCurrency(netProfit)} ({netMargin}%)
+        <View style={styles.metricRow}>
+          <Text style={[styles.metricLabel, { fontWeight: '700' }]}>Gross Operating Profit:</Text>
+          <Text style={[styles.metricVal, { color: '#6EE7B7', fontWeight: '800' }]}>
+            {formatRupees(grossProfitPaise)} ({grossMargin}%)
           </Text>
         </View>
-        <View style={styles.plRow}>
-          <Text style={styles.plLabel}>GST Payable</Text>
-          <Text style={styles.plVal}>{formatCurrency(gstPayable)}</Text>
+
+        <View style={styles.metricRow}>
+          <Text style={styles.metricLabel}>Less: Operating Expenses:</Text>
+          <Text style={[styles.metricVal, { color: '#FDA4AF' }]}>-{formatRupees(operatingExpensesPaise)}</Text>
         </View>
-      </Card>
 
-      {/* 🔍 QUICK ACTIONS */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>🔍 QUICK ACTIONS</Text>
-      <View style={styles.quickActionsGrid}>
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setGlModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#EBF2FF' }]}>
-            <IconifyIcon name="lucide:receipt" size={18} color="#156DFF" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>GENERAL LEDGER</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>View all ledger accounts</Text>
-        </TouchableOpacity>
+        <View style={[styles.divider, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
 
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setExpenseModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#FEE2E2' }]}>
-            <IconifyIcon name="lucide:plus" size={18} color="#EF4444" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>EXPENSE ENTRY</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Record direct expense</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setGstModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#FEF3C7' }]}>
-            <IconifyIcon name="lucide:file-text" size={18} color="#F59E0B" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>GST FILING</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>GSTR-1 & 3B summary</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => Alert.alert('Trial Balance', `Debit Total: ₹${(revenue + opExpenses).toLocaleString('en-IN')}\nCredit Total: ₹${(revenue + opExpenses).toLocaleString('en-IN')}\nStatus: Balanced ✅`)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#ECFDF5' }]}>
-            <IconifyIcon name="lucide:shield" size={18} color="#10B981" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>TRIAL BALANCE</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Debit/Credit check</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 📊 ACCOUNT SUMMARY */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>📊 ACCOUNTS SUMMARY</Text>
-      <Card style={styles.summaryCard}>
-        <Text style={[styles.subGroupHeading, { color: colors.primary }]}>ASSETS</Text>
-        {assets.map((a) => (
-          <View key={a.id} style={[styles.summaryItemRow, { borderBottomColor: colors.divider }]}>
-            <Text style={[styles.summaryLabel, { color: colors.text }]}>├─ {a.category}</Text>
-            <Text style={[styles.summaryVal, { color: colors.text }]}>{formatCurrency(a.amount)}</Text>
-          </View>
-        ))}
-
-        <Text style={[styles.subGroupHeading, { color: '#EF4444', marginTop: 12 }]}>LIABILITIES</Text>
-        {liabilities.map((l) => (
-          <View key={l.id} style={[styles.summaryItemRow, { borderBottomColor: colors.divider, borderBottomWidth: 0 }]}>
-            <Text style={[styles.summaryLabel, { color: colors.text }]}>└─ {l.category}</Text>
-            <Text style={[styles.summaryVal, { color: colors.text }]}>{formatCurrency(l.amount)}</Text>
-          </View>
-        ))}
-      </Card>
-
-      {/* MODALS */}
-      <Modal
-        visible={expenseModalVisible}
-        title="Record New Expense"
-        onClose={() => setExpenseModalVisible(false)}
-      >
-        <View style={{ paddingVertical: 8 }}>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Expense Category</Text>
-          <View style={styles.catChipsRow}>
-            {['Rent', 'Staff Salary', 'Utilities', 'Logistics', 'Marketing', 'Repairs'].map((cat) => (
-              <TouchableOpacity
-                key={cat}
-                style={[
-                  styles.catChip,
-                  {
-                    backgroundColor: expCategory === cat ? colors.primary : colors.surface,
-                    borderColor: expCategory === cat ? colors.primary : colors.border,
-                  },
-                ]}
-                onPress={() => setExpCategory(cat)}
-              >
-                <Text style={{ color: expCategory === cat ? '#FFFFFF' : colors.text, fontSize: 12, fontWeight: '700' }}>
-                  {cat}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 12 }]}>Amount (₹) *</Text>
-          <TextInput
-            placeholder="e.g. 5000"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="decimal-pad"
-            value={expAmount}
-            onChangeText={setExpAmount}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 10 }]}>Description</Text>
-          <TextInput
-            placeholder="e.g. Electric bill for August"
-            placeholderTextColor={colors.textTertiary}
-            value={expDesc}
-            onChangeText={setExpDesc}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-
-          <TouchableOpacity
-            style={[styles.modalSubmitBtn, { backgroundColor: '#156DFF' }]}
-            onPress={handleAddExpense}
+        <View style={styles.metricRow}>
+          <Text style={[styles.metricLabel, { fontWeight: '800', fontSize: 15 }]}>Net Bottom-Line Profit:</Text>
+          <Text
+            style={[
+              styles.metricVal,
+              {
+                color: netProfitPaise >= 0 ? '#34D399' : '#F87171',
+                fontWeight: '900',
+                fontSize: 18,
+              },
+            ]}
           >
-            <Text style={styles.modalSubmitBtnText}>LOG EXPENSE</Text>
-          </TouchableOpacity>
+            {formatRupees(netProfitPaise)} ({netMargin}%)
+          </Text>
         </View>
-      </Modal>
+      </Card>
 
-      <Modal
-        visible={glModalVisible}
-        title="General Ledger Accounts"
-        onClose={() => setGlModalVisible(false)}
-      >
-        <ScrollView style={{ maxHeight: 380 }}>
-          {entries.map((e) => (
-            <View key={e.id} style={[styles.glRow, { borderBottomColor: colors.divider }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.glTitle, { color: colors.text }]}>{e.category}</Text>
-                <Text style={[styles.glSub, { color: colors.textSecondary }]}>{e.description} • {e.date}</Text>
-              </View>
-              <Text style={[styles.glAmt, { color: e.type === 'revenue' || e.type === 'asset' ? '#10B981' : colors.text }]}>
-                {formatCurrency(e.amount)}
-              </Text>
-            </View>
-          ))}
-        </ScrollView>
-      </Modal>
-
-      <Modal
-        visible={gstModalVisible}
-        title="GST Compliance & Returns"
-        onClose={() => setGstModalVisible(false)}
-      >
-        <View style={{ paddingVertical: 8, gap: 10 }}>
-          <View style={styles.gstBox}>
-            <Text style={{ fontWeight: '800', color: colors.text }}>Output Tax (Collected on Sales):</Text>
-            <Text style={{ fontWeight: '800', color: '#10B981', fontSize: 16 }}>{formatCurrency(gstPayable)}</Text>
-          </View>
-          <View style={styles.gstBox}>
-            <Text style={{ fontWeight: '800', color: colors.text }}>Input Tax Credit (ITC on Purchases):</Text>
-            <Text style={{ fontWeight: '800', color: '#06B6D4', fontSize: 16 }}>{formatCurrency(Math.round(gstPayable * 0.6))}</Text>
-          </View>
-          <View style={[styles.gstBox, { backgroundColor: '#FEF3C7' }]}>
-            <Text style={{ fontWeight: '900', color: '#B45309' }}>Net Tax Payable to Govt:</Text>
-            <Text style={{ fontWeight: '900', color: '#B45309', fontSize: 16 }}>{formatCurrency(Math.round(gstPayable * 0.4))}</Text>
+      {/* 📑 GST SUMMARY ACCORDION */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>GST Compliance Liability</Text>
+            <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>
+              Output GST Collected: {formatRupees(totalGstLiabilityPaise)}
+            </Text>
           </View>
           <Button
-            title="Download GSTR-3B Summary"
-            variant="primary"
-            onPress={() => {
-              setGstModalVisible(false);
-              Alert.alert('GSTR-3B Generated', 'JSON report prepared for GST portal upload.');
-            }}
+            title="View HSN Breakdown"
+            variant="outline"
+            size="sm"
+            onPress={() => setGstModalVisible(true)}
           />
         </View>
+      </Card>
+
+      {/* 🧾 RECENT OPERATIONAL EXPENSES */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Logged Store Expenses</Text>
+          <Badge label={`${expenseList.length} records`} variant="neutral" />
+        </View>
+
+        {expenseList.length === 0 ? (
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            No operational expenses logged yet. Tap "+ Log Expense" to record rent, tea, utilities, or supplies.
+          </Text>
+        ) : (
+          expenseList.map((exp) => (
+            <View key={exp.id} style={[styles.expRow, { borderBottomColor: colors.divider }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.expNotes, { color: colors.text }]}>{exp.notes || 'Operating Expense'}</Text>
+                <Text style={[styles.expDate, { color: colors.textTertiary }]}>
+                  {new Date(exp.created_at).toLocaleDateString('en-IN')}
+                </Text>
+              </View>
+              <Text style={[styles.expAmount, { color: colors.danger }]}>-{formatRupees(exp.amount)}</Text>
+            </View>
+          ))
+        )}
+      </Card>
+
+      {/* Log Expense Modal */}
+      <Modal
+        visible={expenseModalVisible}
+        title="Record Operating Expense"
+        onClose={() => setExpenseModalVisible(false)}
+      >
+        <Input
+          label="Expense Title / Payee *"
+          value={expTitle}
+          onChangeText={setExpTitle}
+          placeholder="e.g. Mahavitaran Electricity Bill"
+        />
+        <Input
+          label="Amount (₹) *"
+          value={expAmount}
+          onChangeText={setExpAmount}
+          keyboardType="numeric"
+          placeholder="1500.00"
+        />
+
+        {/* Expense Category Selection */}
+        <Text style={[styles.formLabel, { color: colors.text }]}>Category</Text>
+        <View style={styles.categoryPills}>
+          {(['Rent', 'Utilities', 'Wages', 'Tea/Pooja', 'Miscellaneous'] as const).map((cat) => (
+            <TouchableOpacity
+              key={cat}
+              style={[
+                styles.catChip,
+                expCategory === cat && { backgroundColor: colors.primary },
+                { borderColor: colors.border },
+              ]}
+              onPress={() => setExpCategory(cat)}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: expCategory === cat ? '#FFF' : colors.text }}>
+                {cat}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Payment Mode Selection */}
+        <Text style={[styles.formLabel, { color: colors.text }]}>Disbursed Via</Text>
+        <View style={styles.categoryPills}>
+          {(['CASH', 'UPI', 'BANK'] as const).map((mode) => (
+            <TouchableOpacity
+              key={mode}
+              style={[
+                styles.catChip,
+                expPaymentMode === mode && { backgroundColor: colors.primary },
+                { borderColor: colors.border },
+              ]}
+              onPress={() => setExpPaymentMode(mode)}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: expPaymentMode === mode ? '#FFF' : colors.text }}>
+                {mode === 'CASH' ? 'Cash Drawer' : mode === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Button
+          title="Save Operating Expense"
+          variant="primary"
+          style={{ marginTop: 16 }}
+          onPress={handleLogExpense}
+        />
+      </Modal>
+
+      {/* GST HSN Breakdown Modal */}
+      <Modal
+        visible={gstModalVisible}
+        title="HSN-wise GST Breakdown"
+        onClose={() => setGstModalVisible(false)}
+      >
+        <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+          {gstSummary.length === 0 ? (
+            <Text style={{ textAlign: 'center', padding: 16, color: colors.textSecondary }}>
+              No settled transactions with GST data found.
+            </Text>
+          ) : (
+            gstSummary.map((hsn) => (
+              <View key={hsn.hsn_code} style={[styles.hsnCard, { backgroundColor: colors.inputBg }]}>
+                <View style={styles.hsnTopRow}>
+                  <Text style={[styles.hsnCode, { color: colors.primary }]}>HSN: {hsn.hsn_code}</Text>
+                  <Text style={[styles.hsnTaxable, { color: colors.text }]}>
+                    Taxable: {formatRupees(hsn.taxable_amount)}
+                  </Text>
+                </View>
+                <View style={styles.hsnTaxRow}>
+                  <Text style={[styles.hsnTaxItem, { color: colors.textSecondary }]}>
+                    CGST: {formatRupees(hsn.cgst_total)}
+                  </Text>
+                  <Text style={[styles.hsnTaxItem, { color: colors.textSecondary }]}>
+                    SGST: {formatRupees(hsn.sgst_total)}
+                  </Text>
+                  {hsn.igst_total > 0 && (
+                    <Text style={[styles.hsnTaxItem, { color: colors.textSecondary }]}>
+                      IGST: {formatRupees(hsn.igst_total)}
+                    </Text>
+                  )}
+                </View>
+                <View style={[styles.hsnTotalRow, { borderTopColor: colors.divider }]}>
+                  <Text style={{ fontWeight: '800', fontSize: 12, color: colors.text }}>Total Tax:</Text>
+                  <Text style={{ fontWeight: '800', fontSize: 13, color: colors.primary }}>
+                    {formatRupees(hsn.tax_total)}
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
+        </ScrollView>
       </Modal>
     </ScrollView>
   );
@@ -339,174 +405,143 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 40,
+    gap: 16,
   },
-  moduleHeader: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  moduleTitle: {
+  title: {
     fontSize: 18,
     fontWeight: '900',
     letterSpacing: -0.3,
   },
-  plCard: {
-    borderRadius: 18,
+  summaryCard: {
     padding: 16,
-    marginBottom: 16,
+    borderRadius: 16,
   },
-  plCardTitle: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    marginBottom: 10,
-  },
-  plRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 3,
-  },
-  plLabel: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 13,
-  },
-  plVal: {
-    color: '#FFFFFF',
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  plDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    marginVertical: 6,
-  },
-  sectionHeading: {
+  cardHeaderTitle: {
+    color: '#94A3B8',
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 10,
+    letterSpacing: 0.5,
   },
-  quickActionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 20,
-  },
-  actionCard: {
-    width: '48%',
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
-  },
-  actionIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  actionTitle: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
-  actionSub: {
-    fontSize: 10,
-    marginTop: 2,
-  },
-  summaryCard: {
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 16,
-  },
-  subGroupHeading: {
+  cardSubTitle: {
+    color: '#64748B',
     fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 6,
+    marginTop: 2,
+    marginBottom: 12,
   },
-  summaryItemRow: {
+  metricRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
+    alignItems: 'center',
+    marginVertical: 4,
   },
-  summaryLabel: {
+  metricLabel: {
+    color: '#CBD5E1',
     fontSize: 13,
+  },
+  metricVal: {
+    fontSize: 14,
+    fontWeight: '700',
     fontFamily: 'monospace',
   },
-  summaryVal: {
-    fontSize: 13,
+  divider: {
+    height: 1,
+    marginVertical: 8,
+  },
+  sectionCard: {
+    padding: 14,
+    borderRadius: 14,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 14,
     fontWeight: '800',
   },
-  modalLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 4,
+  sectionSub: {
+    fontSize: 11.5,
+    marginTop: 2,
   },
-  modalInput: {
-    height: 42,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+  emptyText: {
+    fontSize: 12.5,
+    textAlign: 'center',
+    paddingVertical: 14,
+  },
+  expRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+  },
+  expNotes: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  expDate: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  expAmount: {
     fontSize: 13.5,
+    fontWeight: '800',
   },
-  catChipsRow: {
+  formLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  categoryPills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: 4,
+    marginBottom: 10,
   },
   catChip: {
-    borderWidth: 1,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
     borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderWidth: 1,
   },
-  modalSubmitBtn: {
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 16,
+  hsnCard: {
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 8,
   },
-  modalSubmitBtnText: {
-    color: '#FFFFFF',
+  hsnTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  hsnCode: {
     fontSize: 13,
     fontWeight: '800',
   },
-  glRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-  },
-  glTitle: {
-    fontSize: 13.5,
+  hsnTaxable: {
+    fontSize: 12.5,
     fontWeight: '700',
   },
-  glSub: {
-    fontSize: 11,
-    marginTop: 2,
+  hsnTaxRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 6,
   },
-  glAmt: {
-    fontSize: 13.5,
-    fontWeight: '800',
+  hsnTaxItem: {
+    fontSize: 11.5,
   },
-  gstBox: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+  hsnTotalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    borderTopWidth: 1,
+    paddingTop: 6,
   },
 });

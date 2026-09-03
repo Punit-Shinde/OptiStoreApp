@@ -143,6 +143,24 @@ export interface SyncOutboxRow {
   sync_status: 'PENDING' | 'SYNCED' | 'FAILED' | string;
 }
 
+export interface StaffRow {
+  id: string;
+  name: string;
+  phone: string;
+  role: string;
+  salary_type: 'MONTHLY' | 'DAILY' | string;
+  base_salary: number; // in paise
+  is_active: number;
+  created_at: number;
+}
+
+export interface StaffAttendanceRow {
+  id: string;
+  staff_id: string;
+  date: string; // YYYY-MM-DD
+  status: 'PRESENT' | 'HALF_DAY' | 'ABSENT' | string;
+}
+
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -357,6 +375,32 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
         sync_status TEXT DEFAULT 'PENDING'
       );
       CREATE INDEX IF NOT EXISTS idx_sync_outbox_status ON sync_outbox(sync_status);
+    `);
+
+    // 12. staff
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS staff (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        role TEXT NOT NULL,
+        salary_type TEXT NOT NULL,
+        base_salary INTEGER NOT NULL,
+        is_active INTEGER DEFAULT 1,
+        created_at INTEGER NOT NULL
+      );
+    `);
+
+    // 13. staff_attendance
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS staff_attendance (
+        id TEXT PRIMARY KEY,
+        staff_id TEXT NOT NULL REFERENCES staff(id),
+        date TEXT NOT NULL,
+        status TEXT NOT NULL,
+        UNIQUE(staff_id, date)
+      );
+      CREATE INDEX IF NOT EXISTS idx_attendance_date ON staff_attendance(date);
     `);
 
     // Seed default invoice sequence for FY 2026-2027 if absent

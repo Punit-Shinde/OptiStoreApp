@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,115 +6,238 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  TextInput,
 } from 'react-native';
 import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { Input } from '../components/ui/Input';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
 
-interface StaffItem {
-  id: string;
-  name: string;
-  role: string;
-  phone: string;
-  wageType: 'daily' | 'monthly';
-  wageAmount: number;
-  daysPresent: number;
-  advanceDue: number;
-  status: 'Active' | 'On Leave';
+interface StaffWithAttendance extends StaffRow {
+  todayStatus: 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'UNMARKED';
+  daysPresentThisMonth: number;
+  totalAdvancesPaise: number;
 }
-
-const INITIAL_STAFF: StaffItem[] = [
-  { id: 's-1', name: 'Raj Kumar', role: 'Cashier', phone: '+91 98765 43210', wageType: 'daily', wageAmount: 500, daysPresent: 22, advanceDue: 3000, status: 'Active' },
-  { id: 's-2', name: 'Priya Sharma', role: 'Stock Manager', phone: '+91 98765 43211', wageType: 'daily', wageAmount: 500, daysPresent: 21, advanceDue: 0, status: 'Active' },
-  { id: 's-3', name: 'Arjun Singh', role: 'Delivery', phone: '+91 98765 43212', wageType: 'daily', wageAmount: 600, daysPresent: 20, advanceDue: 2000, status: 'Active' },
-  { id: 's-4', name: 'Meena Devi', role: 'Helper', phone: '+91 98765 43213', wageType: 'daily', wageAmount: 400, daysPresent: 18, advanceDue: 0, status: 'Active' },
-  { id: 's-5', name: 'Vikram Patel', role: 'Store Manager', phone: '+91 98765 43214', wageType: 'monthly', wageAmount: 25000, daysPresent: 24, advanceDue: 5000, status: 'Active' },
-];
 
 export const PayrollScreen: React.FC = () => {
   const { colors } = useAppStore();
-  const [staff, setStaff] = useState<StaffItem[]>(INITIAL_STAFF);
+
+  const [staffList, setStaffList] = useState<StaffWithAttendance[]>([]);
+  const [selectedStaff, setSelectedStaff] = useState<StaffWithAttendance | null>(null);
 
   // Modals
-  const [attendanceModalVisible, setAttendanceModalVisible] = useState(false);
-  const [advanceModalVisible, setAdvanceModalVisible] = useState(false);
-  const [payModalVisible, setPayModalVisible] = useState(false);
   const [newStaffModalVisible, setNewStaffModalVisible] = useState(false);
+  const [advanceModalVisible, setAdvanceModalVisible] = useState(false);
 
-  const [selectedStaff, setSelectedStaff] = useState<StaffItem | null>(null);
-  const [advanceAmount, setAdvanceAmount] = useState('');
+  // New Staff Form
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState('Sales Assistant');
+  const [salaryType, setSalaryType] = useState<'MONTHLY' | 'DAILY'>('DAILY');
+  const [baseSalaryInput, setBaseSalaryInput] = useState('500');
+
+  // Advance Form
+  const [advanceAmountInput, setAdvanceAmountInput] = useState('');
   const [advanceReason, setAdvanceReason] = useState('');
+  const [deductFromTill, setDeductFromTill] = useState(true);
 
-  // New Staff form
-  const [newStaffName, setNewStaffName] = useState('');
-  const [newStaffRole, setNewStaffRole] = useState('');
-  const [newStaffWage, setNewStaffWage] = useState('500');
-  const [newStaffType, setNewStaffType] = useState<'daily' | 'monthly'>('daily');
+  const todayIso = new Date().toISOString().split('T')[0];
+  const currentMonthPrefix = todayIso.slice(0, 7); // YYYY-MM
 
-  // Overview stats
-  const totalStaff = staff.length;
-  const dailyStaff = staff.filter(s => s.wageType === 'daily').length;
-  const monthlyStaff = staff.filter(s => s.wageType === 'monthly').length;
-  const totalPayroll = staff.reduce((sum, s) => {
-    return sum + (s.wageType === 'daily' ? s.wageAmount * s.daysPresent : s.wageAmount);
-  }, 0);
-  const totalAdvances = staff.reduce((sum, s) => sum + s.advanceDue, 0);
+  // Load Staff & Attendance from SQLite
+  const loadStaffData = useCallback(async () => {
+    try {
+      const db = await getDatabase();
 
-  const handlePayWage = (s: StaffItem) => {
-    Alert.alert(
-      'Confirm Wage Payment',
-      `Disburse ${s.wageType === 'daily' ? `₹${s.wageAmount} (Daily wage)` : `monthly salary`} to ${s.name}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Disburse Cash',
-          onPress: () => {
-            Alert.alert('Payment Successful', `Wage voucher generated and cash paid to ${s.name}.`);
-          },
-        },
-      ]
-    );
+      // Seed initial sample staff if table is empty
+      const countRow = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM staff');
+      if (!countRow || countRow.count === 0) {
+        const now = Date.now();
+        await db.runAsync(
+          `INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) VALUES 
+           (?, ?, ?, ?, ?, ?, 1, ?),
+           (?, ?, ?, ?, ?, ?, 1, ?),
+           (?, ?, ?, ?, ?, ?, 1, ?)`,
+          [
+            'staff-1', 'Rajesh Sharma', '+91 98765 43210', 'Head Cashier', 'MONTHLY', 2500000, now,
+            'staff-2', 'Priya Patel', '+91 98765 43211', 'Counter Assistant', 'DAILY', 60000, now,
+            'staff-3', 'Vikram Singh', '+91 98765 43212', 'Warehouse & Delivery', 'DAILY', 50000, now,
+          ]
+        );
+      }
+
+      const rows = await db.getAllAsync<StaffRow>(
+        'SELECT * FROM staff WHERE is_active = 1 ORDER BY created_at ASC'
+      );
+
+      // Fetch today's attendance
+      const todayAttendance = await db.getAllAsync<{ staff_id: string; status: string }>(
+        'SELECT staff_id, status FROM staff_attendance WHERE date = ?',
+        [todayIso]
+      );
+      const todayMap = new Map(todayAttendance.map((a) => [a.staff_id, a.status]));
+
+      // Fetch month attendance counts
+      const monthAttendance = await db.getAllAsync<{ staff_id: string; present_days: number }>(
+        `SELECT staff_id, COUNT(*) AS present_days 
+         FROM staff_attendance 
+         WHERE date LIKE ? AND status IN ('PRESENT', 'HALF_DAY')
+         GROUP BY staff_id`,
+        [`${currentMonthPrefix}%`]
+      );
+      const monthMap = new Map(monthAttendance.map((m) => [m.staff_id, m.present_days]));
+
+      // Fetch advances from ledger_entries
+      const advancesRows = await db.getAllAsync<{ notes: string; amount: number }>(
+        "SELECT notes, amount FROM ledger_entries WHERE account_category = 'SALARY' AND is_deleted = 0"
+      );
+
+      const staffWithStats: StaffWithAttendance[] = rows.map((s) => {
+        const todayStat = (todayMap.get(s.id) as any) || 'UNMARKED';
+        const daysPresent = monthMap.get(s.id) || 0;
+
+        // Sum advances matching staff ID in notes or matching name
+        const staffAdvances = advancesRows
+          .filter((a) => a.notes?.includes(s.id) || a.notes?.includes(s.name))
+          .reduce((sum, a) => sum + a.amount, 0);
+
+        return {
+          ...s,
+          todayStatus: todayStat,
+          daysPresentThisMonth: daysPresent,
+          totalAdvancesPaise: staffAdvances,
+        };
+      });
+
+      setStaffList(staffWithStats);
+    } catch (err) {
+      console.error('[PayrollScreen] Failed to load staff:', err);
+    }
+  }, [todayIso, currentMonthPrefix]);
+
+  useEffect(() => {
+    loadStaffData();
+  }, [loadStaffData]);
+
+  // Mark Daily Attendance
+  const handleMarkAttendance = async (staffId: string, status: 'PRESENT' | 'HALF_DAY' | 'ABSENT') => {
+    try {
+      const db = await getDatabase();
+      const attendanceId = generateUUID();
+
+      await db.runAsync(
+        `INSERT INTO staff_attendance (id, staff_id, date, status) 
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(staff_id, date) DO UPDATE SET status = excluded.status`,
+        [attendanceId, staffId, todayIso, status]
+      );
+
+      await loadStaffData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to update attendance.');
+    }
   };
 
-  const handleGiveAdvance = () => {
+  // Add New Staff Member
+  const handleCreateStaff = async () => {
+    if (!name.trim()) {
+      Alert.alert('Validation Error', 'Staff name is required.');
+      return;
+    }
+    const wageNum = parseFloat(baseSalaryInput) || 0;
+    if (wageNum <= 0) {
+      Alert.alert('Validation Error', 'Please enter a valid salary / wage amount.');
+      return;
+    }
+
+    try {
+      const db = await getDatabase();
+      const newStaffId = generateUUID();
+      const baseSalaryPaise = Math.round(wageNum * 100);
+      const now = Date.now();
+
+      await db.runAsync(
+        `INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) 
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+        [newStaffId, name.trim(), phone.trim() || '+91 00000 00000', role.trim() || 'Staff', salaryType, baseSalaryPaise, now]
+      );
+
+      setNewStaffModalVisible(false);
+      setName('');
+      setPhone('');
+      await loadStaffData();
+      Alert.alert('Staff Added', `${name} successfully added to the staff directory.`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to add staff member.');
+    }
+  };
+
+  // Give Salary Advance
+  const handleDisburseAdvance = async () => {
     if (!selectedStaff) return;
-    const amt = parseFloat(advanceAmount) || 0;
-    if (amt <= 0) {
+    const advanceRupees = parseFloat(advanceAmountInput) || 0;
+    if (advanceRupees <= 0) {
       Alert.alert('Invalid Amount', 'Please enter a positive advance amount.');
       return;
     }
-    setStaff(prev =>
-      prev.map(s => (s.id === selectedStaff.id ? { ...s, advanceDue: s.advanceDue + amt } : s))
-    );
-    setAdvanceModalVisible(false);
-    setAdvanceAmount('');
-    Alert.alert('Advance Granted', `₹${amt} cash advance given to ${selectedStaff.name}.`);
+
+    try {
+      const db = await getDatabase();
+      const advancePaise = Math.round(advanceRupees * 100);
+      const ledgerId = generateUUID();
+      const now = Date.now();
+
+      await db.withTransactionAsync(async () => {
+        // 1. Insert salary advance into ledger_entries
+        await db.runAsync(
+          `INSERT INTO ledger_entries (
+            id, contact_id, transaction_id, account_category, entry_type,
+            amount, receipt_image_path, notes, is_deleted, created_at
+          ) VALUES (?, ?, ?, 'SALARY', 'DEBIT', ?, null, ?, 0, ?)`,
+          [
+            ledgerId,
+            null,
+            null,
+            advancePaise,
+            `Salary Advance to ${selectedStaff.name} (ID: ${selectedStaff.id})${advanceReason ? ` - ${advanceReason}` : ''}`,
+            now,
+          ]
+        );
+
+        // 2. If deducting from active till cash, update cash_shifts expected_cash
+        if (deductFromTill) {
+          const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
+            "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+          );
+          if (activeShift) {
+            const newExpected = Math.max(0, activeShift.expected_cash - advancePaise);
+            await db.runAsync('UPDATE cash_shifts SET expected_cash = ? WHERE id = ?', [
+              newExpected,
+              activeShift.id,
+            ]);
+          }
+        }
+      });
+
+      setAdvanceModalVisible(false);
+      setAdvanceAmountInput('');
+      setAdvanceReason('');
+      await loadStaffData();
+      Alert.alert(
+        'Advance Recorded',
+        `₹${advanceRupees.toFixed(2)} advance paid to ${selectedStaff.name}.${
+          deductFromTill ? ' (Deducted from till cash)' : ''
+        }`
+      );
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to disburse advance.');
+    }
   };
 
-  const handleAddStaff = () => {
-    if (!newStaffName.trim()) return;
-    const newMember: StaffItem = {
-      id: `s-${Date.now()}`,
-      name: newStaffName.trim(),
-      role: newStaffRole.trim() || 'Staff',
-      phone: '+91 98000 00000',
-      wageType: newStaffType,
-      wageAmount: parseFloat(newStaffWage) || 500,
-      daysPresent: 1,
-      advanceDue: 0,
-      status: 'Active',
-    };
-    setStaff(prev => [newMember, ...prev]);
-    setNewStaffName('');
-    setNewStaffRole('');
-    setNewStaffModalVisible(false);
-    Alert.alert('Staff Added', `${newMember.name} added to payroll register.`);
-  };
-
-  const formatCurrency = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+  const formatRupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
   return (
     <ScrollView
@@ -122,318 +245,364 @@ export const PayrollScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Module Title Header */}
-      <View style={styles.moduleHeader}>
-        <View style={styles.titleRow}>
-          <IconifyIcon name="lucide:users" size={24} color="#EC4899" />
-          <Text style={[styles.moduleTitle, { color: colors.text }]}>Payroll Module</Text>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconifyIcon name="lucide:user" size={24} color="#8B5CF6" />
+          <Text style={[styles.title, { color: colors.text }]}>Staff & Payroll</Text>
         </View>
-        <Badge label="Staff & Wages" variant="neutral" />
+        <Button
+          title="+ Add Staff"
+          variant="primary"
+          size="sm"
+          onPress={() => setNewStaffModalVisible(true)}
+        />
       </View>
 
-      {/* 👥 STAFF OVERVIEW CARD */}
-      <Card style={[styles.overviewCard, { backgroundColor: '#EC4899' }]}>
-        <Text style={styles.overviewCardTitle}>👥 STAFF OVERVIEW</Text>
-        <View style={styles.overviewRow}>
-          <Text style={styles.overviewLabel}>├─ Total Staff:</Text>
-          <Text style={styles.overviewVal}>{totalStaff}</Text>
+      {/* Date & Today Attendance Prompt */}
+      <Card style={[styles.dateCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={styles.dateRow}>
+          <IconifyIcon name="lucide:calendar" size={18} color={colors.primary} />
+          <Text style={[styles.dateText, { color: colors.text }]}>
+            Daily Attendance for <Text style={{ fontWeight: '800' }}>{todayIso}</Text>
+          </Text>
         </View>
-        <View style={styles.overviewRow}>
-          <Text style={styles.overviewLabel}>├─ Daily Wagers:</Text>
-          <Text style={styles.overviewVal}>{dailyStaff}</Text>
-        </View>
-        <View style={styles.overviewRow}>
-          <Text style={styles.overviewLabel}>├─ Monthly Salaried:</Text>
-          <Text style={styles.overviewVal}>{monthlyStaff}</Text>
-        </View>
-        <View style={styles.overviewRow}>
-          <Text style={styles.overviewLabel}>├─ Total Payroll:</Text>
-          <Text style={styles.overviewVal}>{formatCurrency(totalPayroll)}</Text>
-        </View>
-        <View style={styles.overviewRow}>
-          <Text style={styles.overviewLabel}>└─ Pending Advances:</Text>
-          <Text style={styles.overviewVal}>{formatCurrency(totalAdvances)}</Text>
-        </View>
+        <Text style={[styles.dateSub, { color: colors.textSecondary }]}>
+          Tap P (Present), H (Half Day), or A (Absent) on each staff card to log today's roster.
+        </Text>
       </Card>
 
-      {/* 🔍 QUICK ACTIONS */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>🔍 QUICK ACTIONS</Text>
-      <View style={styles.quickActionsGrid}>
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setAttendanceModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#ECFDF5' }]}>
-            <IconifyIcon name="lucide:check" size={20} color="#10B981" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>MARK ATTENDANCE</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Daily roll call check-in</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setPayModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#FDF2F8' }]}>
-            <IconifyIcon name="lucide:wallet" size={20} color="#EC4899" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>PAY WAGES</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Disburse staff wage</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => {
-            setSelectedStaff(staff[0]);
-            setAdvanceModalVisible(true);
-          }}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#FEF3C7' }]}>
-            <IconifyIcon name="lucide:plus" size={20} color="#F59E0B" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>GIVE ADVANCE</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Log salary advance</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setNewStaffModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#EBF2FF' }]}>
-            <IconifyIcon name="lucide:user" size={20} color="#156DFF" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>ADD STAFF</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Register team member</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 📋 STAFF LIST */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>📋 STAFF LIST</Text>
-      <View style={{ gap: 12 }}>
-        {staff.map((s) => (
-          <Card key={s.id} style={styles.staffCard}>
-            <View style={styles.staffHeader}>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[styles.staffName, { color: colors.text }]}>{s.name}</Text>
-                  <Badge label={s.wageType.toUpperCase()} variant={s.wageType === 'daily' ? 'primary' : 'success'} />
+      {/* Staff Roster Cards */}
+      <View style={styles.rosterList}>
+        {staffList.map((member) => {
+          return (
+            <Card key={member.id} style={styles.staffCard}>
+              <View style={styles.staffCardTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.staffName, { color: colors.text }]}>{member.name}</Text>
+                  <Text style={[styles.staffRole, { color: colors.textSecondary }]}>
+                    {member.role} • {member.phone}
+                  </Text>
                 </View>
-                <Text style={[styles.staffRole, { color: colors.textSecondary }]}>
-                  {s.role} • {s.phone}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.payTodayBtn, { backgroundColor: '#10B981' }]}
-                activeOpacity={0.8}
-                onPress={() => handlePayWage(s)}
-              >
-                <Text style={styles.payTodayBtnText}>[Pay Today]</Text>
-              </TouchableOpacity>
-            </View>
 
-            <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+                <Badge
+                  label={
+                    member.salary_type === 'MONTHLY'
+                      ? `${formatRupees(member.base_salary)}/mo`
+                      : `${formatRupees(member.base_salary)}/day`
+                  }
+                  variant="primary"
+                />
+              </View>
 
-            <View style={styles.staffDetailsGrid}>
-              <View>
-                <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Rate</Text>
-                <Text style={[styles.detailVal, { color: colors.text }]}>
-                  {formatCurrency(s.wageAmount)}/{s.wageType === 'daily' ? 'day' : 'mo'}
-                </Text>
-              </View>
-              <View>
-                <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Present</Text>
-                <Text style={[styles.detailVal, { color: colors.text }]}>{s.daysPresent} days</Text>
-              </View>
-              <View>
-                <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Advance Due</Text>
-                <Text style={[styles.detailVal, { color: s.advanceDue > 0 ? '#EF4444' : colors.text }]}>
-                  {formatCurrency(s.advanceDue)}
-                </Text>
-              </View>
-            </View>
-          </Card>
-        ))}
-      </View>
+              {/* Attendance & Advances Metrics */}
+              <View style={styles.statsRow}>
+                <View style={styles.statBox}>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Month Present</Text>
+                  <Text style={[styles.statVal, { color: colors.text }]}>{member.daysPresentThisMonth} days</Text>
+                </View>
 
-      {/* ATTENDANCE MODAL */}
-      <Modal
-        visible={attendanceModalVisible}
-        title="Mark Today's Attendance"
-        onClose={() => setAttendanceModalVisible(false)}
-      >
-        <ScrollView style={{ maxHeight: 380 }}>
-          {staff.map((s) => (
-            <View key={s.id} style={[styles.attRow, { borderBottomColor: colors.divider }]}>
-              <Text style={[styles.attName, { color: colors.text }]}>{s.name}</Text>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <View style={styles.statBox}>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total Advances</Text>
+                  <Text style={[styles.statVal, { color: member.totalAdvancesPaise > 0 ? '#EF4444' : colors.text }]}>
+                    {formatRupees(member.totalAdvancesPaise)}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Attendance Marking Buttons */}
+              <View style={[styles.cardActionRow, { borderTopColor: colors.divider }]}>
+                <View style={styles.attendanceButtons}>
+                  {(['PRESENT', 'HALF_DAY', 'ABSENT'] as const).map((stat) => (
+                    <TouchableOpacity
+                      key={stat}
+                      style={[
+                        styles.attBtn,
+                        member.todayStatus === stat && {
+                          backgroundColor:
+                            stat === 'PRESENT' ? '#10B981' : stat === 'HALF_DAY' ? '#F59E0B' : '#EF4444',
+                        },
+                      ]}
+                      onPress={() => handleMarkAttendance(member.id, stat)}
+                    >
+                      <Text
+                        style={[
+                          styles.attBtnText,
+                          {
+                            color: member.todayStatus === stat ? '#FFF' : colors.text,
+                          },
+                        ]}
+                      >
+                        {stat === 'PRESENT' ? 'P' : stat === 'HALF_DAY' ? 'H' : 'A'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Advance Button */}
                 <TouchableOpacity
-                  style={[styles.attBtn, { backgroundColor: '#10B981' }]}
+                  style={[styles.advanceBtn, { backgroundColor: colors.inputBg }]}
                   onPress={() => {
-                    setStaff(prev => prev.map(m => m.id === s.id ? { ...m, daysPresent: m.daysPresent + 1 } : m));
-                    Alert.alert('Marked Present', `${s.name} marked present for today.`);
+                    setSelectedStaff(member);
+                    setAdvanceModalVisible(true);
                   }}
                 >
-                  <Text style={styles.attBtnText}>Present</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.attBtn, { backgroundColor: '#EF4444' }]}
-                  onPress={() => Alert.alert('Marked Absent', `${s.name} marked absent.`)}
-                >
-                  <Text style={styles.attBtnText}>Absent</Text>
+                  <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.primary} />
+                  <Text style={[styles.advanceBtnText, { color: colors.primary }]}>Pay Advance</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          ))}
-        </ScrollView>
-      </Modal>
+            </Card>
+          );
+        })}
+      </View>
 
-      {/* ADVANCE MODAL */}
-      <Modal
-        visible={advanceModalVisible}
-        title={`Give Advance — ${selectedStaff?.name || 'Staff'}`}
-        onClose={() => setAdvanceModalVisible(false)}
-      >
-        <View style={{ paddingVertical: 8 }}>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Advance Amount (₹)</Text>
-          <TextInput
-            placeholder="e.g. 1000"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="decimal-pad"
-            value={advanceAmount}
-            onChangeText={setAdvanceAmount}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 10 }]}>Reason</Text>
-          <TextInput
-            placeholder="e.g. Festival advance"
-            placeholderTextColor={colors.textTertiary}
-            value={advanceReason}
-            onChangeText={setAdvanceReason}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <TouchableOpacity
-            style={[styles.modalSubmitBtn, { backgroundColor: '#EC4899' }]}
-            onPress={handleGiveAdvance}
-          >
-            <Text style={styles.modalSubmitBtnText}>CONFIRM ADVANCE</Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
-
-      {/* ADD STAFF MODAL */}
+      {/* Add Staff Modal */}
       <Modal
         visible={newStaffModalVisible}
-        title="Register New Staff Member"
+        title="Add Staff Member"
         onClose={() => setNewStaffModalVisible(false)}
       >
-        <View style={{ paddingVertical: 8 }}>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Staff Name</Text>
-          <TextInput
-            placeholder="e.g. Amit Verma"
-            placeholderTextColor={colors.textTertiary}
-            value={newStaffName}
-            onChangeText={setNewStaffName}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 8 }]}>Role</Text>
-          <TextInput
-            placeholder="e.g. Counter Helper"
-            placeholderTextColor={colors.textTertiary}
-            value={newStaffRole}
-            onChangeText={setNewStaffRole}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 8 }]}>Wage Rate (₹)</Text>
-          <TextInput
-            keyboardType="decimal-pad"
-            value={newStaffWage}
-            onChangeText={setNewStaffWage}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <TouchableOpacity
-            style={[styles.modalSubmitBtn, { backgroundColor: '#156DFF', marginTop: 16 }]}
-            onPress={handleAddStaff}
-          >
-            <Text style={styles.modalSubmitBtnText}>ADD TO ROSTER</Text>
-          </TouchableOpacity>
+        <Input
+          label="Full Name *"
+          value={name}
+          onChangeText={setName}
+          placeholder="e.g. Ramesh Patil"
+        />
+        <Input
+          label="Phone Number"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          placeholder="+91 98000 00000"
+        />
+        <Input
+          label="Role / Designation"
+          value={role}
+          onChangeText={setRole}
+          placeholder="e.g. Sales Assistant / Stock Boy"
+        />
+
+        <Text style={[styles.formLabel, { color: colors.text }]}>Salary / Wage Type</Text>
+        <View style={styles.typeRow}>
+          {(['DAILY', 'MONTHLY'] as const).map((t) => (
+            <TouchableOpacity
+              key={t}
+              style={[
+                styles.typeChip,
+                salaryType === t && { backgroundColor: colors.primary },
+                { borderColor: colors.border },
+              ]}
+              onPress={() => setSalaryType(t)}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: salaryType === t ? '#FFF' : colors.text }}>
+                {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
+
+        <Input
+          label={salaryType === 'DAILY' ? 'Daily Wage (₹) *' : 'Monthly Salary (₹) *'}
+          value={baseSalaryInput}
+          onChangeText={setBaseSalaryInput}
+          keyboardType="numeric"
+          placeholder="500"
+        />
+
+        <Button
+          title="Save Staff Member"
+          variant="primary"
+          style={{ marginTop: 16 }}
+          onPress={handleCreateStaff}
+        />
+      </Modal>
+
+      {/* Pay Salary Advance Modal */}
+      <Modal
+        visible={advanceModalVisible}
+        title={`Salary Advance: ${selectedStaff?.name || ''}`}
+        onClose={() => setAdvanceModalVisible(false)}
+      >
+        <Input
+          label="Advance Amount (₹) *"
+          value={advanceAmountInput}
+          onChangeText={setAdvanceAmountInput}
+          keyboardType="numeric"
+          placeholder="1000.00"
+        />
+        <Input
+          label="Reason / Notes"
+          value={advanceReason}
+          onChangeText={setAdvanceReason}
+          placeholder="e.g. Medical emergency / festival advance"
+        />
+
+        {/* Deduct from till toggle */}
+        <TouchableOpacity
+          style={[styles.toggleRow, { backgroundColor: colors.inputBg }]}
+          onPress={() => setDeductFromTill(!deductFromTill)}
+        >
+          <IconifyIcon
+            name={deductFromTill ? 'lucide:check-square' : 'lucide:square'}
+            size={18}
+            color={deductFromTill ? colors.primary : colors.textSecondary}
+          />
+          <Text style={[styles.toggleText, { color: colors.text }]}>
+            Deduct cash directly from active till register
+          </Text>
+        </TouchableOpacity>
+
+        <Button
+          title="Disburse Advance"
+          variant="primary"
+          style={{ marginTop: 14 }}
+          onPress={handleDisburseAdvance}
+        />
       </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40 },
-  moduleHeader: {
+  container: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 40,
+    gap: 16,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  moduleTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
-  overviewCard: { borderRadius: 18, padding: 16, marginBottom: 16 },
-  overviewCardTitle: {
-    color: '#FFFFFF',
-    fontSize: 14,
+  title: {
+    fontSize: 18,
     fontWeight: '900',
-    letterSpacing: 0.5,
+    letterSpacing: -0.3,
+  },
+  dateCard: {
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dateText: {
+    fontSize: 14,
+  },
+  dateSub: {
+    fontSize: 11.5,
+    marginTop: 4,
+  },
+  rosterList: {
+    gap: 12,
+  },
+  staffCard: {
+    padding: 14,
+    borderRadius: 14,
+  },
+  staffCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 10,
   },
-  overviewRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
-  overviewLabel: { color: 'rgba(255,255,255,0.95)', fontSize: 13, fontFamily: 'monospace' },
-  overviewVal: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
-  sectionHeading: { fontSize: 12, fontWeight: '800', letterSpacing: 0.8, marginBottom: 10 },
-  quickActionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
-  actionCard: { width: '48%', borderRadius: 14, borderWidth: 1, padding: 12 },
-  actionIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
+  staffName: {
+    fontSize: 15,
+    fontWeight: '800',
   },
-  actionTitle: { fontSize: 11.5, fontWeight: '800' },
-  actionSub: { fontSize: 10, marginTop: 2 },
-  staffCard: { borderRadius: 16, padding: 14 },
-  staffHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  staffName: { fontSize: 14.5, fontWeight: '800' },
-  staffRole: { fontSize: 11.5, marginTop: 2 },
-  payTodayBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  payTodayBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  divider: { height: 1, marginVertical: 10 },
-  staffDetailsGrid: { flexDirection: 'row', justifyContent: 'space-between' },
-  detailLabel: { fontSize: 10.5, fontWeight: '600' },
-  detailVal: { fontSize: 13, fontWeight: '800', marginTop: 2 },
-  modalLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4 },
-  modalInput: {
-    height: 40,
+  staffRole: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 12,
+  },
+  statBox: {
+    flex: 1,
+  },
+  statLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  statVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  cardActionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    paddingTop: 10,
+  },
+  attendanceButtons: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  attBtn: {
+    width: 32,
+    height: 32,
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 10,
-    fontSize: 13,
-  },
-  modalSubmitBtn: {
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: 'rgba(150,150,150,0.3)',
     alignItems: 'center',
-    marginTop: 14,
+    justifyContent: 'center',
   },
-  modalSubmitBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  attRow: {
+  attBtnText: {
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  advanceBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
   },
-  attName: { fontSize: 13.5, fontWeight: '700' },
-  attBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  attBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  advanceBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  formLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  typeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  typeChip: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  toggleText: {
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+  },
 });

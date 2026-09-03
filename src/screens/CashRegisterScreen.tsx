@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,85 +12,252 @@ import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 
-interface CashTxn {
+interface CashMovement {
   id: string;
   type: 'in' | 'out';
-  amount: number;
+  amountPaise: number;
   category: string;
-  description: string;
-  time: string;
+  notes: string;
+  timestamp: number;
 }
-
-const INITIAL_CASH_TXNS: CashTxn[] = [
-  { id: 'c-1', type: 'in', amount: 5000, category: 'Sales', description: 'Morning counter sales cash', time: '10:00 AM' },
-  { id: 'c-2', type: 'out', amount: 500, category: 'Staff Wage', description: 'Raj Kumar daily wage', time: '11:00 AM' },
-  { id: 'c-3', type: 'in', amount: 2000, category: 'Customer Dues', description: 'Sharma credit collection', time: '12:00 PM' },
-  { id: 'c-4', type: 'out', amount: 8000, category: 'Supplier Pay', description: 'ABC Wholesale partial bill', time: '01:00 PM' },
-  { id: 'c-5', type: 'out', amount: 200, category: 'Petty Cash', description: 'Tea & refreshments for staff', time: '02:00 PM' },
-  { id: 'c-6', type: 'in', amount: 10000, category: 'Sales', description: 'Afternoon counter sales cash', time: '03:00 PM' },
-  { id: 'c-7', type: 'out', amount: 5000, category: 'Owner Drawing', description: 'Owner shop drawing', time: '04:00 PM' },
-  { id: 'c-8', type: 'out', amount: 600, category: 'Staff Wage', description: 'Arjun Singh daily wage', time: '05:00 PM' },
-];
 
 export const CashRegisterScreen: React.FC = () => {
   const { colors } = useAppStore();
-  const [txns, setTxns] = useState<CashTxn[]>(INITIAL_CASH_TXNS);
+
+  const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);
+  const [movements, setMovements] = useState<CashMovement[]>([]);
+  const [cashSalesPaise, setCashSalesPaise] = useState(0);
+
+  // Modals
+  const [openShiftModalVisible, setOpenShiftModalVisible] = useState(false);
+  const [openingFloatInput, setOpeningFloatInput] = useState('2000');
 
   const [cashInModalVisible, setCashInModalVisible] = useState(false);
+  const [cashInAmount, setCashInAmount] = useState('');
+  const [cashInNotes, setCashInNotes] = useState('');
+
   const [cashOutModalVisible, setCashOutModalVisible] = useState(false);
-  const [verifyModalVisible, setVerifyModalVisible] = useState(false);
+  const [cashOutAmount, setCashOutAmount] = useState('');
+  const [cashOutCategory, setCashOutCategory] = useState<'EXPENSE' | 'CASH_FLOAT'>('EXPENSE');
+  const [cashOutNotes, setCashOutNotes] = useState('');
 
-  const [txnCategory, setTxnCategory] = useState('');
-  const [txnAmount, setTxnAmount] = useState('');
-  const [txnDesc, setTxnDesc] = useState('');
-  const [physicalCount, setPhysicalCount] = useState('');
+  const [reconcileModalVisible, setReconcileModalVisible] = useState(false);
+  const [physicalCountInput, setPhysicalCountInput] = useState('');
 
-  const openingBalance = 50000;
-  const totalIn = txns.filter(t => t.type === 'in').reduce((s, t) => s + t.amount, 0);
-  const totalOut = txns.filter(t => t.type === 'out').reduce((s, t) => s + t.amount, 0);
-  const calculatedCash = openingBalance + totalIn - totalOut;
+  // Load active shift & movements from SQLite
+  const loadActiveShift = useCallback(async () => {
+    try {
+      const db = await getDatabase();
+      const shift = await db.getFirstAsync<CashShiftRow>(
+        "SELECT * FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+      );
 
-  const handleAddTxn = (type: 'in' | 'out') => {
-    const amt = parseFloat(txnAmount) || 0;
-    if (amt <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid cash amount.');
+      if (!shift) {
+        setActiveShift(null);
+        setMovements([]);
+        setCashSalesPaise(0);
+        return;
+      }
+
+      setActiveShift(shift);
+
+      // 1. Fetch cash sales made during this shift
+      const salesRow = await db.getFirstAsync<{ total_cash_sales: number }>(
+        `SELECT COALESCE(SUM(cash_paid), 0) AS total_cash_sales 
+         FROM transactions 
+         WHERE status = 'COMPLETED' AND is_deleted = 0 AND created_at >= ?`,
+        [shift.opened_at]
+      );
+      const salesTotal = salesRow?.total_cash_sales || 0;
+      setCashSalesPaise(salesTotal);
+
+      // 2. Fetch cash entries from ledger_entries created during this shift
+      const ledgerRows = await db.getAllAsync<{
+        id: string;
+        account_category: string;
+        entry_type: string;
+        amount: number;
+        notes: string | null;
+        created_at: number;
+      }>(
+        `SELECT id, account_category, entry_type, amount, notes, created_at 
+         FROM ledger_entries 
+         WHERE created_at >= ? AND is_deleted = 0 
+           AND (account_category IN ('EXPENSE', 'CASH_FLOAT', 'SALARY'))
+         ORDER BY created_at DESC`,
+        [shift.opened_at]
+      );
+
+      const mapped: CashMovement[] = ledgerRows.map((r) => ({
+        id: r.id,
+        type: r.entry_type === 'CREDIT' ? 'in' : 'out',
+        amountPaise: r.amount,
+        category: r.account_category === 'EXPENSE' ? 'Petty Expense' : r.account_category === 'SALARY' ? 'Salary Advance' : 'Owner Drawing / Float',
+        notes: r.notes || '',
+        timestamp: r.created_at,
+      }));
+
+      setMovements(mapped);
+    } catch (err) {
+      console.error('[CashRegister] Failed to load shift:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadActiveShift();
+  }, [loadActiveShift]);
+
+  // Calculations
+  const openingPaise = activeShift?.opening_float || 0;
+  const totalInPaise = movements.filter((m) => m.type === 'in').reduce((s, m) => s + m.amountPaise, 0);
+  const totalOutPaise = movements.filter((m) => m.type === 'out').reduce((s, m) => s + m.amountPaise, 0);
+  const expectedCashPaise = openingPaise + cashSalesPaise + totalInPaise - totalOutPaise;
+
+  // Open Shift
+  const handleOpenShift = async () => {
+    const floatRupees = parseFloat(openingFloatInput) || 0;
+    if (floatRupees < 0) {
+      Alert.alert('Invalid Float', 'Opening float amount must be 0 or greater.');
       return;
     }
-    const newTxn: CashTxn = {
-      id: `c-${Date.now()}`,
-      type,
-      amount: amt,
-      category: txnCategory || (type === 'in' ? 'Sales Collection' : 'Petty Expense'),
-      description: txnDesc || (type === 'in' ? 'Cash receipt' : 'Cash payout'),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setTxns(prev => [newTxn, ...prev]);
-    setTxnAmount('');
-    setTxnDesc('');
-    setTxnCategory('');
-    if (type === 'in') setCashInModalVisible(false);
-    else setCashOutModalVisible(false);
-    Alert.alert('Cash Logged', `₹${amt} cash ${type === 'in' ? 'inflow' : 'outflow'} recorded.`);
-  };
+    try {
+      const db = await getDatabase();
+      const newShiftId = generateUUID();
+      const floatPaise = Math.round(floatRupees * 100);
+      const now = Date.now();
 
-  const handleVerifyCash = () => {
-    const count = parseFloat(physicalCount) || 0;
-    const diff = count - calculatedCash;
-    setVerifyModalVisible(false);
-    setPhysicalCount('');
-    if (diff === 0) {
-      Alert.alert('Cash Reconciled ✅', `Exact match! Physical count: ₹${count.toLocaleString('en-IN')}`);
-    } else {
-      Alert.alert(
-        diff > 0 ? 'Cash Surplus ⚠️' : 'Cash Shortage ⚠️',
-        `Physical: ₹${count.toLocaleString('en-IN')}\nExpected: ₹${calculatedCash.toLocaleString('en-IN')}\nVariance: ${diff > 0 ? '+' : ''}₹${diff.toLocaleString('en-IN')}`
+      await db.runAsync(
+        `INSERT INTO cash_shifts (id, opened_at, opening_float, expected_cash, status) 
+         VALUES (?, ?, ?, ?, 'OPEN')`,
+        [newShiftId, now, floatPaise, floatPaise]
       );
+
+      setOpenShiftModalVisible(false);
+      await loadActiveShift();
+      Alert.alert('Shift Opened', `Cash register shift active with ₹${floatRupees.toFixed(2)} opening float.`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to open shift');
     }
   };
 
-  const formatCurrency = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+  // Cash In (Float Addition)
+  const handleAddCashIn = async () => {
+    const amt = parseFloat(cashInAmount) || 0;
+    if (amt <= 0) {
+      Alert.alert('Invalid Amount', 'Enter a positive cash amount.');
+      return;
+    }
+    try {
+      const db = await getDatabase();
+      const amtPaise = Math.round(amt * 100);
+      const now = Date.now();
+      const ledgerId = generateUUID();
+
+      await db.runAsync(
+        `INSERT INTO ledger_entries (
+          id, contact_id, transaction_id, account_category, entry_type,
+          amount, notes, is_deleted, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+        [ledgerId, null, null, 'CASH_FLOAT', 'CREDIT', amtPaise, cashInNotes || 'Petty cash float added', now]
+      );
+
+      setCashInModalVisible(false);
+      setCashInAmount('');
+      setCashInNotes('');
+      await loadActiveShift();
+      Alert.alert('Cash In Logged', `+₹${amt.toFixed(2)} added to drawer.`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to record cash inflow.');
+    }
+  };
+
+  // Cash Out (Petty Expense or Owner Draw)
+  const handleAddCashOut = async () => {
+    const amt = parseFloat(cashOutAmount) || 0;
+    if (amt <= 0) {
+      Alert.alert('Invalid Amount', 'Enter a positive cash amount.');
+      return;
+    }
+    try {
+      const db = await getDatabase();
+      const amtPaise = Math.round(amt * 100);
+      const now = Date.now();
+      const ledgerId = generateUUID();
+
+      await db.runAsync(
+        `INSERT INTO ledger_entries (
+          id, contact_id, transaction_id, account_category, entry_type,
+          amount, notes, is_deleted, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+        [
+          ledgerId,
+          null,
+          null,
+          cashOutCategory,
+          'DEBIT',
+          amtPaise,
+          cashOutNotes || (cashOutCategory === 'EXPENSE' ? 'Store expense payout' : 'Owner cash withdrawal'),
+          now,
+        ]
+      );
+
+      setCashOutModalVisible(false);
+      setCashOutAmount('');
+      setCashOutNotes('');
+      await loadActiveShift();
+      Alert.alert('Cash Out Logged', `-₹${amt.toFixed(2)} recorded.`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to record cash outflow.');
+    }
+  };
+
+  // Reconcile & Close Shift
+  const handleReconcileShift = async () => {
+    if (!activeShift) return;
+    const actualRupees = parseFloat(physicalCountInput);
+    if (isNaN(actualRupees) || actualRupees < 0) {
+      Alert.alert('Invalid Count', 'Please enter a valid physical cash count.');
+      return;
+    }
+    try {
+      const db = await getDatabase();
+      const actualPaise = Math.round(actualRupees * 100);
+      const variancePaise = actualPaise - expectedCashPaise;
+      const now = Date.now();
+
+      await db.runAsync(
+        `UPDATE cash_shifts 
+         SET closed_at = ?, actual_cash = ?, variance = ?, expected_cash = ?, status = 'RECONCILED' 
+         WHERE id = ?`,
+        [now, actualPaise, variancePaise, expectedCashPaise, activeShift.id]
+      );
+
+      setReconcileModalVisible(false);
+      setPhysicalCountInput('');
+      await loadActiveShift();
+
+      const diffRupees = variancePaise / 100;
+      if (diffRupees === 0) {
+        Alert.alert('Shift Reconciled ✅', `Exact balance match: ₹${actualRupees.toLocaleString('en-IN')}`);
+      } else {
+        Alert.alert(
+          diffRupees > 0 ? 'Cash Surplus ⚠️' : 'Cash Shortage ⚠️',
+          `Physical: ₹${actualRupees.toFixed(2)}\nExpected: ₹${(expectedCashPaise / 100).toFixed(2)}\nVariance: ${
+            diffRupees > 0 ? '+' : ''
+          }₹${diffRupees.toFixed(2)}`
+        );
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to reconcile shift.');
+    }
+  };
+
+  const formatRupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 
   return (
     <ScrollView
@@ -102,270 +269,424 @@ export const CashRegisterScreen: React.FC = () => {
       <View style={styles.moduleHeader}>
         <View style={styles.titleRow}>
           <IconifyIcon name="lucide:wallet" size={24} color="#14B8A6" />
-          <Text style={[styles.moduleTitle, { color: colors.text }]}>Cash Register Module</Text>
+          <Text style={[styles.moduleTitle, { color: colors.text }]}>Cash Register & Drawer</Text>
         </View>
-        <Badge label="Drawer Active" variant="success" />
+        <Badge
+          label={activeShift ? 'Drawer Active' : 'No Open Shift'}
+          variant={activeShift ? 'success' : 'neutral'}
+        />
       </View>
 
-      {/* 💵 CURRENT CASH POSITION CARD */}
-      <Card style={[styles.cashCard, { backgroundColor: '#0D9488' }]}>
-        <Text style={styles.cashCardTitle}>💵 CURRENT CASH POSITION</Text>
-        <View style={styles.cashRow}>
-          <Text style={styles.cashLabel}>├─ Opening Balance:</Text>
-          <Text style={styles.cashVal}>{formatCurrency(openingBalance)}</Text>
-        </View>
-        <View style={styles.cashRow}>
-          <Text style={styles.cashLabel}>├─ Cash In (Today):</Text>
-          <Text style={[styles.cashVal, { color: '#A7F3D0' }]}>+{formatCurrency(totalIn)}</Text>
-        </View>
-        <View style={styles.cashRow}>
-          <Text style={styles.cashLabel}>├─ Cash Out (Today):</Text>
-          <Text style={[styles.cashVal, { color: '#FECDD3' }]}>-{formatCurrency(totalOut)}</Text>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.cashRow}>
-          <Text style={[styles.cashLabel, { fontWeight: '900', fontSize: 15 }]}>Calculated Cash:</Text>
-          <Text style={[styles.cashVal, { fontWeight: '900', fontSize: 17, color: '#FFFFFF' }]}>
-            {formatCurrency(calculatedCash)}
+      {!activeShift ? (
+        <Card style={styles.noShiftCard}>
+          <IconifyIcon name="lucide:lock" size={36} color={colors.primary} />
+          <Text style={[styles.noShiftTitle, { color: colors.text }]}>No Open Cash Register Shift</Text>
+          <Text style={[styles.noShiftSub, { color: colors.textSecondary }]}>
+            Open a counter session with an opening float to begin logging cash sales and petty expenses.
           </Text>
-        </View>
-        <View style={styles.cashRow}>
-          <Text style={styles.cashLabel}>└─ Status:</Text>
-          <Text style={[styles.cashVal, { color: '#A7F3D0', fontWeight: '800' }]}>Balanced ✅</Text>
-        </View>
-      </Card>
-
-      {/* 🔍 QUICK ACTIONS */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>🔍 QUICK ACTIONS</Text>
-      <View style={styles.quickActionsGrid}>
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: '#10B981' }]}
-          activeOpacity={0.75}
-          onPress={() => setCashInModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#ECFDF5' }]}>
-            <IconifyIcon name="lucide:plus" size={20} color="#10B981" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>RECORD CASH IN</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Log incoming cash</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: '#EF4444' }]}
-          activeOpacity={0.75}
-          onPress={() => setCashOutModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#FEE2E2' }]}>
-            <IconifyIcon name="lucide:minus" size={20} color="#EF4444" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>RECORD CASH OUT</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Log cash payout / expense</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => setVerifyModalVisible(true)}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#FEF3C7' }]}>
-            <IconifyIcon name="lucide:check" size={20} color="#F59E0B" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>VERIFY CASH</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Count physical notes</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          activeOpacity={0.75}
-          onPress={() => Alert.alert('Bank Deposit Voucher', 'Ready to deposit ₹35,000 into HDFC Current Account. Slip generated.')}
-        >
-          <View style={[styles.actionIconWrap, { backgroundColor: '#EBF2FF' }]}>
-            <IconifyIcon name="lucide:arrow-right" size={20} color="#156DFF" />
-          </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>BANK DEPOSIT</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>Transfer cash to bank</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 📋 CASH FLOW TODAY TIMELINE */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>📋 CASH FLOW TODAY</Text>
-      <Card style={styles.flowCard}>
-        {txns.map((t, idx) => {
-          const isLast = idx === txns.length - 1;
-          const isIn = t.type === 'in';
-          return (
-            <View
-              key={t.id}
-              style={[styles.flowRow, { borderBottomColor: colors.divider, borderBottomWidth: isLast ? 0 : 1 }]}
-            >
-              <View style={styles.flowLeft}>
-                <View style={[styles.flowDot, { backgroundColor: isIn ? '#10B981' : '#EF4444' }]} />
-                <View style={{ marginLeft: 10, flex: 1 }}>
-                  <Text style={[styles.flowDesc, { color: colors.text }]}>{t.description}</Text>
-                  <Text style={[styles.flowMeta, { color: colors.textSecondary }]}>
-                    {t.time} • {t.category}
-                  </Text>
-                </View>
-              </View>
-              <Text style={[styles.flowAmt, { color: isIn ? '#10B981' : '#EF4444' }]}>
-                {isIn ? '+' : '-'}{formatCurrency(t.amount)}
+          <Button
+            title="Start New Shift"
+            variant="primary"
+            style={{ marginTop: 16 }}
+            onPress={() => setOpenShiftModalVisible(true)}
+          />
+        </Card>
+      ) : (
+        <>
+          {/* CURRENT CASH POSITION CARD */}
+          <Card style={[styles.cashCard, { backgroundColor: '#0D9488' }]}>
+            <Text style={styles.cashCardTitle}>💵 CURRENT CASH IN DRAWER</Text>
+            <View style={styles.cashRow}>
+              <Text style={styles.cashLabel}>├─ Opening Float:</Text>
+              <Text style={styles.cashVal}>{formatRupees(openingPaise)}</Text>
+            </View>
+            <View style={styles.cashRow}>
+              <Text style={styles.cashLabel}>├─ Cash Sales (POS):</Text>
+              <Text style={[styles.cashVal, { color: '#A7F3D0' }]}>+{formatRupees(cashSalesPaise)}</Text>
+            </View>
+            <View style={styles.cashRow}>
+              <Text style={styles.cashLabel}>├─ Float Additions (Cash In):</Text>
+              <Text style={[styles.cashVal, { color: '#A7F3D0' }]}>+{formatRupees(totalInPaise)}</Text>
+            </View>
+            <View style={styles.cashRow}>
+              <Text style={styles.cashLabel}>├─ Payouts & Expenses (Cash Out):</Text>
+              <Text style={[styles.cashVal, { color: '#FECDD3' }]}>-{formatRupees(totalOutPaise)}</Text>
+            </View>
+            <View style={[styles.cashDivider, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
+            <View style={styles.cashRow}>
+              <Text style={[styles.cashLabel, { fontWeight: '800', fontSize: 15 }]}>└─ Expected Cash:</Text>
+              <Text style={[styles.cashVal, { fontWeight: '900', fontSize: 18, color: '#FFFFFF' }]}>
+                {formatRupees(expectedCashPaise)}
               </Text>
             </View>
-          );
-        })}
-      </Card>
+          </Card>
 
-      {/* MODALS */}
-      <Modal visible={cashInModalVisible} title="Record Cash Inflow" onClose={() => setCashInModalVisible(false)}>
-        <View style={{ paddingVertical: 8 }}>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Amount Received (₹) *</Text>
-          <TextInput
-            placeholder="e.g. 2000"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="decimal-pad"
-            value={txnAmount}
-            onChangeText={setTxnAmount}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 10 }]}>Category</Text>
-          <TextInput
-            placeholder="Sales / Customer Payment / Other"
-            placeholderTextColor={colors.textTertiary}
-            value={txnCategory}
-            onChangeText={setTxnCategory}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 10 }]}>Description</Text>
-          <TextInput
-            placeholder="e.g. Cash payment received"
-            placeholderTextColor={colors.textTertiary}
-            value={txnDesc}
-            onChangeText={setTxnDesc}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#10B981' }]} onPress={() => handleAddTxn('in')}>
-            <Text style={styles.modalBtnText}>SAVE CASH IN</Text>
-          </TouchableOpacity>
-        </View>
+          {/* QUICK ACTION BUTTONS */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
+              activeOpacity={0.8}
+              onPress={() => setCashInModalVisible(true)}
+            >
+              <IconifyIcon name="lucide:arrow-down-circle" size={20} color="#FFFFFF" />
+              <Text style={styles.actionBtnText}>Cash In (Float)</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: '#EF4444' }]}
+              activeOpacity={0.8}
+              onPress={() => setCashOutModalVisible(true)}
+            >
+              <IconifyIcon name="lucide:arrow-up-circle" size={20} color="#FFFFFF" />
+              <Text style={styles.actionBtnText}>Cash Out (Expense)</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: '#3B82F6' }]}
+              activeOpacity={0.8}
+              onPress={() => setReconcileModalVisible(true)}
+            >
+              <IconifyIcon name="lucide:check-square" size={20} color="#FFFFFF" />
+              <Text style={styles.actionBtnText}>Reconcile Shift</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* CASH MOVEMENTS LOG */}
+          <Card style={styles.txnsCard}>
+            <View style={styles.txnsHeader}>
+              <Text style={[styles.txnsTitle, { color: colors.text }]}>Today's Cash Ledger</Text>
+              <Badge label={`${movements.length} logged`} variant="neutral" />
+            </View>
+
+            {movements.length === 0 ? (
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                No petty cash movements logged yet for this shift.
+              </Text>
+            ) : (
+              movements.map((txn) => (
+                <View key={txn.id} style={[styles.txnRow, { borderBottomColor: colors.divider }]}>
+                  <View style={[styles.typeIconWrap, { backgroundColor: txn.type === 'in' ? '#D1FAE5' : '#FFE4E6' }]}>
+                    <IconifyIcon
+                      name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
+                      size={18}
+                      color={txn.type === 'in' ? '#059669' : '#E11D48'}
+                    />
+                  </View>
+
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={[styles.txnCategory, { color: colors.text }]}>{txn.category}</Text>
+                    <Text style={[styles.txnDesc, { color: colors.textSecondary }]}>{txn.notes}</Text>
+                  </View>
+
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text
+                      style={[
+                        styles.txnAmount,
+                        { color: txn.type === 'in' ? '#10B981' : '#EF4444' },
+                      ]}
+                    >
+                      {txn.type === 'in' ? '+' : '-'}
+                      {formatRupees(txn.amountPaise)}
+                    </Text>
+                    <Text style={[styles.txnTime, { color: colors.textTertiary }]}>
+                      {new Date(txn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </Card>
+        </>
+      )}
+
+      {/* Start Shift Modal */}
+      <Modal
+        visible={openShiftModalVisible}
+        title="Open Daily Cash Shift"
+        onClose={() => setOpenShiftModalVisible(false)}
+      >
+        <Input
+          label="Opening Float Amount (₹)"
+          value={openingFloatInput}
+          onChangeText={setOpeningFloatInput}
+          keyboardType="numeric"
+          placeholder="2000"
+        />
+        <Button
+          title="Confirm & Open Drawer"
+          variant="primary"
+          style={{ marginTop: 12 }}
+          onPress={handleOpenShift}
+        />
       </Modal>
 
-      <Modal visible={cashOutModalVisible} title="Record Cash Outflow" onClose={() => setCashOutModalVisible(false)}>
-        <View style={{ paddingVertical: 8 }}>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Amount Paid Out (₹) *</Text>
-          <TextInput
-            placeholder="e.g. 500"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="decimal-pad"
-            value={txnAmount}
-            onChangeText={setTxnAmount}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 10 }]}>Category</Text>
-          <TextInput
-            placeholder="Staff Wage / Supplier / Petty Cash"
-            placeholderTextColor={colors.textTertiary}
-            value={txnCategory}
-            onChangeText={setTxnCategory}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 10 }]}>Description</Text>
-          <TextInput
-            placeholder="e.g. Tea & snacks payout"
-            placeholderTextColor={colors.textTertiary}
-            value={txnDesc}
-            onChangeText={setTxnDesc}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#EF4444' }]} onPress={() => handleAddTxn('out')}>
-            <Text style={styles.modalBtnText}>SAVE CASH OUT</Text>
-          </TouchableOpacity>
-        </View>
+      {/* Cash In Modal */}
+      <Modal
+        visible={cashInModalVisible}
+        title="Add Cash to Drawer"
+        onClose={() => setCashInModalVisible(false)}
+      >
+        <Input
+          label="Amount to Add (₹) *"
+          value={cashInAmount}
+          onChangeText={setCashInAmount}
+          keyboardType="numeric"
+          placeholder="500.00"
+        />
+        <Input
+          label="Reason / Notes"
+          value={cashInNotes}
+          onChangeText={setCashInNotes}
+          placeholder="e.g. Added change float"
+        />
+        <Button
+          title="Add Cash In"
+          variant="primary"
+          style={{ marginTop: 12 }}
+          onPress={handleAddCashIn}
+        />
       </Modal>
 
-      <Modal visible={verifyModalVisible} title="Physical Cash Verification" onClose={() => setVerifyModalVisible(false)}>
-        <View style={{ paddingVertical: 8 }}>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>
-            Expected in Drawer: <Text style={{ fontWeight: '800', color: colors.text }}>{formatCurrency(calculatedCash)}</Text>
-          </Text>
-          <Text style={[styles.modalLabel, { color: colors.textSecondary, marginTop: 12 }]}>Actual Physical Cash Count (₹) *</Text>
-          <TextInput
-            placeholder="Enter counted amount"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="decimal-pad"
-            value={physicalCount}
-            onChangeText={setPhysicalCount}
-            style={[styles.modalInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          />
-          <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#0D9488' }]} onPress={handleVerifyCash}>
-            <Text style={styles.modalBtnText}>RECONCILE NOW</Text>
+      {/* Cash Out Modal */}
+      <Modal
+        visible={cashOutModalVisible}
+        title="Record Cash Outflow"
+        onClose={() => setCashOutModalVisible(false)}
+      >
+        <Input
+          label="Amount (₹) *"
+          value={cashOutAmount}
+          onChangeText={setCashOutAmount}
+          keyboardType="numeric"
+          placeholder="200.00"
+        />
+
+        <Text style={[styles.formLabel, { color: colors.text }]}>Category</Text>
+        <View style={styles.categoryPills}>
+          <TouchableOpacity
+            style={[
+              styles.catChip,
+              cashOutCategory === 'EXPENSE' && { backgroundColor: colors.primary },
+              { borderColor: colors.border },
+            ]}
+            onPress={() => setCashOutCategory('EXPENSE')}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: cashOutCategory === 'EXPENSE' ? '#FFF' : colors.text }}>
+              Store Expense (Tea/Fuel/Supplies)
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.catChip,
+              cashOutCategory === 'CASH_FLOAT' && { backgroundColor: colors.primary },
+              { borderColor: colors.border },
+            ]}
+            onPress={() => setCashOutCategory('CASH_FLOAT')}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: cashOutCategory === 'CASH_FLOAT' ? '#FFF' : colors.text }}>
+              Owner Drawing / Bank Deposit
+            </Text>
           </TouchableOpacity>
         </View>
+
+        <Input
+          label="Notes / Description"
+          value={cashOutNotes}
+          onChangeText={setCashOutNotes}
+          placeholder="e.g. Afternoon tea snacks"
+        />
+        <Button
+          title="Record Outflow"
+          variant="primary"
+          style={{ marginTop: 12 }}
+          onPress={handleAddCashOut}
+        />
+      </Modal>
+
+      {/* Reconcile Modal */}
+      <Modal
+        visible={reconcileModalVisible}
+        title="Reconcile & Close Shift"
+        onClose={() => setReconcileModalVisible(false)}
+      >
+        <Text style={[styles.reconcileSub, { color: colors.textSecondary }]}>
+          Expected in till: <Text style={{ fontWeight: '800', color: colors.text }}>{formatRupees(expectedCashPaise)}</Text>
+        </Text>
+        <Input
+          label="Physical Cash Count (₹) *"
+          value={physicalCountInput}
+          onChangeText={setPhysicalCountInput}
+          keyboardType="numeric"
+          placeholder="Enter counted notes & coins"
+        />
+        <Button
+          title="Close & Reconcile Shift"
+          variant="primary"
+          style={{ marginTop: 12 }}
+          onPress={handleReconcileShift}
+        />
       </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40 },
+  container: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 40,
+    gap: 16,
+  },
   moduleHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  moduleTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
-  cashCard: { borderRadius: 18, padding: 16, marginBottom: 16 },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  moduleTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: -0.3,
+  },
+  noShiftCard: {
+    padding: 24,
+    alignItems: 'center',
+    borderRadius: 16,
+  },
+  noShiftTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 12,
+  },
+  noShiftSub: {
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 18,
+  },
+  cashCard: {
+    padding: 16,
+    borderRadius: 16,
+  },
   cashCardTitle: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.5,
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  cashRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
-  cashLabel: { color: 'rgba(255,255,255,0.95)', fontSize: 13, fontFamily: 'monospace' },
-  cashVal: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
-  divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginVertical: 6 },
-  sectionHeading: { fontSize: 12, fontWeight: '800', letterSpacing: 0.8, marginBottom: 10 },
-  quickActionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
-  actionCard: { width: '48%', borderRadius: 14, borderWidth: 1, padding: 12 },
-  actionIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  cashRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 3,
+  },
+  cashLabel: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 13,
+    fontFamily: 'monospace',
+  },
+  cashVal: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
+  cashDivider: {
+    height: 1,
+    marginVertical: 10,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    gap: 6,
   },
-  actionTitle: { fontSize: 11.5, fontWeight: '800' },
-  actionSub: { fontSize: 10, marginTop: 2 },
-  flowCard: { borderRadius: 16, paddingVertical: 4, paddingHorizontal: 14 },
-  flowRow: {
+  actionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  txnsCard: {
+    padding: 14,
+    borderRadius: 14,
+  },
+  txnsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  txnsTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  emptyText: {
+    fontSize: 13,
+    textAlign: 'center',
+    paddingVertical: 16,
+  },
+  txnRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingVertical: 10,
+    borderBottomWidth: 1,
   },
-  flowLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  flowDot: { width: 8, height: 8, borderRadius: 4 },
-  flowDesc: { fontSize: 13.5, fontWeight: '700' },
-  flowMeta: { fontSize: 11, marginTop: 2 },
-  flowAmt: { fontSize: 13.5, fontWeight: '800' },
-  modalLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4 },
-  modalInput: {
-    height: 40,
+  typeIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  txnCategory: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  txnDesc: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  txnAmount: {
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  txnTime: {
+    fontSize: 10.5,
+    marginTop: 2,
+  },
+  formLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  categoryPills: {
+    gap: 6,
+    marginBottom: 12,
+  },
+  catChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 10,
+  },
+  reconcileSub: {
     fontSize: 13,
+    marginBottom: 12,
   },
-  modalBtn: {
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 14,
-  },
-  modalBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 });

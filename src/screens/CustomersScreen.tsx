@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -15,13 +15,26 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { getDatabase } from '../lib/db';
+import { getContactBalances, recordKhataPayment, type ContactBalance } from '../lib/khataEngine';
+import { sendKhataReminderWhatsApp } from '../lib/messaging';
 
 export const CustomersScreen: React.FC = () => {
-  const { customers, addCustomer, updateCustomer, deleteCustomer, colors } = useAppStore();
+  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors } = useAppStore();
 
+  const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
+
+  // Modals
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
+  const [selectedContactForPay, setSelectedContactForPay] = useState<{ id: string; name: string } | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('UPI');
+  const [paymentNotes, setPaymentNotes] = useState('');
+
+  // Form State
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -30,6 +43,25 @@ export const CustomersScreen: React.FC = () => {
   const [gstin, setGstin] = useState('');
   const [stateCode, setStateCode] = useState('27');
   const [creditLimit, setCreditLimit] = useState('20000');
+
+  // Load dynamic balances using covering index aggregation
+  const loadDynamicBalances = useCallback(async () => {
+    try {
+      const db = await getDatabase();
+      const balances = await getContactBalances(db, 'CUSTOMER');
+      const balanceMap = new Map<string, number>();
+      balances.forEach((b) => {
+        balanceMap.set(b.id, b.calculatedBalance);
+      });
+      setLiveBalances(balanceMap);
+    } catch (err) {
+      console.error('[CustomersScreen] Failed to load dynamic balances:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDynamicBalances();
+  }, [loadDynamicBalances, customers]);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -57,7 +89,7 @@ export const CustomersScreen: React.FC = () => {
     setModalVisible(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name.trim()) {
       Alert.alert('Validation Error', 'Customer name is required.');
       return;
@@ -76,12 +108,13 @@ export const CustomersScreen: React.FC = () => {
     };
 
     if (editingId) {
-      updateCustomer(editingId, payload);
+      await updateCustomer(editingId, payload);
     } else {
-      addCustomer(payload);
+      await addCustomer(payload);
     }
 
     setModalVisible(false);
+    await loadDynamicBalances();
   };
 
   const handleDelete = (id: string, custName: string) => {
@@ -90,16 +123,65 @@ export const CustomersScreen: React.FC = () => {
       `Delete customer profile ${custName}?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => deleteCustomer(id) },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteCustomer(id);
+            await loadDynamicBalances();
+          },
+        },
       ]
     );
+  };
+
+  // WhatsApp Payment Reminder
+  const handleSendReminder = async (cust: Customer, balanceRupees: number) => {
+    await sendKhataReminderWhatsApp({
+      customerName: cust.name,
+      phone: cust.phone,
+      amountRupees: balanceRupees,
+      tradeName: businessProfile.tradeName || 'Store Counter',
+      upiId: businessProfile.upiId,
+    });
+  };
+
+  // Record Repayment
+  const handleRecordPayment = async () => {
+    if (!selectedContactForPay) return;
+    const amtRupees = parseFloat(paymentAmount) || 0;
+    if (amtRupees <= 0) {
+      Alert.alert('Invalid Amount', 'Please enter a valid repayment amount.');
+      return;
+    }
+
+    try {
+      const db = await getDatabase();
+      const amtPaise = Math.round(amtRupees * 100);
+
+      await recordKhataPayment(db, {
+        contactId: selectedContactForPay.id,
+        contactType: 'CUSTOMER',
+        amountPaise: amtPaise,
+        paymentMode,
+        notes: paymentNotes || `Khata clearance via ${paymentMode}`,
+      });
+
+      setPaymentModalVisible(false);
+      setPaymentAmount('');
+      setPaymentNotes('');
+      await loadDynamicBalances();
+      Alert.alert('Payment Recorded', `₹${amtRupees.toFixed(2)} credited to ${selectedContactForPay.name}'s Khata.`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to record repayment.');
+    }
   };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Customer CRM ({customers.length})</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Customer CRM & Khata ({customers.length})</Text>
           <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
         </View>
 
@@ -111,74 +193,112 @@ export const CustomersScreen: React.FC = () => {
             onAction={openAddModal}
           />
         ) : (
-          customers.map((c) => (
-            <Card key={c.id} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
-                      <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.phone || 'No phone'}</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
-                      <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.email || 'No email'}</Text>
+          customers.map((c) => {
+            // Dynamic covering-index balance (in Paise)
+            const dynamicBalancePaise = liveBalances.get(c.id) ?? Math.round((c.currentBalance || 0) * 100);
+            const dynamicBalanceRupees = dynamicBalancePaise / 100;
+            const hasDue = dynamicBalanceRupees > 0;
+
+            return (
+              <Card key={c.id} style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
+                        <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.phone || 'No phone'}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
+                        <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.email || 'No email'}</Text>
+                      </View>
                     </View>
                   </View>
+                  <Badge
+                    label={c.tier === 'Wholesale_Distributor' ? 'B2B Wholesale' : c.tier === 'VIP' ? 'VIP' : 'Standard'}
+                    variant={c.tier === 'Wholesale_Distributor' ? 'primary' : c.tier === 'VIP' ? 'warning' : 'neutral'}
+                  />
                 </View>
-                <Badge
-                  label={c.tier === 'Wholesale_Distributor' ? 'B2B Wholesale' : c.tier === 'VIP' ? 'VIP' : 'Standard'}
-                  variant={c.tier === 'Wholesale_Distributor' ? 'primary' : c.tier === 'VIP' ? 'warning' : 'neutral'}
-                />
-              </View>
 
-              <View style={[styles.statsRow, { backgroundColor: colors.surfaceElevated }]}>
-                <View>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Orders</Text>
-                  <Text style={[styles.statVal, { color: colors.text }]}>{c.totalOrders}</Text>
+                {/* Metrics Row */}
+                <View style={[styles.statsRow, { backgroundColor: colors.surfaceElevated }]}>
+                  <View>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Credit Limit</Text>
+                    <Text style={[styles.statVal, { color: colors.text }]}>₹{(c.creditLimit || 20000).toLocaleString('en-IN')}</Text>
+                  </View>
+                  <View>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total Spent</Text>
+                    <Text style={[styles.statVal, { color: colors.primary }]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
+                  </View>
+                  <View>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Dynamic Due</Text>
+                    <Text style={[styles.statVal, { color: hasDue ? colors.danger : colors.success }]}>
+                      ₹{dynamicBalanceRupees.toFixed(2)}
+                    </Text>
+                  </View>
                 </View>
-                <View>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total Spent</Text>
-                  <Text style={[styles.statVal, { color: colors.primary }]}>₹{c.totalSpent.toFixed(0)}</Text>
-                </View>
-                <View>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Outstanding</Text>
-                  <Text style={[styles.statVal, { color: (c.currentBalance || 0) > 0 ? colors.danger : colors.success }]}>
-                    ₹{(c.currentBalance || 0).toFixed(0)}
+
+                {/* Quick Action Buttons: WhatsApp & Record Payment */}
+                {hasDue && (
+                  <View style={styles.quickKhataActions}>
+                    <TouchableOpacity
+                      style={[styles.whatsappBtn, { backgroundColor: '#25D366' }]}
+                      activeOpacity={0.8}
+                      onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
+                    >
+                      <IconifyIcon name="lucide:message-circle" size={15} color="#FFFFFF" />
+                      <Text style={styles.whatsappBtnText}>WhatsApp Reminder</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.payRecBtn, { backgroundColor: colors.primary }]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        setSelectedContactForPay({ id: c.id, name: c.name });
+                        setPaymentAmount(dynamicBalanceRupees.toFixed(2));
+                        setPaymentModalVisible(true);
+                      }}
+                    >
+                      <IconifyIcon name="lucide:check-circle-2" size={15} color="#FFFFFF" />
+                      <Text style={styles.payRecBtnText}>Collect Payment</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
+                  <Text style={[styles.gstText, { color: colors.textSecondary }]}>
+                    GSTIN: {c.gstin || 'None'} • State: {c.stateCode || '27'}
                   </Text>
+                  <View style={{ flexDirection: 'row' }}>
+                    <TouchableOpacity onPress={() => openEditModal(c)}>
+                      <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleDelete(c.id, c.name)} style={{ marginLeft: 14 }}>
+                      <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
-
-              <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
-                <Text style={[styles.gstText, { color: colors.textSecondary }]}>
-                  GSTIN: {c.gstin || 'None'} • State Code: {c.stateCode || '27'}
-                </Text>
-                <View style={{ flexDirection: 'row' }}>
-                  <TouchableOpacity onPress={() => openEditModal(c)}>
-                    <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(c.id, c.name)} style={{ marginLeft: 12 }}>
-                    <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </Card>
-          ))
+              </Card>
+            );
+          })
         )}
       </ScrollView>
 
+      {/* Add / Edit Customer Profile Modal */}
       <Modal
         visible={modalVisible}
         title={editingId ? 'Edit Customer Profile' : 'Add New Customer'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Customer / Business Name" value={name} onChangeText={setName} placeholder="Maharashtra Auto Spares" />
-        <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" />
-        <Input label="GSTIN (15 Digits)" value={gstin} onChangeText={setGstin} autoCapitalize="characters" />
+        <Input label="Customer / Business Name *" value={name} onChangeText={setName} placeholder="Maharashtra Auto Spares" />
+        <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91 98000 00000" />
+        <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="buyer@example.com" />
+        <Input label="GSTIN (15 Digits)" value={gstin} onChangeText={setGstin} autoCapitalize="characters" placeholder="27AAAAA0000A1Z5" />
+        <Input label="State Code" value={stateCode} onChangeText={setStateCode} keyboardType="numeric" placeholder="27" />
+        <Input label="Credit Limit (₹)" value={creditLimit} onChangeText={setCreditLimit} keyboardType="numeric" placeholder="20000" />
 
-        <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Customer Tier Classification</Text>
+        <Text style={[styles.formLabel, { color: colors.text }]}>Customer Tier Classification</Text>
         <View style={styles.tierRow}>
           {[
             { id: 'Standard', label: 'Standard Retail' },
@@ -193,31 +313,61 @@ export const CustomersScreen: React.FC = () => {
               ]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
-              <Text style={{ color: tier === t.id ? '#FFF' : colors.text, fontSize: 11, fontWeight: '600' }}>
+              <Text style={{ color: tier === t.id ? '#FFF' : colors.text, fontSize: 11, fontWeight: '700' }}>
                 {t.label}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
+        <Button title={editingId ? 'Save Changes' : 'Create Profile'} variant="primary" style={{ marginTop: 14 }} onPress={handleSave} />
+      </Modal>
+
+      {/* Record Inward Khata Repayment Modal */}
+      <Modal
+        visible={paymentModalVisible}
+        title={`Record Payment: ${selectedContactForPay?.name || ''}`}
+        onClose={() => setPaymentModalVisible(false)}
+      >
         <Input
-          label="Place of Supply (State Code)"
-          value={stateCode}
-          onChangeText={setStateCode}
+          label="Repayment Amount (₹) *"
+          value={paymentAmount}
+          onChangeText={setPaymentAmount}
           keyboardType="numeric"
-          placeholder="27 (Maharashtra)"
+          placeholder="500.00"
         />
 
+        <Text style={[styles.formLabel, { color: colors.text }]}>Payment Mode</Text>
+        <View style={styles.tierRow}>
+          {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
+            <TouchableOpacity
+              key={m}
+              style={[
+                styles.tierChip,
+                { backgroundColor: paymentMode === m ? colors.primary : colors.inputBg },
+              ]}
+              onPress={() => setPaymentMode(m)}
+            >
+              <Text style={{ color: paymentMode === m ? '#FFF' : colors.text, fontSize: 11.5, fontWeight: '700' }}>
+                {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         <Input
-          label="Credit Limit (₹)"
-          value={creditLimit}
-          onChangeText={setCreditLimit}
-          keyboardType="numeric"
+          label="Notes / Receipt Ref"
+          value={paymentNotes}
+          onChangeText={setPaymentNotes}
+          placeholder="e.g. Cleared pending invoice"
         />
 
-        <Input label="Address" value={address} onChangeText={setAddress} multiline numberOfLines={2} />
-
-        <Button title={editingId ? 'Save Profile' : 'Create Customer'} onPress={handleSave} style={{ marginTop: 12 }} />
+        <Button
+          title="Confirm & Credit Khata"
+          variant="primary"
+          style={{ marginTop: 14 }}
+          onPress={handleRecordPayment}
+        />
       </Modal>
     </View>
   );
@@ -229,75 +379,114 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 40,
+    gap: 12,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: '800',
   },
   card: {
-    marginBottom: 12,
+    padding: 14,
+    borderRadius: 14,
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'flex-start',
+    marginBottom: 10,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
   },
   meta: {
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 11.5,
   },
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    padding: 10,
-    borderRadius: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
     marginVertical: 8,
   },
   statLabel: {
     fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   statVal: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
     marginTop: 2,
+    textAlign: 'center',
+  },
+  quickKhataActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginVertical: 6,
+  },
+  whatsappBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: 10,
+    gap: 6,
+  },
+  whatsappBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  payRecBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: 10,
+    gap: 6,
+  },
+  payRecBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
   },
   cardFooter: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
     borderTopWidth: 1,
-    paddingTop: 8,
-    marginTop: 8,
+    paddingTop: 10,
+    marginTop: 6,
   },
   gstText: {
-    fontSize: 12,
+    fontSize: 11.5,
   },
   formLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 10,
     marginBottom: 6,
   },
   tierRow: {
     flexDirection: 'row',
-    marginBottom: 14,
+    gap: 6,
+    marginBottom: 12,
   },
   tierChip: {
     flex: 1,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
-    marginRight: 4,
+    justifyContent: 'center',
   },
 });
