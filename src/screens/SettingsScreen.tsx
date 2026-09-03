@@ -16,6 +16,10 @@ import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import type { ThemeMode } from '../lib/theme';
+import { getDatabase } from '../lib/db';
+import { executeSafeCloudBackup, exportDatabaseFile, configureGoogleSignIn } from '../lib/backupEngine';
+import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -29,6 +33,37 @@ export const SettingsScreen: React.FC = () => {
     setThemeMode,
     colors,
   } = useAppStore();
+
+  // Cloud Protection & Watchdog State
+  const [backupHealth, setBackupHealth] = useState<BackupHealthResult>({
+    isHealthy: true,
+    lastBackupTime: null,
+    hoursElapsed: 0,
+  });
+  const [googleEmail, setGoogleEmail] = useState<string | null>(null);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  // Load health & Google account info
+  const loadBackupStatus = async () => {
+    try {
+      configureGoogleSignIn();
+      const db = await getDatabase();
+      const health = await checkBackupHealth(db);
+      setBackupHealth(health);
+
+      const currentUser = await GoogleSignin.getCurrentUser();
+      if (currentUser?.user?.email) {
+        setGoogleEmail(currentUser.user.email);
+      }
+    } catch (err) {
+      console.warn('[SettingsScreen] Failed to load backup status:', err);
+    }
+  };
+
+  React.useEffect(() => {
+    loadBackupStatus();
+  }, []);
 
   const [tradeName, setTradeName] = useState(businessProfile.tradeName);
   const [legalName, setLegalName] = useState(businessProfile.legalName);
@@ -98,6 +133,36 @@ export const SettingsScreen: React.FC = () => {
         },
       ]
     );
+  };
+  const handleCloudBackup = async () => {
+    setIsBackingUp(true);
+    try {
+      const db = await getDatabase();
+      const result = await executeSafeCloudBackup(db);
+      await loadBackupStatus();
+      Alert.alert(
+        'Cloud Backup Successful ✅',
+        `Safely uploaded ${result.fileName} (${Math.round(result.sizeBytes / 1024)} KB) to Google Drive appDataFolder.`
+      );
+    } catch (err: any) {
+      console.error('[SettingsScreen] Backup failed:', err);
+      Alert.alert('Backup Failed ⚠️', err?.message || 'Could not complete Google Drive backup.');
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const handleExportDb = async () => {
+    setIsExporting(true);
+    try {
+      const db = await getDatabase();
+      await exportDatabaseFile(db);
+    } catch (err: any) {
+      console.error('[SettingsScreen] Export failed:', err);
+      Alert.alert('Export Failed', err?.message || 'Could not export database file.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -211,11 +276,62 @@ export const SettingsScreen: React.FC = () => {
         <Button title="Save Profile Settings" onPress={handleSaveProfile} style={{ marginTop: 12 }} />
       </Card>
 
-      {/* Local Storage & Data Actions */}
+      {/* Database & Cloud Protection Card (Phase 6) */}
       <Card style={styles.sectionCard}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Data Management (AsyncStorage)</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Database & Cloud Protection</Text>
+          <Badge
+            label={
+              backupHealth.isHealthy
+                ? `● Protected (${backupHealth.hoursElapsed}h ago)`
+                : backupHealth.hoursElapsed === Infinity
+                ? '⚠️ Backup Overdue (Never)'
+                : `⚠️ Backup Overdue (${backupHealth.hoursElapsed}h ago)`
+            }
+            variant={backupHealth.isHealthy ? 'success' : 'danger'}
+          />
+        </View>
+
         <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-          All data is saved locally on your device. You can optionally load sample catalog data or wipe all local storage.
+          WAL-safe snapshots using SQLite's native VACUUM INTO command, 7-day rolling Google Drive retention, and on-demand local database export.
+        </Text>
+
+        {/* Google Account Info */}
+        <View style={[styles.modelCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, marginBottom: 12 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <IconifyIcon name="logos:google-icon" size={18} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
+                Google Drive Storage: appDataFolder
+              </Text>
+              <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 1 }}>
+                {googleEmail ? `Connected as ${googleEmail}` : 'Signs in on backup request'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <Button
+            title={isBackingUp ? 'Uploading WAL-Safe Snapshot...' : '☁️ Backup Now to Google Drive'}
+            variant="primary"
+            disabled={isBackingUp}
+            onPress={handleCloudBackup}
+          />
+
+          <Button
+            title={isExporting ? 'Generating SQLite File...' : '📤 Export / Share .db File'}
+            variant="outline"
+            disabled={isExporting}
+            onPress={handleExportDb}
+          />
+        </View>
+
+        <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
+
+        <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 14 }]}>Database Diagnostics & Reset</Text>
+        <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+          Seed business demo catalogs or wipe local records.
         </Text>
 
         <Button

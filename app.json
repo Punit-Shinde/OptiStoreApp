@@ -32,7 +32,8 @@
     "plugins": [
       "expo-asset",
       "expo-sqlite",
-      "react-native-document-scanner-plugin"
+      "react-native-document-scanner-plugin",
+      "@react-native-google-signin/google-signin"
     ]
   }
 }

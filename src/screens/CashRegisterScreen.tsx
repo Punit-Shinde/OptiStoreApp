@@ -17,6 +17,7 @@ import { Button } from '../components/ui/Button';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
+import { executeSafeCloudBackup } from '../lib/backupEngine';
 
 interface CashMovement {
   id: string;
@@ -246,16 +247,34 @@ export const CashRegisterScreen: React.FC = () => {
       await loadActiveShift();
 
       const diffRupees = variancePaise / 100;
-      if (diffRupees === 0) {
-        Alert.alert('Shift Reconciled ✅', `Exact balance match: ₹${actualRupees.toLocaleString('en-IN')}`);
-      } else {
-        Alert.alert(
-          diffRupees > 0 ? 'Cash Surplus ⚠️' : 'Cash Shortage ⚠️',
-          `Physical: ₹${actualRupees.toFixed(2)}\nExpected: ₹${(expectedCashPaise / 100).toFixed(2)}\nVariance: ${
-            diffRupees > 0 ? '+' : ''
-          }₹${diffRupees.toFixed(2)}`
-        );
-      }
+      const reconciliationMsg =
+        diffRupees === 0
+          ? `Exact balance match: ₹${actualRupees.toLocaleString('en-IN')}`
+          : `Physical: ₹${actualRupees.toFixed(2)} | Expected: ₹${(expectedCashPaise / 100).toFixed(2)} | Variance: ${
+              diffRupees > 0 ? '+' : ''
+            }₹${diffRupees.toFixed(2)}`;
+
+      Alert.alert(
+        'Shift Reconciled ✅',
+        `${reconciliationMsg}\n\nDrawer reconciled. Run automated cloud backup now?`,
+        [
+          { text: 'Skip', style: 'cancel' },
+          {
+            text: 'Yes, Backup',
+            onPress: async () => {
+              try {
+                const backupResult = await executeSafeCloudBackup(db);
+                Alert.alert(
+                  'Cloud Backup Complete ✅',
+                  `Uploaded ${backupResult.fileName} (${Math.round(backupResult.sizeBytes / 1024)} KB) to Google Drive.`
+                );
+              } catch (backupErr: any) {
+                Alert.alert('Backup Error', backupErr?.message || 'Could not complete Google Drive backup.');
+              }
+            },
+          },
+        ]
+      );
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to reconcile shift.');
     }

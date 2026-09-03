@@ -26,6 +26,8 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
+import { getDatabase } from '../lib/db';
+import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 
 export type PrimaryTab = 'POS' | 'Inventory' | 'Khata' | 'Hub';
 
@@ -57,16 +59,43 @@ export const AppNavigator: React.FC = () => {
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountVisible, setAccountVisible] = useState<boolean>(false);
 
+  // Backup Watchdog State (Phase 6 Spec)
+  const [backupHealth, setBackupHealth] = useState<BackupHealthResult>({
+    isHealthy: true,
+    lastBackupTime: null,
+    hoursElapsed: 0,
+  });
+
   // Secondary sub-modals for Avatar Sheet actions
   const [profileModalVisible, setProfileModalVisible] = useState<boolean>(false);
   const [plansModalVisible, setPlansModalVisible] = useState<boolean>(false);
   const [pinModalVisible, setPinModalVisible] = useState<boolean>(false);
 
-  // Alerts Calculation (low-stock & pending invoices)
+  // Run Watchdog on mount and tab/subroute change
+  useEffect(() => {
+    let isSubscribed = true;
+    (async () => {
+      try {
+        const db = await getDatabase();
+        const health = await checkBackupHealth(db);
+        if (isSubscribed) {
+          setBackupHealth(health);
+        }
+      } catch (err) {
+        console.warn('[AppNavigator] Watchdog check error:', err);
+      }
+    })();
+    return () => {
+      isSubscribed = false;
+    };
+  }, [activeTab, activeHubSubRoute]);
+
+  // Alerts Calculation (low-stock, pending invoices & backup watchdog)
   const lowStockItems = products.filter((p) => p.stockQuantity <= p.reorderLevel);
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
   const overdueCustomers = customers.filter((c) => (c.currentBalance || 0) > 0);
-  const alertsCount = lowStockItems.length + pendingInvoices.length;
+  const alertsCount =
+    lowStockItems.length + pendingInvoices.length + (backupHealth.isHealthy ? 0 : 1);
 
   // Hardware Android Back Button Handler
   useEffect(() => {
@@ -580,6 +609,39 @@ export const AppNavigator: React.FC = () => {
             </View>
           ) : (
             <View style={{ gap: 12 }}>
+              {!backupHealth.isHealthy && (
+                <View>
+                  <View style={styles.alertHeaderRow}>
+                    <IconifyIcon name="lucide:cloud-off" size={16} color="#EF4444" />
+                    <Text style={[styles.alertHeaderTitle, { color: '#EF4444' }]}>
+                      Cloud Protection Alert
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.notifCard, { backgroundColor: 'rgba(239, 68, 68, 0.08)', borderColor: '#EF4444', borderWidth: 1 }]}
+                    onPress={() => {
+                      setAlertsVisible(false);
+                      setActiveTab('Hub');
+                      setActiveHubSubRoute('Settings');
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.notifItemTitle, { color: colors.danger, fontWeight: '800' }]}>
+                        ⚠️ Cloud Backup Overdue
+                      </Text>
+                      <Text style={[styles.notifItemSub, { color: colors.text, marginTop: 3 }]}>
+                        Last successful backup was{' '}
+                        {backupHealth.hoursElapsed === Infinity
+                          ? 'never recorded'
+                          : `${backupHealth.hoursElapsed} hours ago`}
+                        . Ensure internet connectivity or run a manual backup in Store Settings.
+                      </Text>
+                    </View>
+                    <Badge label="BACKUP NOW" variant="danger" />
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {lowStockItems.length > 0 && (
                 <View>
                   <View style={styles.alertHeaderRow}>
