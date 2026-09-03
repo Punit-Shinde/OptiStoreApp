@@ -5,9 +5,10 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   Alert,
 } from 'react-native';
-import { useAppStore, type Product } from '../lib/store';
+import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
@@ -16,39 +17,166 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
-import { ProductsScreen } from './ProductsScreen';
 
-type FilterTab = 'all' | 'finished' | 'raw' | 'low' | 'out';
+export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
 
 export const InventoryScreen: React.FC = () => {
-  const { products, adjustStock, executeProductionRun, businessConfig, colors } = useAppStore();
+  const {
+    products,
+    suppliers,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    adjustStock,
+    executeProductionRun,
+    businessConfig,
+    colors,
+  } = useAppStore();
 
-  const [inventoryTab, setInventoryTab] = useState<'snapshot' | 'catalog'>('snapshot');
-  const [activeTab, setActiveTab] = useState<FilterTab>('all');
+  const [activeSegment, setActiveSegment] = useState<InventorySegment>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  
+
   // Modals state
   const [adjustModalVisible, setAdjustModalVisible] = useState(false);
   const [adjustDelta, setAdjustDelta] = useState('10');
-  
+
   const [productionModalVisible, setProductionModalVisible] = useState(false);
   const [productionBatchQty, setProductionBatchQty] = useState('10');
+
+  // Add / Edit Product Modal state
+  const [productModalVisible, setProductModalVisible] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [sku, setSku] = useState('');
+  const [category, setCategory] = useState('General');
+  const [costPrice, setCostPrice] = useState('');
+  const [sellingPrice, setSellingPrice] = useState('');
+  const [wholesalePrice, setWholesalePrice] = useState('');
+  const [wholesaleMinQty, setWholesaleMinQty] = useState('10');
+  const [stockQuantity, setStockQuantity] = useState('0');
+  const [reorderLevel, setReorderLevel] = useState('5');
+  const [unit, setUnit] = useState('pcs');
+  const [itemType, setItemType] = useState<ItemType>('trading_good');
+  const [supplierId, setSupplierId] = useState('');
+  const [bom, setBom] = useState<BOMItem[]>([]);
 
   // Valuation metrics
   const totalStockUnits = products.reduce((sum, p) => sum + p.stockQuantity, 0);
   const totalCostValuation = products.reduce((sum, p) => sum + p.costPrice * p.stockQuantity, 0);
   const totalRetailValuation = products.reduce((sum, p) => sum + p.sellingPrice * p.stockQuantity, 0);
+  const lowStockCount = products.filter((p) => p.stockQuantity <= p.reorderLevel).length;
 
-  // Manufactured products for Production Runs
   const manufacturedProducts = products.filter((p) => p.itemType === 'manufactured');
+  const rawMaterials = products.filter((p) => p.itemType === 'raw_material' || p.itemType === 'trading_good');
 
+  // Filter products by active segment and search query
   const filteredProducts = products.filter((p) => {
-    if (activeTab === 'finished') return p.itemType !== 'raw_material';
-    if (activeTab === 'raw') return p.itemType === 'raw_material';
-    if (activeTab === 'low') return p.stockQuantity <= p.reorderLevel;
-    if (activeTab === 'out') return p.stockQuantity === 0;
+    const matchesSearch =
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.category && p.category.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    if (!matchesSearch) return false;
+
+    if (activeSegment === 'low') {
+      return p.stockQuantity <= p.reorderLevel;
+    }
+    if (activeSegment === 'raw') {
+      return p.itemType === 'raw_material';
+    }
+    if (activeSegment === 'assemblies') {
+      return p.itemType === 'manufactured';
+    }
     return true;
   });
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setName('');
+    setSku(`SKU-${Date.now().toString().slice(-4)}`);
+    setCategory('General');
+    setCostPrice('');
+    setSellingPrice('');
+    setWholesalePrice('');
+    setWholesaleMinQty('10');
+    setStockQuantity('0');
+    setReorderLevel('5');
+    setUnit('pcs');
+    setItemType('trading_good');
+    setSupplierId(suppliers[0]?.id || '');
+    setBom([]);
+    setProductModalVisible(true);
+  };
+
+  const openEditModal = (p: Product) => {
+    setEditingId(p.id);
+    setName(p.name);
+    setSku(p.sku);
+    setCategory(p.category || 'General');
+    setCostPrice(String(p.costPrice));
+    setSellingPrice(String(p.sellingPrice));
+    setWholesalePrice(p.wholesalePrice ? String(p.wholesalePrice) : '');
+    setWholesaleMinQty(p.wholesaleMinQty ? String(p.wholesaleMinQty) : '10');
+    setStockQuantity(String(p.stockQuantity));
+    setReorderLevel(String(p.reorderLevel));
+    setUnit(p.unit || 'pcs');
+    setItemType(p.itemType || 'trading_good');
+    setSupplierId(p.supplierId || '');
+    setBom(p.bom || []);
+    setProductModalVisible(true);
+  };
+
+  const handleSaveProduct = async () => {
+    if (!name.trim()) {
+      Alert.alert('Validation Error', 'Product name is required.');
+      return;
+    }
+
+    const supplierObj = suppliers.find((s) => s.id === supplierId);
+
+    const productPayload = {
+      name,
+      sku: sku || `SKU-${Date.now()}`,
+      category,
+      costPrice: parseFloat(costPrice) || 0,
+      sellingPrice: parseFloat(sellingPrice) || 0,
+      wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
+      wholesaleMinQty: wholesaleMinQty ? parseInt(wholesaleMinQty) : 1,
+      stockQuantity: parseInt(stockQuantity) || 0,
+      reorderLevel: parseInt(reorderLevel) || 5,
+      unit,
+      itemType,
+      supplierId,
+      supplierName: supplierObj ? supplierObj.name : 'Default Vendor',
+      bom: itemType === 'manufactured' ? bom : [],
+    };
+
+    if (editingId) {
+      await updateProduct(editingId, productPayload);
+    } else {
+      await addProduct(productPayload);
+    }
+
+    setProductModalVisible(false);
+  };
+
+  const handleDeleteProduct = (id: string, prodName: string) => {
+    Alert.alert(
+      'Delete Product',
+      `Are you sure you want to delete ${prodName}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteProduct(id);
+          },
+        },
+      ]
+    );
+  };
 
   const handleExecuteAdjust = async (isAdd: boolean) => {
     if (!selectedProduct) return;
@@ -79,203 +207,219 @@ export const InventoryScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Sub-Header Tabs: Stock & Valuation vs Products Catalog */}
-      <View style={[styles.moduleTabRow, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <TouchableOpacity
-          style={[
-            styles.moduleTabBtn,
-            inventoryTab === 'snapshot' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
-          ]}
-          onPress={() => setInventoryTab('snapshot')}
-        >
-          <IconifyIcon name="lucide:box" size={15} color={inventoryTab === 'snapshot' ? colors.primary : colors.textSecondary} />
-          <Text style={[styles.moduleTabText, { color: inventoryTab === 'snapshot' ? colors.primary : colors.textSecondary, fontWeight: inventoryTab === 'snapshot' ? '800' : '600' }]}>
-            Stock & Valuation
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.moduleTabBtn,
-            inventoryTab === 'catalog' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
-          ]}
-          onPress={() => setInventoryTab('catalog')}
-        >
-          <IconifyIcon name="lucide:tag" size={15} color={inventoryTab === 'catalog' ? colors.primary : colors.textSecondary} />
-          <Text style={[styles.moduleTabText, { color: inventoryTab === 'catalog' ? colors.primary : colors.textSecondary, fontWeight: inventoryTab === 'catalog' ? '800' : '600' }]}>
-            Products Catalog
-          </Text>
-        </TouchableOpacity>
+      {/* 4-Tab Top Segmented Control */}
+      <View style={[styles.segmentedContainer, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentedScroll}>
+          <TouchableOpacity
+            style={[
+              styles.segmentBtn,
+              activeSegment === 'all' && { backgroundColor: colors.primary },
+            ]}
+            onPress={() => setActiveSegment('all')}
+          >
+            <Text style={[styles.segmentText, { color: activeSegment === 'all' ? '#FFFFFF' : colors.text }]}>
+              All Products ({products.length})
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.segmentBtn,
+              activeSegment === 'low' && { backgroundColor: '#EF4444' },
+            ]}
+            onPress={() => setActiveSegment('low')}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              {lowStockCount > 0 && <IconifyIcon name="lucide:alert-triangle" size={13} color={activeSegment === 'low' ? '#FFFFFF' : '#EF4444'} />}
+              <Text style={[styles.segmentText, { color: activeSegment === 'low' ? '#FFFFFF' : colors.text }]}>
+                Low Stock ({lowStockCount})
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.segmentBtn,
+              activeSegment === 'raw' && { backgroundColor: colors.primary },
+            ]}
+            onPress={() => setActiveSegment('raw')}
+          >
+            <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? '#FFFFFF' : colors.text }]}>
+              Raw Materials ({products.filter((p) => p.itemType === 'raw_material').length})
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.segmentBtn,
+              activeSegment === 'assemblies' && { backgroundColor: colors.primary },
+            ]}
+            onPress={() => setActiveSegment('assemblies')}
+          >
+            <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? '#FFFFFF' : colors.text }]}>
+              Assemblies ({manufacturedProducts.length})
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
 
-      {inventoryTab === 'catalog' ? (
-        <ProductsScreen />
-      ) : (
-        <>
-          <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Inventory Snapshot</Text>
-          {businessConfig.showProductionRunButton && manufacturedProducts.length > 0 && (
-            <Button
-              title="Production Run"
-              size="sm"
-              onPress={() => {
-                setSelectedProduct(manufacturedProducts[0]);
-                setProductionModalVisible(true);
-              }}
-            />
-          )}
-        </View>
-
-        {/* Inventory Snapshot Breakdown Card */}
-        <Card style={styles.snapshotCard}>
-          <Text style={[styles.snapshotTitle, { color: colors.text }]}>Inventory Snapshot</Text>
-          <View style={styles.snapshotRow}>
-            <View style={styles.snapshotLabelRow}>
-              <IconifyIcon name="lucide:box" size={20} color={colors.primary} />
-              <Text style={[styles.snapshotItemLabel, { color: colors.textSecondary, marginLeft: 8 }]}>Shelf Stock</Text>
-            </View>
-            <Text style={[styles.snapshotItemVal, { color: colors.text }]}>
-              {Math.round(totalStockUnits * 0.45).toLocaleString('en-IN')}
-            </Text>
-          </View>
-
-          <View style={[styles.snapshotRow, { borderBottomWidth: 0, paddingBottom: 80 }]}>
-            <View style={styles.snapshotLabelRow}>
-              <IconifyIcon name="lucide:layers" size={20} color={colors.primary} />
-              <Text style={[styles.snapshotItemLabel, { color: colors.textSecondary, marginLeft: 8 }]}>Back Room Stock</Text>
-            </View>
-            <Text style={[styles.snapshotItemVal, { color: colors.text }]}>
-              {Math.round(totalStockUnits * 0.55).toLocaleString('en-IN')}
-            </Text>
-          </View>
-        </Card>
-
-        {/* AI Recommendation Widget */}
-        <Card style={[styles.aiCard, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
-          <View style={styles.aiHeader}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <IconifyIcon name="lucide:sparkles" size={16} color={colors.primary} />
-              <Text style={[styles.aiTitle, { color: colors.primary, marginLeft: 6 }]}>Units AI Recommends</Text>
-            </View>
-            <Badge label="OPTIMAL" variant="primary" />
-          </View>
-          <Text style={[styles.aiValue, { color: colors.text }]}>800 Units</Text>
-          <Text style={[styles.aiSub, { color: colors.textSecondary }]}>
-            Suggested restock quantity for next 30 days based on sales velocity.
-          </Text>
-        </Card>
-
-        {/* Valuation Metrics Grid */}
-        <View style={styles.grid}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Metric Valuation Summary */}
+        <View style={styles.metricsRow}>
           <StatCard
             title="Total Stock"
-            value={totalStockUnits}
-            subtitle={`${products.length} Catalog SKUs`}
+            value={`${totalStockUnits} pcs`}
+            subtitle={`${products.length} SKUs`}
             icon={<IconifyIcon name="lucide:box" size={18} color={colors.primary} />}
           />
           <StatCard
-            title="Asset Cost Value"
-            value={`₹${totalCostValuation.toFixed(0)}`}
-            subtitle="Cost Price Valuation"
-          />
-        </View>
-        <View style={styles.grid}>
-          <StatCard
-            title="Retail Valuation"
-            value={`₹${totalRetailValuation.toFixed(0)}`}
-            subtitle="Potential Retail Yield"
+            title="Cost Valuation"
+            value={`₹${Math.round(totalCostValuation).toLocaleString('en-IN')}`}
+            subtitle="Inventory Cost"
+            icon={<IconifyIcon name="lucide:calculator" size={18} color={colors.primary} />}
           />
         </View>
 
-        {/* Classification Filter Tabs */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll}>
-          {[
-            { id: 'all', label: 'All Items' },
-            { id: 'finished', label: 'Finished Goods' },
-            { id: 'raw', label: 'Raw Materials' },
-            { id: 'low', label: 'Low Stock' },
-            { id: 'out', label: 'Out of Stock' },
-          ].map((tab) => (
-            <TouchableOpacity
-              key={tab.id}
-              style={[
-                styles.tabChip,
-                {
-                  backgroundColor: activeTab === tab.id ? '#156DFF' : colors.surfaceElevated,
-                  borderColor: activeTab === tab.id ? '#156DFF' : colors.border,
-                },
-              ]}
-              onPress={() => setActiveTab(tab.id as FilterTab)}
-            >
-              <Text
-                style={{
-                  color: activeTab === tab.id ? '#FFF' : colors.text,
-                  fontWeight: '600',
-                  fontSize: 13,
-                }}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Inventory Item List */}
-        <Card style={styles.sectionCard}>
-          {filteredProducts.length === 0 ? (
-            <EmptyState
-              title="No items found"
-              description="No inventory items match the selected tab filter."
+        {/* Action Header & Contextual Search */}
+        <View style={styles.actionHeader}>
+          <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+            <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
+            <TextInput
+              placeholder="Search product name, SKU, or category..."
+              placeholderTextColor={colors.textTertiary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              style={[styles.searchInput, { color: colors.text }]}
             />
-          ) : (
-            filteredProducts.map((p) => {
-              const isLow = p.stockQuantity <= p.reorderLevel;
-              const isOut = p.stockQuantity === 0;
+            {searchQuery ? (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>✕</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
 
+          <View style={styles.buttonRow}>
+            <Button
+              title="+ Add Product"
+              variant="primary"
+              size="sm"
+              onPress={openAddModal}
+            />
+            {manufacturedProducts.length > 0 && (
+              <Button
+                title="Produce Batch"
+                variant="secondary"
+                size="sm"
+                onPress={() => {
+                  setSelectedProduct(manufacturedProducts[0]);
+                  setProductionModalVisible(true);
+                }}
+              />
+            )}
+          </View>
+        </View>
+
+        {/* Product Catalog List */}
+        {filteredProducts.length === 0 ? (
+          <EmptyState
+            title="No Products Found"
+            description={
+              searchQuery
+                ? `No items match "${searchQuery}".`
+                : 'No products in this segment. Tap "+ Add Product" to get started.'
+            }
+            icon={<IconifyIcon name="lucide:box" size={48} color={colors.textTertiary} />}
+            actionLabel="+ Add Product"
+            onAction={openAddModal}
+          />
+        ) : (
+          <View style={styles.list}>
+            {filteredProducts.map((product) => {
+              const isLowStock = product.stockQuantity <= product.reorderLevel;
               return (
-                <View key={p.id} style={[styles.itemRow, { borderBottomColor: colors.divider }]}>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.itemNameRow}>
-                      <Text style={[styles.itemName, { color: colors.text }]}>{p.name}</Text>
-                      {p.itemType === 'raw_material' && (
-                        <Badge label="Raw Mat" variant="info" style={{ marginLeft: 6 }} />
-                      )}
-                      {p.itemType === 'manufactured' && (
-                        <Badge label="BOM" variant="primary" style={{ marginLeft: 6 }} />
-                      )}
+                <Card key={product.id} style={styles.productCard}>
+                  <View style={styles.productHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.productName, { color: colors.text }]}>{product.name}</Text>
+                      <Text style={[styles.productMeta, { color: colors.textSecondary }]}>
+                        SKU: {product.sku} • {product.category || 'General'}
+                        {product.itemType === 'manufactured' && ' • ⚙️ BOM Assembly'}
+                        {product.itemType === 'raw_material' && ' • 🧱 Raw Material'}
+                      </Text>
                     </View>
-                    <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
-                      SKU: {p.sku} • Cost: ₹{p.costPrice} • Sell: ₹{p.sellingPrice}
-                    </Text>
+
+                    <Badge
+                      label={`${product.stockQuantity} ${product.unit || 'pcs'}`}
+                      variant={product.stockQuantity === 0 ? 'danger' : isLowStock ? 'warning' : 'neutral'}
+                    />
                   </View>
 
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.stockQty, { color: isOut ? colors.danger : colors.text }]}>
-                      {p.stockQuantity} {p.unit || 'pcs'}
-                    </Text>
-                    <Badge
-                      label={isOut ? 'HIGH RISK' : isLow ? 'LOW STOCK' : 'IN STOCK'}
-                      variant={isOut ? 'danger' : isLow ? 'warning' : 'success'}
-                      style={{ marginTop: 2 }}
-                    />
+                  <View style={styles.priceRow}>
+                    <View>
+                      <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Cost / Unit</Text>
+                      <Text style={[styles.priceVal, { color: colors.text }]}>₹{product.costPrice}</Text>
+                    </View>
+                    <View>
+                      <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Retail Price</Text>
+                      <Text style={[styles.priceVal, { color: colors.primary }]}>₹{product.sellingPrice}</Text>
+                    </View>
+                    {product.wholesalePrice ? (
+                      <View>
+                        <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Wholesale</Text>
+                        <Text style={[styles.priceVal, { color: colors.success }]}>₹{product.wholesalePrice}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {/* Quick Card Actions */}
+                  <View style={[styles.cardActions, { borderTopColor: colors.divider }]}>
                     <TouchableOpacity
-                      style={styles.adjustBtn}
+                      style={styles.cardActionBtn}
                       onPress={() => {
-                        setSelectedProduct(p);
+                        setSelectedProduct(product);
+                        setAdjustDelta('10');
                         setAdjustModalVisible(true);
                       }}
                     >
-                      <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>
-                        Adjust ±
-                      </Text>
+                      <IconifyIcon name="lucide:layers" size={14} color={colors.primary} />
+                      <Text style={[styles.cardActionText, { color: colors.primary }]}>Adjust</Text>
+                    </TouchableOpacity>
+
+                    {product.itemType === 'manufactured' && (
+                      <TouchableOpacity
+                        style={styles.cardActionBtn}
+                        onPress={() => {
+                          setSelectedProduct(product);
+                          setProductionBatchQty('10');
+                          setProductionModalVisible(true);
+                        }}
+                      >
+                        <IconifyIcon name="lucide:sparkles" size={14} color={colors.success} />
+                        <Text style={[styles.cardActionText, { color: colors.success }]}>Produce</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    <TouchableOpacity
+                      style={styles.cardActionBtn}
+                      onPress={() => openEditModal(product)}
+                    >
+                      <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
+                      <Text style={[styles.cardActionText, { color: colors.textSecondary }]}>Edit</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.cardActionBtn}
+                      onPress={() => handleDeleteProduct(product.id, product.name)}
+                    >
+                      <IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />
+                      <Text style={[styles.cardActionText, { color: colors.danger }]}>Delete</Text>
                     </TouchableOpacity>
                   </View>
-                </View>
+                </Card>
               );
-            })
-          )}
-        </Card>
+            })}
+          </View>
+        )}
       </ScrollView>
 
       {/* Stock Adjustment Modal */}
@@ -284,69 +428,173 @@ export const InventoryScreen: React.FC = () => {
         title={`Adjust Stock: ${selectedProduct?.name || ''}`}
         onClose={() => setAdjustModalVisible(false)}
       >
-        {selectedProduct && (
-          <View>
-            <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
-              Current Stock: {selectedProduct.stockQuantity} {selectedProduct.unit || 'pcs'}
-            </Text>
-
-            <Input
-              label="Adjustment Quantity"
-              value={adjustDelta}
-              onChangeText={setAdjustDelta}
-              keyboardType="numeric"
-            />
-
-            <View style={styles.modalBtnRow}>
-              <Button
-                title="+ Add Restock"
-                onPress={() => handleExecuteAdjust(true)}
-                style={{ flex: 1, marginRight: 6 }}
-              />
-              <Button
-                title="- Deduct Stock"
-                variant="destructive"
-                onPress={() => handleExecuteAdjust(false)}
-                style={{ flex: 1, marginLeft: 6 }}
-              />
-            </View>
-          </View>
-        )}
+        <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
+          Current Stock: {selectedProduct?.stockQuantity} {selectedProduct?.unit || 'pcs'}
+        </Text>
+        <Input
+          label="Adjustment Quantity"
+          value={adjustDelta}
+          onChangeText={setAdjustDelta}
+          keyboardType="numeric"
+          placeholder="10"
+        />
+        <View style={styles.modalBtnRow}>
+          <Button
+            title="➖ Reduce Stock"
+            variant="outline"
+            style={{ flex: 1 }}
+            onPress={() => handleExecuteAdjust(false)}
+          />
+          <Button
+            title="➕ Add Stock"
+            variant="primary"
+            style={{ flex: 1 }}
+            onPress={() => handleExecuteAdjust(true)}
+          />
+        </View>
       </Modal>
 
       {/* Production Run Modal */}
       <Modal
         visible={productionModalVisible}
-        title="Execute Atomic Production Run"
+        title={`Produce Batch: ${selectedProduct?.name || ''}`}
         onClose={() => setProductionModalVisible(false)}
       >
-        {selectedProduct && (
-          <View>
-            <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
-              Target Manufactured Product: {selectedProduct.name}
-            </Text>
+        <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
+          Deducts component BOM raw materials and produces finished goods.
+        </Text>
+        <Input
+          label="Batch Quantity to Produce"
+          value={productionBatchQty}
+          onChangeText={setProductionBatchQty}
+          keyboardType="numeric"
+          placeholder="10"
+        />
+        <Button
+          title="Execute Production Run"
+          variant="primary"
+          style={{ marginTop: 12 }}
+          onPress={handleExecuteProduction}
+        />
+      </Modal>
 
+      {/* Add / Edit Product Modal */}
+      <Modal
+        visible={productModalVisible}
+        title={editingId ? 'Edit Product' : 'Add New Product'}
+        onClose={() => setProductModalVisible(false)}
+      >
+        <Input
+          label="Product Name *"
+          value={name}
+          onChangeText={setName}
+          placeholder="e.g. Activa Rexine Seat Cover"
+        />
+        <Input
+          label="SKU Code"
+          value={sku}
+          onChangeText={setSku}
+          placeholder="e.g. ACT-001"
+        />
+        <Input
+          label="Category"
+          value={category}
+          onChangeText={setCategory}
+          placeholder="e.g. Seat Covers"
+        />
+
+        {/* Item Classification Type */}
+        <Text style={[styles.formLabel, { color: colors.text }]}>Item Classification</Text>
+        <View style={styles.typeRow}>
+          {(['trading_good', 'manufactured', 'raw_material'] as ItemType[]).map((t) => (
+            <TouchableOpacity
+              key={t}
+              style={[
+                styles.typeBtn,
+                {
+                  backgroundColor: itemType === t ? colors.primary : colors.inputBg,
+                  borderColor: itemType === t ? colors.primary : colors.inputBorder,
+                },
+              ]}
+              onPress={() => setItemType(t)}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: itemType === t ? '#FFF' : colors.text }}>
+                {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
             <Input
-              label="Production Batch Quantity"
-              value={productionBatchQty}
-              onChangeText={setProductionBatchQty}
+              label="Cost Price (₹)"
+              value={costPrice}
+              onChangeText={setCostPrice}
               keyboardType="numeric"
-            />
-
-            <Text style={[styles.bomNotice, { color: colors.textSecondary }]}>
-              Executing this production run will atomically consume raw material components from inventory and increment the manufactured product stock.
-            </Text>
-
-            <Button
-              title="Start Production Run"
-              onPress={handleExecuteProduction}
-              style={{ marginTop: 12 }}
+              placeholder="0.00"
             />
           </View>
-        )}
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Selling Price (₹) *"
+              value={sellingPrice}
+              onChangeText={setSellingPrice}
+              keyboardType="numeric"
+              placeholder="0.00"
+            />
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Current Stock"
+              value={stockQuantity}
+              onChangeText={setStockQuantity}
+              keyboardType="numeric"
+              placeholder="0"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Reorder Level"
+              value={reorderLevel}
+              onChangeText={setReorderLevel}
+              keyboardType="numeric"
+              placeholder="5"
+            />
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Wholesale Price (₹)"
+              value={wholesalePrice}
+              onChangeText={setWholesalePrice}
+              keyboardType="numeric"
+              placeholder="Optional"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Wholesale Min Qty"
+              value={wholesaleMinQty}
+              onChangeText={setWholesaleMinQty}
+              keyboardType="numeric"
+              placeholder="10"
+            />
+          </View>
+        </View>
+
+        <Button
+          title={editingId ? 'Save Changes' : 'Create Product'}
+          variant="primary"
+          style={{ marginTop: 16 }}
+          onPress={handleSaveProduct}
+        />
       </Modal>
-        </>
-      )}
     </View>
   );
 };
@@ -355,142 +603,132 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  moduleTabRow: {
-    flexDirection: 'row',
-    height: 44,
+  segmentedContainer: {
     borderBottomWidth: 1,
+    paddingVertical: 8,
   },
-  moduleTabBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+  segmentedScroll: {
+    paddingHorizontal: 12,
+    gap: 8,
   },
-  moduleTabText: {
-    fontSize: 13,
+  segmentBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
+  },
+  segmentText: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 40,
   },
-  header: {
+  metricsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 16,
+  },
+  actionHeader: {
+    marginBottom: 16,
+    gap: 10,
+  },
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  snapshotCard: {
-    marginBottom: 12,
-  },
-  snapshotTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  snapshotRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
-  },
-  snapshotLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  snapshotItemLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  snapshotItemVal: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  aiCard: {
-    marginBottom: 14,
-    padding: 16,
-    borderRadius: 16,
+    paddingHorizontal: 12,
+    height: 42,
+    borderRadius: 10,
     borderWidth: 1,
   },
-  aiHeader: {
+  searchInput: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 13,
+  },
+  buttonRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 10,
+  },
+  list: {
+    gap: 12,
+  },
+  productCard: {
+    padding: 14,
+    borderRadius: 14,
+  },
+  productHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 10,
   },
-  aiTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  aiValue: {
-    fontSize: 24,
-    fontWeight: '900',
-    marginVertical: 2,
-  },
-  aiSub: {
-    fontSize: 12,
-  },
-  grid: {
-    flexDirection: 'row',
-    marginHorizontal: -4,
-    marginBottom: 4,
-  },
-  tabScroll: {
-    marginVertical: 10,
-  },
-  tabChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginRight: 8,
-  },
-  sectionCard: {
-    marginTop: 4,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
-  itemNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  itemName: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  itemMeta: {
-    fontSize: 12,
-    marginTop: 3,
-  },
-  stockQty: {
+  productName: {
     fontSize: 15,
     fontWeight: '800',
+    marginBottom: 2,
   },
-  adjustBtn: {
-    marginTop: 4,
+  productMeta: {
+    fontSize: 12,
   },
-  modalSub: {
+  priceRow: {
+    flexDirection: 'row',
+    gap: 24,
+    marginBottom: 12,
+  },
+  priceLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  priceVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: 1,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    paddingTop: 10,
+    justifyContent: 'space-around',
+  },
+  cardActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  cardActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  modalDesc: {
     fontSize: 13,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   modalBtnRow: {
     flexDirection: 'row',
-    marginTop: 10,
+    gap: 10,
+    marginTop: 14,
   },
-  bomNotice: {
+  formLabel: {
     fontSize: 12,
-    lineHeight: 18,
-    marginVertical: 8,
+    fontWeight: '700',
+    marginBottom: 6,
+    marginTop: 4,
+  },
+  typeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  typeBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
