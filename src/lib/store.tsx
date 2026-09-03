@@ -224,6 +224,7 @@ interface AppContextType {
   returnInvoiceItems: (invoiceId: string, returns: { productId: string; returnQty: number }[]) => Promise<void>;
   
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
+  reloadFromDatabase: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1515,6 +1516,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateInvoiceStatus,
         returnInvoiceItems,
         updateBusinessProfile,
+        reloadFromDatabase,
       }}
     >
       {children}

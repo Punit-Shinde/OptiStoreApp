@@ -1,0 +1,276 @@
+import * as SQLite from 'expo-sqlite';
+import * as Crypto from 'expo-crypto';
+
+export interface CheckoutLineItem {
+  itemId: string;
+  name: string;
+  hsn: string;
+  costPrice: number;    // In Paise
+  sellingPrice: number; // In Paise
+  cgstRate: number;     // Basis points (e.g. 900 = 9%)
+  sgstRate: number;     // Basis points
+  igstRate: number;     // Basis points
+  qty: number;
+}
+
+export interface CheckoutPayload {
+  customerId?: string;
+  customerName?: string;
+  isInterState: boolean;
+  mode: 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
+  cashPaid: number;   // In Paise
+  upiPaid: number;    // In Paise
+  khataAdded: number; // In Paise
+  upiRef?: string;
+  items: CheckoutLineItem[];
+}
+
+export interface CheckoutResult {
+  transactionId: string;
+  invoiceNumber: string;
+  netPayable: number; // In Paise
+}
+
+/**
+ * Calculates Indian Financial Year string in YYYY-YY (e.g., "2026-27") and short format (e.g. "26-27")
+ */
+export function getIndianFinancialYear(date: Date = new Date()): { fyString: string; fyShort: string } {
+  const month = date.getMonth(); // 0 = Jan, 3 = Apr
+  const year = date.getFullYear();
+
+  let startYear = year;
+  if (month < 3) {
+    startYear = year - 1;
+  }
+  const endYearShort = String((startYear + 1) % 100).padStart(2, '0');
+  const startYearShort = String(startYear % 100).padStart(2, '0');
+
+  return {
+    fyString: `${startYear}-${endYearShort}`,
+    fyShort: `${startYearShort}-${endYearShort}`,
+  };
+}
+
+/**
+ * Executes an atomic, bulletproof checkout transaction in SQLite
+ */
+export async function executeBulletproofCheckout(
+  db: SQLite.SQLiteDatabase,
+  payload: CheckoutPayload
+): Promise<CheckoutResult> {
+  if (!payload.items || payload.items.length === 0) {
+    throw new Error('Cannot checkout an empty cart.');
+  }
+
+  // 1. Line item calculation in integer paise
+  let totalTaxablePaise = 0;
+  let totalTaxPaise = 0;
+
+  const calculatedLines = payload.items.map((item) => {
+    const taxableAmount = Math.round(item.sellingPrice * item.qty);
+    let taxTotal = 0;
+
+    let cgstRate = 0;
+    let sgstRate = 0;
+    let igstRate = 0;
+
+    if (payload.isInterState) {
+      igstRate = item.igstRate || 1800;
+      taxTotal = Math.round((taxableAmount * igstRate) / 10000);
+    } else {
+      cgstRate = item.cgstRate || 900;
+      sgstRate = item.sgstRate || 900;
+      const cgstAmt = Math.round((taxableAmount * cgstRate) / 10000);
+      const sgstAmt = Math.round((taxableAmount * sgstRate) / 10000);
+      taxTotal = cgstAmt + sgstAmt;
+    }
+
+    const lineTotal = taxableAmount + taxTotal;
+    totalTaxablePaise += taxableAmount;
+    totalTaxPaise += taxTotal;
+
+    return {
+      ...item,
+      taxableAmount,
+      taxTotal,
+      lineTotal,
+      cgstRate,
+      sgstRate,
+      igstRate,
+    };
+  });
+
+  const netPayable = totalTaxablePaise + totalTaxPaise;
+
+  // 2. Mathematical Validation: Verify exact paise balance
+  const tenderSum = payload.cashPaid + payload.upiPaid + payload.khataAdded;
+  if (tenderSum !== netPayable) {
+    throw new Error(
+      `Tender mismatch: cash (${payload.cashPaid}) + upi (${payload.upiPaid}) + khata (${payload.khataAdded}) = ${tenderSum} paise, but net payable is ${netPayable} paise.`
+    );
+  }
+
+  // 3. Indian Financial Year Determination
+  const now = new Date();
+  const timestamp = now.getTime();
+  const { fyString, fyShort } = getIndianFinancialYear(now);
+
+  const transactionId = Crypto.randomUUID();
+  let officialInvoiceNum = '';
+
+  // 4. Atomic SQLite Transaction
+  await db.withTransactionAsync(async () => {
+    // 4.1. CGST Rule 46 Sequential Numbering
+    const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
+      'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
+      [fyString]
+    );
+
+    const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
+    const prefix = seqRow?.prefix || 'CE';
+    officialInvoiceNum = `${prefix}/${fyShort}/${nextSeq.toString().padStart(4, '0')}`;
+
+    if (seqRow) {
+      await db.runAsync(
+        'UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?',
+        [nextSeq, fyString]
+      );
+    } else {
+      await db.runAsync(
+        'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
+        [fyString, prefix, nextSeq]
+      );
+    }
+
+    // 4.2. Master row into transactions
+    const txStatus =
+      payload.mode === 'UPI' && payload.upiRef === 'PENDING'
+        ? 'PENDING_UPI'
+        : 'COMPLETED';
+
+    await db.runAsync(
+      `INSERT INTO transactions (
+        id, invoice_number, financial_year, contact_id, transaction_type,
+        total_amount, tax_amount, net_payable, payment_mode,
+        cash_paid, upi_paid, khata_added, upi_reference,
+        print_status, status, receipt_image_path, is_deleted,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        transactionId,
+        officialInvoiceNum,
+        fyString,
+        payload.customerId || 'cust-walkin',
+        'SALE',
+        totalTaxablePaise,
+        totalTaxPaise,
+        netPayable,
+        payload.mode,
+        payload.cashPaid,
+        payload.upiPaid,
+        payload.khataAdded,
+        payload.upiRef || null,
+        'PENDING_PRINT',
+        txStatus,
+        null,
+        0,
+        timestamp,
+        timestamp,
+      ]
+    );
+
+    // 4.3. Insert line items & decrement stock
+    for (const line of calculatedLines) {
+      const lineItemId = Crypto.randomUUID();
+      await db.runAsync(
+        `INSERT INTO transaction_items (
+          id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
+          unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
+          sgst_rate_snapshot, igst_rate_snapshot, quantity,
+          taxable_amount, tax_total, line_total
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          lineItemId,
+          transactionId,
+          line.itemId,
+          line.name,
+          line.hsn || '0000',
+          line.costPrice,
+          line.sellingPrice,
+          line.cgstRate,
+          line.sgstRate,
+          line.igstRate,
+          line.qty,
+          line.taxableAmount,
+          line.taxTotal,
+          line.lineTotal,
+        ]
+      );
+
+      // Decrement stock in items table
+      await db.runAsync(
+        'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
+        [line.qty, timestamp, line.itemId]
+      );
+    }
+
+    // 4.4. Ledger debit if Khata credit extended
+    if (payload.khataAdded > 0 && payload.customerId && payload.customerId !== 'cust-walkin') {
+      const ledgerEntryId = Crypto.randomUUID();
+      await db.runAsync(
+        `INSERT INTO ledger_entries (
+          id, contact_id, transaction_id, account_category, entry_type,
+          amount, receipt_image_path, notes, is_deleted, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          ledgerEntryId,
+          payload.customerId,
+          transactionId,
+          'RECEIVABLE',
+          'DEBIT',
+          payload.khataAdded,
+          null,
+          `Khata sale against invoice ${officialInvoiceNum}`,
+          0,
+          timestamp,
+        ]
+      );
+    }
+
+    // 4.5. Append transaction payload to sync_outbox
+    const syncId = Crypto.randomUUID();
+    await db.runAsync(
+      `INSERT INTO sync_outbox (
+        id, entity_type, entity_id, operation, payload, created_at, status, retry_count
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        syncId,
+        'transactions',
+        transactionId,
+        'INSERT',
+        JSON.stringify({
+          transactionId,
+          invoiceNumber: officialInvoiceNum,
+          netPayable,
+          customerId: payload.customerId,
+          mode: payload.mode,
+          cashPaid: payload.cashPaid,
+          upiPaid: payload.upiPaid,
+          khataAdded: payload.khataAdded,
+          upiRef: payload.upiRef,
+          itemsCount: payload.items.length,
+          timestamp,
+        }),
+        timestamp,
+        'PENDING',
+        0,
+      ]
+    );
+  });
+
+  return {
+    transactionId,
+    invoiceNumber: officialInvoiceNum,
+    netPayable,
+  };
+}
