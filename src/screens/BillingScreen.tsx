@@ -157,7 +157,7 @@ export const BillingScreen: React.FC = () => {
 
   const totalAmount = taxSplit.totalWithTax;
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (cart.length === 0) {
       Alert.alert('Empty Cart', 'Please add products to the cart before completing sale.');
       return;
@@ -171,7 +171,7 @@ export const BillingScreen: React.FC = () => {
     const customerName = selectedCustomer ? selectedCustomer.name : 'Walk-in Cashier Sale';
     const customerId = selectedCustomer ? selectedCustomer.id : 'cust-walkin';
 
-    const newInv = createInvoice({
+    const newInv = await createInvoice({
       customerId,
       customerName,
       customerPhone: selectedCustomer?.phone || '',

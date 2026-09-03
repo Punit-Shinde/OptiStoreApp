@@ -50,7 +50,7 @@ export const InventoryScreen: React.FC = () => {
     return true;
   });
 
-  const handleExecuteAdjust = (isAdd: boolean) => {
+  const handleExecuteAdjust = async (isAdd: boolean) => {
     if (!selectedProduct) return;
     const qty = parseInt(adjustDelta) || 0;
     if (qty <= 0) {
@@ -58,15 +58,15 @@ export const InventoryScreen: React.FC = () => {
       return;
     }
     const delta = isAdd ? qty : -qty;
-    adjustStock(selectedProduct.id, delta);
+    await adjustStock(selectedProduct.id, delta);
     setAdjustModalVisible(false);
     setSelectedProduct(null);
   };
 
-  const handleExecuteProduction = () => {
+  const handleExecuteProduction = async () => {
     if (!selectedProduct) return;
     const batchQty = parseInt(productionBatchQty) || 0;
-    const result = executeProductionRun(selectedProduct.id, batchQty);
+    const result = await executeProductionRun(selectedProduct.id, batchQty);
 
     if (result.success) {
       Alert.alert('Production Run Successful', result.message);

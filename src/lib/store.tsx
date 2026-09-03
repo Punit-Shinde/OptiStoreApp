@@ -7,8 +7,23 @@ import {
   type BusinessCapabilityConfig,
 } from './businessConfig';
 import { SAMPLE_DATA_BY_MODEL } from './modelSampleData';
-import { getStorageItem, setStorageItem, STORAGE_KEYS } from './storage';
+import { getStorageItem, clearAllStorage, STORAGE_KEYS } from './storage';
 import { getThemeColors, type ThemeMode, type ThemeColors } from './theme';
+import {
+  getDatabase,
+  initDatabaseSchema,
+  generateUUID,
+  getConfigValue,
+  setConfigValue,
+  logAuditEvent,
+  recordSyncOutbox,
+  getCurrentFinancialYear,
+  type ItemRow,
+  type ContactRow,
+  type TransactionRow,
+  type TransactionItemRow,
+  type BillOfMaterialRow,
+} from './db';
 
 export type ItemType = 'trading_good' | 'manufactured' | 'raw_material';
 
@@ -138,7 +153,7 @@ export interface BusinessProfile {
   defaultGstRate?: number;
 }
 
-const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
+export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   tradeName: 'My Store',
   legalName: 'My Store Private Limited',
   tagline: 'Inventory & Billing Management',
@@ -178,40 +193,80 @@ interface AppContextType {
   // Auth State & Handlers
   isAuthenticated: boolean;
   userSession: { name: string; email: string; role: string } | null;
-  login: (email: string, name?: string) => void;
-  logout: () => void;
-  signup: (email: string, name: string, storeName?: string) => void;
+  login: (email: string, name?: string) => Promise<void>;
+  logout: () => Promise<void>;
+  signup: (email: string, name: string, storeName?: string) => Promise<void>;
   
   // Theme & Model
-  setThemeMode: (mode: ThemeMode) => void;
-  setBusinessType: (type: BusinessTypeId) => void;
-  loadSampleDataForModel: (modelId: BusinessTypeId) => void;
-  clearAllData: () => void;
+  setThemeMode: (mode: ThemeMode) => Promise<void>;
+  setBusinessType: (type: BusinessTypeId) => Promise<void>;
+  loadSampleDataForModel: (modelId: BusinessTypeId) => Promise<void>;
+  clearAllData: () => Promise<void>;
 
-  // Actions
-  addProduct: (product: Omit<Product, 'id'>) => Product;
-  updateProduct: (id: string, product: Partial<Product>) => void;
-  deleteProduct: (id: string) => void;
+  // Actions (Pessimistic write-ordering: returns Promise)
+  addProduct: (product: Omit<Product, 'id'>) => Promise<Product>;
+  updateProduct: (id: string, product: Partial<Product>) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
   
-  addSupplier: (supplier: Omit<Supplier, 'id' | 'totalOrders'>) => Supplier;
-  updateSupplier: (id: string, supplier: Partial<Supplier>) => void;
-  deleteSupplier: (id: string) => void;
+  addSupplier: (supplier: Omit<Supplier, 'id' | 'totalOrders'>) => Promise<Supplier>;
+  updateSupplier: (id: string, supplier: Partial<Supplier>) => Promise<void>;
+  deleteSupplier: (id: string) => Promise<void>;
   
-  addCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>) => Customer;
-  updateCustomer: (id: string, customer: Partial<Customer>) => void;
-  deleteCustomer: (id: string) => void;
+  addCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>) => Promise<Customer>;
+  updateCustomer: (id: string, customer: Partial<Customer>) => Promise<void>;
+  deleteCustomer: (id: string) => Promise<void>;
   
-  adjustStock: (productId: string, delta: number) => void;
-  executeProductionRun: (finishedProductId: string, batchQty: number) => { success: boolean; message: string };
+  adjustStock: (productId: string, delta: number) => Promise<void>;
+  executeProductionRun: (finishedProductId: string, batchQty: number) => Promise<{ success: boolean; message: string }>;
   
-  createInvoice: (invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }) => Invoice;
-  updateInvoiceStatus: (id: string, status: InvoiceStatus) => void;
-  returnInvoiceItems: (invoiceId: string, returns: { productId: string; returnQty: number }[]) => void;
+  createInvoice: (invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }) => Promise<Invoice>;
+  updateInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+  returnInvoiceItems: (invoiceId: string, returns: { productId: string; returnQty: number }[]) => Promise<void>;
   
-  updateBusinessProfile: (profile: Partial<BusinessProfile>) => void;
+  updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+
+/**
+ * Metadata pack helper for storing extra Product fields in items.image_path column
+ */
+function packItemMetadata(p: Partial<Product>): string {
+  const meta = {
+    category: p.category || 'General',
+    supplierId: p.supplierId || '',
+    supplierName: p.supplierName || '',
+    wholesalePrice: p.wholesalePrice,
+    wholesaleMinQty: p.wholesaleMinQty,
+    description: p.description || '',
+  };
+  return `meta:${JSON.stringify(meta)}`;
+}
+
+function unpackItemMetadata(imagePath?: string | null): {
+  category: string;
+  supplierId: string;
+  supplierName: string;
+  wholesalePrice?: number;
+  wholesaleMinQty?: number;
+  description?: string;
+} {
+  const defaultRes = {
+    category: 'General',
+    supplierId: '',
+    supplierName: '',
+    description: '',
+  };
+  if (!imagePath || !imagePath.startsWith('meta:')) {
+    return defaultRes;
+  }
+  try {
+    const parsed = JSON.parse(imagePath.slice(5));
+    return { ...defaultRes, ...parsed };
+  } catch {
+    return defaultRes;
+  }
+}
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -225,133 +280,568 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
 
-  // Load local state from AsyncStorage on initial mount
-  useEffect(() => {
-    async function loadInitialData() {
-      try {
-        const savedProducts = await getStorageItem<Product[]>(STORAGE_KEYS.PRODUCTS);
-        const savedSuppliers = await getStorageItem<Supplier[]>(STORAGE_KEYS.SUPPLIERS);
-        const savedCustomers = await getStorageItem<Customer[]>(STORAGE_KEYS.CUSTOMERS);
-        const savedInvoices = await getStorageItem<Invoice[]>(STORAGE_KEYS.INVOICES);
-        const savedProfile = await getStorageItem<BusinessProfile>(STORAGE_KEYS.BUSINESS_PROFILE);
-        const savedType = await getStorageItem<BusinessTypeId>(STORAGE_KEYS.BUSINESS_TYPE);
-        const savedTheme = await getStorageItem<ThemeMode>(STORAGE_KEYS.THEME);
-        const savedAuth = await getStorageItem<{ isAuth: boolean; session: { name: string; email: string; role: string } | null }>(STORAGE_KEYS.AUTH);
+  // Helper to re-query SQLite and populate React state with bounded queries
+  const reloadFromDatabase = async () => {
+    const db = await getDatabase();
 
-        if (savedProducts) setProducts(savedProducts);
-        if (savedSuppliers) setSuppliers(savedSuppliers);
-        if (savedCustomers) setCustomers(savedCustomers);
-        if (savedInvoices) setInvoices(savedInvoices);
-        if (savedProfile) setBusinessProfile(savedProfile);
-        if (savedType) setBusinessTypeState(savedType);
-        if (savedTheme) setThemeModeState(savedTheme);
-        if (savedAuth !== null) {
-          setIsAuthenticated(savedAuth.isAuth);
-          setUserSession(savedAuth.session);
+    // 1. Load Items
+    const itemRows = await db.getAllAsync<ItemRow>(
+      'SELECT * FROM items WHERE is_deleted = 0 ORDER BY created_at DESC'
+    );
+
+    // Scoped BOM Query (Avoids full table scan)
+    let bomRows: BillOfMaterialRow[] = [];
+    if (itemRows.length > 0) {
+      const parentIds = itemRows.map((i) => `'${i.id}'`).join(',');
+      bomRows = await db.getAllAsync<BillOfMaterialRow>(
+        `SELECT * FROM bill_of_materials WHERE parent_item_id IN (${parentIds}) ORDER BY created_at ASC`
+      );
+    }
+
+    const mappedProducts: Product[] = itemRows.map((row) => {
+      const extraMeta = unpackItemMetadata(row.image_path);
+      const boms: BOMItem[] = bomRows
+        .filter((b) => b.parent_item_id === row.id)
+        .map((b) => ({ componentProductId: b.raw_item_id, quantity: b.quantity_required }));
+
+      return {
+        id: row.id,
+        name: row.name,
+        sku: row.sku,
+        category: extraMeta.category,
+        costPrice: row.cost_price / 100,
+        sellingPrice: row.selling_price / 100,
+        stockQuantity: row.current_stock,
+        reorderLevel: row.reorder_level,
+        supplierId: extraMeta.supplierId,
+        supplierName: extraMeta.supplierName,
+        barcode: row.barcode || undefined,
+        description: extraMeta.description,
+        itemType: (row.item_type as ItemType) || 'trading_good',
+        wholesalePrice: extraMeta.wholesalePrice,
+        wholesaleMinQty: extraMeta.wholesaleMinQty,
+        unit: row.unit || 'pcs',
+        bom: boms,
+      };
+    });
+
+    // 2. Load Contacts
+    const contactRows = await db.getAllAsync<ContactRow>(
+      'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC'
+    );
+
+    const contactMetaRaw = await getConfigValue('contacts_metadata');
+    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+
+    const mappedCustomers: Customer[] = [];
+    const mappedSuppliers: Supplier[] = [];
+
+    for (const c of contactRows) {
+      const meta = contactMeta[c.id] || {};
+      if (c.type === 'SUPPLIER') {
+        mappedSuppliers.push({
+          id: c.id,
+          name: c.name,
+          company: meta.company || c.name,
+          email: meta.email || '',
+          phone: c.phone,
+          address: meta.address || '',
+          category: meta.category || 'General',
+          status: c.is_active ? 'Active' : 'Inactive',
+          totalOrders: meta.totalOrders || 0,
+        });
+      } else {
+        mappedCustomers.push({
+          id: c.id,
+          name: c.name,
+          email: meta.email || '',
+          phone: c.phone,
+          address: meta.address || '',
+          status: meta.status || 'Active',
+          totalSpent: (meta.totalSpent || 0),
+          totalOrders: meta.totalOrders || 0,
+          tier: meta.tier || 'Standard',
+          gstin: c.gstin || '',
+          stateCode: meta.stateCode || '27',
+          creditLimit: c.credit_limit / 100,
+          currentBalance: meta.currentBalance || 0,
+        });
+      }
+    }
+
+    // 3. Load Transactions & Scoped Items (Fixes query leak)
+    const txRows = await db.getAllAsync<TransactionRow>(
+      'SELECT * FROM transactions WHERE is_deleted = 0 ORDER BY created_at DESC'
+    );
+
+    let txItemRows: TransactionItemRow[] = [];
+    if (txRows.length > 0) {
+      const txIds = txRows.map((t) => `'${t.id}'`).join(',');
+      txItemRows = await db.getAllAsync<TransactionItemRow>(
+        `SELECT * FROM transaction_items WHERE transaction_id IN (${txIds})`
+      );
+    }
+
+    const txMetaRaw = await getConfigValue('transactions_metadata');
+    const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+
+    const mappedInvoices: Invoice[] = txRows.map((tx) => {
+      const items: InvoiceItem[] = txItemRows
+        .filter((ti) => ti.transaction_id === tx.id)
+        .map((ti) => ({
+          productId: ti.item_id,
+          name: ti.item_name_snapshot,
+          sku: ti.hsn_code_snapshot || '',
+          price: ti.unit_sold_snapshot / 100,
+          originalPrice: ti.unit_cost_snapshot / 100,
+          quantity: ti.quantity,
+          total: ti.taxable_amount / 100,
+          unit: 'pcs',
+        }));
+
+      const meta = txMeta[tx.id] || {};
+
+      return {
+        id: tx.id,
+        invoiceNumber: tx.invoice_number,
+        customerId: tx.contact_id || 'cust-walkin',
+        customerName: meta.customerName || 'Customer',
+        customerPhone: meta.customerPhone || '',
+        customerEmail: meta.customerEmail || '',
+        customerAddress: meta.customerAddress || '',
+        date: new Date(tx.created_at).toISOString().split('T')[0],
+        items,
+        subtotal: tx.total_amount / 100,
+        tax: tx.tax_amount / 100,
+        discount: meta.discount || 0,
+        totalAmount: tx.net_payable / 100,
+        status: (tx.status as InvoiceStatus) || 'Paid',
+        paymentMethod: (tx.payment_mode as any) || 'UPI',
+        channel: meta.channel || 'retail',
+        invoiceType: meta.invoiceType || 'tax-invoice',
+        b2bDetails: meta.b2bDetails,
+        taxSplit: meta.taxSplit,
+      };
+    });
+
+    // 4. Load App Configurations
+    const profileRaw = await getConfigValue('business_profile');
+    if (profileRaw) {
+      try {
+        setBusinessProfile(JSON.parse(profileRaw));
+      } catch {}
+    }
+
+    const typeRaw = await getConfigValue('business_type');
+    if (typeRaw) setBusinessTypeState(typeRaw as BusinessTypeId);
+
+    const themeRaw = await getConfigValue('theme_mode');
+    if (themeRaw) setThemeModeState(themeRaw as ThemeMode);
+
+    const authRaw = await getConfigValue('auth_session');
+    if (authRaw) {
+      try {
+        const parsedAuth = JSON.parse(authRaw);
+        setIsAuthenticated(Boolean(parsedAuth.isAuth));
+        setUserSession(parsedAuth.session || null);
+      } catch {}
+    }
+
+    setProducts(mappedProducts);
+    setSuppliers(mappedSuppliers);
+    setCustomers(mappedCustomers);
+    setInvoices(mappedInvoices);
+  };
+
+  // Initial Boot & Legacy Migration Check
+  useEffect(() => {
+    async function initializeAndMigrate() {
+      try {
+        const db = await initDatabaseSchema();
+        const legacyMigrated = await getConfigValue('legacy_migrated');
+
+        if (!legacyMigrated) {
+          console.log('[Store] Checking for legacy AsyncStorage data to migrate...');
+          const savedProducts = await getStorageItem<Product[]>(STORAGE_KEYS.PRODUCTS);
+          const savedSuppliers = await getStorageItem<Supplier[]>(STORAGE_KEYS.SUPPLIERS);
+          const savedCustomers = await getStorageItem<Customer[]>(STORAGE_KEYS.CUSTOMERS);
+          const savedInvoices = await getStorageItem<Invoice[]>(STORAGE_KEYS.INVOICES);
+          const savedProfile = await getStorageItem<BusinessProfile>(STORAGE_KEYS.BUSINESS_PROFILE);
+          const savedType = await getStorageItem<BusinessTypeId>(STORAGE_KEYS.BUSINESS_TYPE);
+          const savedTheme = await getStorageItem<ThemeMode>(STORAGE_KEYS.THEME);
+          const savedAuth = await getStorageItem<{ isAuth: boolean; session: any }>(STORAGE_KEYS.AUTH);
+
+          const hasLegacyData = Boolean(
+            (savedProducts && savedProducts.length > 0) ||
+            (savedCustomers && savedCustomers.length > 0) ||
+            (savedInvoices && savedInvoices.length > 0)
+          );
+
+          await db.withTransactionAsync(async () => {
+            // Migrate Products & BOM
+            if (savedProducts && savedProducts.length > 0) {
+              for (const p of savedProducts) {
+                const now = Date.now();
+                // Check 1: Guaranteed Math.round((val || 0) * 100)
+                const costPaise = Math.round(((p.costPrice || 0)) * 100);
+                const sellPaise = Math.round(((p.sellingPrice || 0)) * 100);
+                const packedMeta = packItemMetadata(p);
+
+                await db.runAsync(
+                  `INSERT OR REPLACE INTO items (
+                    id, name, sku, barcode, hsn_code, item_type, unit,
+                    cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
+                    current_stock, reorder_level, image_path, is_active, is_deleted,
+                    created_at, updated_at
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  [
+                    p.id, p.name, p.sku, p.barcode || null, '0000',
+                    p.itemType || 'trading_good', p.unit || 'pcs',
+                    costPaise, sellPaise, 900, 900, 1800,
+                    p.stockQuantity || 0, p.reorderLevel || 5, packedMeta, 1, 0,
+                    now, now
+                  ]
+                );
+
+                if (p.bom && p.bom.length > 0) {
+                  for (const b of p.bom) {
+                    await db.runAsync(
+                      'INSERT OR REPLACE INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+                      [generateUUID(), p.id, b.componentProductId, b.quantity, now]
+                    );
+                  }
+                }
+              }
+            }
+
+            // Migrate Contacts (Suppliers & Customers)
+            const contactMetaMap: Record<string, any> = {};
+
+            if (savedSuppliers && savedSuppliers.length > 0) {
+              for (const s of savedSuppliers) {
+                const now = Date.now();
+                await db.runAsync(
+                  'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                  [s.id, 'SUPPLIER', s.name, s.phone || '', null, 0, s.status === 'Active' ? 1 : 0, 0, now, now]
+                );
+                contactMetaMap[s.id] = {
+                  company: s.company,
+                  email: s.email,
+                  address: s.address,
+                  category: s.category,
+                  totalOrders: s.totalOrders,
+                };
+              }
+            }
+
+            if (savedCustomers && savedCustomers.length > 0) {
+              for (const c of savedCustomers) {
+                const now = Date.now();
+                // Check 1: Guaranteed Math.round((val || 0) * 100)
+                const credPaise = Math.round(((c.creditLimit || 0)) * 100);
+                await db.runAsync(
+                  'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                  [c.id, 'CUSTOMER', c.name, c.phone || '', c.gstin || null, credPaise, 1, 0, now, now]
+                );
+                contactMetaMap[c.id] = {
+                  email: c.email,
+                  address: c.address,
+                  status: c.status,
+                  totalSpent: c.totalSpent,
+                  totalOrders: c.totalOrders,
+                  tier: c.tier,
+                  stateCode: c.stateCode,
+                  currentBalance: c.currentBalance,
+                };
+              }
+            }
+
+            if (Object.keys(contactMetaMap).length > 0) {
+              await setConfigValue('contacts_metadata', JSON.stringify(contactMetaMap));
+            }
+
+            // Migrate Invoices
+            const txMetaMap: Record<string, any> = {};
+
+            if (savedInvoices && savedInvoices.length > 0) {
+              for (const inv of savedInvoices) {
+                const now = inv.date ? new Date(inv.date).getTime() : Date.now();
+                // Check 1: Guaranteed Math.round((val || 0) * 100)
+                const totalPaise = Math.round(((inv.subtotal || 0)) * 100);
+                const taxPaise = Math.round(((inv.tax || 0)) * 100);
+                const netPaise = Math.round(((inv.totalAmount || 0)) * 100);
+                const fy = getCurrentFinancialYear();
+
+                await db.runAsync(
+                  `INSERT OR REPLACE INTO transactions (
+                    id, invoice_number, financial_year, contact_id, transaction_type,
+                    total_amount, tax_amount, net_payable, payment_mode,
+                    cash_paid, upi_paid, khata_added, upi_reference,
+                    print_status, status, receipt_image_path, is_deleted,
+                    created_at, updated_at
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  [
+                    inv.id, inv.invoiceNumber, fy, inv.customerId, 'SALE',
+                    totalPaise, taxPaise, netPaise, inv.paymentMethod || 'UPI',
+                    0, 0, 0, null,
+                    'COMPLETED', inv.status || 'Paid', null, 0,
+                    now, now
+                  ]
+                );
+
+                if (inv.items && inv.items.length > 0) {
+                  for (const it of inv.items) {
+                    await db.runAsync(
+                      `INSERT OR REPLACE INTO transaction_items (
+                        id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
+                        unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
+                        sgst_rate_snapshot, igst_rate_snapshot, quantity,
+                        taxable_amount, tax_total, line_total
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                      [
+                        generateUUID(), inv.id, it.productId, it.name, it.sku || '0000',
+                        Math.round(((it.originalPrice || it.price) || 0) * 100),
+                        Math.round(((it.price || 0)) * 100),
+                        900, 900, 1800, it.quantity,
+                        Math.round(((it.total || 0)) * 100),
+                        Math.round(((it.total || 0)) * 0.18 * 100),
+                        Math.round(((it.total || 0)) * 1.18 * 100)
+                      ]
+                    );
+                  }
+                }
+
+                txMetaMap[inv.id] = {
+                  customerName: inv.customerName,
+                  customerPhone: inv.customerPhone,
+                  customerEmail: inv.customerEmail,
+                  customerAddress: inv.customerAddress,
+                  discount: inv.discount,
+                  channel: inv.channel,
+                  invoiceType: inv.invoiceType,
+                  b2bDetails: inv.b2bDetails,
+                  taxSplit: inv.taxSplit,
+                };
+              }
+            }
+
+            if (Object.keys(txMetaMap).length > 0) {
+              await setConfigValue('transactions_metadata', JSON.stringify(txMetaMap));
+            }
+
+            if (savedProfile) await setConfigValue('business_profile', JSON.stringify(savedProfile));
+            if (savedType) await setConfigValue('business_type', savedType);
+            if (savedTheme) await setConfigValue('theme_mode', savedTheme);
+            if (savedAuth) await setConfigValue('auth_session', JSON.stringify(savedAuth));
+
+            await logAuditEvent('LEGACY_MIGRATION', { migrated: true, hasLegacyData });
+            await setConfigValue('legacy_migrated', '1');
+          });
+
+          // Clear legacy AsyncStorage records
+          await clearAllStorage();
+          console.log('[Store] Legacy migration completed and legacy keys cleared.');
         }
+
+        // If SQLite is completely empty on fresh install, seed sample data for retail-wholesale
+        const existingCountRow = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) as count FROM items WHERE is_deleted = 0');
+        if (!existingCountRow || existingCountRow.count === 0) {
+          console.log('[Store] Fresh database detected. Seeding sample dataset...');
+          await seedDefaultSampleData();
+        }
+
+        // Hydrate React state from SQLite
+        await reloadFromDatabase();
       } catch (err) {
-        console.warn('Failed loading data from AsyncStorage:', err);
+        console.error('[Store] Initialization error:', err);
       } finally {
         setIsLoaded(true);
       }
     }
-    loadInitialData();
+
+    initializeAndMigrate();
   }, []);
 
-  // Sync state changes to AsyncStorage after initial load completes
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.PRODUCTS, products);
-  }, [products, isLoaded]);
+  const seedDefaultSampleData = async () => {
+    const dataset = SAMPLE_DATA_BY_MODEL['retail-wholesale'];
+    if (!dataset) return;
+    const db = await getDatabase();
 
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.SUPPLIERS, suppliers);
-  }, [suppliers, isLoaded]);
+    await db.withTransactionAsync(async () => {
+      const now = Date.now();
+      for (const p of dataset.products) {
+        // Check 1: Guaranteed Math.round((val || 0) * 100)
+        const costPaise = Math.round(((p.costPrice || 0)) * 100);
+        const sellPaise = Math.round(((p.sellingPrice || 0)) * 100);
+        const packedMeta = packItemMetadata(p);
 
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.CUSTOMERS, customers);
-  }, [customers, isLoaded]);
+        await db.runAsync(
+          `INSERT OR REPLACE INTO items (
+            id, name, sku, barcode, hsn_code, item_type, unit,
+            cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
+            current_stock, reorder_level, image_path, is_active, is_deleted,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            p.id, p.name, p.sku, p.barcode || null, '0000',
+            p.itemType || 'trading_good', p.unit || 'pcs',
+            costPaise, sellPaise, 900, 900, 1800,
+            p.stockQuantity, p.reorderLevel, packedMeta, 1, 0,
+            now, now
+          ]
+        );
+      }
 
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.INVOICES, invoices);
-  }, [invoices, isLoaded]);
+      const contactMeta: Record<string, any> = {};
+      for (const s of dataset.suppliers) {
+        await db.runAsync(
+          'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now]
+        );
+        contactMeta[s.id] = { company: s.company, email: s.email, address: s.address, category: s.category, totalOrders: s.totalOrders };
+      }
 
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.BUSINESS_PROFILE, businessProfile);
-  }, [businessProfile, isLoaded]);
+      for (const c of dataset.customers) {
+        await db.runAsync(
+          'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round(((c.creditLimit || 0)) * 100), 1, 0, now, now]
+        );
+        contactMeta[c.id] = { email: c.email, address: c.address, status: c.status, totalSpent: c.totalSpent, totalOrders: c.totalOrders, tier: c.tier, stateCode: c.stateCode, currentBalance: c.currentBalance };
+      }
 
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.BUSINESS_TYPE, businessType);
-  }, [businessType, isLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.THEME, themeMode);
-  }, [themeMode, isLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    setStorageItem(STORAGE_KEYS.AUTH, { isAuth: isAuthenticated, session: userSession });
-  }, [isAuthenticated, userSession, isLoaded]);
-
-  const login = (email: string, name?: string) => {
-    const session = {
-      name: name || email.split('@')[0] || 'Store Manager',
-      email: email.trim(),
-      role: 'Store Owner & Administrator',
-    };
-    setUserSession(session);
-    setIsAuthenticated(true);
-  };
-
-  const logout = () => {
-    setIsAuthenticated(false);
-    setUserSession(null);
-    setStorageItem(STORAGE_KEYS.AUTH, { isAuth: false, session: null });
-  };
-
-  const signup = (email: string, name: string, storeName?: string) => {
-    const session = {
-      name: name.trim(),
-      email: email.trim(),
-      role: 'Store Owner & Administrator',
-    };
-    setUserSession(session);
-    setIsAuthenticated(true);
-    if (storeName) {
-      updateBusinessProfile({ tradeName: storeName });
-    }
+      await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+      await setConfigValue('business_profile', JSON.stringify(dataset.businessProfile));
+      await setConfigValue('business_type', 'retail-wholesale');
+      await setConfigValue('theme_mode', 'system');
+      await setConfigValue('legacy_migrated', '1');
+    });
   };
 
   const businessConfig = getBusinessConfig(businessType);
   const colors = getThemeColors(themeMode);
 
-  const setThemeMode = (mode: ThemeMode) => {
+  // Authentication Handlers
+  const login = async (email: string, name?: string) => {
+    const session = {
+      name: name || email.split('@')[0] || 'Store Manager',
+      email: email.trim(),
+      role: 'Store Owner & Administrator',
+    };
+    await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
+    await logAuditEvent('USER_LOGIN', { email });
+    setUserSession(session);
+    setIsAuthenticated(true);
+  };
+
+  const logout = async () => {
+    await setConfigValue('auth_session', JSON.stringify({ isAuth: false, session: null }));
+    await logAuditEvent('USER_LOGOUT', {});
+    setIsAuthenticated(false);
+    setUserSession(null);
+  };
+
+  const signup = async (email: string, name: string, storeName?: string) => {
+    const session = {
+      name: name.trim(),
+      email: email.trim(),
+      role: 'Store Owner & Administrator',
+    };
+    await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
+    if (storeName) {
+      await updateBusinessProfile({ tradeName: storeName });
+    }
+    await logAuditEvent('USER_SIGNUP', { email, storeName });
+    setUserSession(session);
+    setIsAuthenticated(true);
+  };
+
+  const setThemeMode = async (mode: ThemeMode) => {
+    await setConfigValue('theme_mode', mode);
     setThemeModeState(mode);
   };
 
-  const setBusinessType = (type: BusinessTypeId) => {
+  const setBusinessType = async (type: BusinessTypeId) => {
+    await setConfigValue('business_type', type);
     setBusinessTypeState(type);
   };
 
-  const loadSampleDataForModel = (modelId: BusinessTypeId) => {
+  const loadSampleDataForModel = async (modelId: BusinessTypeId) => {
     const dataset = SAMPLE_DATA_BY_MODEL[modelId];
     if (!dataset) return;
+    const db = await getDatabase();
 
-    setBusinessTypeState(modelId);
-    setProducts(dataset.products);
-    setSuppliers(dataset.suppliers);
-    setCustomers(dataset.customers);
-    setInvoices(dataset.invoices);
-    setBusinessProfile(dataset.businessProfile);
+    await db.withTransactionAsync(async () => {
+      // Clear previous active items & contacts
+      await db.runAsync('DELETE FROM items');
+      await db.runAsync('DELETE FROM bill_of_materials');
+      await db.runAsync('DELETE FROM contacts');
+      await db.runAsync('DELETE FROM transactions');
+      await db.runAsync('DELETE FROM transaction_items');
+
+      const now = Date.now();
+      for (const p of dataset.products) {
+        // Check 1: Guaranteed Math.round((val || 0) * 100)
+        const costPaise = Math.round(((p.costPrice || 0)) * 100);
+        const sellPaise = Math.round(((p.sellingPrice || 0)) * 100);
+        const packedMeta = packItemMetadata(p);
+
+        await db.runAsync(
+          `INSERT INTO items (
+            id, name, sku, barcode, hsn_code, item_type, unit,
+            cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
+            current_stock, reorder_level, image_path, is_active, is_deleted,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            p.id, p.name, p.sku, p.barcode || null, '0000',
+            p.itemType || 'trading_good', p.unit || 'pcs',
+            costPaise, sellPaise, 900, 900, 1800,
+            p.stockQuantity, p.reorderLevel, packedMeta, 1, 0,
+            now, now
+          ]
+        );
+      }
+
+      const contactMeta: Record<string, any> = {};
+      for (const s of dataset.suppliers) {
+        await db.runAsync(
+          'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now]
+        );
+        contactMeta[s.id] = { company: s.company, email: s.email, address: s.address, category: s.category, totalOrders: s.totalOrders };
+      }
+
+      for (const c of dataset.customers) {
+        await db.runAsync(
+          'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round(((c.creditLimit || 0)) * 100), 1, 0, now, now]
+        );
+        contactMeta[c.id] = { email: c.email, address: c.address, status: c.status, totalSpent: c.totalSpent, totalOrders: c.totalOrders, tier: c.tier, stateCode: c.stateCode, currentBalance: c.currentBalance };
+      }
+
+      await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+      await setConfigValue('business_profile', JSON.stringify(dataset.businessProfile));
+      await setConfigValue('business_type', modelId);
+      await logAuditEvent('SAMPLE_DATA_LOADED', { modelId });
+    });
+
+    await reloadFromDatabase();
   };
 
-  const clearAllData = () => {
+  const clearAllData = async () => {
+    const db = await getDatabase();
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM items');
+      await db.runAsync('DELETE FROM bill_of_materials');
+      await db.runAsync('DELETE FROM contacts');
+      await db.runAsync('DELETE FROM transactions');
+      await db.runAsync('DELETE FROM transaction_items');
+      await setConfigValue('contacts_metadata', '{}');
+      await setConfigValue('transactions_metadata', '{}');
+      await setConfigValue('business_profile', JSON.stringify(DEFAULT_BUSINESS_PROFILE));
+      await logAuditEvent('CLEAR_ALL_DATA', {});
+    });
+
     setProducts([]);
     setSuppliers([]);
     setCustomers([]);
@@ -359,20 +849,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setBusinessProfile(DEFAULT_BUSINESS_PROFILE);
   };
 
-  const updateBusinessProfile = (profileUpdate: Partial<BusinessProfile>) => {
-    setBusinessProfile((prev) => {
-      const updated = { ...prev, ...profileUpdate };
-      if (profileUpdate.businessType) {
-        setBusinessTypeState(profileUpdate.businessType as BusinessTypeId);
-      }
-      return updated;
-    });
+  const updateBusinessProfile = async (profileUpdate: Partial<BusinessProfile>) => {
+    const updated = { ...businessProfile, ...profileUpdate };
+    if (profileUpdate.businessType) {
+      setBusinessTypeState(profileUpdate.businessType as BusinessTypeId);
+      await setConfigValue('business_type', profileUpdate.businessType);
+    }
+    await setConfigValue('business_profile', JSON.stringify(updated));
+    await logAuditEvent('PROFILE_UPDATED', { updatedKeys: Object.keys(profileUpdate) });
+    setBusinessProfile(updated);
   };
 
-  const addProduct = (productData: Omit<Product, 'id'>): Product => {
+  // Product Mutators (Check 2: Pessimistic Write Ordering)
+  const addProduct = async (productData: Omit<Product, 'id'>): Promise<Product> => {
+    const newId = generateUUID();
     const newProduct: Product = {
       ...productData,
-      id: `prod-${Date.now()}`,
+      id: newId,
       itemType: productData.itemType || 'trading_good',
       unit: productData.unit || 'pcs',
       wholesalePrice:
@@ -382,67 +875,118 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       wholesaleMinQty: productData.wholesaleMinQty || 1,
       bom: productData.bom || [],
     };
+
+    const db = await getDatabase();
+    const now = Date.now();
+    // Check 1: Guaranteed Math.round((val || 0) * 100)
+    const costPaise = Math.round(((newProduct.costPrice || 0)) * 100);
+    const sellPaise = Math.round(((newProduct.sellingPrice || 0)) * 100);
+    const packedMeta = packItemMetadata(newProduct);
+
+    // 1. DISK WRITE FIRST
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `INSERT INTO items (
+          id, name, sku, barcode, hsn_code, item_type, unit,
+          cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
+          current_stock, reorder_level, image_path, is_active, is_deleted,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newProduct.id, newProduct.name, newProduct.sku, newProduct.barcode || null, '0000',
+          newProduct.itemType || 'trading_good', newProduct.unit || 'pcs',
+          costPaise, sellPaise, 900, 900, 1800,
+          newProduct.stockQuantity, newProduct.reorderLevel, packedMeta, 1, 0,
+          now, now
+        ]
+      );
+
+      if (newProduct.bom && newProduct.bom.length > 0) {
+        for (const b of newProduct.bom) {
+          await db.runAsync(
+            'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+            [generateUUID(), newProduct.id, b.componentProductId, b.quantity, now]
+          );
+        }
+      }
+    });
+
+    await logAuditEvent('PRODUCT_ADDED', { id: newProduct.id, sku: newProduct.sku });
+    await recordSyncOutbox('items', newProduct.id, 'INSERT', newProduct);
+
+    // 2. STATE UPDATE AFTER DISK WRITE
     setProducts((prev) => [newProduct, ...prev]);
+
     return newProduct;
   };
 
-  const updateProduct = (id: string, productData: Partial<Product>) => {
+  const updateProduct = async (id: string, productData: Partial<Product>): Promise<void> => {
+    const db = await getDatabase();
+    const target = products.find((p) => p.id === id);
+    if (!target) return;
+    const merged = { ...target, ...productData };
+    const now = Date.now();
+    // Check 1: Guaranteed Math.round((val || 0) * 100)
+    const costPaise = Math.round(((merged.costPrice || 0)) * 100);
+    const sellPaise = Math.round(((merged.sellingPrice || 0)) * 100);
+    const packedMeta = packItemMetadata(merged);
+
+    // 1. DISK WRITE FIRST
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `UPDATE items SET
+          name = ?, sku = ?, barcode = ?, item_type = ?, unit = ?,
+          cost_price = ?, selling_price = ?, current_stock = ?,
+          reorder_level = ?, image_path = ?, updated_at = ?
+        WHERE id = ?`,
+        [
+          merged.name, merged.sku, merged.barcode || null, merged.itemType || 'trading_good', merged.unit || 'pcs',
+          costPaise, sellPaise, merged.stockQuantity,
+          merged.reorderLevel, packedMeta, now, id
+        ]
+      );
+
+      if (productData.bom !== undefined) {
+        await db.runAsync('DELETE FROM bill_of_materials WHERE parent_item_id = ?', [id]);
+        for (const b of productData.bom) {
+          await db.runAsync(
+            'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+            [generateUUID(), id, b.componentProductId, b.quantity, now]
+          );
+        }
+      }
+    });
+
+    await logAuditEvent('PRODUCT_UPDATED', { id });
+    await recordSyncOutbox('items', id, 'UPDATE', merged);
+
+    // 2. STATE UPDATE AFTER DISK WRITE
     setProducts((prev) =>
       prev.map((p) => (p.id === id ? { ...p, ...productData } : p))
     );
   };
 
-  const deleteProduct = (id: string) => {
+  const deleteProduct = async (id: string): Promise<void> => {
+    const db = await getDatabase();
+    // 1. DISK WRITE FIRST
+    await db.runAsync('UPDATE items SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+    await logAuditEvent('PRODUCT_DELETED', { id });
+    await recordSyncOutbox('items', id, 'DELETE', { id });
+
+    // 2. STATE UPDATE AFTER DISK WRITE
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const addSupplier = (supplierData: Omit<Supplier, 'id' | 'totalOrders'>): Supplier => {
-    const newSupplier: Supplier = {
-      ...supplierData,
-      id: `sup-${Date.now()}`,
-      totalOrders: 0,
-    };
-    setSuppliers((prev) => [newSupplier, ...prev]);
-    return newSupplier;
-  };
-
-  const updateSupplier = (id: string, supplierData: Partial<Supplier>) => {
-    setSuppliers((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, ...supplierData } : s))
+  const adjustStock = async (productId: string, delta: number): Promise<void> => {
+    const db = await getDatabase();
+    // 1. DISK WRITE FIRST
+    await db.runAsync(
+      'UPDATE items SET current_stock = MAX(0, current_stock + ?), updated_at = ? WHERE id = ?',
+      [delta, Date.now(), productId]
     );
-  };
+    await logAuditEvent('STOCK_ADJUSTED', { productId, delta });
 
-  const deleteSupplier = (id: string) => {
-    setSuppliers((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  const addCustomer = (customerData: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>): Customer => {
-    const newCustomer: Customer = {
-      ...customerData,
-      id: `cust-${Date.now()}`,
-      tier: customerData.tier || (customerData.status === 'VIP' ? 'VIP' : 'Standard'),
-      gstin: customerData.gstin || '',
-      stateCode: customerData.stateCode || '27',
-      creditLimit: customerData.creditLimit || (customerData.status === 'VIP' ? 50000 : 20000),
-      currentBalance: customerData.currentBalance || 0,
-      totalSpent: 0,
-      totalOrders: 0,
-    };
-    setCustomers((prev) => [newCustomer, ...prev]);
-    return newCustomer;
-  };
-
-  const updateCustomer = (id: string, customerData: Partial<Customer>) => {
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, ...customerData } : c))
-    );
-  };
-
-  const deleteCustomer = (id: string) => {
-    setCustomers((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const adjustStock = (productId: string, delta: number) => {
+    // 2. STATE UPDATE AFTER DISK WRITE
     setProducts((prev) =>
       prev.map((p) => {
         if (p.id === productId) {
@@ -454,10 +998,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const executeProductionRun = (
+  const executeProductionRun = async (
     finishedProductId: string,
     batchQty: number
-  ): { success: boolean; message: string } => {
+  ): Promise<{ success: boolean; message: string }> => {
     if (batchQty <= 0) {
       return { success: false, message: 'Production batch quantity must be at least 1 unit.' };
     }
@@ -481,6 +1025,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
 
+    // 1. DISK TRANSACTION FIRST
+    const db = await getDatabase();
+    const now = Date.now();
+
+    await db.withTransactionAsync(async () => {
+      // Increase finished good
+      await db.runAsync(
+        'UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?',
+        [batchQty, now, finishedProductId]
+      );
+
+      // Deduct required raw items
+      for (const req of feasibility.requirements) {
+        await db.runAsync(
+          'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
+          [req.requiredQty, now, req.componentProductId]
+        );
+      }
+    });
+
+    await logAuditEvent('PRODUCTION_RUN', { finishedProductId, batchQty });
+
+    // 2. STATE UPDATE AFTER DISK WRITE
     setProducts((prev) => {
       const requirementMap = new Map<string, number>();
       feasibility.requirements.forEach((r) => {
@@ -505,27 +1072,303 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  const createInvoice = (
+  // Contacts: Suppliers (Pessimistic Write Ordering)
+  const addSupplier = async (supplierData: Omit<Supplier, 'id' | 'totalOrders'>): Promise<Supplier> => {
+    const newId = generateUUID();
+    const newSupplier: Supplier = {
+      ...supplierData,
+      id: newId,
+      totalOrders: 0,
+    };
+
+    const db = await getDatabase();
+    const now = Date.now();
+
+    // 1. DISK WRITE FIRST
+    await db.runAsync(
+      'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [newId, 'SUPPLIER', newSupplier.name, newSupplier.phone, null, 0, 1, 0, now, now]
+    );
+
+    const contactMetaRaw = await getConfigValue('contacts_metadata');
+    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+    contactMeta[newId] = {
+      company: newSupplier.company,
+      email: newSupplier.email,
+      address: newSupplier.address,
+      category: newSupplier.category,
+      totalOrders: 0,
+    };
+    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+    await logAuditEvent('SUPPLIER_ADDED', { id: newId, name: newSupplier.name });
+
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setSuppliers((prev) => [newSupplier, ...prev]);
+
+    return newSupplier;
+  };
+
+  const updateSupplier = async (id: string, supplierData: Partial<Supplier>): Promise<void> => {
+    const db = await getDatabase();
+    const target = suppliers.find((s) => s.id === id);
+    if (!target) return;
+    const merged = { ...target, ...supplierData };
+
+    // 1. DISK WRITE FIRST
+    await db.runAsync(
+      'UPDATE contacts SET name = ?, phone = ?, is_active = ?, updated_at = ? WHERE id = ?',
+      [merged.name, merged.phone, merged.status === 'Active' ? 1 : 0, Date.now(), id]
+    );
+
+    const contactMetaRaw = await getConfigValue('contacts_metadata');
+    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+    contactMeta[id] = {
+      ...contactMeta[id],
+      company: merged.company,
+      email: merged.email,
+      address: merged.address,
+      category: merged.category,
+    };
+    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setSuppliers((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, ...supplierData } : s))
+    );
+  };
+
+  const deleteSupplier = async (id: string): Promise<void> => {
+    const db = await getDatabase();
+    // 1. DISK WRITE FIRST
+    await db.runAsync('UPDATE contacts SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setSuppliers((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  // Contacts: Customers (Pessimistic Write Ordering)
+  const addCustomer = async (customerData: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>): Promise<Customer> => {
+    const newId = generateUUID();
+    const newCustomer: Customer = {
+      ...customerData,
+      id: newId,
+      tier: customerData.tier || (customerData.status === 'VIP' ? 'VIP' : 'Standard'),
+      gstin: customerData.gstin || '',
+      stateCode: customerData.stateCode || '27',
+      creditLimit: customerData.creditLimit || (customerData.status === 'VIP' ? 50000 : 20000),
+      currentBalance: customerData.currentBalance || 0,
+      totalSpent: 0,
+      totalOrders: 0,
+    };
+
+    const db = await getDatabase();
+    const now = Date.now();
+    // Check 1: Guaranteed Math.round((val || 0) * 100)
+    const credPaise = Math.round(((newCustomer.creditLimit || 0)) * 100);
+
+    // 1. DISK WRITE FIRST
+    await db.runAsync(
+      'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [newId, 'CUSTOMER', newCustomer.name, newCustomer.phone, newCustomer.gstin || null, credPaise, 1, 0, now, now]
+    );
+
+    const contactMetaRaw = await getConfigValue('contacts_metadata');
+    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+    contactMeta[newId] = {
+      email: newCustomer.email,
+      address: newCustomer.address,
+      status: newCustomer.status,
+      totalSpent: 0,
+      totalOrders: 0,
+      tier: newCustomer.tier,
+      stateCode: newCustomer.stateCode,
+      currentBalance: newCustomer.currentBalance,
+    };
+    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+    await logAuditEvent('CUSTOMER_ADDED', { id: newId, name: newCustomer.name });
+
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setCustomers((prev) => [newCustomer, ...prev]);
+
+    return newCustomer;
+  };
+
+  const updateCustomer = async (id: string, customerData: Partial<Customer>): Promise<void> => {
+    const db = await getDatabase();
+    const target = customers.find((c) => c.id === id);
+    if (!target) return;
+    const merged = { ...target, ...customerData };
+    // Check 1: Guaranteed Math.round((val || 0) * 100)
+    const credPaise = Math.round(((merged.creditLimit || 0)) * 100);
+
+    // 1. DISK WRITE FIRST
+    await db.runAsync(
+      'UPDATE contacts SET name = ?, phone = ?, gstin = ?, credit_limit = ?, updated_at = ? WHERE id = ?',
+      [merged.name, merged.phone, merged.gstin || null, credPaise, Date.now(), id]
+    );
+
+    const contactMetaRaw = await getConfigValue('contacts_metadata');
+    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+    contactMeta[id] = {
+      ...contactMeta[id],
+      email: merged.email,
+      address: merged.address,
+      status: merged.status,
+      tier: merged.tier,
+      stateCode: merged.stateCode,
+      currentBalance: merged.currentBalance,
+    };
+    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setCustomers((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, ...customerData } : c))
+    );
+  };
+
+  const deleteCustomer = async (id: string): Promise<void> => {
+    const db = await getDatabase();
+    // 1. DISK WRITE FIRST
+    await db.runAsync('UPDATE contacts SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setCustomers((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  // Invoices & Billing (Check 2: Pessimistic Write Ordering & Check 3: Sequence Consistency)
+  const createInvoice = async (
     invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }
-  ): Invoice => {
-    const invCount = invoices.length + 1;
+  ): Promise<Invoice> => {
+    const db = await getDatabase();
     const dateStr = invoiceData.date || new Date().toISOString().split('T')[0];
+    const newId = generateUUID();
+    const now = Date.now();
+    const fy = getCurrentFinancialYear();
+    const activeBizConfig = getBusinessConfig(businessType);
+
+    // Check 1: Guaranteed Math.round((val || 0) * 100)
+    const totalPaise = Math.round(((invoiceData.subtotal || 0)) * 100);
+    const taxPaise = Math.round(((invoiceData.tax || 0)) * 100);
+    const netPaise = Math.round(((invoiceData.totalAmount || 0)) * 100);
+
+    let officialInvoiceNum = '';
+
+    // 1. ATOMIC DISK WRITE FIRST (Invoice Number Allocation + Transaction + Items + Stock inside ONE transaction)
+    await db.withTransactionAsync(async () => {
+      // Allocate official sequential invoice number INSIDE transaction
+      const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
+        'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
+        [fy]
+      );
+      const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
+      const prefix = seqRow ? seqRow.prefix : `INV-${fy.slice(0, 4)}-`;
+      officialInvoiceNum = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+
+      if (seqRow) {
+        await db.runAsync(
+          'UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?',
+          [nextSeq, fy]
+        );
+      } else {
+        await db.runAsync(
+          'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
+          [fy, prefix, nextSeq]
+        );
+      }
+
+      await db.runAsync(
+        `INSERT INTO transactions (
+          id, invoice_number, financial_year, contact_id, transaction_type,
+          total_amount, tax_amount, net_payable, payment_mode,
+          cash_paid, upi_paid, khata_added, upi_reference,
+          print_status, status, receipt_image_path, is_deleted,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newId, officialInvoiceNum, fy, invoiceData.customerId, 'SALE',
+          totalPaise, taxPaise, netPaise, invoiceData.paymentMethod,
+          invoiceData.paymentMethod === 'Cash' ? netPaise : 0,
+          invoiceData.paymentMethod === 'UPI' ? netPaise : 0,
+          invoiceData.status === 'Pending' ? netPaise : 0,
+          null,
+          'PENDING_PRINT', invoiceData.status, null, 0,
+          now, now
+        ]
+      );
+
+      for (const item of invoiceData.items) {
+        await db.runAsync(
+          `INSERT INTO transaction_items (
+            id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
+            unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
+            sgst_rate_snapshot, igst_rate_snapshot, quantity,
+            taxable_amount, tax_total, line_total
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            generateUUID(), newId, item.productId, item.name, item.sku || '0000',
+            Math.round(((item.originalPrice || item.price) || 0) * 100),
+            Math.round(((item.price || 0)) * 100),
+            900, 900, 1800, item.quantity,
+            Math.round(((item.total || 0)) * 100),
+            Math.round(((item.total || 0)) * 0.18 * 100),
+            Math.round(((item.total || 0)) * 1.18 * 100)
+          ]
+        );
+
+        // Deduct stock in items table
+        await db.runAsync(
+          'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
+          [item.quantity, now, item.productId]
+        );
+
+        if (activeBizConfig.deductRawMaterialsOnSale) {
+          const bomRows = await db.getAllAsync<{ raw_item_id: string; quantity_required: number }>(
+            'SELECT raw_item_id, quantity_required FROM bill_of_materials WHERE parent_item_id = ?',
+            [item.productId]
+          );
+          for (const b of bomRows) {
+            await db.runAsync(
+              'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
+              [b.quantity_required * item.quantity, now, b.raw_item_id]
+            );
+          }
+        }
+      }
+
+      // Store invoice metadata
+      const txMetaRaw = await getConfigValue('transactions_metadata');
+      const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+      txMeta[newId] = {
+        customerName: invoiceData.customerName,
+        customerPhone: invoiceData.customerPhone,
+        customerEmail: invoiceData.customerEmail,
+        customerAddress: invoiceData.customerAddress,
+        discount: invoiceData.discount,
+        channel: invoiceData.channel,
+        invoiceType: invoiceData.invoiceType,
+        b2bDetails: invoiceData.b2bDetails,
+        taxSplit: invoiceData.taxSplit,
+      };
+      await setConfigValue('transactions_metadata', JSON.stringify(txMeta));
+    });
+
+    await logAuditEvent('INVOICE_CREATED', { id: newId, invoiceNumber: officialInvoiceNum });
+    await recordSyncOutbox('transactions', newId, 'INSERT', { id: newId, invoiceNumber: officialInvoiceNum });
+
+    // 2. STATE UPDATE ONLY AFTER DISK WRITE COMPLETES
+    // Check 3: Synchronized official sequence number between memory and disk
     const newInvoice: Invoice = {
       ...invoiceData,
-      id: `inv-${Date.now()}`,
-      invoiceNumber: `INV-2026-${String(invCount).padStart(3, '0')}`,
+      id: newId,
+      invoiceNumber: officialInvoiceNum,
       date: dateStr,
     };
 
-    const activeBizConfig = getBusinessConfig(businessType);
-
     setProducts((prev) => {
       const updatedProducts = [...prev];
-
       invoiceData.items.forEach((item) => {
         const prod = updatedProducts.find((p) => p.id === item.productId);
         if (!prod) return;
-
         prod.stockQuantity = Math.max(0, prod.stockQuantity - item.quantity);
 
         if (activeBizConfig.deductRawMaterialsOnSale && prod.bom && prod.bom.length > 0) {
@@ -538,7 +1381,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
       });
-
       return updatedProducts;
     });
 
@@ -559,87 +1401,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     setInvoices((prev) => [newInvoice, ...prev]);
+
     return newInvoice;
   };
 
-  const updateInvoiceStatus = (id: string, status: InvoiceStatus) => {
+  const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<void> => {
+    const db = await getDatabase();
+    // 1. DISK WRITE FIRST
+    await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [status, Date.now(), id]);
+    await logAuditEvent('INVOICE_STATUS_UPDATED', { id, status });
+
+    // 2. STATE UPDATE AFTER DISK WRITE
     setInvoices((prev) =>
-      prev.map((inv) => {
-        if (inv.id === id) {
-          const oldStatus = inv.status;
-          if (oldStatus === status) return inv;
-
-          if (status === 'Paid' && oldStatus !== 'Paid') {
-            setCustomers((cPrev) =>
-              cPrev.map((cust) =>
-                cust.id === inv.customerId
-                  ? {
-                      ...cust,
-                      totalSpent: cust.totalSpent + inv.totalAmount,
-                      currentBalance: Math.max(0, (cust.currentBalance || 0) - inv.totalAmount),
-                    }
-                  : cust
-              )
-            );
-          } else if (oldStatus === 'Paid' && status !== 'Paid') {
-            setCustomers((cPrev) =>
-              cPrev.map((cust) =>
-                cust.id === inv.customerId
-                  ? {
-                      ...cust,
-                      totalSpent: Math.max(0, cust.totalSpent - inv.totalAmount),
-                      currentBalance: (cust.currentBalance || 0) + (status === 'Pending' ? inv.totalAmount : 0),
-                    }
-                  : cust
-              )
-            );
-          }
-
-          if ((status === 'Returned' || status === 'Cancelled') && (oldStatus === 'Paid' || oldStatus === 'Pending')) {
-            setProducts((pPrev) =>
-              pPrev.map((p) => {
-                const item = inv.items.find((i) => i.productId === p.id);
-                if (item) {
-                  return { ...p, stockQuantity: p.stockQuantity + item.quantity };
-                }
-                return p;
-              })
-            );
-          } else if ((oldStatus === 'Returned' || oldStatus === 'Cancelled') && (status === 'Paid' || status === 'Pending')) {
-            setProducts((pPrev) =>
-              pPrev.map((p) => {
-                const item = inv.items.find((i) => i.productId === p.id);
-                if (item) {
-                  return { ...p, stockQuantity: Math.max(0, p.stockQuantity - item.quantity) };
-                }
-                return p;
-              })
-            );
-          }
-
-          return { ...inv, status };
-        }
-        return inv;
-      })
+      prev.map((inv) => (inv.id === id ? { ...inv, status } : inv))
     );
   };
 
-  const returnInvoiceItems = (
+  const returnInvoiceItems = async (
     invoiceId: string,
     returns: { productId: string; returnQty: number }[]
-  ) => {
+  ): Promise<void> => {
+    const db = await getDatabase();
+    const now = Date.now();
+
+    // 1. DISK WRITE FIRST
+    await db.withTransactionAsync(async () => {
+      for (const ret of returns) {
+        if (ret.returnQty > 0) {
+          await db.runAsync(
+            'UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?',
+            [ret.returnQty, now, ret.productId]
+          );
+        }
+      }
+    });
+
+    // 2. STATE UPDATE AFTER DISK WRITE
     setInvoices((prev) =>
       prev.map((inv) => {
         if (inv.id === invoiceId) {
-          let refundTotal = 0;
-
           const updatedItems = inv.items.map((item) => {
             const ret = returns.find((r) => r.productId === item.productId);
             if (ret && ret.returnQty > 0) {
               const currentReturned = item.returnedQuantity || 0;
               const maxReturnable = item.quantity - currentReturned;
               const actualReturn = Math.min(ret.returnQty, maxReturnable);
-
               if (actualReturn > 0) {
                 setProducts((pPrev) =>
                   pPrev.map((p) =>
@@ -648,9 +1454,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                       : p
                   )
                 );
-
-                refundTotal += actualReturn * item.price;
-
                 return {
                   ...item,
                   returnedQuantity: currentReturned + actualReturn,
@@ -664,29 +1467,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             (i) => (i.returnedQuantity || 0) >= i.quantity
           );
           const hasAnyReturn = updatedItems.some((i) => (i.returnedQuantity || 0) > 0);
-
           let newStatus: InvoiceStatus = inv.status;
-          if (isFullyReturned) {
-            newStatus = 'Returned';
-          } else if (hasAnyReturn && inv.status !== 'Cancelled') {
-            newStatus = 'Partially Returned';
-          }
+          if (isFullyReturned) newStatus = 'Returned';
+          else if (hasAnyReturn && inv.status !== 'Cancelled') newStatus = 'Partially Returned';
 
-          if (refundTotal > 0 && inv.status === 'Paid') {
-            setCustomers((cPrev) =>
-              cPrev.map((cust) =>
-                cust.id === inv.customerId
-                  ? { ...cust, totalSpent: Math.max(0, cust.totalSpent - refundTotal) }
-                  : cust
-              )
-            );
-          }
-
-          return {
-            ...inv,
-            items: updatedItems,
-            status: newStatus,
-          };
+          return { ...inv, items: updatedItems, status: newStatus };
         }
         return inv;
       })
