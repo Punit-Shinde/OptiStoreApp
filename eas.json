@@ -7,22 +7,12 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      },
-      "env": {
-        "EAS_BUILD_DISABLE_MAVEN_CACHE": "1"
       }
     },
     "development": {
       "developmentClient": true,
-      "distribution": "internal",
-      "env": {
-        "EAS_BUILD_DISABLE_MAVEN_CACHE": "1"
-      }
+      "distribution": "internal"
     },
-    "production": {
-      "env": {
-        "EAS_BUILD_DISABLE_MAVEN_CACHE": "1"
-      }
-    }
+    "production": {}
   }
 }
