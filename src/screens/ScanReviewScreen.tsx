@@ -8,6 +8,8 @@ import {
   Image,
   SafeAreaView,
   TextInput,
+  Platform,
+  StatusBar,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product } from '../lib/store';
@@ -614,7 +616,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 10,
+    paddingBottom: 10,
     borderBottomWidth: 1,
   },
   headerBtn: {

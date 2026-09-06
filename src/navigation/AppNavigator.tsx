@@ -389,55 +389,57 @@ export const AppNavigator: React.FC = () => {
       {/* 1. Header Bar Reorganization */}
       <View
         style={[
-          styles.topNavbar,
+          styles.headerWrapper,
           { backgroundColor: colors.surface, borderBottomColor: colors.border },
         ]}
       >
-        {/* Left Brand Cluster (Resets to POS on press) */}
-        <TouchableOpacity
-          style={styles.brandCluster}
-          activeOpacity={0.7}
-          onPress={() => {
-            setActiveTab('POS');
-            setActiveHubSubRoute(null);
-          }}
-        >
-          <Text style={[styles.brandTitle, { color: colors.text }]} numberOfLines={1}>
-            {businessProfile.tradeName || 'Choudhary Enterprises'}
-          </Text>
-          <View style={[styles.verticalBadge, { backgroundColor: colors.primaryLight }]}>
-            <Text style={[styles.verticalBadgeText, { color: colors.primary }]}>
-              {verticalLabel}
+        <View style={styles.topNavbar}>
+          {/* Left Brand Cluster (Resets to POS on press) */}
+          <TouchableOpacity
+            style={styles.brandCluster}
+            activeOpacity={0.7}
+            onPress={() => {
+              setActiveTab('POS');
+              setActiveHubSubRoute(null);
+            }}
+          >
+            <Text style={[styles.brandTitle, { color: colors.text }]} numberOfLines={1}>
+              {businessProfile.tradeName || 'Choudhary Enterprises'}
             </Text>
+            <View style={[styles.verticalBadge, { backgroundColor: colors.primaryLight }]}>
+              <Text style={[styles.verticalBadgeText, { color: colors.primary }]}>
+                {verticalLabel}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* Right Action Cluster */}
+          <View style={styles.rightCluster}>
+            {/* Alerts Bell Button */}
+            <TouchableOpacity
+              style={[styles.headerIconBtn, { backgroundColor: colors.inputBg }]}
+              activeOpacity={0.8}
+              onPress={() => setAlertsVisible(true)}
+            >
+              <IconifyIcon
+                name="bitcoin-icons:notification-outline"
+                size={20}
+                color={colors.text}
+              />
+              {alertsCount > 0 && <View style={styles.alertIndicatorDot} />}
+            </TouchableOpacity>
+
+            {/* User Avatar Badge */}
+            <TouchableOpacity
+              style={[styles.headerAvatarBtn, { backgroundColor: colors.primary }]}
+              activeOpacity={0.8}
+              onPress={() => setAccountVisible(true)}
+            >
+              <Text style={[styles.headerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
+                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : 'BW'}
+              </Text>
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-
-        {/* Right Action Cluster */}
-        <View style={styles.rightCluster}>
-          {/* Alerts Bell Button */}
-          <TouchableOpacity
-            style={[styles.headerIconBtn, { backgroundColor: colors.inputBg }]}
-            activeOpacity={0.8}
-            onPress={() => setAlertsVisible(true)}
-          >
-            <IconifyIcon
-              name="bitcoin-icons:notification-outline"
-              size={20}
-              color={colors.text}
-            />
-            {alertsCount > 0 && <View style={styles.alertIndicatorDot} />}
-          </TouchableOpacity>
-
-          {/* User Avatar Badge */}
-          <TouchableOpacity
-            style={[styles.headerAvatarBtn, { backgroundColor: colors.primary }]}
-            activeOpacity={0.8}
-            onPress={() => setAccountVisible(true)}
-          >
-            <Text style={[styles.headerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
-              {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : 'BW'}
-            </Text>
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -838,13 +840,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  headerWrapper: {
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0,
+    borderBottomWidth: 1,
+  },
   topNavbar: {
     height: 54,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    borderBottomWidth: 1,
   },
   brandCluster: {
     flexDirection: 'row',
