@@ -107,8 +107,19 @@ export const SuppliersScreen: React.FC = () => {
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>Suppliers ({suppliers.length})</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button title="🧾 Scan Vendor Slip" variant="outline" size="sm" onPress={handleScanVendorSlip} />
-            <Button title="+ Add Supplier" size="sm" onPress={openAddModal} />
+            <Button
+              title="Scan Vendor Slip"
+              icon={<IconifyIcon name="lucide:file-scan" size={15} color={colors.text} />}
+              variant="outline"
+              size="sm"
+              onPress={handleScanVendorSlip}
+            />
+            <Button
+              title="Add Supplier"
+              icon={<IconifyIcon name="lucide:plus" size={15} color={colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF'} />}
+              size="sm"
+              onPress={openAddModal}
+            />
           </View>
         </View>
 

@@ -315,7 +315,7 @@ export const AccountingScreen: React.FC = () => {
               ]}
               onPress={() => setExpCategory(cat)}
             >
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: expCategory === cat ? '#FFF' : colors.text }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: expCategory === cat ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }}>
                 {cat}
               </Text>
             </TouchableOpacity>
@@ -335,7 +335,7 @@ export const AccountingScreen: React.FC = () => {
               ]}
               onPress={() => setExpPaymentMode(mode)}
             >
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: expPaymentMode === mode ? '#FFF' : colors.text }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: expPaymentMode === mode ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }}>
                 {mode === 'CASH' ? 'Cash Drawer' : mode === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
               </Text>
             </TouchableOpacity>

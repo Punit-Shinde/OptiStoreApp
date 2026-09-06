@@ -29,7 +29,7 @@ import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { getDatabase } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 
-export type PrimaryTab = 'POS' | 'Inventory' | 'Khata' | 'Hub';
+export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
 
 export type HubSubRoute =
   | 'Accounting'
@@ -182,13 +182,6 @@ export const AppNavigator: React.FC = () => {
       badge: 'Finance',
     },
     {
-      id: 'CashRegister',
-      title: 'Cash Register',
-      desc: 'Daily cash float, counter verification & shift logs',
-      icon: 'lucide:wallet',
-      badge: 'Cash',
-    },
-    {
       id: 'Payroll',
       title: 'Staff & Payroll',
       desc: 'Wages, daily attendance tracking & salary advances',
@@ -281,12 +274,11 @@ export const AppNavigator: React.FC = () => {
           ]}
         >
           <TouchableOpacity
-            style={styles.backBtn}
+            style={[styles.backArrowBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
             onPress={() => setActiveHubSubRoute(null)}
             activeOpacity={0.7}
           >
-            <IconifyIcon name="lucide:arrow-left" size={16} color={colors.primary} />
-            <Text style={[styles.backBtnText, { color: colors.primary }]}>← Back to Hub</Text>
+            <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
           </TouchableOpacity>
           <Text style={[styles.subRouteTitle, { color: colors.text }]} numberOfLines={1}>
             {activeItem?.title || activeHubSubRoute}
@@ -313,6 +305,8 @@ export const AppNavigator: React.FC = () => {
         return <BillingScreen />;
       case 'Inventory':
         return <InventoryScreen />;
+      case 'Register':
+        return <CashRegisterScreen />;
       case 'Khata':
         return <KhataScreen />;
       case 'Hub':
@@ -370,11 +364,11 @@ export const AppNavigator: React.FC = () => {
 
           {/* User Avatar Badge */}
           <TouchableOpacity
-            style={styles.headerAvatarBtn}
+            style={[styles.headerAvatarBtn, { backgroundColor: colors.primary }]}
             activeOpacity={0.8}
             onPress={() => setAccountVisible(true)}
           >
-            <Text style={styles.headerAvatarText}>
+            <Text style={[styles.headerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
               {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : 'BW'}
             </Text>
           </TouchableOpacity>
@@ -384,7 +378,7 @@ export const AppNavigator: React.FC = () => {
       {/* 2. Main Screen Viewport */}
       <View style={styles.content}>{renderPrimaryContent()}</View>
 
-      {/* 3. Fixed Bottom-Anchored 4-Tab Bar */}
+      {/* 3. Fixed Bottom-Anchored 5-Tab Bar */}
       <View
         style={[
           styles.bottomTabBar,
@@ -444,7 +438,32 @@ export const AppNavigator: React.FC = () => {
           </Text>
         </TouchableOpacity>
 
-        {/* Tab 3: 👥 Khata */}
+        {/* Tab 3: 💵 Cash Register */}
+        <TouchableOpacity
+          style={[styles.tabBtn, activeTab === 'Register' && styles.activeTabBtn]}
+          onPress={() => {
+            setActiveTab('Register');
+            setActiveHubSubRoute(null);
+          }}
+          activeOpacity={0.8}
+        >
+          <IconifyIcon
+            name="lucide:wallet"
+            size={20}
+            color={activeTab === 'Register' ? colors.primary : colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              { color: activeTab === 'Register' ? colors.primary : colors.textSecondary },
+              activeTab === 'Register' && styles.activeTabLabel,
+            ]}
+          >
+            Register
+          </Text>
+        </TouchableOpacity>
+
+        {/* Tab 4: 👥 Khata */}
         <TouchableOpacity
           style={[styles.tabBtn, activeTab === 'Khata' && styles.activeTabBtn]}
           onPress={() => {
@@ -469,10 +488,13 @@ export const AppNavigator: React.FC = () => {
           </Text>
         </TouchableOpacity>
 
-        {/* Tab 4: ☰ Hub */}
+        {/* Tab 5: Hub */}
         <TouchableOpacity
           style={[styles.tabBtn, activeTab === 'Hub' && styles.activeTabBtn]}
-          onPress={() => setActiveTab('Hub')}
+          onPress={() => {
+            setActiveTab('Hub');
+            setActiveHubSubRoute(null);
+          }}
           activeOpacity={0.8}
         >
           <IconifyIcon
@@ -501,8 +523,8 @@ export const AppNavigator: React.FC = () => {
         <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
           {/* User Profile Card */}
           <View style={styles.drawerUserSection}>
-            <View style={styles.drawerAvatarCircle}>
-              <Text style={styles.drawerAvatarText}>
+            <View style={[styles.drawerAvatarCircle, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.drawerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : 'BW'}
               </Text>
               <View style={styles.drawerOnlineDot} />
@@ -626,9 +648,12 @@ export const AppNavigator: React.FC = () => {
                     }}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.notifItemTitle, { color: colors.danger, fontWeight: '800' }]}>
-                        ⚠️ Cloud Backup Overdue
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <IconifyIcon name="lucide:alert-triangle" size={14} color={colors.danger} />
+                        <Text style={[styles.notifItemTitle, { color: colors.danger, fontWeight: '800' }]}>
+                          Cloud Backup Overdue
+                        </Text>
+                      </View>
                       <Text style={[styles.notifItemSub, { color: colors.text, marginTop: 3 }]}>
                         Last successful backup was{' '}
                         {backupHealth.hoursElapsed === Infinity
@@ -802,12 +827,10 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#156DFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerAvatarText: {
-    color: '#FFFFFF',
     fontSize: 12.5,
     fontWeight: '900',
   },
@@ -907,19 +930,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     gap: 12,
   },
-  backBtn: {
-    flexDirection: 'row',
+  backArrowBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingRight: 8,
-  },
-  backBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
+    justifyContent: 'center',
   },
   subRouteTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '800',
     flex: 1,
   },
@@ -931,14 +951,12 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#156DFF',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
     marginBottom: 8,
   },
   drawerAvatarText: {
-    color: '#FFFFFF',
     fontSize: 22,
     fontWeight: '900',
   },

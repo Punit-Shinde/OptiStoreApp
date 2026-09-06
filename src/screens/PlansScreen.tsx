@@ -67,7 +67,10 @@ const PLANS: Plan[] = [
 ];
 
 export const PlansScreen: React.FC = () => {
-  const { colors } = useAppStore();
+  const { colors, themeMode } = useAppStore();
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [currentPlan, setCurrentPlan] = useState('pro');
 
@@ -89,7 +92,7 @@ export const PlansScreen: React.FC = () => {
           style={[styles.cycleBtn, { backgroundColor: billingCycle === 'monthly' ? colors.primary : 'transparent' }]}
           onPress={() => setBillingCycle('monthly')}
         >
-          <Text style={[styles.cycleBtnText, { color: billingCycle === 'monthly' ? '#FFFFFF' : colors.textSecondary }]}>
+          <Text style={[styles.cycleBtnText, { color: billingCycle === 'monthly' ? primaryContrast : colors.textSecondary }]}>
             Monthly
           </Text>
         </TouchableOpacity>
@@ -97,7 +100,7 @@ export const PlansScreen: React.FC = () => {
           style={[styles.cycleBtn, { backgroundColor: billingCycle === 'yearly' ? colors.primary : 'transparent' }]}
           onPress={() => setBillingCycle('yearly')}
         >
-          <Text style={[styles.cycleBtnText, { color: billingCycle === 'yearly' ? '#FFFFFF' : colors.textSecondary }]}>
+          <Text style={[styles.cycleBtnText, { color: billingCycle === 'yearly' ? primaryContrast : colors.textSecondary }]}>
             Yearly
           </Text>
           <View style={[styles.saveBadge, { backgroundColor: colors.success }]}>
@@ -123,8 +126,8 @@ export const PlansScreen: React.FC = () => {
             {/* Most Popular Ribbon */}
             {plan.highlighted && !isCurrent && (
               <View style={[styles.ribbon, { backgroundColor: colors.primary }]}>
-                <IconifyIcon name="lucide:sparkles" size={11} color="#FFFFFF" />
-                <Text style={styles.ribbonText}>MOST POPULAR</Text>
+                <IconifyIcon name="lucide:sparkles" size={11} color={primaryContrast} />
+                <Text style={[styles.ribbonText, { color: primaryContrast }]}>MOST POPULAR</Text>
               </View>
             )}
 
@@ -189,7 +192,7 @@ export const PlansScreen: React.FC = () => {
                     color: isCurrent
                       ? colors.success
                       : plan.highlighted
-                        ? '#FFFFFF'
+                        ? primaryContrast
                         : colors.text,
                   },
                 ]}

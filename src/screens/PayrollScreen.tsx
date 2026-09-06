@@ -394,7 +394,7 @@ export const PayrollScreen: React.FC = () => {
               ]}
               onPress={() => setSalaryType(t)}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: salaryType === t ? '#FFF' : colors.text }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: salaryType === t ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }}>
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
             </TouchableOpacity>

@@ -15,6 +15,9 @@ export const KhataScreen: React.FC = () => {
   const totalReceivables = customers.reduce((sum, c) => sum + (c.currentBalance || 0), 0);
   const totalSuppliersCount = suppliers.length;
 
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Top Segmented Control */}
@@ -33,27 +36,27 @@ export const KhataScreen: React.FC = () => {
             <IconifyIcon
               name="lucide:users"
               size={16}
-              color={activeSegment === 'customers' ? '#FFFFFF' : colors.textSecondary}
+              color={activeSegment === 'customers' ? primaryActiveText : colors.textSecondary}
             />
             <Text
               style={[
                 styles.segmentText,
-                { color: activeSegment === 'customers' ? '#FFFFFF' : colors.text },
+                { color: activeSegment === 'customers' ? primaryActiveText : colors.text },
               ]}
             >
-              Customers (Receivables)
+              Customers
             </Text>
             {totalReceivables > 0 && (
               <View
                 style={[
                   styles.countBadge,
-                  { backgroundColor: activeSegment === 'customers' ? 'rgba(255,255,255,0.25)' : colors.dangerLight },
+                  { backgroundColor: activeSegment === 'customers' ? (isDarkMode ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.25)') : colors.dangerLight },
                 ]}
               >
                 <Text
                   style={[
                     styles.countBadgeText,
-                    { color: activeSegment === 'customers' ? '#FFFFFF' : colors.danger },
+                    { color: activeSegment === 'customers' ? primaryActiveText : colors.danger },
                   ]}
                 >
                   ₹{Math.round(totalReceivables).toLocaleString('en-IN')}
@@ -77,26 +80,26 @@ export const KhataScreen: React.FC = () => {
             <IconifyIcon
               name="lucide:truck"
               size={16}
-              color={activeSegment === 'suppliers' ? '#FFFFFF' : colors.textSecondary}
+              color={activeSegment === 'suppliers' ? primaryActiveText : colors.textSecondary}
             />
             <Text
               style={[
                 styles.segmentText,
-                { color: activeSegment === 'suppliers' ? '#FFFFFF' : colors.text },
+                { color: activeSegment === 'suppliers' ? primaryActiveText : colors.text },
               ]}
             >
-              Suppliers (Payables)
+              Suppliers
             </Text>
             <View
               style={[
                 styles.countBadge,
-                { backgroundColor: activeSegment === 'suppliers' ? 'rgba(255,255,255,0.25)' : colors.inputBg },
+                { backgroundColor: activeSegment === 'suppliers' ? (isDarkMode ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.25)') : colors.inputBg },
               ]}
             >
               <Text
                 style={[
                   styles.countBadgeText,
-                  { color: activeSegment === 'suppliers' ? '#FFFFFF' : colors.textSecondary },
+                  { color: activeSegment === 'suppliers' ? primaryActiveText : colors.textSecondary },
                 ]}
               >
                 {totalSuppliersCount}

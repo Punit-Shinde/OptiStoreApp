@@ -66,19 +66,25 @@ export const Button: React.FC<ButtonProps> = ({
 }: ButtonProps) => {
   const { colors } = useAppStore();
 
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+
   const getVariantStyles = () => {
     switch (variant) {
       case 'secondary':
         return { bg: colors.surfaceElevated, border: colors.border, text: colors.text };
       case 'outline':
-        return { bg: 'transparent', border: colors.primary, text: colors.primary };
+        return { bg: 'transparent', border: colors.border, text: colors.text };
       case 'destructive':
         return { bg: colors.danger, border: colors.danger, text: '#FFFFFF' };
       case 'ghost':
-        return { bg: 'transparent', border: 'transparent', text: colors.primary };
+        return { bg: 'transparent', border: 'transparent', text: colors.text };
       case 'primary':
       default:
-        return { bg: colors.primary, border: colors.primary, text: '#FFFFFF' };
+        return {
+          bg: colors.primary,
+          border: colors.primary,
+          text: isDarkMode ? '#09090B' : '#FFFFFF',
+        };
     }
   };
 

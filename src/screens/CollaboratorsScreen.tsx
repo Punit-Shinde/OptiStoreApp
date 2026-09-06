@@ -42,7 +42,10 @@ const ROLE_COLORS: Record<CollaboratorRole, { bg: string; text: string }> = {
 };
 
 export const CollaboratorsScreen: React.FC = () => {
-  const { colors } = useAppStore();
+  const { colors, themeMode } = useAppStore();
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+
   const [collaborators, setCollaborators] = useState<Collaborator[]>(INITIAL_COLLABORATORS);
   const [search, setSearch] = useState('');
   const [inviteModalVisible, setInviteModalVisible] = useState(false);
@@ -131,8 +134,8 @@ export const CollaboratorsScreen: React.FC = () => {
           style={[styles.primaryBtn, { backgroundColor: colors.primary, flex: 1, marginLeft: 6 }]}
           onPress={() => setInviteModalVisible(true)}
         >
-          <IconifyIcon name="lucide:plus" size={14} color="#FFFFFF" />
-          <Text style={styles.primaryBtnText}>Invite Member</Text>
+          <IconifyIcon name="lucide:plus" size={14} color={primaryContrast} />
+          <Text style={[styles.primaryBtnText, { color: primaryContrast }]}>Invite Member</Text>
         </TouchableOpacity>
       </View>
 
@@ -268,7 +271,7 @@ export const CollaboratorsScreen: React.FC = () => {
                 ]}
                 onPress={() => setInviteRole(r)}
               >
-                <Text style={[styles.roleOptionText, { color: inviteRole === r ? '#FFFFFF' : colors.text }]}>{r}</Text>
+                <Text style={[styles.roleOptionText, { color: inviteRole === r ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }]}>{r}</Text>
               </TouchableOpacity>
             ))}
           </View>

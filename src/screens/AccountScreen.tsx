@@ -17,8 +17,11 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 type AccountTab = 'profile' | 'subscription' | 'referrals' | 'security';
 
 export const AccountScreen: React.FC = () => {
-  const { colors, products, logout } = useAppStore();
+  const { colors, products, logout, themeMode } = useAppStore();
   const [activeTab, setActiveTab] = useState<AccountTab>('profile');
+
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   // Profile Form State
   const [profileForm, setProfileForm] = useState({
@@ -39,10 +42,10 @@ export const AccountScreen: React.FC = () => {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
 
   const tabs: { id: AccountTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'profile', label: 'Profile', icon: <IconifyIcon name="lucide:user" size={14} color={activeTab === 'profile' ? '#FFFFFF' : colors.textSecondary} /> },
-    { id: 'subscription', label: 'Plan', icon: <IconifyIcon name="lucide:credit-card" size={14} color={activeTab === 'subscription' ? '#FFFFFF' : colors.textSecondary} /> },
-    { id: 'referrals', label: 'Referrals', icon: <IconifyIcon name="lucide:gift" size={14} color={activeTab === 'referrals' ? '#FFFFFF' : colors.textSecondary} /> },
-    { id: 'security', label: 'Security', icon: <IconifyIcon name="lucide:shield" size={14} color={activeTab === 'security' ? '#FFFFFF' : colors.textSecondary} /> },
+    { id: 'profile', label: 'Profile', icon: <IconifyIcon name="lucide:user" size={14} color={activeTab === 'profile' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'subscription', label: 'Plan', icon: <IconifyIcon name="lucide:credit-card" size={14} color={activeTab === 'subscription' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'referrals', label: 'Referrals', icon: <IconifyIcon name="lucide:gift" size={14} color={activeTab === 'referrals' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'security', label: 'Security', icon: <IconifyIcon name="lucide:shield" size={14} color={activeTab === 'security' ? primaryContrast : colors.textSecondary} /> },
   ];
 
   const handleSaveProfile = () => {
@@ -79,7 +82,7 @@ export const AccountScreen: React.FC = () => {
       {/* Avatar Header */}
       <View style={[styles.avatarRow, { borderBottomColor: colors.divider }]}>
         <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
-          <Text style={styles.avatarText}>BW</Text>
+          <Text style={[styles.avatarText, { color: primaryContrast }]}>BW</Text>
         </View>
         <View style={{ marginLeft: 14, flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
@@ -163,7 +166,7 @@ export const AccountScreen: React.FC = () => {
         <View style={[styles.quotaGrid, { borderTopColor: colors.divider }]}>
           {[
             { label: 'Workspaces', used: '4 / 5', pct: 0.8, barColor: colors.primary },
-            { label: 'Collaborators', used: '4 / 15', pct: 0.26, barColor: '#3B82F6' },
+            { label: 'Collaborators', used: '4 / 15', pct: 0.26, barColor: colors.textSecondary },
             { label: 'Catalog SKUs', used: `${products.length} / 5,000`, pct: Math.min(products.length / 5000, 1), barColor: colors.success },
           ].map((q, i) => (
             <View key={i} style={[styles.quotaItem, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -230,8 +233,8 @@ export const AccountScreen: React.FC = () => {
           style={[styles.copyBtn, { backgroundColor: colors.primary }]}
           onPress={() => Alert.alert('Copied!', 'Referral link copied to clipboard.')}
         >
-          <IconifyIcon name="lucide:copy" size={14} color="#FFFFFF" />
-          <Text style={styles.copyBtnText}>Copy Referral Link</Text>
+          <IconifyIcon name="lucide:copy" size={14} color={primaryContrast} />
+          <Text style={[styles.copyBtnText, { color: primaryContrast }]}>Copy Referral Link</Text>
         </TouchableOpacity>
 
         {/* 3 Metrics */}
@@ -239,7 +242,7 @@ export const AccountScreen: React.FC = () => {
           {[
             { label: 'Total Clicks', value: '148', sub: '+18% this month', valueColor: colors.text },
             { label: 'Signups', value: '12 Stores', sub: 'Active paying', valueColor: colors.success },
-            { label: 'Credits', value: '₹2,450', sub: 'Payout available', valueColor: '#8B5CF6' },
+            { label: 'Credits', value: '₹2,450', sub: 'Payout available', valueColor: colors.text },
           ].map((m, i) => (
             <View key={i} style={[styles.metricCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
               <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{m.label}</Text>
@@ -431,7 +434,7 @@ export const AccountScreen: React.FC = () => {
             onPress={() => setActiveTab(tab.id)}
           >
             {tab.icon}
-            <Text style={[styles.tabBtnText, { color: activeTab === tab.id ? '#FFFFFF' : colors.textSecondary }]}>
+            <Text style={[styles.tabBtnText, { color: activeTab === tab.id ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.textSecondary }]}>
               {tab.label}
             </Text>
           </TouchableOpacity>

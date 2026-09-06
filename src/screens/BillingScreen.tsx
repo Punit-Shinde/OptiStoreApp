@@ -1139,7 +1139,7 @@ export const BillingScreen: React.FC = () => {
                     { color: printStatus === 'PRINTED' ? mono.success : mono.warning },
                   ]}
                 >
-                  {printStatus === 'PRINTED' ? '🖨️ PRINTED' : 'PENDING PRINT'}
+                  {printStatus === 'PRINTED' ? 'PRINTED' : 'PENDING PRINT'}
                 </Text>
               </View>
             </View>
@@ -1188,15 +1188,17 @@ export const BillingScreen: React.FC = () => {
             {/* Print & Share Actions */}
             <View style={styles.receiptActionsRow}>
               <TouchableOpacity
-                style={[styles.ghostActionButton, { borderColor: mono.border }]}
+                style={[styles.ghostActionButton, { borderColor: mono.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]}
                 onPress={handlePrintReceipt}
               >
-                <Text style={[styles.ghostActionText, { color: mono.textPrimary }]}>🖨️ Print Receipt</Text>
+                <IconifyIcon name="lucide:printer" size={15} color={mono.textPrimary} />
+                <Text style={[styles.ghostActionText, { color: mono.textPrimary }]}>Print Receipt</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.solidActionButton, { backgroundColor: mono.primaryFill }]}
+                style={[styles.solidActionButton, { backgroundColor: mono.primaryFill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]}
                 onPress={handleShareReceipt}
               >
+                <IconifyIcon name="lucide:share-2" size={15} color={mono.primaryText} />
                 <Text style={[styles.solidActionText, { color: mono.primaryText }]}>Share Receipt</Text>
               </TouchableOpacity>
             </View>

@@ -20,7 +20,9 @@ import { getContactBalances, recordKhataPayment, type ContactBalance } from '../
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 
 export const CustomersScreen: React.FC = () => {
-  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors } = useAppStore();
+  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode } = useAppStore();
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
 
@@ -260,8 +262,8 @@ export const CustomersScreen: React.FC = () => {
                         setPaymentModalVisible(true);
                       }}
                     >
-                      <IconifyIcon name="lucide:check-circle-2" size={15} color="#FFFFFF" />
-                      <Text style={styles.payRecBtnText}>Collect Payment</Text>
+                      <IconifyIcon name="lucide:check-circle-2" size={15} color={primaryContrast} />
+                      <Text style={[styles.payRecBtnText, { color: primaryContrast }]}>Collect Payment</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -313,7 +315,7 @@ export const CustomersScreen: React.FC = () => {
               ]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
-              <Text style={{ color: tier === t.id ? '#FFF' : colors.text, fontSize: 11, fontWeight: '700' }}>
+              <Text style={{ color: tier === t.id ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text, fontSize: 11, fontWeight: '700' }}>
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -348,7 +350,7 @@ export const CustomersScreen: React.FC = () => {
               ]}
               onPress={() => setPaymentMode(m)}
             >
-              <Text style={{ color: paymentMode === m ? '#FFF' : colors.text, fontSize: 11.5, fontWeight: '700' }}>
+              <Text style={{ color: paymentMode === m ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text, fontSize: 11.5, fontWeight: '700' }}>
                 {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
               </Text>
             </TouchableOpacity>

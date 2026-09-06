@@ -43,7 +43,7 @@ const SLIDES = [
 ];
 
 export const LoginScreen: React.FC = () => {
-  const { colors, login, signup } = useAppStore();
+  const { colors, login, signup, themeMode } = useAppStore();
   const [activeSlide, setActiveSlide] = useState(0);
 
   // Modals state
@@ -80,11 +80,11 @@ export const LoginScreen: React.FC = () => {
     setSignupModalVisible(false);
   };
 
-  const isLightMode = colors.background === '#FFFFFF';
+  const isLightMode = colors.background !== '#09090B' && colors.text !== '#FAFAFA' && themeMode !== 'dark';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isLightMode ? '#FFFFFF' : '#0A0A0A' }]}>
-      <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} backgroundColor={isLightMode ? '#FFFFFF' : '#0A0A0A'} />
+    <SafeAreaView style={[styles.container, { backgroundColor: isLightMode ? '#FFFFFF' : '#09090B' }]}>
+      <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} backgroundColor={isLightMode ? '#FFFFFF' : '#09090B'} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Top Circular 3D Illustration */}
@@ -115,7 +115,7 @@ export const LoginScreen: React.FC = () => {
                   style={[
                     styles.dot,
                     {
-                      backgroundColor: isActive ? '#156DFF' : isLightMode ? '#D4D4D4' : '#404040',
+                      backgroundColor: isActive ? colors.primary : isLightMode ? '#D4D4D4' : '#404040',
                       width: isActive ? 6 : 5,
                       height: isActive ? 6 : 5,
                     },
@@ -128,13 +128,13 @@ export const LoginScreen: React.FC = () => {
 
         {/* Action Buttons Section */}
         <View style={styles.buttonSection}>
-          {/* 1. Primary Blue Button: Sign Up */}
+          {/* 1. Primary Solid Button: Sign Up */}
           <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: '#156DFF' }]}
+            style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
             activeOpacity={0.88}
             onPress={() => setSignupModalVisible(true)}
           >
-            <Text style={styles.primaryBtnText}>Sign Up</Text>
+            <Text style={[styles.primaryBtnText, { color: isLightMode ? '#FFFFFF' : '#09090B' }]}>Sign Up</Text>
           </TouchableOpacity>
 
           {/* 2. Secondary White/Dark Pill Button: Log In */}
@@ -142,14 +142,14 @@ export const LoginScreen: React.FC = () => {
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: isLightMode ? '#FFFFFF' : '#171717',
-                borderColor: isLightMode ? '#E5E5E5' : '#282828',
+                backgroundColor: isLightMode ? '#FFFFFF' : '#18181B',
+                borderColor: isLightMode ? '#E4E4E7' : '#27272A',
               },
             ]}
             activeOpacity={0.85}
             onPress={() => setLoginModalVisible(true)}
           >
-            <Text style={[styles.secondaryBtnText, { color: isLightMode ? '#0A0A0A' : '#FAFAFA' }]}>
+            <Text style={[styles.secondaryBtnText, { color: isLightMode ? '#09090B' : '#FAFAFA' }]}>
               Log In
             </Text>
           </TouchableOpacity>
@@ -160,7 +160,7 @@ export const LoginScreen: React.FC = () => {
             activeOpacity={0.7}
             onPress={() => setInfoModalVisible(true)}
           >
-            <Text style={[styles.infoLinkText, { color: '#156DFF' }]}>
+            <Text style={[styles.infoLinkText, { color: colors.textSecondary }]}>
               Subscription and Privacy Info
             </Text>
           </TouchableOpacity>
@@ -362,11 +362,11 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#156DFF',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.15,
     shadowRadius: 10,
-    elevation: 4,
+    elevation: 3,
   },
   primaryBtnText: {
     color: '#FFFFFF',

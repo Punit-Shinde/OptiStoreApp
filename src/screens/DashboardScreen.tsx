@@ -14,7 +14,7 @@ export interface DashboardScreenProps {
 }
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: DashboardScreenProps) => {
-  const { products, suppliers, customers, invoices, colors, businessProfile } = useAppStore();
+  const { products, suppliers, customers, invoices, colors, businessProfile, themeMode } = useAppStore();
 
   const totalSalesRevenue = invoices
     .filter((i) => i.status === 'Paid')
@@ -23,6 +23,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
   const lowStockItems = products.filter((p) => p.stockQuantity <= p.reorderLevel);
   const outOfStockCount = products.filter((p) => p.stockQuantity === 0).length;
   const recentInvoices = invoices.slice(0, 5);
+
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
 
   return (
     <ScrollView
@@ -48,21 +50,23 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
         />
       </View>
 
-      {/* Hero Primary Blue Card Widget */}
+      {/* Hero Primary Card Widget */}
       <TouchableOpacity
         activeOpacity={0.9}
-        style={[styles.heroCard, { backgroundColor: '#156DFF' }]}
+        style={[styles.heroCard, { backgroundColor: colors.primary }]}
         onPress={() => navigation.navigate('Billing')}
       >
         <View style={styles.heroHeader}>
-          <View style={styles.heroIconBadge}>
-            <IconifyIcon name="lucide:receipt" size={18} color="#FFFFFF" />
+          <View style={[styles.heroIconBadge, { backgroundColor: isDarkMode ? 'rgba(9, 9, 11, 0.15)' : 'rgba(255, 255, 255, 0.25)' }]}>
+            <IconifyIcon name="lucide:receipt" size={18} color={isDarkMode ? '#09090B' : '#FFFFFF'} />
           </View>
-          <IconifyIcon name="lucide:arrow-right" size={20} color="#FFFFFF" />
+          <IconifyIcon name="lucide:arrow-right" size={20} color={isDarkMode ? '#09090B' : '#FFFFFF'} />
         </View>
 
-        <Text style={styles.heroValue}>₹{totalSalesRevenue.toLocaleString('en-IN')}</Text>
-        <Text style={styles.heroSubtitle}>Total Sales Revenue • {invoices.length} Orders</Text>
+        <Text style={[styles.heroValue, { color: isDarkMode ? '#09090B' : '#FFFFFF' }]}>₹{totalSalesRevenue.toLocaleString('en-IN')}</Text>
+        <Text style={[styles.heroSubtitle, { color: isDarkMode ? 'rgba(9, 9, 11, 0.7)' : 'rgba(255, 255, 255, 0.85)' }]}>
+          Total Sales Revenue • {invoices.length} Orders
+        </Text>
       </TouchableOpacity>
 
       {/* Grid Stat Cards */}
@@ -230,11 +234,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 20,
     marginBottom: 16,
-    shadowColor: '#156DFF',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.15,
     shadowRadius: 12,
-    elevation: 6,
+    elevation: 4,
   },
   heroHeader: {
     flexDirection: 'row',

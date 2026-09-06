@@ -220,6 +220,9 @@ export const InventoryScreen: React.FC = () => {
     }
   };
 
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* 4-Tab Top Segmented Control */}
@@ -232,7 +235,7 @@ export const InventoryScreen: React.FC = () => {
             ]}
             onPress={() => setActiveSegment('all')}
           >
-            <Text style={[styles.segmentText, { color: activeSegment === 'all' ? '#FFFFFF' : colors.text }]}>
+            <Text style={[styles.segmentText, { color: activeSegment === 'all' ? primaryActiveText : colors.text }]}>
               All Products ({products.length})
             </Text>
           </TouchableOpacity>
@@ -259,7 +262,7 @@ export const InventoryScreen: React.FC = () => {
             ]}
             onPress={() => setActiveSegment('raw')}
           >
-            <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? '#FFFFFF' : colors.text }]}>
+            <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? primaryActiveText : colors.text }]}>
               Raw Materials ({products.filter((p) => p.itemType === 'raw_material').length})
             </Text>
           </TouchableOpacity>
@@ -271,7 +274,7 @@ export const InventoryScreen: React.FC = () => {
             ]}
             onPress={() => setActiveSegment('assemblies')}
           >
-            <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? '#FFFFFF' : colors.text }]}>
+            <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? primaryActiveText : colors.text }]}>
               Assemblies ({manufacturedProducts.length})
             </Text>
           </TouchableOpacity>
@@ -291,14 +294,14 @@ export const InventoryScreen: React.FC = () => {
             title="Cost Valuation"
             value={`₹${Math.round(totalCostValuation).toLocaleString('en-IN')}`}
             subtitle="Inventory Cost"
-            icon={<IconifyIcon name="lucide:calculator" size={18} color={colors.primary} />}
+            icon={<IconifyIcon name="lucide:indian-rupee" size={18} color={colors.primary} />}
           />
         </View>
 
         {/* Action Header & Contextual Search */}
         <View style={styles.actionHeader}>
           <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
-            <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
+            <IconifyIcon name="lucide:search" size={17} color={colors.textTertiary} />
             <TextInput
               placeholder="Search product name, SKU, or category..."
               placeholderTextColor={colors.textTertiary}
@@ -315,13 +318,15 @@ export const InventoryScreen: React.FC = () => {
 
           <View style={styles.buttonRow}>
             <Button
-              title="📷 Scan Inward Stock"
+              title="Scan Inward Stock"
+              icon={<IconifyIcon name="lucide:scan-line" size={15} color={colors.text} />}
               variant="outline"
               size="sm"
               onPress={handleTriggerScan}
             />
             <Button
-              title="+ Add Product"
+              title="Add Product"
+              icon={<IconifyIcon name="lucide:plus" size={15} color={primaryActiveText} />}
               variant="primary"
               size="sm"
               onPress={openAddModal}
@@ -329,6 +334,7 @@ export const InventoryScreen: React.FC = () => {
             {manufacturedProducts.length > 0 && (
               <Button
                 title="Produce Batch"
+                icon={<IconifyIcon name="lucide:sparkles" size={14} color={colors.text} />}
                 variant="secondary"
                 size="sm"
                 onPress={() => {
@@ -364,8 +370,8 @@ export const InventoryScreen: React.FC = () => {
                       <Text style={[styles.productName, { color: colors.text }]}>{product.name}</Text>
                       <Text style={[styles.productMeta, { color: colors.textSecondary }]}>
                         SKU: {product.sku} • {product.category || 'General'}
-                        {product.itemType === 'manufactured' && ' • ⚙️ BOM Assembly'}
-                        {product.itemType === 'raw_material' && ' • 🧱 Raw Material'}
+                        {product.itemType === 'manufactured' && ' • BOM Assembly'}
+                        {product.itemType === 'raw_material' && ' • Raw Material'}
                       </Text>
                     </View>
 
@@ -402,7 +408,7 @@ export const InventoryScreen: React.FC = () => {
                         setAdjustModalVisible(true);
                       }}
                     >
-                      <IconifyIcon name="lucide:layers" size={14} color={colors.primary} />
+                      <IconifyIcon name="lucide:sliders-horizontal" size={14} color={colors.primary} />
                       <Text style={[styles.cardActionText, { color: colors.primary }]}>Adjust</Text>
                     </TouchableOpacity>
 
@@ -539,7 +545,7 @@ export const InventoryScreen: React.FC = () => {
               ]}
               onPress={() => setItemType(t)}
             >
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: itemType === t ? '#FFF' : colors.text }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: itemType === t ? primaryActiveText : colors.text }}>
                 {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
               </Text>
             </TouchableOpacity>

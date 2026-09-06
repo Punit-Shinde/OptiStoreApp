@@ -29,7 +29,9 @@ interface CashMovement {
 }
 
 export const CashRegisterScreen: React.FC = () => {
-  const { colors } = useAppStore();
+  const { colors, themeMode } = useAppStore();
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);
   const [movements, setMovements] = useState<CashMovement[]>([]);
@@ -317,28 +319,28 @@ export const CashRegisterScreen: React.FC = () => {
       ) : (
         <>
           {/* CURRENT CASH POSITION CARD */}
-          <Card style={[styles.cashCard, { backgroundColor: '#0D9488' }]}>
-            <Text style={styles.cashCardTitle}>💵 CURRENT CASH IN DRAWER</Text>
+          <Card style={[styles.cashCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <Text style={[styles.cashCardTitle, { color: colors.text }]}>CURRENT CASH IN DRAWER</Text>
             <View style={styles.cashRow}>
-              <Text style={styles.cashLabel}>├─ Opening Float:</Text>
-              <Text style={styles.cashVal}>{formatRupees(openingPaise)}</Text>
+              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Opening Float:</Text>
+              <Text style={[styles.cashVal, { color: colors.text }]}>{formatRupees(openingPaise)}</Text>
             </View>
             <View style={styles.cashRow}>
-              <Text style={styles.cashLabel}>├─ Cash Sales (POS):</Text>
-              <Text style={[styles.cashVal, { color: '#A7F3D0' }]}>+{formatRupees(cashSalesPaise)}</Text>
+              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Cash Sales (POS):</Text>
+              <Text style={[styles.cashVal, { color: colors.success }]}>+{formatRupees(cashSalesPaise)}</Text>
             </View>
             <View style={styles.cashRow}>
-              <Text style={styles.cashLabel}>├─ Float Additions (Cash In):</Text>
-              <Text style={[styles.cashVal, { color: '#A7F3D0' }]}>+{formatRupees(totalInPaise)}</Text>
+              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Float Additions (Cash In):</Text>
+              <Text style={[styles.cashVal, { color: colors.success }]}>+{formatRupees(totalInPaise)}</Text>
             </View>
             <View style={styles.cashRow}>
-              <Text style={styles.cashLabel}>├─ Payouts & Expenses (Cash Out):</Text>
-              <Text style={[styles.cashVal, { color: '#FECDD3' }]}>-{formatRupees(totalOutPaise)}</Text>
+              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Payouts & Expenses (Cash Out):</Text>
+              <Text style={[styles.cashVal, { color: colors.danger }]}>-{formatRupees(totalOutPaise)}</Text>
             </View>
-            <View style={[styles.cashDivider, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
+            <View style={[styles.cashDivider, { backgroundColor: colors.divider }]} />
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { fontWeight: '800', fontSize: 15 }]}>└─ Expected Cash:</Text>
-              <Text style={[styles.cashVal, { fontWeight: '900', fontSize: 18, color: '#FFFFFF' }]}>
+              <Text style={[styles.cashLabel, { color: colors.text, fontWeight: '800', fontSize: 15 }]}>└─ Expected Cash:</Text>
+              <Text style={[styles.cashVal, { color: colors.text, fontWeight: '900', fontSize: 18 }]}>
                 {formatRupees(expectedCashPaise)}
               </Text>
             </View>
@@ -347,7 +349,7 @@ export const CashRegisterScreen: React.FC = () => {
           {/* QUICK ACTION BUTTONS */}
           <View style={styles.actionRow}>
             <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
+              style={[styles.actionBtn, { backgroundColor: colors.success }]}
               activeOpacity={0.8}
               onPress={() => setCashInModalVisible(true)}
             >
@@ -356,7 +358,7 @@ export const CashRegisterScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#EF4444' }]}
+              style={[styles.actionBtn, { backgroundColor: colors.danger }]}
               activeOpacity={0.8}
               onPress={() => setCashOutModalVisible(true)}
             >
@@ -365,12 +367,12 @@ export const CashRegisterScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#3B82F6' }]}
+              style={[styles.actionBtn, { backgroundColor: colors.primary }]}
               activeOpacity={0.8}
               onPress={() => setReconcileModalVisible(true)}
             >
-              <IconifyIcon name="lucide:check-square" size={20} color="#FFFFFF" />
-              <Text style={styles.actionBtnText}>Reconcile Shift</Text>
+              <IconifyIcon name="lucide:check-square" size={20} color={primaryContrast} />
+              <Text style={[styles.actionBtnText, { color: primaryContrast }]}>Reconcile Shift</Text>
             </TouchableOpacity>
           </View>
 
@@ -494,7 +496,7 @@ export const CashRegisterScreen: React.FC = () => {
             ]}
             onPress={() => setCashOutCategory('EXPENSE')}
           >
-            <Text style={{ fontSize: 12, fontWeight: '700', color: cashOutCategory === 'EXPENSE' ? '#FFF' : colors.text }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: cashOutCategory === 'EXPENSE' ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }}>
               Store Expense (Tea/Fuel/Supplies)
             </Text>
           </TouchableOpacity>
@@ -507,7 +509,7 @@ export const CashRegisterScreen: React.FC = () => {
             ]}
             onPress={() => setCashOutCategory('CASH_FLOAT')}
           >
-            <Text style={{ fontSize: 12, fontWeight: '700', color: cashOutCategory === 'CASH_FLOAT' ? '#FFF' : colors.text }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: cashOutCategory === 'CASH_FLOAT' ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }}>
               Owner Drawing / Bank Deposit
             </Text>
           </TouchableOpacity>

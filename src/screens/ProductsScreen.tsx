@@ -18,7 +18,9 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export const ProductsScreen: React.FC = () => {
-  const { products, suppliers, addProduct, updateProduct, deleteProduct, colors } = useAppStore();
+  const { products, suppliers, addProduct, updateProduct, deleteProduct, colors, themeMode } = useAppStore();
+
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -192,8 +194,8 @@ export const ProductsScreen: React.FC = () => {
                 style={[
                   styles.categoryPill,
                   {
-                    backgroundColor: isActive ? '#156DFF' : colors.inputBg,
-                    borderColor: isActive ? '#156DFF' : colors.inputBorder,
+                    backgroundColor: isActive ? colors.primary : colors.inputBg,
+                    borderColor: isActive ? colors.primary : colors.inputBorder,
                   },
                 ]}
                 onPress={() => setActiveCategory(cat)}
@@ -202,7 +204,7 @@ export const ProductsScreen: React.FC = () => {
                   style={[
                     styles.categoryText,
                     {
-                      color: isActive ? '#FFFFFF' : colors.textSecondary,
+                      color: isActive ? (isDarkMode ? '#09090B' : '#FFFFFF') : colors.textSecondary,
                       fontWeight: isActive ? '700' : '500',
                     },
                   ]}
@@ -229,7 +231,7 @@ export const ProductsScreen: React.FC = () => {
             return (
               <Card key={p.id} style={styles.productCard}>
                 <View style={styles.cardHeader}>
-                  <View style={styles.thumbBox}>
+                  <View style={[styles.thumbBox, { backgroundColor: colors.inputBg }]}>
                     <IconifyIcon name="lucide:box" size={24} color={colors.primary} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
@@ -255,7 +257,7 @@ export const ProductsScreen: React.FC = () => {
                   </View>
                 </View>
 
-                <View style={styles.cardFooter}>
+                <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
                   <Text style={[styles.costText, { color: colors.textTertiary }]}>Cost: ₹{p.costPrice}</Text>
 
                   <View style={styles.actionBtns}>
@@ -304,7 +306,13 @@ export const ProductsScreen: React.FC = () => {
               ]}
               onPress={() => setItemType(t.id as ItemType)}
             >
-              <Text style={{ color: itemType === t.id ? '#FFF' : colors.text, fontSize: 11, fontWeight: '600' }}>
+              <Text
+                style={{
+                  color: itemType === t.id ? (isDarkMode ? '#09090B' : '#FFFFFF') : colors.text,
+                  fontSize: 11,
+                  fontWeight: '600',
+                }}
+              >
                 {t.label}
               </Text>
             </TouchableOpacity>
