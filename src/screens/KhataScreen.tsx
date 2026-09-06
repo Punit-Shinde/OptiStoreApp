@@ -59,9 +59,7 @@ export const KhataScreen: React.FC = () => {
         <TouchableOpacity
           style={[
             styles.segmentBtn,
-            activeSegment === 'customers' && {
-              backgroundColor: colors.primary,
-            },
+            activeSegment === 'customers' && { backgroundColor: colors.primary },
           ]}
           activeOpacity={0.8}
           onPress={() => setActiveSegment('customers')}
@@ -69,7 +67,7 @@ export const KhataScreen: React.FC = () => {
           <View style={styles.segmentContent}>
             <IconifyIcon
               name="lucide:users"
-              size={16}
+              size={15}
               color={activeSegment === 'customers' ? primaryActiveText : colors.textSecondary}
             />
             <Text
@@ -84,7 +82,7 @@ export const KhataScreen: React.FC = () => {
               <View
                 style={[
                   styles.countBadge,
-                  { backgroundColor: activeSegment === 'customers' ? (isDarkMode ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.25)') : colors.dangerLight },
+                  { backgroundColor: activeSegment === 'customers' ? (isDarkMode ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.25)') : colors.dangerLight },
                 ]}
               >
                 <Text
@@ -103,9 +101,7 @@ export const KhataScreen: React.FC = () => {
         <TouchableOpacity
           style={[
             styles.segmentBtn,
-            activeSegment === 'suppliers' && {
-              backgroundColor: colors.primary,
-            },
+            activeSegment === 'suppliers' && { backgroundColor: colors.primary },
           ]}
           activeOpacity={0.8}
           onPress={() => setActiveSegment('suppliers')}
@@ -113,7 +109,7 @@ export const KhataScreen: React.FC = () => {
           <View style={styles.segmentContent}>
             <IconifyIcon
               name="lucide:truck"
-              size={16}
+              size={15}
               color={activeSegment === 'suppliers' ? primaryActiveText : colors.textSecondary}
             />
             <Text
@@ -127,7 +123,7 @@ export const KhataScreen: React.FC = () => {
             <View
               style={[
                 styles.countBadge,
-                { backgroundColor: activeSegment === 'suppliers' ? (isDarkMode ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.25)') : colors.inputBg },
+                { backgroundColor: activeSegment === 'suppliers' ? (isDarkMode ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.25)') : colors.inputBg },
               ]}
             >
               <Text
@@ -164,11 +160,13 @@ const styles = StyleSheet.create({
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
   },
   segmentContent: {
     flexDirection: 'row',
@@ -182,7 +180,7 @@ const styles = StyleSheet.create({
   countBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: 10,
     marginLeft: 2,
   },
   countBadgeText: {

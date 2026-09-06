@@ -69,9 +69,7 @@ export const POSScreen: React.FC = () => {
         <TouchableOpacity
           style={[
             styles.segmentBtn,
-            activeSegment === 'billing' && {
-              backgroundColor: colors.primary,
-            },
+            activeSegment === 'billing' && { backgroundColor: colors.primary },
           ]}
           activeOpacity={0.8}
           onPress={() => setActiveSegment('billing')}
@@ -79,7 +77,7 @@ export const POSScreen: React.FC = () => {
           <View style={styles.segmentContent}>
             <IconifyIcon
               name="lucide:shopping-bag"
-              size={16}
+              size={15}
               color={activeSegment === 'billing' ? primaryActiveText : colors.textSecondary}
             />
             <Text
@@ -97,9 +95,7 @@ export const POSScreen: React.FC = () => {
         <TouchableOpacity
           style={[
             styles.segmentBtn,
-            activeSegment === 'invoices' && {
-              backgroundColor: colors.primary,
-            },
+            activeSegment === 'invoices' && { backgroundColor: colors.primary },
           ]}
           activeOpacity={0.8}
           onPress={() => setActiveSegment('invoices')}
@@ -107,7 +103,7 @@ export const POSScreen: React.FC = () => {
           <View style={styles.segmentContent}>
             <IconifyIcon
               name="lucide:receipt"
-              size={16}
+              size={15}
               color={activeSegment === 'invoices' ? primaryActiveText : colors.textSecondary}
             />
             <Text
@@ -126,7 +122,7 @@ export const POSScreen: React.FC = () => {
                     backgroundColor:
                       activeSegment === 'invoices'
                         ? isDarkMode
-                          ? 'rgba(0,0,0,0.15)'
+                          ? 'rgba(0,0,0,0.18)'
                           : 'rgba(255,255,255,0.25)'
                         : pendingInvoicesCount > 0
                         ? colors.dangerLight
@@ -173,35 +169,38 @@ const styles = StyleSheet.create({
   },
   segmentedContainer: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    gap: 12,
+    gap: 8,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
   },
   segmentContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   segmentText: {
-    fontSize: 13.5,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   countBadge: {
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 10,
+    marginLeft: 2,
   },
   countBadgeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
   },
 });

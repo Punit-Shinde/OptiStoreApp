@@ -243,8 +243,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              { backgroundColor: colors.inputBg, borderColor: colors.border },
-              statusFilter === 'ALL' && { backgroundColor: colors.primary, borderColor: colors.primary },
+              statusFilter === 'ALL' && { backgroundColor: colors.primary },
             ]}
             onPress={() => setStatusFilter('ALL')}
             activeOpacity={0.8}
@@ -262,8 +261,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              { backgroundColor: colors.inputBg, borderColor: colors.border },
-              statusFilter === 'TODAY' && { backgroundColor: colors.primary, borderColor: colors.primary },
+              statusFilter === 'TODAY' && { backgroundColor: colors.primary },
             ]}
             onPress={() => setStatusFilter('TODAY')}
             activeOpacity={0.8}
@@ -281,8 +279,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              { backgroundColor: colors.inputBg, borderColor: colors.border },
-              statusFilter === 'PAID' && { backgroundColor: colors.success, borderColor: colors.success },
+              statusFilter === 'PAID' && { backgroundColor: colors.success },
             ]}
             onPress={() => setStatusFilter('PAID')}
             activeOpacity={0.8}
@@ -300,8 +297,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              { backgroundColor: colors.inputBg, borderColor: colors.border },
-              statusFilter === 'PENDING' && { backgroundColor: colors.danger, borderColor: colors.danger },
+              statusFilter === 'PENDING' && { backgroundColor: colors.danger },
             ]}
             onPress={() => setStatusFilter('PENDING')}
             activeOpacity={0.8}
@@ -678,13 +674,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   pillBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
   },
   pillText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   listContent: {

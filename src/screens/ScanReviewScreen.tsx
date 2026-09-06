@@ -64,6 +64,9 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [itemizedQty, setItemizedQty] = useState('10');
   const [itemizedRate, setItemizedRate] = useState('100');
 
+  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+
   // Auto match SKU candidates on initial load
   useEffect(() => {
     if (isAutoParsed && scanResult.data.items.length > 0) {
@@ -443,18 +446,19 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
           {/* Fast Entry Forms (Bottom 60%) */}
           <View style={[styles.bottomFormArea, { backgroundColor: colors.surface }]}>
-            <View style={[styles.subSegmentRow, { borderBottomColor: colors.border }]}>
+            <View style={[styles.subSegmentRow, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
               <TouchableOpacity
                 style={[
                   styles.subSegmentBtn,
-                  fallbackTab === 'voucher' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
+                  fallbackTab === 'voucher' && { backgroundColor: colors.primary },
                 ]}
+                activeOpacity={0.8}
                 onPress={() => setFallbackTab('voucher')}
               >
                 <Text
                   style={[
                     styles.subSegmentText,
-                    { color: fallbackTab === 'voucher' ? colors.primary : colors.textSecondary },
+                    { color: fallbackTab === 'voucher' ? primaryActiveText : colors.text },
                   ]}
                 >
                   Quick Voucher (Finance)
@@ -464,14 +468,15 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
               <TouchableOpacity
                 style={[
                   styles.subSegmentBtn,
-                  fallbackTab === 'itemized' && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
+                  fallbackTab === 'itemized' && { backgroundColor: colors.primary },
                 ]}
+                activeOpacity={0.8}
                 onPress={() => setFallbackTab('itemized')}
               >
                 <Text
                   style={[
                     styles.subSegmentText,
-                    { color: fallbackTab === 'itemized' ? colors.primary : colors.textSecondary },
+                    { color: fallbackTab === 'itemized' ? primaryActiveText : colors.text },
                   ]}
                 >
                   Fast Item Stock Increment
@@ -753,12 +758,19 @@ const styles = StyleSheet.create({
   },
   subSegmentRow: {
     flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderBottomWidth: 1,
+    gap: 8,
   },
   subSegmentBtn: {
     flex: 1,
-    paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
   },
   subSegmentText: {
     fontSize: 12.5,

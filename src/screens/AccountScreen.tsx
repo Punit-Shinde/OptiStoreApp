@@ -42,10 +42,10 @@ export const AccountScreen: React.FC = () => {
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
 
   const tabs: { id: AccountTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'profile', label: 'Profile', icon: <IconifyIcon name="lucide:user" size={14} color={activeTab === 'profile' ? primaryContrast : colors.textSecondary} /> },
-    { id: 'subscription', label: 'Plan', icon: <IconifyIcon name="lucide:credit-card" size={14} color={activeTab === 'subscription' ? primaryContrast : colors.textSecondary} /> },
-    { id: 'referrals', label: 'Referrals', icon: <IconifyIcon name="lucide:gift" size={14} color={activeTab === 'referrals' ? primaryContrast : colors.textSecondary} /> },
-    { id: 'security', label: 'Security', icon: <IconifyIcon name="lucide:shield" size={14} color={activeTab === 'security' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'profile', label: 'Profile', icon: <IconifyIcon name="lucide:user" size={16} color={activeTab === 'profile' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'subscription', label: 'Plan', icon: <IconifyIcon name="lucide:credit-card" size={16} color={activeTab === 'subscription' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'referrals', label: 'Referrals', icon: <IconifyIcon name="lucide:gift" size={16} color={activeTab === 'referrals' ? primaryContrast : colors.textSecondary} /> },
+    { id: 'security', label: 'Security', icon: <IconifyIcon name="lucide:shield" size={16} color={activeTab === 'security' ? primaryContrast : colors.textSecondary} /> },
   ];
 
   const handleSaveProfile = () => {
@@ -423,22 +423,36 @@ export const AccountScreen: React.FC = () => {
       </Text>
 
       {/* Tab Switcher */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar} contentContainerStyle={{ gap: 6 }}>
-        {tabs.map((tab) => (
-          <TouchableOpacity
-            key={tab.id}
-            style={[
-              styles.tabBtn,
-              { backgroundColor: activeTab === tab.id ? colors.primary : colors.inputBg, borderColor: activeTab === tab.id ? colors.primary : colors.inputBorder },
-            ]}
-            onPress={() => setActiveTab(tab.id)}
-          >
-            {tab.icon}
-            <Text style={[styles.tabBtnText, { color: activeTab === tab.id ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.textSecondary }]}>
-              {tab.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.tabBar}
+        contentContainerStyle={styles.tabScrollContent}
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              style={[
+                styles.tabBtn,
+                isActive && { backgroundColor: colors.primary },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => setActiveTab(tab.id)}
+            >
+              {tab.icon}
+              <Text
+                style={[
+                  styles.tabBtnText,
+                  { color: isActive ? primaryContrast : colors.text },
+                ]}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
 
       {/* Tab Content */}
@@ -456,8 +470,20 @@ const styles = StyleSheet.create({
   pageTitle: { fontSize: 22, fontWeight: '800', marginBottom: 2 },
   pageSubtitle: { fontSize: 12, marginBottom: 14, lineHeight: 18 },
   tabBar: { marginBottom: 14, flexGrow: 0 },
-  tabBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, gap: 5 },
-  tabBtnText: { fontSize: 12, fontWeight: '700' },
+  tabScrollContent: { paddingHorizontal: 4, gap: 8 },
+  tabBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
+    gap: 6,
+  },
+  tabBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
   sectionCard: { marginBottom: 14 },
   sectionTitle: { fontSize: 15, fontWeight: '700' },
   sectionSubtitle: { fontSize: 12, lineHeight: 18 },
