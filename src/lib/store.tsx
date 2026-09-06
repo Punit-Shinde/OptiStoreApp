@@ -826,6 +826,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round(((c.creditLimit || 0)) * 100), 1, 0, now, now]
         );
+        if (c.currentBalance && c.currentBalance > 0) {
+          const ledgerEntryId = generateUUID();
+          await db.runAsync(
+            `INSERT INTO ledger_entries (
+              id, contact_id, transaction_id, account_category, entry_type,
+              amount, receipt_image_path, notes, is_deleted, created_at
+            ) VALUES (?, ?, null, 'RECEIVABLE', 'DEBIT', ?, null, 'Opening Khata Balance', 0, ?)`,
+            [ledgerEntryId, c.id, Math.round(c.currentBalance * 100), now]
+          );
+        }
         contactMeta[c.id] = { email: c.email, address: c.address, status: c.status, totalSpent: c.totalSpent, totalOrders: c.totalOrders, tier: c.tier, stateCode: c.stateCode, currentBalance: c.currentBalance };
       }
 
@@ -846,6 +856,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await db.runAsync('DELETE FROM contacts');
       await db.runAsync('DELETE FROM transactions');
       await db.runAsync('DELETE FROM transaction_items');
+      await db.runAsync('DELETE FROM ledger_entries');
       await setConfigValue('contacts_metadata', '{}');
       await setConfigValue('transactions_metadata', '{}');
       await setConfigValue('business_profile', JSON.stringify(DEFAULT_BUSINESS_PROFILE));

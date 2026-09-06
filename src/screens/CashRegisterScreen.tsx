@@ -92,16 +92,35 @@ export const CashRegisterScreen: React.FC = () => {
         `SELECT id, account_category, entry_type, amount, notes, created_at 
          FROM ledger_entries 
          WHERE created_at >= ? AND is_deleted = 0 
-           AND (account_category IN ('EXPENSE', 'CASH_FLOAT', 'SALARY'))
+           AND (
+             account_category IN ('EXPENSE', 'CASH_FLOAT', 'SALARY')
+             OR (account_category IN ('RECEIVABLE', 'PAYABLE') AND (notes LIKE '%CASH%' OR notes LIKE '%Cash%'))
+           )
          ORDER BY created_at DESC`,
         [shift.opened_at]
       );
 
       const mapped: CashMovement[] = ledgerRows.map((r) => ({
         id: r.id,
-        type: r.entry_type === 'CREDIT' ? 'in' : 'out',
+        type:
+          r.account_category === 'RECEIVABLE'
+            ? 'in'
+            : r.account_category === 'PAYABLE' || r.account_category === 'EXPENSE' || r.account_category === 'SALARY'
+            ? 'out'
+            : r.entry_type === 'CREDIT'
+            ? 'in'
+            : 'out',
         amountPaise: r.amount,
-        category: r.account_category === 'EXPENSE' ? 'Petty Expense' : r.account_category === 'SALARY' ? 'Salary Advance' : 'Owner Drawing / Float',
+        category:
+          r.account_category === 'EXPENSE'
+            ? 'Petty Expense'
+            : r.account_category === 'SALARY'
+            ? 'Salary Advance'
+            : r.account_category === 'RECEIVABLE'
+            ? 'Khata Repayment'
+            : r.account_category === 'PAYABLE'
+            ? 'Vendor Settlement'
+            : 'Owner Drawing / Float',
         notes: r.notes || '',
         timestamp: r.created_at,
       }));

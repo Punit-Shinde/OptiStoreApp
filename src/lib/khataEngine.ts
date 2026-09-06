@@ -35,9 +35,10 @@ export async function getContactBalances(
        c.credit_limit AS creditLimit,
        COALESCE(SUM(
          CASE 
-           WHEN l.entry_type = 'DEBIT' THEN l.amount 
-           WHEN l.entry_type = 'CREDIT' THEN -l.amount 
-           ELSE 0 
+           WHEN c.type = 'CUSTOMER' THEN
+             CASE WHEN l.entry_type = 'DEBIT' THEN l.amount WHEN l.entry_type = 'CREDIT' THEN -l.amount ELSE 0 END
+           ELSE
+             CASE WHEN l.entry_type = 'CREDIT' THEN l.amount WHEN l.entry_type = 'DEBIT' THEN -l.amount ELSE 0 END
          END
        ), 0) AS calculatedBalance
      FROM contacts c

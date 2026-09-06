@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Customer, type CustomerTier } from '../lib/store';
@@ -16,10 +17,19 @@ import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase } from '../lib/db';
-import { getContactBalances, recordKhataPayment, type ContactBalance } from '../lib/khataEngine';
+import {
+  getContactBalances,
+  recordKhataPayment,
+  getContactLedgerEntries,
+  type LedgerEntryItem,
+} from '../lib/khataEngine';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 
-export const CustomersScreen: React.FC = () => {
+export interface CustomersScreenProps {
+  onKhataUpdated?: () => void;
+}
+
+export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
   const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode } = useAppStore();
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
@@ -35,6 +45,12 @@ export const CustomersScreen: React.FC = () => {
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('UPI');
   const [paymentNotes, setPaymentNotes] = useState('');
+
+  // Statement Ledger Modal
+  const [statementModalVisible, setStatementModalVisible] = useState(false);
+  const [selectedContactForStatement, setSelectedContactForStatement] = useState<Customer | null>(null);
+  const [statementEntries, setStatementEntries] = useState<LedgerEntryItem[]>([]);
+  const [statementLoading, setStatementLoading] = useState(false);
 
   // Form State
   const [name, setName] = useState('');
@@ -56,10 +72,11 @@ export const CustomersScreen: React.FC = () => {
         balanceMap.set(b.id, b.calculatedBalance);
       });
       setLiveBalances(balanceMap);
+      onKhataUpdated?.();
     } catch (err) {
       console.error('[CustomersScreen] Failed to load dynamic balances:', err);
     }
-  }, []);
+  }, [onKhataUpdated]);
 
   useEffect(() => {
     loadDynamicBalances();
@@ -91,6 +108,21 @@ export const CustomersScreen: React.FC = () => {
     setModalVisible(true);
   };
 
+  const openStatementModal = async (c: Customer) => {
+    setSelectedContactForStatement(c);
+    setStatementLoading(true);
+    setStatementModalVisible(true);
+    try {
+      const db = await getDatabase();
+      const entries = await getContactLedgerEntries(db, c.id);
+      setStatementEntries(entries);
+    } catch (err) {
+      console.warn('[CustomersScreen] Statement load error:', err);
+    } finally {
+      setStatementLoading(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!name.trim()) {
       Alert.alert('Validation Error', 'Customer name is required.');
@@ -98,14 +130,14 @@ export const CustomersScreen: React.FC = () => {
     }
 
     const payload = {
-      name,
-      email,
-      phone,
-      address,
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
       status: tier === 'VIP' ? ('VIP' as const) : ('Active' as const),
       tier,
-      gstin,
-      stateCode,
+      gstin: gstin.trim(),
+      stateCode: stateCode.trim() || '27',
       creditLimit: parseFloat(creditLimit) || 0,
     };
 
@@ -139,6 +171,10 @@ export const CustomersScreen: React.FC = () => {
 
   // WhatsApp Payment Reminder
   const handleSendReminder = async (cust: Customer, balanceRupees: number) => {
+    if (balanceRupees <= 0) {
+      Alert.alert('No Due Balance', 'This customer has zero outstanding balance.');
+      return;
+    }
     await sendKhataReminderWhatsApp({
       customerName: cust.name,
       phone: cust.phone,
@@ -166,7 +202,7 @@ export const CustomersScreen: React.FC = () => {
         contactType: 'CUSTOMER',
         amountPaise: amtPaise,
         paymentMode,
-        notes: paymentNotes || `Khata clearance via ${paymentMode}`,
+        notes: paymentNotes.trim() || `Khata clearance via ${paymentMode}`,
       });
 
       setPaymentModalVisible(false);
@@ -241,32 +277,50 @@ export const CustomersScreen: React.FC = () => {
                   </View>
                 </View>
 
-                {/* Quick Action Buttons: WhatsApp & Record Payment */}
-                {hasDue && (
-                  <View style={styles.quickKhataActions}>
-                    <TouchableOpacity
-                      style={[styles.whatsappBtn, { backgroundColor: '#25D366' }]}
-                      activeOpacity={0.8}
-                      onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
-                    >
-                      <IconifyIcon name="lucide:message-circle" size={15} color="#FFFFFF" />
-                      <Text style={styles.whatsappBtnText}>WhatsApp Reminder</Text>
-                    </TouchableOpacity>
+                {/* Action Buttons: Statement, WhatsApp & Collect Payment */}
+                <View style={styles.quickKhataActions}>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+                    activeOpacity={0.8}
+                    onPress={() => openStatementModal(c)}
+                  >
+                    <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
+                    <Text style={[styles.actionBtnText, { color: colors.text }]}>Statement</Text>
+                  </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={[styles.payRecBtn, { backgroundColor: colors.primary }]}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        setSelectedContactForPay({ id: c.id, name: c.name });
-                        setPaymentAmount(dynamicBalanceRupees.toFixed(2));
-                        setPaymentModalVisible(true);
-                      }}
-                    >
-                      <IconifyIcon name="lucide:check-circle-2" size={15} color={primaryContrast} />
-                      <Text style={[styles.payRecBtnText, { color: primaryContrast }]}>Collect Payment</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                  <TouchableOpacity
+                    style={[
+                      styles.actionBtn,
+                      {
+                        backgroundColor: hasDue ? '#25D366' : colors.inputBg,
+                        borderColor: hasDue ? '#25D366' : colors.inputBorder,
+                        opacity: hasDue ? 1 : 0.6,
+                      },
+                    ]}
+                    activeOpacity={hasDue ? 0.8 : 1}
+                    onPress={() => hasDue && handleSendReminder(c, dynamicBalanceRupees)}
+                  >
+                    <IconifyIcon name="lucide:message-circle" size={14} color={hasDue ? '#FFFFFF' : colors.textTertiary} />
+                    <Text style={[styles.actionBtnText, { color: hasDue ? '#FFFFFF' : colors.textTertiary }]}>
+                      {hasDue ? 'Reminder' : 'No Dues'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setSelectedContactForPay({ id: c.id, name: c.name });
+                      setPaymentAmount(hasDue ? dynamicBalanceRupees.toFixed(2) : '');
+                      setPaymentModalVisible(true);
+                    }}
+                  >
+                    <IconifyIcon name="lucide:check-circle-2" size={14} color={primaryContrast} />
+                    <Text style={[styles.actionBtnText, { color: primaryContrast }]}>
+                      {hasDue ? 'Collect' : '+ Deposit'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
                 <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
                   <Text style={[styles.gstText, { color: colors.textSecondary }]}>
@@ -315,7 +369,7 @@ export const CustomersScreen: React.FC = () => {
               ]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
-              <Text style={{ color: tier === t.id ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text, fontSize: 11, fontWeight: '700' }}>
+              <Text style={{ color: tier === t.id ? primaryContrast : colors.text, fontSize: 11, fontWeight: '700' }}>
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -332,7 +386,7 @@ export const CustomersScreen: React.FC = () => {
         onClose={() => setPaymentModalVisible(false)}
       >
         <Input
-          label="Repayment Amount (₹) *"
+          label="Payment / Deposit Amount (₹) *"
           value={paymentAmount}
           onChangeText={setPaymentAmount}
           keyboardType="numeric"
@@ -350,7 +404,7 @@ export const CustomersScreen: React.FC = () => {
               ]}
               onPress={() => setPaymentMode(m)}
             >
-              <Text style={{ color: paymentMode === m ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text, fontSize: 11.5, fontWeight: '700' }}>
+              <Text style={{ color: paymentMode === m ? primaryContrast : colors.text, fontSize: 11.5, fontWeight: '700' }}>
                 {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
               </Text>
             </TouchableOpacity>
@@ -370,6 +424,73 @@ export const CustomersScreen: React.FC = () => {
           style={{ marginTop: 14 }}
           onPress={handleRecordPayment}
         />
+      </Modal>
+
+      {/* Chronological Statement / Ledger Modal */}
+      <Modal
+        visible={statementModalVisible}
+        title={`Statement: ${selectedContactForStatement?.name || ''}`}
+        onClose={() => setStatementModalVisible(false)}
+      >
+        {statementLoading ? (
+          <View style={{ padding: 24, alignItems: 'center' }}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={{ color: colors.textSecondary, marginTop: 8, fontSize: 12 }}>Loading ledger history...</Text>
+          </View>
+        ) : statementEntries.length === 0 ? (
+          <View style={{ padding: 20, alignItems: 'center' }}>
+            <IconifyIcon name="lucide:file-text" size={36} color={colors.textTertiary} />
+            <Text style={{ color: colors.textSecondary, marginTop: 8, fontSize: 13, fontWeight: '600' }}>
+              No ledger entries recorded yet.
+            </Text>
+          </View>
+        ) : (
+          <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+            <View style={{ gap: 8, paddingVertical: 6 }}>
+              {statementEntries.map((entry) => {
+                const isDebit = entry.entry_type === 'DEBIT';
+                const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+
+                return (
+                  <View
+                    key={entry.id}
+                    style={[
+                      styles.statementRow,
+                      { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                    ]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.statementDate, { color: colors.textSecondary }]}>{dateStr}</Text>
+                      <Text style={[styles.statementNotes, { color: colors.text }]}>
+                        {entry.notes || (isDebit ? 'Khata Sale' : 'Payment Received')}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text
+                        style={[
+                          styles.statementAmount,
+                          { color: isDebit ? colors.danger : colors.success },
+                        ]}
+                      >
+                        {isDebit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
+                      </Text>
+                      <Badge
+                        label={isDebit ? 'DEBIT' : 'CREDIT'}
+                        variant={isDebit ? 'danger' : 'success'}
+                      />
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </ScrollView>
+        )}
       </Modal>
     </View>
   );
@@ -434,32 +555,19 @@ const styles = StyleSheet.create({
     gap: 8,
     marginVertical: 6,
   },
-  whatsappBtn: {
+  actionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 10,
-    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 4,
   },
-  whatsappBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  payRecBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 10,
-    gap: 6,
-  },
-  payRecBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+  actionBtnText: {
+    fontSize: 11.5,
     fontWeight: '800',
   },
   cardFooter: {
@@ -490,5 +598,26 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  statementRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  statementDate: {
+    fontSize: 10.5,
+    marginBottom: 2,
+  },
+  statementNotes: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  statementAmount: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: 2,
   },
 });

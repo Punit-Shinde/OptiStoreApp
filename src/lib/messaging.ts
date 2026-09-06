@@ -60,31 +60,25 @@ export async function sendKhataReminderWhatsApp(params: {
     `Thank you!`;
 
   const encodedText = encodeURIComponent(messageText);
+  const waMeUrl = `https://wa.me/91${cleanPhone}?text=${encodedText}`;
   const whatsappUrl = `whatsapp://send?phone=91${cleanPhone}&text=${encodedText}`;
   const fallbackSmsUrl = `sms:+91${cleanPhone}?body=${encodedText}`;
 
   try {
-    const canOpenWhatsApp = await Linking.canOpenURL('whatsapp://send');
+    const canOpenWhatsApp = await Linking.canOpenURL('whatsapp://send').catch(() => false);
     if (canOpenWhatsApp) {
       await Linking.openURL(whatsappUrl);
       return true;
-    } else {
-      // Fallback to SMS
-      const canOpenSms = await Linking.canOpenURL(fallbackSmsUrl);
-      if (canOpenSms) {
-        await Linking.openURL(fallbackSmsUrl);
-        return true;
-      } else {
-        Alert.alert(
-          'Messaging App Not Available',
-          'Neither WhatsApp nor SMS app could be launched on this device.'
-        );
-        return false;
-      }
     }
+    const canOpenWeb = await Linking.canOpenURL(waMeUrl).catch(() => false);
+    if (canOpenWeb) {
+      await Linking.openURL(waMeUrl);
+      return true;
+    }
+    await Linking.openURL(fallbackSmsUrl);
+    return true;
   } catch (err: any) {
     console.error('[Messaging] Deep link failed:', err);
-    // Fallback attempt
     try {
       await Linking.openURL(fallbackSmsUrl);
       return true;
