@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, PanResponder } from 'react-native';
 import { useAppStore } from '../lib/store';
 import { CustomersScreen } from './CustomersScreen';
 import { SuppliersScreen } from './SuppliersScreen';
@@ -18,8 +18,42 @@ export const KhataScreen: React.FC = () => {
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
   const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
 
+  // Swipe Left / Right to switch between Customers and Suppliers subpages
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponderCapture: () => false,
+        onMoveShouldSetPanResponder: (_, gestureState) => {
+          const isDominantHorizontal =
+            Math.abs(gestureState.dx) > 28 &&
+            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
+          return isDominantHorizontal;
+        },
+        onPanResponderRelease: (_, gestureState) => {
+          const isFast = Math.abs(gestureState.vx) > 0.3;
+          const isLong = Math.abs(gestureState.dx) > 55;
+
+          if (!isFast && !isLong) return;
+
+          // 👉 SWIPE LEFT -> Suppliers
+          if (gestureState.dx < 0 && activeSegment === 'customers') {
+            setActiveSegment('suppliers');
+          }
+          // 👈 SWIPE RIGHT -> Customers
+          else if (gestureState.dx > 0 && activeSegment === 'suppliers') {
+            setActiveSegment('customers');
+          }
+        },
+      }),
+    [activeSegment]
+  );
+
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background }]}
+      {...panResponder.panHandlers}
+    >
       {/* Top Segmented Control */}
       <View style={[styles.segmentedContainer, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity

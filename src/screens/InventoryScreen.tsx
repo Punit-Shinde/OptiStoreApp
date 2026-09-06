@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
+  PanResponder,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
@@ -226,11 +227,79 @@ export const InventoryScreen: React.FC = () => {
     }
   };
 
+  // Available subpage segments
+  const availableSegments: InventorySegment[] = useMemo(() => {
+    const segs: InventorySegment[] = ['all', 'low', 'raw'];
+    if (businessConfig.allowManufacturedItems || manufacturedProducts.length > 0) {
+      segs.push('assemblies');
+    }
+    return segs;
+  }, [businessConfig.allowManufacturedItems, manufacturedProducts.length]);
+
+  // Swipe Left / Right Gesture Handler to navigate between Inventory subpages
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponderCapture: () => false,
+        onMoveShouldSetPanResponder: (_, gestureState) => {
+          // Disable swipe while any modal is open
+          if (
+            productModalVisible ||
+            adjustModalVisible ||
+            productionModalVisible ||
+            reviewModalVisible
+          ) {
+            return false;
+          }
+
+          // Trigger swipe only when horizontal gesture is clearly dominant (preserves vertical list scrolling)
+          const isDominantHorizontal =
+            Math.abs(gestureState.dx) > 28 &&
+            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
+
+          return isDominantHorizontal;
+        },
+        onPanResponderRelease: (_, gestureState) => {
+          const isFast = Math.abs(gestureState.vx) > 0.3;
+          const isLong = Math.abs(gestureState.dx) > 55;
+
+          if (!isFast && !isLong) return;
+
+          const currentIndex = availableSegments.indexOf(activeSegment);
+
+          // 👉 SWIPE LEFT (finger drags left: dx < 0) -> Next Subpage Tab
+          if (gestureState.dx < 0) {
+            if (currentIndex >= 0 && currentIndex < availableSegments.length - 1) {
+              setActiveSegment(availableSegments[currentIndex + 1]);
+            }
+          }
+          // 👈 SWIPE RIGHT (finger drags right: dx > 0) -> Previous Subpage Tab
+          else if (gestureState.dx > 0) {
+            if (currentIndex > 0) {
+              setActiveSegment(availableSegments[currentIndex - 1]);
+            }
+          }
+        },
+      }),
+    [
+      activeSegment,
+      availableSegments,
+      productModalVisible,
+      adjustModalVisible,
+      productionModalVisible,
+      reviewModalVisible,
+    ]
+  );
+
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
   const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background }]}
+      {...panResponder.panHandlers}
+    >
       {/* 4-Tab Top Segmented Control */}
       <View style={[styles.segmentedContainer, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentedScroll}>
