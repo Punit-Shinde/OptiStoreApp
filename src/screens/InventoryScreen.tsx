@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  Image,
 } from 'react-native';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -19,6 +20,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
+import { promptProductImageOptions } from '../lib/imagePickerHelper';
 
 export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
 
@@ -67,6 +69,7 @@ export const InventoryScreen: React.FC = () => {
   const [itemType, setItemType] = useState<ItemType>('trading_good');
   const [supplierId, setSupplierId] = useState('');
   const [bom, setBom] = useState<BOMItem[]>([]);
+  const [imageUrl, setImageUrl] = useState('');
 
   // Valuation metrics
   const totalStockUnits = products.reduce((sum, p) => sum + p.stockQuantity, 0);
@@ -113,6 +116,7 @@ export const InventoryScreen: React.FC = () => {
     setItemType('trading_good');
     setSupplierId(suppliers[0]?.id || '');
     setBom([]);
+    setImageUrl('');
     setProductModalVisible(true);
   };
 
@@ -131,6 +135,7 @@ export const InventoryScreen: React.FC = () => {
     setItemType(p.itemType || 'trading_good');
     setSupplierId(p.supplierId || '');
     setBom(p.bom || []);
+    setImageUrl(p.imageUrl || '');
     setProductModalVisible(true);
   };
 
@@ -157,6 +162,7 @@ export const InventoryScreen: React.FC = () => {
       supplierId,
       supplierName: supplierObj ? supplierObj.name : 'Default Vendor',
       bom: itemType === 'manufactured' ? bom : [],
+      imageUrl: imageUrl || undefined,
     };
 
     if (editingId) {
@@ -366,7 +372,30 @@ export const InventoryScreen: React.FC = () => {
               return (
                 <Card key={product.id} style={styles.productCard}>
                   <View style={styles.productHeader}>
-                    <View style={{ flex: 1 }}>
+                    {/* Clickable Product Thumbnail */}
+                    <TouchableOpacity
+                      style={[
+                        styles.productThumbWrap,
+                        { backgroundColor: colors.inputBg, borderColor: colors.border },
+                      ]}
+                      onPress={() => {
+                        promptProductImageOptions((newUri) => {
+                          updateProduct(product.id, { imageUrl: newUri || '' });
+                        }, !!product.imageUrl);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      {product.imageUrl ? (
+                        <Image source={{ uri: product.imageUrl }} style={styles.productThumbImg} />
+                      ) : (
+                        <View style={styles.productThumbPlaceholder}>
+                          <IconifyIcon name="lucide:camera" size={16} color={colors.textTertiary} />
+                          <Text style={[styles.productThumbPlaceholderText, { color: colors.textTertiary }]}>+ Photo</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+
+                    <View style={{ flex: 1, marginLeft: 10 }}>
                       <Text style={[styles.productName, { color: colors.text }]}>{product.name}</Text>
                       <Text style={[styles.productMeta, { color: colors.textSecondary }]}>
                         SKU: {product.sku} • {product.category || 'General'}
@@ -511,11 +540,50 @@ export const InventoryScreen: React.FC = () => {
         title={editingId ? 'Edit Product' : 'Add New Product'}
         onClose={() => setProductModalVisible(false)}
       >
+        {/* Product Photo Selector */}
+        <View style={styles.modalImageSection}>
+          <TouchableOpacity
+            style={[
+              styles.modalImagePicker,
+              { backgroundColor: colors.inputBg, borderColor: colors.border },
+            ]}
+            onPress={() => {
+              promptProductImageOptions((newUri) => {
+                setImageUrl(newUri || '');
+              }, !!imageUrl);
+            }}
+            activeOpacity={0.7}
+          >
+            {imageUrl ? (
+              <Image source={{ uri: imageUrl }} style={styles.modalImagePreview} />
+            ) : (
+              <View style={styles.modalImagePlaceholder}>
+                <IconifyIcon name="lucide:camera" size={24} color={colors.primary} />
+                <Text style={[styles.modalImagePlaceholderText, { color: colors.text }]}>
+                  Tap to Add Product Photo
+                </Text>
+                <Text style={[styles.modalImageSubText, { color: colors.textSecondary }]}>
+                  Camera or Photo Gallery
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+          {imageUrl ? (
+            <TouchableOpacity
+              style={styles.modalRemoveImageBtn}
+              onPress={() => setImageUrl('')}
+            >
+              <IconifyIcon name="lucide:trash-2" size={13} color={colors.danger} />
+              <Text style={[styles.modalRemoveImageText, { color: colors.danger }]}>Remove Photo</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
         <Input
           label="Product Name *"
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Activa Rexine Seat Cover"
+          placeholder="e.g. Activa Seat Cover"
         />
         <Input
           label="SKU Code"
@@ -776,5 +844,72 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  productThumbWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productThumbImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 7,
+    resizeMode: 'cover',
+  },
+  productThumbPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productThumbPlaceholderText: {
+    fontSize: 8,
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  modalImageSection: {
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  modalImagePicker: {
+    width: '100%',
+    height: 110,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  modalImagePreview: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'contain',
+  },
+  modalImagePlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  modalImagePlaceholderText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  modalImageSubText: {
+    fontSize: 11,
+  },
+  modalRemoveImageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  modalRemoveImageText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });

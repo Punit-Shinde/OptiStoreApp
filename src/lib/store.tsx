@@ -50,6 +50,7 @@ export interface Product {
   wholesaleMinQty?: number;
   unit?: string;
   bom?: BOMItem[];
+  imageUrl?: string;
 }
 
 export interface Supplier {
@@ -240,6 +241,7 @@ function packItemMetadata(p: Partial<Product>): string {
     wholesalePrice: p.wholesalePrice,
     wholesaleMinQty: p.wholesaleMinQty,
     description: p.description || '',
+    imageUrl: p.imageUrl || '',
   };
   return `meta:${JSON.stringify(meta)}`;
 }
@@ -251,12 +253,14 @@ function unpackItemMetadata(imagePath?: string | null): {
   wholesalePrice?: number;
   wholesaleMinQty?: number;
   description?: string;
+  imageUrl?: string;
 } {
   const defaultRes = {
     category: 'General',
     supplierId: '',
     supplierName: '',
     description: '',
+    imageUrl: '',
   };
   if (!imagePath || !imagePath.startsWith('meta:')) {
     return defaultRes;
@@ -281,22 +285,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
 
-  // Helper to re-query SQLite and populate React state with bounded queries
+  // Hydrate SQLite database into React store state
   const reloadFromDatabase = async () => {
     const db = await getDatabase();
 
-    // 1. Load Items
+    // 1. Load Items & BOMs
     const itemRows = await db.getAllAsync<ItemRow>(
       'SELECT * FROM items WHERE is_deleted = 0 ORDER BY created_at DESC'
     );
 
-    // Scoped BOM Query (Avoids full table scan)
     let bomRows: BillOfMaterialRow[] = [];
     if (itemRows.length > 0) {
-      const parentIds = itemRows.map((i) => `'${i.id}'`).join(',');
-      bomRows = await db.getAllAsync<BillOfMaterialRow>(
-        `SELECT * FROM bill_of_materials WHERE parent_item_id IN (${parentIds}) ORDER BY created_at ASC`
-      );
+      bomRows = await db.getAllAsync<BillOfMaterialRow>('SELECT * FROM bill_of_materials');
     }
 
     const mappedProducts: Product[] = itemRows.map((row) => {
@@ -323,6 +323,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         wholesaleMinQty: extraMeta.wholesaleMinQty,
         unit: row.unit || 'pcs',
         bom: boms,
+        imageUrl: extraMeta.imageUrl || (row.image_path && !row.image_path.startsWith('meta:') ? row.image_path : undefined),
       };
     });
 

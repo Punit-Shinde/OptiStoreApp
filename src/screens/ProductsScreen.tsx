@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  Image,
 } from 'react-native';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -16,6 +17,7 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { promptProductImageOptions } from '../lib/imagePickerHelper';
 
 export const ProductsScreen: React.FC = () => {
   const { products, suppliers, addProduct, updateProduct, deleteProduct, colors, themeMode } = useAppStore();
@@ -41,6 +43,7 @@ export const ProductsScreen: React.FC = () => {
   const [itemType, setItemType] = useState<ItemType>('trading_good');
   const [supplierId, setSupplierId] = useState('');
   const [bom, setBom] = useState<BOMItem[]>([]);
+  const [imageUrl, setImageUrl] = useState('');
 
   // Category filter pills
   const categories = ['All', 'Low Stock', 'Hot Sales Items', 'Recent Orders', 'Recommended'];
@@ -71,6 +74,7 @@ export const ProductsScreen: React.FC = () => {
     setItemType('trading_good');
     setSupplierId(suppliers[0]?.id || '');
     setBom([]);
+    setImageUrl('');
     setModalVisible(true);
   };
 
@@ -89,6 +93,7 @@ export const ProductsScreen: React.FC = () => {
     setItemType(p.itemType || 'trading_good');
     setSupplierId(p.supplierId || '');
     setBom(p.bom || []);
+    setImageUrl(p.imageUrl || '');
     setModalVisible(true);
   };
 
@@ -115,6 +120,7 @@ export const ProductsScreen: React.FC = () => {
       supplierId,
       supplierName: supplierObj ? supplierObj.name : 'Default Vendor',
       bom: itemType === 'manufactured' ? bom : [],
+      imageUrl: imageUrl || undefined,
     };
 
     if (editingId) {
@@ -231,9 +237,21 @@ export const ProductsScreen: React.FC = () => {
             return (
               <Card key={p.id} style={styles.productCard}>
                 <View style={styles.cardHeader}>
-                  <View style={[styles.thumbBox, { backgroundColor: colors.inputBg }]}>
-                    <IconifyIcon name="lucide:box" size={24} color={colors.primary} />
-                  </View>
+                  <TouchableOpacity
+                    style={[styles.thumbBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
+                    onPress={() => {
+                      promptProductImageOptions((newUri) => {
+                        updateProduct(p.id, { imageUrl: newUri || '' });
+                      }, !!p.imageUrl);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    {p.imageUrl ? (
+                      <Image source={{ uri: p.imageUrl }} style={styles.thumbImg} />
+                    ) : (
+                      <IconifyIcon name="lucide:box" size={24} color={colors.primary} />
+                    )}
+                  </TouchableOpacity>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={[styles.prodName, { color: colors.text }]}>{p.name}</Text>
                     <Text style={[styles.prodSku, { color: colors.textSecondary }]}>SKU: {p.sku}</Text>
@@ -287,6 +305,45 @@ export const ProductsScreen: React.FC = () => {
         title={editingId ? 'Edit Product SKU' : 'Create New Product'}
         onClose={() => setModalVisible(false)}
       >
+        {/* Product Photo Selector */}
+        <View style={styles.modalImageSection}>
+          <TouchableOpacity
+            style={[
+              styles.modalImagePicker,
+              { backgroundColor: colors.inputBg, borderColor: colors.border },
+            ]}
+            onPress={() => {
+              promptProductImageOptions((newUri) => {
+                setImageUrl(newUri || '');
+              }, !!imageUrl);
+            }}
+            activeOpacity={0.7}
+          >
+            {imageUrl ? (
+              <Image source={{ uri: imageUrl }} style={styles.modalImagePreview} />
+            ) : (
+              <View style={styles.modalImagePlaceholder}>
+                <IconifyIcon name="lucide:camera" size={24} color={colors.primary} />
+                <Text style={[styles.modalImagePlaceholderText, { color: colors.text }]}>
+                  Tap to Add Product Photo
+                </Text>
+                <Text style={[styles.modalImageSubText, { color: colors.textSecondary }]}>
+                  Camera or Photo Gallery
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+          {imageUrl ? (
+            <TouchableOpacity
+              style={styles.modalRemoveImageBtn}
+              onPress={() => setImageUrl('')}
+            >
+              <IconifyIcon name="lucide:trash-2" size={13} color={colors.danger} />
+              <Text style={[styles.modalRemoveImageText, { color: colors.danger }]}>Remove Photo</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
         <Input label="Product Name" value={name} onChangeText={setName} placeholder="e.g. Sanpellegrino Aranciata 330ml" />
         <Input label="SKU / Barcode" value={sku} onChangeText={setSku} placeholder="SKU-12345678" />
         <Input label="Category" value={category} onChangeText={setCategory} placeholder="Beverages" />
@@ -480,9 +537,59 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#F5F5F5',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+  },
+  thumbImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 11,
+    resizeMode: 'cover',
+  },
+  modalImageSection: {
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  modalImagePicker: {
+    width: '100%',
+    height: 110,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  modalImagePreview: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'contain',
+  },
+  modalImagePlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  modalImagePlaceholderText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  modalImageSubText: {
+    fontSize: 11,
+  },
+  modalRemoveImageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  modalRemoveImageText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   prodName: {
     fontSize: 15,

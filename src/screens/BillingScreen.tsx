@@ -10,6 +10,7 @@ import {
   Share,
   Vibration,
   Platform,
+  Image,
   Modal as RNModal,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -593,6 +594,13 @@ export const BillingScreen: React.FC = () => {
                   setSearchQuery('');
                 }}
               >
+                <View style={[styles.searchItemImgBox, { backgroundColor: mono.innerCardBg, borderColor: mono.border }]}>
+                  {item.imageUrl ? (
+                    <Image source={{ uri: item.imageUrl }} style={styles.searchItemImg} />
+                  ) : (
+                    <IconifyIcon name="lucide:package" size={16} color={mono.textSecondary} />
+                  )}
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.searchItemName, { color: mono.textPrimary }]}>{item.name}</Text>
                   <Text style={[styles.searchItemMeta, { color: mono.textSecondary }]}>
@@ -715,12 +723,20 @@ export const BillingScreen: React.FC = () => {
                     activeOpacity={0.7}
                   >
                     <View style={styles.fastMovingTopRow}>
-                      <Text style={[styles.fastMovingItemName, { color: mono.textPrimary }]} numberOfLines={2}>
-                        {item.name}
-                      </Text>
+                      <View style={[styles.fastMovingImgBox, { backgroundColor: mono.innerCardBg, borderColor: mono.border }]}>
+                        {item.imageUrl ? (
+                          <Image source={{ uri: item.imageUrl }} style={styles.fastMovingImg} />
+                        ) : (
+                          <IconifyIcon name="lucide:package" size={18} color={mono.textSecondary} />
+                        )}
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 8 }}>
+                        <Text style={[styles.fastMovingItemName, { color: mono.textPrimary }]} numberOfLines={2}>
+                          {item.name}
+                        </Text>
+                        <Text style={[styles.fastMovingSku, { color: mono.textSecondary }]}>SKU: {item.sku}</Text>
+                      </View>
                     </View>
-
-                    <Text style={[styles.fastMovingSku, { color: mono.textSecondary }]}>SKU: {item.sku}</Text>
 
                     <View style={styles.fastMovingBottomRow}>
                       <Text style={[styles.fastMovingPrice, { color: mono.textPrimary }]}>
@@ -757,52 +773,63 @@ export const BillingScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {cart.map((item) => (
-              <View key={item.productId} style={[styles.cartRow, { borderBottomColor: mono.border }]}>
-                <View style={styles.cartRowInfo}>
-                  <Text style={[styles.cartRowName, { color: mono.textPrimary }]} numberOfLines={1}>
-                    {item.name}
+            {cart.map((item) => {
+              const productObj = products.find((p) => p.id === item.productId);
+              return (
+                <View key={item.productId} style={[styles.cartRow, { borderBottomColor: mono.border }]}>
+                  <View style={[styles.cartThumbWrap, { backgroundColor: mono.innerCardBg, borderColor: mono.border }]}>
+                    {productObj?.imageUrl ? (
+                      <Image source={{ uri: productObj.imageUrl }} style={styles.cartThumbImg} />
+                    ) : (
+                      <IconifyIcon name="lucide:package" size={16} color={mono.textSecondary} />
+                    )}
+                  </View>
+
+                  <View style={styles.cartRowInfo}>
+                    <Text style={[styles.cartRowName, { color: mono.textPrimary }]} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={[styles.cartRowUnitPrice, { color: mono.textSecondary }]}>
+                      ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
+                      {item.isWholesaleApplied ? ' (Wholesale)' : ''}
+                    </Text>
+                  </View>
+
+                  {/* Monochromatic Squared Numeric Stepper */}
+                  <View style={styles.stepperContainer}>
+                    <TouchableOpacity
+                      style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
+                      onPress={() => updateQuantity(item.productId, -1)}
+                    >
+                      <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>-</Text>
+                    </TouchableOpacity>
+
+                    <Text style={[styles.stepperQtyText, { color: mono.textPrimary }]}>{item.quantity}</Text>
+
+                    <TouchableOpacity
+                      style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
+                      onPress={() => updateQuantity(item.productId, 1)}
+                    >
+                      <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>+</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Total Line Price */}
+                  <Text style={[styles.cartRowLineTotal, { color: mono.textPrimary }]}>
+                    ₹{item.total.toFixed(2)}
                   </Text>
-                  <Text style={[styles.cartRowUnitPrice, { color: mono.textSecondary }]}>
-                    ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
-                    {item.isWholesaleApplied ? ' (Wholesale)' : ''}
-                  </Text>
-                </View>
 
-                {/* Monochromatic Squared Numeric Stepper */}
-                <View style={styles.stepperContainer}>
+                  {/* Trash Delete Trigger */}
                   <TouchableOpacity
-                    style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
-                    onPress={() => updateQuantity(item.productId, -1)}
+                    style={styles.trashBtn}
+                    onPress={() => removeFromCart(item.productId)}
+                    activeOpacity={0.6}
                   >
-                    <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>-</Text>
-                  </TouchableOpacity>
-
-                  <Text style={[styles.stepperQtyText, { color: mono.textPrimary }]}>{item.quantity}</Text>
-
-                  <TouchableOpacity
-                    style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
-                    onPress={() => updateQuantity(item.productId, 1)}
-                  >
-                    <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>+</Text>
+                    <IconifyIcon name="lucide:trash-2" size={16} color={mono.textSecondary} />
                   </TouchableOpacity>
                 </View>
-
-                {/* Total Line Price */}
-                <Text style={[styles.cartRowLineTotal, { color: mono.textPrimary }]}>
-                  ₹{item.total.toFixed(2)}
-                </Text>
-
-                {/* Trash Delete Trigger */}
-                <TouchableOpacity
-                  style={styles.trashBtn}
-                  onPress={() => removeFromCart(item.productId)}
-                  activeOpacity={0.6}
-                >
-                  <IconifyIcon name="lucide:trash-2" size={16} color={mono.textSecondary} />
-                </TouchableOpacity>
-              </View>
-            ))}
+              );
+            })}
 
             {/* Discount Row */}
             <View style={[styles.discountBarRow, { borderTopColor: mono.border }]}>
@@ -1275,6 +1302,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
+    gap: 8,
+  },
+  searchItemImgBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  searchItemImg: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   searchItemName: {
     fontSize: 13.5,
@@ -1378,20 +1420,35 @@ const styles = StyleSheet.create({
   },
   fastMovingCard: {
     width: '48.2%',
-    padding: 12,
+    padding: 10,
     borderRadius: 10,
     borderWidth: 1,
     justifyContent: 'space-between',
-    minHeight: 96,
+    minHeight: 106,
   },
   fastMovingTopRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  fastMovingImgBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  fastMovingImg: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   fastMovingItemName: {
     fontSize: 12.5,
     fontWeight: '700',
     lineHeight: 16,
+    flex: 1,
   },
   fastMovingSku: {
     fontSize: 10.5,
@@ -1441,6 +1498,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
+  },
+  cartThumbWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginRight: 10,
+  },
+  cartThumbImg: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   cartRowInfo: {
     flex: 1,
