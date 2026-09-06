@@ -51,6 +51,10 @@ export interface Product {
   unit?: string;
   bom?: BOMItem[];
   imageUrl?: string;
+  hsnCode?: string;
+  cgstRate?: number;
+  sgstRate?: number;
+  igstRate?: number;
 }
 
 export interface Supplier {
@@ -291,7 +295,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 1. Load Items & BOMs
     const itemRows = await db.getAllAsync<ItemRow>(
-      'SELECT * FROM items WHERE is_deleted = 0 ORDER BY created_at DESC'
+      'SELECT * FROM items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC'
     );
 
     let bomRows: BillOfMaterialRow[] = [];
@@ -324,6 +328,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unit: row.unit || 'pcs',
         bom: boms,
         imageUrl: extraMeta.imageUrl || (row.image_path && !row.image_path.startsWith('meta:') ? row.image_path : undefined),
+        hsnCode: row.hsn_code || '0000',
+        cgstRate: row.cgst_rate,
+        sgstRate: row.sgst_rate,
+        igstRate: row.igst_rate,
       };
     });
 
@@ -895,9 +903,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          newProduct.id, newProduct.name, newProduct.sku, newProduct.barcode || null, '0000',
+          newProduct.id, newProduct.name, newProduct.sku, newProduct.barcode || null, newProduct.hsnCode || '0000',
           newProduct.itemType || 'trading_good', newProduct.unit || 'pcs',
-          costPaise, sellPaise, 900, 900, 1800,
+          costPaise, sellPaise, newProduct.cgstRate ?? 900, newProduct.sgstRate ?? 900, newProduct.igstRate ?? 1800,
           newProduct.stockQuantity, newProduct.reorderLevel, packedMeta, 1, 0,
           now, now
         ]
@@ -937,14 +945,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await db.withTransactionAsync(async () => {
       await db.runAsync(
         `UPDATE items SET
-          name = ?, sku = ?, barcode = ?, item_type = ?, unit = ?,
-          cost_price = ?, selling_price = ?, current_stock = ?,
-          reorder_level = ?, image_path = ?, updated_at = ?
+          name = ?, sku = ?, barcode = ?, hsn_code = ?, item_type = ?, unit = ?,
+          cost_price = ?, selling_price = ?, cgst_rate = ?, sgst_rate = ?, igst_rate = ?,
+          current_stock = ?, reorder_level = ?, image_path = ?, updated_at = ?
         WHERE id = ?`,
         [
-          merged.name, merged.sku, merged.barcode || null, merged.itemType || 'trading_good', merged.unit || 'pcs',
-          costPaise, sellPaise, merged.stockQuantity,
-          merged.reorderLevel, packedMeta, now, id
+          merged.name, merged.sku, merged.barcode || null, merged.hsnCode || '0000', merged.itemType || 'trading_good', merged.unit || 'pcs',
+          costPaise, sellPaise, merged.cgstRate ?? 900, merged.sgstRate ?? 900, merged.igstRate ?? 1800,
+          merged.stockQuantity, merged.reorderLevel, packedMeta, now, id
         ]
       );
 

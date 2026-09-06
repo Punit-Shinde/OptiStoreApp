@@ -8,7 +8,9 @@ import {
   TextInput,
   Image,
   PanResponder,
+  Modal as RNModal,
 } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -22,8 +24,14 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
+import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 
 export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
+
+const TAX_SLABS = ['0%', '5%', '12%', '18%', '28%'] as const;
+type TaxSlab = (typeof TAX_SLABS)[number];
+
+const UNIT_OPTIONS = ['PCS', 'KG', 'LTR', 'MTR', 'BOX', 'SET'] as const;
 
 export const InventoryScreen: React.FC = () => {
   const {
@@ -54,11 +62,19 @@ export const InventoryScreen: React.FC = () => {
   const [productionModalVisible, setProductionModalVisible] = useState(false);
   const [productionBatchQty, setProductionBatchQty] = useState('10');
 
+  // Camera Barcode Scanner State (for Add/Edit Modal)
+  const [cameraVisible, setCameraVisible] = useState(false);
+  const [isScanningActive, setIsScanningActive] = useState(false);
+  const [permission, requestPermission] = useCameraPermissions();
+
   // Add / Edit Product Modal state
   const [productModalVisible, setProductModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [hsnCode, setHsnCode] = useState('0000');
+  const [taxSlab, setTaxSlab] = useState<TaxSlab>('18%');
   const [category, setCategory] = useState('General');
   const [costPrice, setCostPrice] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
@@ -66,27 +82,44 @@ export const InventoryScreen: React.FC = () => {
   const [wholesaleMinQty, setWholesaleMinQty] = useState('10');
   const [stockQuantity, setStockQuantity] = useState('0');
   const [reorderLevel, setReorderLevel] = useState('5');
-  const [unit, setUnit] = useState('pcs');
+  const [unit, setUnit] = useState('PCS');
   const [itemType, setItemType] = useState<ItemType>('trading_good');
   const [supplierId, setSupplierId] = useState('');
   const [bom, setBom] = useState<BOMItem[]>([]);
   const [imageUrl, setImageUrl] = useState('');
 
+  // BOM Builder State inside Add/Edit modal
+  const [selectedBomCandidateId, setSelectedBomCandidateId] = useState('');
+  const [bomQtyRequired, setBomQtyRequired] = useState('1');
+
   // Valuation metrics
   const totalStockUnits = products.reduce((sum, p) => sum + p.stockQuantity, 0);
   const totalCostValuation = products.reduce((sum, p) => sum + p.costPrice * p.stockQuantity, 0);
-  const totalRetailValuation = products.reduce((sum, p) => sum + p.sellingPrice * p.stockQuantity, 0);
   const lowStockCount = products.filter((p) => p.stockQuantity <= p.reorderLevel).length;
 
   const manufacturedProducts = products.filter((p) => p.itemType === 'manufactured');
-  const rawMaterials = products.filter((p) => p.itemType === 'raw_material' || p.itemType === 'trading_good');
+
+  // Raw materials and trading goods that can be used as BOM components
+  const availableBomCandidates = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          p.id !== editingId &&
+          (p.itemType === 'raw_material' || p.itemType === 'trading_good')
+      ),
+    [products, editingId]
+  );
 
   // Filter products by active segment and search query
   const filteredProducts = products.filter((p) => {
+    const searchLower = searchQuery.toLowerCase().trim();
     const matchesSearch =
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.category && p.category.toLowerCase().includes(searchQuery.toLowerCase()));
+      !searchLower ||
+      p.name.toLowerCase().includes(searchLower) ||
+      p.sku.toLowerCase().includes(searchLower) ||
+      (p.category && p.category.toLowerCase().includes(searchLower)) ||
+      (p.barcode && p.barcode.toLowerCase().includes(searchLower)) ||
+      (p.hsnCode && p.hsnCode.toLowerCase().includes(searchLower));
 
     if (!matchesSearch) return false;
 
@@ -106,6 +139,9 @@ export const InventoryScreen: React.FC = () => {
     setEditingId(null);
     setName('');
     setSku(`SKU-${Date.now().toString().slice(-4)}`);
+    setBarcode('');
+    setHsnCode('0000');
+    setTaxSlab('18%');
     setCategory('General');
     setCostPrice('');
     setSellingPrice('');
@@ -113,10 +149,12 @@ export const InventoryScreen: React.FC = () => {
     setWholesaleMinQty('10');
     setStockQuantity('0');
     setReorderLevel('5');
-    setUnit('pcs');
+    setUnit('PCS');
     setItemType('trading_good');
     setSupplierId(suppliers[0]?.id || '');
     setBom([]);
+    setSelectedBomCandidateId('');
+    setBomQtyRequired('1');
     setImageUrl('');
     setProductModalVisible(true);
   };
@@ -125,6 +163,16 @@ export const InventoryScreen: React.FC = () => {
     setEditingId(p.id);
     setName(p.name);
     setSku(p.sku);
+    setBarcode(p.barcode || '');
+    setHsnCode(p.hsnCode || '0000');
+
+    // Resolve tax slab from igstRate or default 18%
+    if (p.igstRate === 0) setTaxSlab('0%');
+    else if (p.igstRate === 500) setTaxSlab('5%');
+    else if (p.igstRate === 1200) setTaxSlab('12%');
+    else if (p.igstRate === 2800) setTaxSlab('28%');
+    else setTaxSlab('18%');
+
     setCategory(p.category || 'General');
     setCostPrice(String(p.costPrice));
     setSellingPrice(String(p.sellingPrice));
@@ -132,12 +180,68 @@ export const InventoryScreen: React.FC = () => {
     setWholesaleMinQty(p.wholesaleMinQty ? String(p.wholesaleMinQty) : '10');
     setStockQuantity(String(p.stockQuantity));
     setReorderLevel(String(p.reorderLevel));
-    setUnit(p.unit || 'pcs');
+    setUnit(p.unit ? p.unit.toUpperCase() : 'PCS');
     setItemType(p.itemType || 'trading_good');
     setSupplierId(p.supplierId || '');
     setBom(p.bom || []);
+    setSelectedBomCandidateId('');
+    setBomQtyRequired('1');
     setImageUrl(p.imageUrl || '');
     setProductModalVisible(true);
+  };
+
+  const handleOpenBarcodeScanner = async () => {
+    if (!permission?.granted) {
+      const res = await requestPermission();
+      if (!res.granted) {
+        Alert.alert('Camera Permission', 'Camera access is required to scan product barcodes.');
+        return;
+      }
+    }
+    setIsScanningActive(true);
+    setCameraVisible(true);
+  };
+
+  const handleBarcodeScanned = ({ data }: { data: string }) => {
+    if (!isScanningActive) return;
+    setIsScanningActive(false);
+    const scanned = data.trim();
+    if (scanned) {
+      setBarcode(scanned);
+      setCameraVisible(false);
+      Alert.alert('Barcode Scanned', `Detected barcode: ${scanned}`);
+    }
+  };
+
+  const handleAddBomItem = () => {
+    if (!selectedBomCandidateId) {
+      Alert.alert('Selection Error', 'Please select a raw material or component item.');
+      return;
+    }
+    const qty = parseFloat(bomQtyRequired) || 0;
+    if (qty <= 0) {
+      Alert.alert('Invalid Quantity', 'Component requirement quantity must be greater than 0.');
+      return;
+    }
+
+    if (bom.some((b) => b.componentProductId === selectedBomCandidateId)) {
+      setBom((prev) =>
+        prev.map((b) =>
+          b.componentProductId === selectedBomCandidateId
+            ? { ...b, quantity: b.quantity + qty }
+            : b
+        )
+      );
+    } else {
+      setBom((prev) => [...prev, { componentProductId: selectedBomCandidateId, quantity: qty }]);
+    }
+
+    setBomQtyRequired('1');
+    setSelectedBomCandidateId('');
+  };
+
+  const handleRemoveBomItem = (index: number) => {
+    setBom((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSaveProduct = async () => {
@@ -148,17 +252,48 @@ export const InventoryScreen: React.FC = () => {
 
     const supplierObj = suppliers.find((s) => s.id === supplierId);
 
+    // Compute basis points based on selected tax slab
+    let cgstRate = 900;
+    let sgstRate = 900;
+    let igstRate = 1800;
+    if (taxSlab === '0%') {
+      cgstRate = 0;
+      sgstRate = 0;
+      igstRate = 0;
+    } else if (taxSlab === '5%') {
+      cgstRate = 250;
+      sgstRate = 250;
+      igstRate = 500;
+    } else if (taxSlab === '12%') {
+      cgstRate = 600;
+      sgstRate = 600;
+      igstRate = 1200;
+    } else if (taxSlab === '18%') {
+      cgstRate = 900;
+      sgstRate = 900;
+      igstRate = 1800;
+    } else if (taxSlab === '28%') {
+      cgstRate = 1400;
+      sgstRate = 1400;
+      igstRate = 2800;
+    }
+
     const productPayload = {
-      name,
-      sku: sku || `SKU-${Date.now()}`,
-      category,
+      name: name.trim(),
+      sku: sku.trim() || `SKU-${Date.now()}`,
+      barcode: barcode.trim() || undefined,
+      hsnCode: hsnCode.trim() || '0000',
+      cgstRate,
+      sgstRate,
+      igstRate,
+      category: category.trim() || 'General',
       costPrice: parseFloat(costPrice) || 0,
       sellingPrice: parseFloat(sellingPrice) || 0,
       wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
-      wholesaleMinQty: wholesaleMinQty ? parseInt(wholesaleMinQty) : 1,
-      stockQuantity: parseInt(stockQuantity) || 0,
-      reorderLevel: parseInt(reorderLevel) || 5,
-      unit,
+      wholesaleMinQty: wholesaleMinQty ? parseInt(wholesaleMinQty, 10) : 1,
+      stockQuantity: parseInt(stockQuantity, 10) || 0,
+      reorderLevel: parseInt(reorderLevel, 10) || 5,
+      unit: unit.toUpperCase(),
       itemType,
       supplierId,
       supplierName: supplierObj ? supplierObj.name : 'Default Vendor',
@@ -194,7 +329,7 @@ export const InventoryScreen: React.FC = () => {
 
   const handleExecuteAdjust = async (isAdd: boolean) => {
     if (!selectedProduct) return;
-    const qty = parseInt(adjustDelta) || 0;
+    const qty = parseInt(adjustDelta, 10) || 0;
     if (qty <= 0) {
       Alert.alert('Invalid Quantity', 'Please enter a positive adjustment quantity.');
       return;
@@ -207,7 +342,7 @@ export const InventoryScreen: React.FC = () => {
 
   const handleExecuteProduction = async () => {
     if (!selectedProduct) return;
-    const batchQty = parseInt(productionBatchQty) || 0;
+    const batchQty = parseInt(productionBatchQty, 10) || 0;
     const result = await executeProductionRun(selectedProduct.id, batchQty);
 
     if (result.success) {
@@ -243,17 +378,16 @@ export const InventoryScreen: React.FC = () => {
         onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponderCapture: () => false,
         onMoveShouldSetPanResponder: (_, gestureState) => {
-          // Disable swipe while any modal is open
           if (
             productModalVisible ||
             adjustModalVisible ||
             productionModalVisible ||
-            reviewModalVisible
+            reviewModalVisible ||
+            cameraVisible
           ) {
             return false;
           }
 
-          // Trigger swipe only when horizontal gesture is clearly dominant (preserves vertical list scrolling)
           const isDominantHorizontal =
             Math.abs(gestureState.dx) > 28 &&
             Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
@@ -268,14 +402,11 @@ export const InventoryScreen: React.FC = () => {
 
           const currentIndex = availableSegments.indexOf(activeSegment);
 
-          // 👉 SWIPE LEFT (finger drags left: dx < 0) -> Next Subpage Tab
           if (gestureState.dx < 0) {
             if (currentIndex >= 0 && currentIndex < availableSegments.length - 1) {
               setActiveSegment(availableSegments[currentIndex + 1]);
             }
-          }
-          // 👈 SWIPE RIGHT (finger drags right: dx > 0) -> Previous Subpage Tab
-          else if (gestureState.dx > 0) {
+          } else if (gestureState.dx > 0) {
             if (currentIndex > 0) {
               setActiveSegment(availableSegments[currentIndex - 1]);
             }
@@ -289,6 +420,7 @@ export const InventoryScreen: React.FC = () => {
       adjustModalVisible,
       productionModalVisible,
       reviewModalVisible,
+      cameraVisible,
     ]
   );
 
@@ -318,13 +450,24 @@ export const InventoryScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.segmentBtn,
-              activeSegment === 'low' && { backgroundColor: '#EF4444' },
+              activeSegment === 'low' && { backgroundColor: colors.danger },
             ]}
             onPress={() => setActiveSegment('low')}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              {lowStockCount > 0 && <IconifyIcon name="lucide:alert-triangle" size={13} color={activeSegment === 'low' ? '#FFFFFF' : '#EF4444'} />}
-              <Text style={[styles.segmentText, { color: activeSegment === 'low' ? '#FFFFFF' : colors.text }]}>
+              {lowStockCount > 0 && (
+                <IconifyIcon
+                  name="lucide:alert-triangle"
+                  size={13}
+                  color={activeSegment === 'low' ? primaryActiveText : colors.danger}
+                />
+              )}
+              <Text
+                style={[
+                  styles.segmentText,
+                  { color: activeSegment === 'low' ? primaryActiveText : colors.text },
+                ]}
+              >
                 Low Stock ({lowStockCount})
               </Text>
             </View>
@@ -342,17 +485,19 @@ export const InventoryScreen: React.FC = () => {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[
-              styles.segmentBtn,
-              activeSegment === 'assemblies' && { backgroundColor: colors.primary },
-            ]}
-            onPress={() => setActiveSegment('assemblies')}
-          >
-            <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? primaryActiveText : colors.text }]}>
-              Assemblies ({manufacturedProducts.length})
-            </Text>
-          </TouchableOpacity>
+          {availableSegments.includes('assemblies') && (
+            <TouchableOpacity
+              style={[
+                styles.segmentBtn,
+                activeSegment === 'assemblies' && { backgroundColor: colors.primary },
+              ]}
+              onPress={() => setActiveSegment('assemblies')}
+            >
+              <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? primaryActiveText : colors.text }]}>
+                Assemblies ({manufacturedProducts.length})
+              </Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
       </View>
 
@@ -378,7 +523,7 @@ export const InventoryScreen: React.FC = () => {
           <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
             <IconifyIcon name="lucide:search" size={17} color={colors.textTertiary} />
             <TextInput
-              placeholder="Search product name, SKU, or category..."
+              placeholder="Search product, SKU, barcode, HSN..."
               placeholderTextColor={colors.textTertiary}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -438,24 +583,38 @@ export const InventoryScreen: React.FC = () => {
           <View style={styles.list}>
             {filteredProducts.map((product) => {
               const isLowStock = product.stockQuantity <= product.reorderLevel;
+              const resolvedImageUri = product.imageUrl
+                ? getAbsoluteMediaPath(product.imageUrl)
+                : '';
+
               return (
                 <Card key={product.id} style={styles.productCard}>
                   <View style={styles.productHeader}>
-                    {/* Clickable Product Thumbnail */}
+                    {/* Clickable Product Thumbnail with Media Sandboxing */}
                     <TouchableOpacity
                       style={[
                         styles.productThumbWrap,
                         { backgroundColor: colors.inputBg, borderColor: colors.border },
                       ]}
                       onPress={() => {
-                        promptProductImageOptions((newUri) => {
-                          updateProduct(product.id, { imageUrl: newUri || '' });
+                        promptProductImageOptions(async (newUri) => {
+                          if (newUri) {
+                            try {
+                              const sandboxedPath = await compressAndStoreMedia(newUri, 'PRODUCT');
+                              await updateProduct(product.id, { imageUrl: sandboxedPath });
+                            } catch (err) {
+                              console.warn('[Inventory] Media compression error:', err);
+                              await updateProduct(product.id, { imageUrl: newUri });
+                            }
+                          } else {
+                            await updateProduct(product.id, { imageUrl: '' });
+                          }
                         }, !!product.imageUrl);
                       }}
                       activeOpacity={0.7}
                     >
-                      {product.imageUrl ? (
-                        <Image source={{ uri: product.imageUrl }} style={styles.productThumbImg} />
+                      {resolvedImageUri ? (
+                        <Image source={{ uri: resolvedImageUri }} style={styles.productThumbImg} />
                       ) : (
                         <View style={styles.productThumbPlaceholder}>
                           <IconifyIcon name="lucide:camera" size={16} color={colors.textTertiary} />
@@ -467,31 +626,37 @@ export const InventoryScreen: React.FC = () => {
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <Text style={[styles.productName, { color: colors.text }]}>{product.name}</Text>
                       <Text style={[styles.productMeta, { color: colors.textSecondary }]}>
-                        SKU: {product.sku} • {product.category || 'General'}
+                        SKU: {product.sku}
+                        {product.barcode ? ` • Barcode: ${product.barcode}` : ''}
+                        {product.hsnCode ? ` • HSN: ${product.hsnCode}` : ''}
+                      </Text>
+                      <Text style={[styles.productMeta, { color: colors.textTertiary }]}>
+                        {product.category || 'General'}
                         {product.itemType === 'manufactured' && ' • BOM Assembly'}
                         {product.itemType === 'raw_material' && ' • Raw Material'}
                       </Text>
                     </View>
 
                     <Badge
-                      label={`${product.stockQuantity} ${product.unit || 'pcs'}`}
+                      label={`${product.stockQuantity} ${product.unit || 'PCS'}`}
                       variant={product.stockQuantity === 0 ? 'danger' : isLowStock ? 'warning' : 'neutral'}
                     />
                   </View>
 
+                  {/* Standardized 2-Decimal Currency Display */}
                   <View style={styles.priceRow}>
                     <View>
                       <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Cost / Unit</Text>
-                      <Text style={[styles.priceVal, { color: colors.text }]}>₹{product.costPrice}</Text>
+                      <Text style={[styles.priceVal, { color: colors.text }]}>₹{product.costPrice.toFixed(2)}</Text>
                     </View>
                     <View>
                       <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Retail Price</Text>
-                      <Text style={[styles.priceVal, { color: colors.primary }]}>₹{product.sellingPrice}</Text>
+                      <Text style={[styles.priceVal, { color: colors.primary }]}>₹{product.sellingPrice.toFixed(2)}</Text>
                     </View>
-                    {product.wholesalePrice ? (
+                    {product.wholesalePrice !== undefined && product.wholesalePrice !== null ? (
                       <View>
                         <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Wholesale</Text>
-                        <Text style={[styles.priceVal, { color: colors.success }]}>₹{product.wholesalePrice}</Text>
+                        <Text style={[styles.priceVal, { color: colors.success }]}>₹{product.wholesalePrice.toFixed(2)}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -554,7 +719,7 @@ export const InventoryScreen: React.FC = () => {
         onClose={() => setAdjustModalVisible(false)}
       >
         <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
-          Current Stock: {selectedProduct?.stockQuantity} {selectedProduct?.unit || 'pcs'}
+          Current Stock: {selectedProduct?.stockQuantity} {selectedProduct?.unit || 'PCS'}
         </Text>
         <Input
           label="Adjustment Quantity"
@@ -586,7 +751,7 @@ export const InventoryScreen: React.FC = () => {
         onClose={() => setProductionModalVisible(false)}
       >
         <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
-          Deducts component BOM raw materials and produces finished goods.
+          Deducts component BOM raw materials and produces finished goods into inventory.
         </Text>
         <Input
           label="Batch Quantity to Produce"
@@ -609,7 +774,7 @@ export const InventoryScreen: React.FC = () => {
         title={editingId ? 'Edit Product' : 'Add New Product'}
         onClose={() => setProductModalVisible(false)}
       >
-        {/* Product Photo Selector */}
+        {/* Product Photo Selector with Sandboxing */}
         <View style={styles.modalImageSection}>
           <TouchableOpacity
             style={[
@@ -617,14 +782,24 @@ export const InventoryScreen: React.FC = () => {
               { backgroundColor: colors.inputBg, borderColor: colors.border },
             ]}
             onPress={() => {
-              promptProductImageOptions((newUri) => {
-                setImageUrl(newUri || '');
+              promptProductImageOptions(async (newUri) => {
+                if (newUri) {
+                  try {
+                    const sandboxed = await compressAndStoreMedia(newUri, 'PRODUCT');
+                    setImageUrl(sandboxed);
+                  } catch (err) {
+                    console.warn('[Inventory] Image compression error:', err);
+                    setImageUrl(newUri);
+                  }
+                } else {
+                  setImageUrl('');
+                }
               }, !!imageUrl);
             }}
             activeOpacity={0.7}
           >
             {imageUrl ? (
-              <Image source={{ uri: imageUrl }} style={styles.modalImagePreview} />
+              <Image source={{ uri: getAbsoluteMediaPath(imageUrl) }} style={styles.modalImagePreview} />
             ) : (
               <View style={styles.modalImagePlaceholder}>
                 <IconifyIcon name="lucide:camera" size={24} color={colors.primary} />
@@ -632,7 +807,7 @@ export const InventoryScreen: React.FC = () => {
                   Tap to Add Product Photo
                 </Text>
                 <Text style={[styles.modalImageSubText, { color: colors.textSecondary }]}>
-                  Camera or Photo Gallery
+                  Saved as sandboxed 512x512 WebP
                 </Text>
               </View>
             )}
@@ -654,18 +829,114 @@ export const InventoryScreen: React.FC = () => {
           onChangeText={setName}
           placeholder="e.g. Activa Seat Cover"
         />
-        <Input
-          label="SKU Code"
-          value={sku}
-          onChangeText={setSku}
-          placeholder="e.g. ACT-001"
-        />
-        <Input
-          label="Category"
-          value={category}
-          onChangeText={setCategory}
-          placeholder="e.g. Seat Covers"
-        />
+
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="SKU Code"
+              value={sku}
+              onChangeText={setSku}
+              placeholder="e.g. ACT-001"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Category"
+              value={category}
+              onChangeText={setCategory}
+              placeholder="e.g. Seat Covers"
+            />
+          </View>
+        </View>
+
+        {/* Barcode Input with Embedded Camera Trigger */}
+        <View style={{ marginBottom: 14 }}>
+          <Text style={[styles.formLabel, { color: colors.text }]}>Barcode (EAN-13 / UPC / Code128)</Text>
+          <View style={[styles.barcodeInputRow, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+            <TextInput
+              placeholder="Scan or type barcode..."
+              placeholderTextColor={colors.textTertiary}
+              value={barcode}
+              onChangeText={setBarcode}
+              style={[styles.barcodeTextInput, { color: colors.text }]}
+            />
+            <TouchableOpacity
+              style={[styles.barcodeScanBtn, { backgroundColor: colors.primary }]}
+              onPress={handleOpenBarcodeScanner}
+              activeOpacity={0.8}
+            >
+              <IconifyIcon name="lucide:camera" size={16} color={primaryActiveText} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* HSN Code & GST Tax Slab Picker */}
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="HSN Code"
+              value={hsnCode}
+              onChangeText={setHsnCode}
+              placeholder="e.g. 8708"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.formLabel, { color: colors.text }]}>GST Tax Slab</Text>
+            <View style={styles.slabRow}>
+              {TAX_SLABS.map((slab) => (
+                <TouchableOpacity
+                  key={slab}
+                  style={[
+                    styles.slabBtn,
+                    {
+                      backgroundColor: taxSlab === slab ? colors.primary : colors.inputBg,
+                      borderColor: taxSlab === slab ? colors.primary : colors.inputBorder,
+                    },
+                  ]}
+                  onPress={() => setTaxSlab(slab)}
+                >
+                  <Text
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: '700',
+                      color: taxSlab === slab ? primaryActiveText : colors.text,
+                    }}
+                  >
+                    {slab}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* Unit of Measure Selector */}
+        <Text style={[styles.formLabel, { color: colors.text }]}>Unit of Measure</Text>
+        <View style={[styles.slabRow, { marginBottom: 14 }]}>
+          {UNIT_OPTIONS.map((u) => (
+            <TouchableOpacity
+              key={u}
+              style={[
+                styles.slabBtn,
+                {
+                  backgroundColor: unit.toUpperCase() === u ? colors.primary : colors.inputBg,
+                  borderColor: unit.toUpperCase() === u ? colors.primary : colors.inputBorder,
+                },
+              ]}
+              onPress={() => setUnit(u)}
+            >
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: '700',
+                  color: unit.toUpperCase() === u ? primaryActiveText : colors.text,
+                }}
+              >
+                {u}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
         {/* Item Classification Type */}
         <Text style={[styles.formLabel, { color: colors.text }]}>Item Classification</Text>
@@ -688,6 +959,109 @@ export const InventoryScreen: React.FC = () => {
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Bill of Materials (BOM) Recipe Builder */}
+        {itemType === 'manufactured' && (
+          <View style={[styles.bomContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+              <IconifyIcon name="lucide:sparkles" size={16} color={colors.primary} />
+              <Text style={[styles.bomTitle, { color: colors.text }]}>Recipe / Bill of Materials (BOM)</Text>
+            </View>
+            <Text style={[styles.bomDesc, { color: colors.textSecondary }]}>
+              Add raw material or trading components deducted whenever 1 unit of this finished item is produced.
+            </Text>
+
+            {/* List of currently assigned components */}
+            {bom.length > 0 ? (
+              <View style={styles.bomList}>
+                {bom.map((b, idx) => {
+                  const compProduct = products.find((p) => p.id === b.componentProductId);
+                  return (
+                    <View
+                      key={b.componentProductId + idx}
+                      style={[styles.bomItemRow, { borderColor: colors.border, backgroundColor: colors.card }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.bomItemName, { color: colors.text }]}>
+                          {compProduct?.name || 'Unknown Component'}
+                        </Text>
+                        <Text style={[styles.bomItemMeta, { color: colors.textSecondary }]}>
+                          Requires: {b.quantity} {compProduct?.unit || 'PCS'} per finished unit
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => handleRemoveBomItem(idx)}
+                        style={styles.bomItemDeleteBtn}
+                      >
+                        <IconifyIcon name="lucide:trash-2" size={16} color={colors.danger} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : (
+              <Text style={[styles.bomEmptyText, { color: colors.textTertiary }]}>
+                No component items added yet. Select a raw material below.
+              </Text>
+            )}
+
+            {/* Component Picker & Adder */}
+            {availableBomCandidates.length > 0 ? (
+              <View style={styles.bomAddSection}>
+                <Text style={[styles.bomAddLabel, { color: colors.text }]}>Add Component to Recipe:</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bomCandidateScroll}>
+                  {availableBomCandidates.map((c) => (
+                    <TouchableOpacity
+                      key={c.id}
+                      style={[
+                        styles.bomCandidateChip,
+                        {
+                          backgroundColor: selectedBomCandidateId === c.id ? colors.primary : colors.inputBg,
+                          borderColor: selectedBomCandidateId === c.id ? colors.primary : colors.inputBorder,
+                        },
+                      ]}
+                      onPress={() => setSelectedBomCandidateId(c.id)}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: selectedBomCandidateId === c.id ? primaryActiveText : colors.text,
+                        }}
+                      >
+                        {c.name} ({c.stockQuantity} {c.unit || 'PCS'})
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+
+                <View style={styles.bomAddInputsRow}>
+                  <View style={{ flex: 1 }}>
+                    <Input
+                      label="Qty Required"
+                      value={bomQtyRequired}
+                      onChangeText={setBomQtyRequired}
+                      keyboardType="numeric"
+                      placeholder="1"
+                      containerStyle={{ marginBottom: 0 }}
+                    />
+                  </View>
+                  <Button
+                    title="+ Add to Recipe"
+                    variant="secondary"
+                    size="sm"
+                    style={{ alignSelf: 'flex-end', height: 48 }}
+                    onPress={handleAddBomItem}
+                  />
+                </View>
+              </View>
+            ) : (
+              <Text style={[styles.bomEmptyText, { color: colors.warning }]}>
+                ⚠️ No raw materials or trading goods available to link. Add raw materials first.
+              </Text>
+            )}
+          </View>
+        )}
 
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}>
@@ -778,6 +1152,44 @@ export const InventoryScreen: React.FC = () => {
           />
         </Modal>
       )}
+
+      {/* Dedicated Fullscreen Camera Barcode Scanner Modal */}
+      <RNModal
+        visible={cameraVisible}
+        animationType="slide"
+        onRequestClose={() => setCameraVisible(false)}
+      >
+        <View style={[styles.cameraModalContainer, { backgroundColor: '#000000' }]}>
+          <View style={styles.cameraHeader}>
+            <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
+            <TouchableOpacity
+              style={styles.cameraCloseBtn}
+              onPress={() => setCameraVisible(false)}
+            >
+              <IconifyIcon name="lucide:x" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          <CameraView
+            style={StyleSheet.absoluteFillObject}
+            facing="back"
+            barcodeScannerSettings={{
+              barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'],
+            }}
+            onBarcodeScanned={isScanningActive ? handleBarcodeScanned : undefined}
+          />
+
+          <View style={styles.scannerOverlay}>
+            <View style={styles.scannerTargetBox}>
+              <View style={[styles.targetCorner, styles.targetTopLeft]} />
+              <View style={[styles.targetCorner, styles.targetTopRight]} />
+              <View style={[styles.targetCorner, styles.targetBottomLeft]} />
+              <View style={[styles.targetCorner, styles.targetBottomRight]} />
+            </View>
+            <Text style={styles.scannerInstructionText}>Align barcode inside frame to scan</Text>
+          </View>
+        </View>
+      </RNModal>
     </View>
   );
 };
@@ -980,5 +1392,176 @@ const styles = StyleSheet.create({
   modalRemoveImageText: {
     fontSize: 11.5,
     fontWeight: '700',
+  },
+  barcodeInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    height: 48,
+    paddingLeft: 12,
+    paddingRight: 4,
+  },
+  barcodeTextInput: {
+    flex: 1,
+    fontSize: 14,
+  },
+  barcodeScanBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slabRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  slabBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bomContainer: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+    marginTop: 6,
+  },
+  bomTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  bomDesc: {
+    fontSize: 11.5,
+    marginBottom: 10,
+  },
+  bomList: {
+    gap: 8,
+    marginBottom: 10,
+  },
+  bomItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  bomItemName: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bomItemMeta: {
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  bomItemDeleteBtn: {
+    padding: 6,
+  },
+  bomEmptyText: {
+    fontSize: 12,
+    fontStyle: 'italic',
+    marginBottom: 8,
+  },
+  bomAddSection: {
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#E4E4E733',
+    paddingTop: 8,
+  },
+  bomAddLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  bomCandidateScroll: {
+    gap: 6,
+    paddingBottom: 8,
+  },
+  bomCandidateChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  bomAddInputsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  cameraModalContainer: {
+    flex: 1,
+  },
+  cameraHeader: {
+    position: 'absolute',
+    top: 50,
+    left: 20,
+    right: 20,
+    zIndex: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  cameraTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  cameraCloseBtn: {
+    padding: 8,
+  },
+  scannerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scannerTargetBox: {
+    width: 260,
+    height: 160,
+    position: 'relative',
+  },
+  targetCorner: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderColor: '#FFFFFF',
+  },
+  targetTopLeft: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+  },
+  targetTopRight: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+  },
+  targetBottomLeft: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+  },
+  targetBottomRight: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+  },
+  scannerInstructionText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 24,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
   },
 });
