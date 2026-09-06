@@ -17,9 +17,8 @@ import { Badge } from '../components/ui/Badge';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import type { ThemeMode } from '../lib/theme';
 import { getDatabase } from '../lib/db';
-import { executeSafeCloudBackup, exportDatabaseFile, configureGoogleSignIn } from '../lib/backupEngine';
+import { executeSafeCloudBackup, exportDatabaseFile, configureGoogleSignIn, getGoogleConnectedEmail } from '../lib/backupEngine';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -52,9 +51,9 @@ export const SettingsScreen: React.FC = () => {
       const health = await checkBackupHealth(db);
       setBackupHealth(health);
 
-      const currentUser = await GoogleSignin.getCurrentUser();
-      if (currentUser?.user?.email) {
-        setGoogleEmail(currentUser.user.email);
+      const email = await getGoogleConnectedEmail();
+      if (email) {
+        setGoogleEmail(email);
       }
     } catch (err) {
       console.warn('[SettingsScreen] Failed to load backup status:', err);

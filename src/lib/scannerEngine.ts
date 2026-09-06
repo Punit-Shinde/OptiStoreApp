@@ -1,6 +1,35 @@
-import DocumentScanner, { ResponseType } from 'react-native-document-scanner-plugin';
-import TextRecognition, { type TextLine } from '@react-native-ml-kit/text-recognition';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from './mediaEngine';
+import { Alert } from 'react-native';
+
+// Safe dynamic loader for native modules (prevents Expo Go crash on startup)
+let DocumentScanner: any = null;
+let ResponseType: any = { ImageFilePath: 'imageFilePath' };
+let TextRecognition: any = null;
+
+try {
+  const dsPkg = require('react-native-document-scanner-plugin');
+  DocumentScanner = dsPkg.default || dsPkg;
+  if (dsPkg.ResponseType) ResponseType = dsPkg.ResponseType;
+} catch (err) {
+  console.log('[ScannerEngine] DocumentScanner native module unavailable (Running in Expo Go).');
+}
+
+try {
+  const trPkg = require('@react-native-ml-kit/text-recognition');
+  TextRecognition = trPkg.default || trPkg;
+} catch (err) {
+  console.log('[ScannerEngine] TextRecognition native module unavailable (Running in Expo Go).');
+}
+
+export interface TextLine {
+  text: string;
+  frame?: {
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  };
+}
 
 export interface ParsedBillItem {
   description: string;
@@ -47,6 +76,47 @@ function parseRupeeStringToPaise(rawStr?: string): number {
  * spatial line clustering, and confidence-gated extraction.
  */
 export async function scanAndParseDocument(): Promise<ScanResult | null> {
+  // If running inside standard Expo Go where native C++ scanner is unavailable:
+  if (!DocumentScanner || typeof DocumentScanner.scanDocument !== 'function') {
+    return new Promise((resolve) => {
+      Alert.alert(
+        'Expo Go Mode (No Native Scanner)',
+        'Physical edge-detection document scanner requires a standalone APK build (eas:build).\n\nWould you like to simulate a sample scanned bill to test the intake flow?',
+        [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+          {
+            text: 'Simulate Auto-Parsed Bill',
+            onPress: () => {
+              resolve({
+                mode: 'AUTO_PARSED',
+                data: {
+                  gstin: '27AABCT3518Q1ZV',
+                  invoiceDate: new Date().toLocaleDateString('en-GB'),
+                  invoiceNumber: 'INV-' + Math.floor(1000 + Math.random() * 9000),
+                  detectedTotal: 125000, // Rs. 1,250.00
+                  items: [
+                    { description: 'Synthetic Motor Oil 4T 1L', qty: 2, rate: 45000, lineTotal: 90000 },
+                    { description: 'Spark Plug NGK Copper', qty: 2, rate: 17500, lineTotal: 35000 },
+                  ],
+                  relativeImagePath: 'receipts/mock_sample_voucher.webp',
+                },
+              });
+            },
+          },
+          {
+            text: 'Simulate Kaccha Voucher',
+            onPress: () => {
+              resolve({
+                mode: 'PINNED_FALLBACK',
+                relativeImagePath: 'receipts/mock_kaccha_slip.webp',
+              });
+            },
+          },
+        ]
+      );
+    });
+  }
+
   let scannedUri: string | null = null;
 
   try {

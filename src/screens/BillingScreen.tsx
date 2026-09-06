@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,14 +8,24 @@ import {
   TextInput,
   Alert,
   Share,
+  Vibration,
+  Platform,
+  Modal as RNModal,
 } from 'react-native';
-import { useAppStore, type Product, type Customer, type Invoice, type SalesChannel, type InvoiceItem } from '../lib/store';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import {
+  useAppStore,
+  type Product,
+  type Customer,
+  type Invoice,
+  type SalesChannel,
+  type InvoiceItem,
+} from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
-import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { calculateGST } from '../lib/taxEngine';
 import { resolveItemPrice } from '../lib/pricingEngine';
@@ -36,8 +46,35 @@ export const BillingScreen: React.FC = () => {
     businessProfile,
     businessConfig,
     colors,
+    themeMode,
     reloadFromDatabase,
   } = useAppStore();
+
+  // Reliable dark mode detection matching active theme tokens
+  const isDarkMode =
+    colors.background === '#09090B' ||
+    colors.text === '#FAFAFA' ||
+    themeMode === 'dark';
+
+  // Strict Monochromatic Tokens for high-contrast POS UI
+  const mono = {
+    canvas: colors.background, // #FFFFFF (light) / #09090B (dark)
+    surface: colors.surface, // #F4F4F5 (light) / #18181B (dark)
+    cardBg: isDarkMode ? '#18181B' : '#FFFFFF',
+    innerCardBg: isDarkMode ? '#27272A' : '#FFFFFF',
+    stepperBg: isDarkMode ? '#27272A' : '#E4E4E7',
+    border: colors.border, // #E4E4E7 (light) / #27272A (dark)
+    textPrimary: colors.text, // #09090B (light) / #FAFAFA (dark)
+    textSecondary: colors.textSecondary, // #71717A (light) / #A1A1AA (dark)
+    textMuted: isDarkMode ? '#71717A' : '#A1A1AA',
+    primaryFill: isDarkMode ? '#FAFAFA' : '#09090B',
+    primaryText: isDarkMode ? '#09090B' : '#FFFFFF',
+    // Strictly Functional Semantics
+    success: colors.success, // #16A34A / #22C55E
+    warning: colors.warning, // #D97706 / #F59E0B
+    danger: colors.danger, // #DC2626 / #EF4444
+    info: colors.info, // #475569 / #94A3B8
+  };
 
   const [cart, setCart] = useState<InvoiceItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -45,8 +82,18 @@ export const BillingScreen: React.FC = () => {
   const [channel, setChannel] = useState<SalesChannel>('retail');
   const [discountAmount, setDiscountAmount] = useState('0');
 
-  // Split-Tender Payment State (Phase 3)
-  const [tenderMode, setTenderMode] = useState<TenderMode>('UPI');
+  // Customer Selector Modal State
+  const [customerModalVisible, setCustomerModalVisible] = useState(false);
+  const [customerSearchQuery, setCustomerSearchQuery] = useState('');
+
+  // Camera Barcode Scanner State
+  const [cameraVisible, setCameraVisible] = useState(false);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [isScanningActive, setIsScanningActive] = useState(true);
+
+  // Split-Tender Payment Sheet State
+  const [tenderSheetVisible, setTenderSheetVisible] = useState(false);
+  const [tenderMode, setTenderMode] = useState<TenderMode>('CASH');
   const [cashSplit, setCashSplit] = useState('');
   const [upiSplit, setUpiSplit] = useState('');
   const [khataSplit, setKhataSplit] = useState('');
@@ -65,28 +112,56 @@ export const BillingScreen: React.FC = () => {
   const [receiptVisible, setReceiptVisible] = useState(false);
   const [printStatus, setPrintStatus] = useState<'PENDING_PRINT' | 'PRINTED'>('PENDING_PRINT');
 
-  // Filtered products for search
-  const filteredProducts = searchQuery.trim()
-    ? products.filter(
-        (p) =>
-          p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          p.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (p.category && p.category.toLowerCase().includes(searchQuery.toLowerCase()))
-      )
-    : [];
+  // Fast-Moving Top 12 Items (Current Stock Descending)
+  const fastMovingItems = useMemo(() => {
+    return [...products]
+      .filter((p) => p.stockQuantity > 0 || p.stockQuantity !== undefined)
+      .sort((a, b) => b.stockQuantity - a.stockQuantity)
+      .slice(0, 12);
+  }, [products]);
 
+  // Filtered products for instant search
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
+    );
+  }, [searchQuery, products]);
+
+  // Filtered customer list for modal
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearchQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        (c.gstin && c.gstin.toLowerCase().includes(q))
+    );
+  }, [customerSearchQuery, customers]);
+
+  // Cart operations
   const addToCart = (product: Product) => {
     if (product.stockQuantity <= 0) {
       Alert.alert('Out of Stock', `${product.name} is currently out of stock.`);
       return;
     }
 
+    try {
+      Vibration.vibrate(40);
+    } catch {}
+
     setCart((prevCart) => {
       const existing = prevCart.find((item) => item.productId === product.id);
       const currentQty = existing ? existing.quantity + 1 : 1;
 
       if (currentQty > product.stockQuantity) {
-        Alert.alert('Stock Limit', `Cannot add more. Only ${product.stockQuantity} units available.`);
+        Alert.alert('Stock Limit', `Cannot add more. Only ${product.stockQuantity} units available in inventory.`);
         return prevCart;
       }
 
@@ -132,6 +207,10 @@ export const BillingScreen: React.FC = () => {
     const product = products.find((p) => p.id === productId);
     if (!product) return;
 
+    try {
+      Vibration.vibrate(25);
+    } catch {}
+
     setCart((prevCart) => {
       return prevCart
         .map((item) => {
@@ -165,11 +244,54 @@ export const BillingScreen: React.FC = () => {
   };
 
   const removeFromCart = (productId: string) => {
+    try {
+      Vibration.vibrate(50);
+    } catch {}
     setCart((prev) => prev.filter((item) => item.productId !== productId));
   };
 
-  // Tax & Totals calculation
+  // Barcode scanner trigger handler
+  const handleOpenBarcodeScanner = async () => {
+    if (!permission?.granted) {
+      const res = await requestPermission();
+      if (!res.granted) {
+        Alert.alert('Camera Permission', 'Camera access is required to scan product barcodes.');
+        return;
+      }
+    }
+    setIsScanningActive(true);
+    setCameraVisible(true);
+  };
+
+  const handleBarcodeScanned = ({ data }: { data: string }) => {
+    if (!isScanningActive) return;
+    setIsScanningActive(false);
+
+    const scannedCode = data.trim();
+    const matchedProduct = products.find(
+      (p) =>
+        (p.barcode && p.barcode.trim() === scannedCode) ||
+        p.sku.toLowerCase() === scannedCode.toLowerCase()
+    );
+
+    if (matchedProduct) {
+      try {
+        Vibration.vibrate(60);
+      } catch {}
+      addToCart(matchedProduct);
+      setCameraVisible(false);
+      Alert.alert('Item Added', `Scanned: ${matchedProduct.name}`);
+    } else {
+      Alert.alert('Barcode Not Found', `No item registered with barcode: ${scannedCode}`, [
+        { text: 'Scan Again', onPress: () => setIsScanningActive(true) },
+        { text: 'Close', onPress: () => setCameraVisible(false), style: 'cancel' },
+      ]);
+    }
+  };
+
+  // Tax & Financial Calculations
   const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
+  const totalItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const numericDiscount = parseFloat(discountAmount) || 0;
   const taxableAmount = Math.max(0, subtotal - numericDiscount);
 
@@ -184,7 +306,7 @@ export const BillingScreen: React.FC = () => {
   const totalAmount = taxSplit.totalWithTax;
   const totalPaise = Math.round(totalAmount * 100);
 
-  // Calculate Tender Distribution in integer Paise
+  // Split-Tender Allocation
   let cashPaise = 0;
   let upiPaise = 0;
   let khataPaise = 0;
@@ -204,18 +326,20 @@ export const BillingScreen: React.FC = () => {
   const totalAllocatedPaise = cashPaise + upiPaise + khataPaise;
   const remainingUnallocatedPaise = totalPaise - totalAllocatedPaise;
 
-  // Tender Execution Flow
-  const handleInitiateCheckout = async () => {
+  // Checkout Execution
+  const handleOpenTenderSheet = () => {
     if (cart.length === 0) {
-      Alert.alert('Empty Cart', 'Please add products to the cart before completing sale.');
+      Alert.alert('Empty Cart', 'Please add items before charging.');
       return;
     }
-
     if (businessConfig.requireCustomerForCheckout && !selectedCustomer) {
-      Alert.alert('Customer Required', 'Wholesale model requires selecting a customer profile.');
+      Alert.alert('Customer Required', 'This business model requires selecting a customer profile.');
       return;
     }
+    setTenderSheetVisible(true);
+  };
 
+  const handleInitiateCheckout = async () => {
     if (tenderMode === 'KHATA' && (!selectedCustomer || selectedCustomer.id === 'cust-walkin')) {
       Alert.alert('Customer Required for Khata', 'Please select a registered customer to extend Khata credit.');
       return;
@@ -225,7 +349,7 @@ export const BillingScreen: React.FC = () => {
       if (remainingUnallocatedPaise !== 0) {
         Alert.alert(
           'Tender Mismatch',
-          `Allocated amounts must equal the total bill of ₹${(totalPaise / 100).toFixed(2)}. Remaining unallocated: ₹${(
+          `Allocated amount must equal ₹${(totalPaise / 100).toFixed(2)}. Remaining unallocated: ₹${(
             remainingUnallocatedPaise / 100
           ).toFixed(2)}.`
         );
@@ -237,7 +361,9 @@ export const BillingScreen: React.FC = () => {
       }
     }
 
-    // If UPI is part of payment, open DynamicUpiModal
+    setTenderSheetVisible(false);
+
+    // If UPI tender is active, open Dynamic UPI QR Modal
     if (upiPaise > 0) {
       const { fyShort } = getIndianFinancialYear();
       const previewInv = `CE/${fyShort}/...`;
@@ -251,7 +377,7 @@ export const BillingScreen: React.FC = () => {
       return;
     }
 
-    // Direct checkout for Cash or Khata
+    // Direct Cash / Khata checkout
     await processCheckoutFinal({
       cashPaise,
       upiPaise: 0,
@@ -276,8 +402,8 @@ export const BillingScreen: React.FC = () => {
           itemId: c.productId,
           name: c.name,
           hsn: c.sku || '0000',
-          costPrice: Math.round(((prod?.costPrice || c.price) || 0) * 100),
-          sellingPrice: Math.round(((c.price) || 0) * 100),
+          costPrice: Math.round((prod?.costPrice || c.price || 0) * 100),
+          sellingPrice: Math.round((c.price || 0) * 100),
           cgstRate: isInter ? 0 : 900,
           sgstRate: isInter ? 0 : 900,
           igstRate: isInter ? 1800 : 0,
@@ -333,7 +459,6 @@ export const BillingScreen: React.FC = () => {
         taxSplit,
       };
 
-      // Refresh SQLite cached state in AppProvider
       await reloadFromDatabase();
 
       setReceiptInvoice(createdInvoice);
@@ -346,12 +471,11 @@ export const BillingScreen: React.FC = () => {
       setUpiSplit('');
       setKhataSplit('');
     } catch (err: any) {
-      console.error('[BillingScreen] Checkout failed:', err);
+      console.error('[BillingScreen] Checkout error:', err);
       Alert.alert('Checkout Failed', err?.message || 'Database error occurred during sale.');
     }
   };
 
-  // Decoupled Thermal Print Action
   const handlePrintReceipt = async () => {
     if (!receiptInvoice) return;
     try {
@@ -361,10 +485,9 @@ export const BillingScreen: React.FC = () => {
         ['PRINTED', Date.now(), receiptInvoice.id]
       );
       setPrintStatus('PRINTED');
-      Alert.alert('Print Job Sent', `Invoice #${receiptInvoice.invoiceNumber} sent to thermal counter printer.`);
+      Alert.alert('Print Spooler', `Invoice #${receiptInvoice.invoiceNumber} queued to thermal counter printer.`);
     } catch (err) {
-      console.error('Print status update error:', err);
-      Alert.alert('Printer Error', 'Failed to communicate with printer spooler.');
+      Alert.alert('Printer Error', 'Failed to communicate with printer driver.');
     }
   };
 
@@ -376,8 +499,8 @@ export const BillingScreen: React.FC = () => {
         `Store: ${businessProfile.tradeName} (GSTIN: ${businessProfile.gstin})\n` +
         `Customer: ${receiptInvoice.customerName}\n` +
         `Date: ${receiptInvoice.date}\n` +
-        `Total Paid: ₹${receiptInvoice.totalAmount.toFixed(2)} (${receiptInvoice.paymentMethod})\n` +
-        `Thank you for your purchase!`;
+        `Total: ₹${receiptInvoice.totalAmount.toFixed(2)} (${receiptInvoice.paymentMethod})\n` +
+        `Thank you for your business!`;
 
       await Share.share({ message: summaryText });
     } catch (error) {
@@ -386,40 +509,69 @@ export const BillingScreen: React.FC = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Top Search Bar & Channel Selector */}
-      <View style={[styles.topBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <View style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
-          <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
+    <View style={[styles.container, { backgroundColor: mono.canvas }]}>
+      {/* 1. Header Search Bar with Embedded Camera Barcode Trigger */}
+      <View style={[styles.headerContainer, { backgroundColor: mono.surface, borderBottomColor: mono.border }]}>
+        <View style={[styles.searchBarWrapper, { backgroundColor: mono.cardBg, borderColor: mono.border }]}>
+          <IconifyIcon name="lucide:search" size={17} color={mono.textSecondary} />
           <TextInput
-            placeholder="Scan barcode or type SKU / name..."
-            placeholderTextColor={colors.textTertiary}
+            placeholder="Search item name, SKU, or scan barcode..."
+            placeholderTextColor={mono.textSecondary}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={[styles.searchInput, { color: colors.text }]}
+            style={[styles.searchInput, { color: mono.textPrimary }]}
+            autoCapitalize="none"
           />
           {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>✕</Text>
+            <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.searchClearBtn}>
+              <IconifyIcon name="lucide:x" size={15} color={mono.textSecondary} />
             </TouchableOpacity>
           ) : null}
+          <TouchableOpacity
+            style={[styles.cameraTriggerBtn, { borderColor: mono.border }]}
+            onPress={handleOpenBarcodeScanner}
+            activeOpacity={0.7}
+          >
+            <IconifyIcon name="lucide:scan-barcode" size={18} color={mono.textPrimary} />
+          </TouchableOpacity>
         </View>
 
+        {/* Optional Retail / Wholesale POS Channel Toggle */}
         {businessConfig.showPOSChannelToggle && (
-          <View style={styles.channelRow}>
+          <View style={styles.channelSegmentRow}>
             <TouchableOpacity
-              style={[styles.channelChip, channel === 'retail' && { backgroundColor: colors.primary }]}
+              style={[
+                styles.channelBtn,
+                channel === 'retail'
+                  ? { backgroundColor: mono.primaryFill }
+                  : { backgroundColor: 'transparent', borderColor: mono.border, borderWidth: 1 },
+              ]}
               onPress={() => setChannel('retail')}
             >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: channel === 'retail' ? '#FFF' : colors.text }}>
+              <Text
+                style={[
+                  styles.channelBtnText,
+                  { color: channel === 'retail' ? mono.primaryText : mono.textPrimary },
+                ]}
+              >
                 Retail
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.channelChip, channel === 'wholesale' && { backgroundColor: colors.primary }]}
+              style={[
+                styles.channelBtn,
+                channel === 'wholesale'
+                  ? { backgroundColor: mono.primaryFill }
+                  : { backgroundColor: 'transparent', borderColor: mono.border, borderWidth: 1 },
+              ]}
               onPress={() => setChannel('wholesale')}
             >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: channel === 'wholesale' ? '#FFF' : colors.text }}>
+              <Text
+                style={[
+                  styles.channelBtnText,
+                  { color: channel === 'wholesale' ? mono.primaryText : mono.textPrimary },
+                ]}
+              >
                 Wholesale
               </Text>
             </TouchableOpacity>
@@ -427,282 +579,508 @@ export const BillingScreen: React.FC = () => {
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Instant Search Results Dropdown */}
+      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+        {/* Instant Search Matches Overlay Card */}
         {filteredProducts.length > 0 && (
-          <Card style={styles.searchResultsCard}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Search Matches</Text>
-            {filteredProducts.slice(0, 5).map((product) => (
+          <View style={[styles.searchMatchesCard, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+            <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>Search Results ({filteredProducts.length})</Text>
+            {filteredProducts.slice(0, 6).map((item) => (
               <TouchableOpacity
-                key={product.id}
-                style={[styles.searchResultItem, { borderBottomColor: colors.divider }]}
+                key={item.id}
+                style={[styles.searchResultRow, { borderBottomColor: mono.border }]}
                 onPress={() => {
-                  addToCart(product);
+                  addToCart(item);
                   setSearchQuery('');
                 }}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.searchProdName, { color: colors.text }]}>{product.name}</Text>
-                  <Text style={[styles.searchProdMeta, { color: colors.textSecondary }]}>
-                    SKU: {product.sku} • Stock: {product.stockQuantity} {product.unit || 'pcs'}
+                  <Text style={[styles.searchItemName, { color: mono.textPrimary }]}>{item.name}</Text>
+                  <Text style={[styles.searchItemMeta, { color: mono.textSecondary }]}>
+                    SKU: {item.sku} • Stock: {item.stockQuantity} {item.unit || 'pcs'}
                   </Text>
                 </View>
-                <Text style={[styles.searchProdPrice, { color: colors.primary }]}>₹{product.sellingPrice}</Text>
-                <Badge label="+ Add" variant="primary" style={{ marginLeft: 8 }} />
+                <Text style={[styles.searchItemPrice, { color: mono.textPrimary }]}>
+                  ₹{item.sellingPrice.toFixed(2)}
+                </Text>
+                <View style={[styles.addBadge, { backgroundColor: mono.primaryFill }]}>
+                  <Text style={[styles.addBadgeText, { color: mono.primaryText }]}>+ Add</Text>
+                </View>
               </TouchableOpacity>
             ))}
-          </Card>
+          </View>
         )}
 
-        {/* Customer Selector Card */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.cardHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Customer / Account</Text>
-            {selectedCustomer && (
-              <TouchableOpacity onPress={() => setSelectedCustomer(null)}>
-                <Text style={{ color: colors.danger, fontSize: 12, fontWeight: '700' }}>Clear</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+        {/* 2. Customer Selector (Walk-in vs Khata Credit Account) */}
+        <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+          <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>Customer Account</Text>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.customerPills}>
+          <View style={styles.customerSegmentWrapper}>
+            {/* Option 1: Walk-in */}
             <TouchableOpacity
               style={[
-                styles.custChip,
-                !selectedCustomer && { backgroundColor: colors.primary },
-                { borderColor: colors.border },
+                styles.customerSegmentBtn,
+                !selectedCustomer
+                  ? { backgroundColor: mono.primaryFill, borderColor: mono.primaryFill }
+                  : { backgroundColor: 'transparent', borderColor: mono.border },
               ]}
               onPress={() => setSelectedCustomer(null)}
             >
-              <Text style={{ color: !selectedCustomer ? '#FFF' : colors.text, fontSize: 12, fontWeight: '700' }}>
-                Walk-in Counter
+              <Text
+                style={[
+                  styles.customerSegmentText,
+                  { color: !selectedCustomer ? mono.primaryText : mono.textPrimary },
+                ]}
+              >
+                Walk-in
               </Text>
             </TouchableOpacity>
 
-            {customers.map((c) => (
-              <TouchableOpacity
-                key={c.id}
+            {/* Option 2: Select Account / Khata */}
+            <TouchableOpacity
+              style={[
+                styles.customerSegmentBtn,
+                selectedCustomer
+                  ? { backgroundColor: mono.primaryFill, borderColor: mono.primaryFill }
+                  : { backgroundColor: 'transparent', borderColor: mono.border },
+              ]}
+              onPress={() => setCustomerModalVisible(true)}
+            >
+              <Text
                 style={[
-                  styles.custChip,
-                  selectedCustomer?.id === c.id && { backgroundColor: colors.primary },
-                  { borderColor: colors.border },
+                  styles.customerSegmentText,
+                  { color: selectedCustomer ? mono.primaryText : mono.textPrimary },
                 ]}
-                onPress={() => setSelectedCustomer(c)}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text
-                    style={{
-                      color: selectedCustomer?.id === c.id ? '#FFF' : colors.text,
-                      fontSize: 12,
-                      fontWeight: '700',
-                    }}
-                  >
-                    {c.name}
-                  </Text>
-                  {c.tier === 'Wholesale_Distributor' && (
-                    <IconifyIcon
-                      name="lucide:shield"
-                      size={12}
-                      color={selectedCustomer?.id === c.id ? '#FFF' : colors.primary}
-                    />
-                  )}
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          {selectedCustomer && (
-            <View style={styles.custDetails}>
-              <Text style={[styles.custMetaText, { color: colors.textSecondary }]}>
-                GSTIN: {selectedCustomer.gstin || 'Unregistered'} • State: {selectedCustomer.stateCode || '27'} • Khata Balance: ₹{(selectedCustomer.currentBalance || 0).toLocaleString('en-IN')}
+                {selectedCustomer ? selectedCustomer.name : 'Select Account / Khata'}
               </Text>
-            </View>
-          )}
-        </Card>
+            </TouchableOpacity>
+          </View>
 
-        {/* Shopping Cart List */}
-        <Card style={styles.sectionCard}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Shopping Cart ({cart.length} items)</Text>
+          {/* Selected Customer Active Info Card */}
+          {selectedCustomer && (
+            <View style={[styles.customerInfoBar, { backgroundColor: mono.cardBg, borderColor: mono.border }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.customerActiveName, { color: mono.textPrimary }]}>
+                  {selectedCustomer.name}
+                </Text>
+                <Text style={[styles.customerActiveSub, { color: mono.textSecondary }]}>
+                  Phone: {selectedCustomer.phone || 'N/A'} • GSTIN: {selectedCustomer.gstin || 'Unregistered'}
+                </Text>
+              </View>
 
-          {cart.length === 0 ? (
-            <EmptyState
-              title="Cart is empty"
-              description="Use the search bar above to add products to this counter sale."
-            />
-          ) : (
-            cart.map((item) => (
-              <View key={item.productId} style={[styles.cartItemRow, { borderBottomColor: colors.divider }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.cartItemName, { color: colors.text }]}>{item.name}</Text>
-                  <Text style={[styles.cartItemPrice, { color: colors.textSecondary }]}>
-                    ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
-                    {item.isWholesaleApplied && ' (Wholesale Price)'}
-                  </Text>
-                </View>
-
-                {/* Quantity Controls */}
-                <View style={styles.qtyControls}>
-                  <TouchableOpacity
-                    style={[styles.qtyBtn, { backgroundColor: colors.inputBg }]}
-                    onPress={() => updateQuantity(item.productId, -1)}
-                  >
-                    <Text style={[styles.qtyBtnText, { color: colors.text }]}>-</Text>
-                  </TouchableOpacity>
-
-                  <Text style={[styles.qtyText, { color: colors.text }]}>{item.quantity}</Text>
-
-                  <TouchableOpacity
-                    style={[styles.qtyBtn, { backgroundColor: colors.inputBg }]}
-                    onPress={() => updateQuantity(item.productId, 1)}
-                  >
-                    <Text style={[styles.qtyBtnText, { color: colors.text }]}>+</Text>
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={[styles.cartLineTotal, { color: colors.text }]}>₹{item.total.toFixed(2)}</Text>
-
+              {/* Debt Status Badge */}
+              <View style={styles.customerDebtBox}>
+                {(selectedCustomer.currentBalance || 0) > 0 ? (
+                  <View style={[styles.debtBadge, { backgroundColor: mono.warning + '20', borderColor: mono.warning }]}>
+                    <Text style={[styles.debtBadgeText, { color: mono.warning }]}>
+                      Due: ₹{(selectedCustomer.currentBalance || 0).toFixed(2)}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={[styles.debtBadge, { backgroundColor: mono.border, borderColor: mono.border }]}>
+                    <Text style={[styles.debtBadgeText, { color: mono.textSecondary }]}>Due: ₹0.00</Text>
+                  </View>
+                )}
                 <TouchableOpacity
-                  onPress={() => removeFromCart(item.productId)}
-                  style={{ marginLeft: 8, padding: 4 }}
+                  onPress={() => setSelectedCustomer(null)}
+                  style={styles.customerClearIconBtn}
                 >
-                  <IconifyIcon name="lucide:trash-2" size={15} color={colors.danger} />
+                  <IconifyIcon name="lucide:x" size={16} color={mono.textSecondary} />
                 </TouchableOpacity>
               </View>
-            ))
+            </View>
           )}
-        </Card>
+        </View>
 
-        {/* Billing Breakdown & Split-Tender Sheet */}
-        {cart.length > 0 && (
-          <Card style={styles.sectionCard}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Bill Summary & Tax</Text>
-
-            <View style={styles.summaryRow}>
-              <Text style={{ color: colors.textSecondary }}>Subtotal:</Text>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>₹{subtotal.toFixed(2)}</Text>
+        {/* 3. Fast-Moving Items Grid (When Cart is Empty) */}
+        {cart.length === 0 ? (
+          <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+            <View style={styles.fastMovingHeaderRow}>
+              <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>Quick Add / Fast Moving</Text>
+              <Text style={[styles.fastMovingSubText, { color: mono.textSecondary }]}>Top in-stock items</Text>
             </View>
 
-            <View style={styles.summaryRow}>
-              <Text style={{ color: colors.textSecondary }}>Discount (₹):</Text>
-              <Input
+            <View style={styles.fastMovingGrid}>
+              {fastMovingItems.map((item) => {
+                const isLowStock = item.stockQuantity <= item.reorderLevel;
+
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[
+                      styles.fastMovingCard,
+                      { backgroundColor: mono.cardBg, borderColor: mono.border },
+                    ]}
+                    onPress={() => addToCart(item)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.fastMovingTopRow}>
+                      <Text style={[styles.fastMovingItemName, { color: mono.textPrimary }]} numberOfLines={2}>
+                        {item.name}
+                      </Text>
+                    </View>
+
+                    <Text style={[styles.fastMovingSku, { color: mono.textSecondary }]}>SKU: {item.sku}</Text>
+
+                    <View style={styles.fastMovingBottomRow}>
+                      <Text style={[styles.fastMovingPrice, { color: mono.textPrimary }]}>
+                        ₹{item.sellingPrice.toFixed(2)}
+                      </Text>
+
+                      {isLowStock ? (
+                        <View style={styles.lowStockBadgeRow}>
+                          <View style={[styles.amberDot, { backgroundColor: mono.warning }]} />
+                          <Text style={[styles.lowStockText, { color: mono.warning }]}>
+                            Low ({item.stockQuantity})
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text style={[styles.stockText, { color: mono.textSecondary }]}>
+                          Stock: {item.stockQuantity}
+                        </Text>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        ) : (
+          /* 4. Cart Item Rows & Inline Controls (When Items in Cart) */
+          <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+            <View style={styles.cartHeaderRow}>
+              <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>
+                Cart ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
+              </Text>
+              <TouchableOpacity onPress={() => setCart([])}>
+                <Text style={[styles.clearCartText, { color: mono.danger }]}>Clear All</Text>
+              </TouchableOpacity>
+            </View>
+
+            {cart.map((item) => (
+              <View key={item.productId} style={[styles.cartRow, { borderBottomColor: mono.border }]}>
+                <View style={styles.cartRowInfo}>
+                  <Text style={[styles.cartRowName, { color: mono.textPrimary }]} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.cartRowUnitPrice, { color: mono.textSecondary }]}>
+                    ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
+                    {item.isWholesaleApplied ? ' (Wholesale)' : ''}
+                  </Text>
+                </View>
+
+                {/* Monochromatic Squared Numeric Stepper */}
+                <View style={styles.stepperContainer}>
+                  <TouchableOpacity
+                    style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
+                    onPress={() => updateQuantity(item.productId, -1)}
+                  >
+                    <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>-</Text>
+                  </TouchableOpacity>
+
+                  <Text style={[styles.stepperQtyText, { color: mono.textPrimary }]}>{item.quantity}</Text>
+
+                  <TouchableOpacity
+                    style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
+                    onPress={() => updateQuantity(item.productId, 1)}
+                  >
+                    <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>+</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Total Line Price */}
+                <Text style={[styles.cartRowLineTotal, { color: mono.textPrimary }]}>
+                  ₹{item.total.toFixed(2)}
+                </Text>
+
+                {/* Trash Delete Trigger */}
+                <TouchableOpacity
+                  style={styles.trashBtn}
+                  onPress={() => removeFromCart(item.productId)}
+                  activeOpacity={0.6}
+                >
+                  <IconifyIcon name="lucide:trash-2" size={16} color={mono.textSecondary} />
+                </TouchableOpacity>
+              </View>
+            ))}
+
+            {/* Discount Row */}
+            <View style={[styles.discountBarRow, { borderTopColor: mono.border }]}>
+              <Text style={[styles.discountLabel, { color: mono.textSecondary }]}>Custom Discount (₹):</Text>
+              <TextInput
                 value={discountAmount}
                 onChangeText={setDiscountAmount}
                 keyboardType="numeric"
-                style={styles.discountInput}
-                containerStyle={{ marginBottom: 0, width: 90 }}
+                style={[
+                  styles.discountInputBox,
+                  { backgroundColor: mono.innerCardBg, borderColor: mono.border, color: mono.textPrimary },
+                ]}
+                placeholder="0.00"
+                placeholderTextColor={mono.textSecondary}
               />
             </View>
+          </View>
+        )}
+      </ScrollView>
 
-            {/* GST Breakdown */}
-            <View style={styles.summaryRow}>
-              <Text style={{ color: colors.textSecondary }}>
-                {taxSplit.isInterState ? 'IGST (18%):' : 'CGST (9%) + SGST (9%):'}
-              </Text>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>₹{taxSplit.totalTax.toFixed(2)}</Text>
+      {/* 5. Checkout Action Footer (Sticky above Tab Bar) */}
+      <View style={[styles.footerContainer, { backgroundColor: mono.surface, borderTopColor: mono.border }]}>
+        {/* Top Row: Taxable & GST Split */}
+        <View style={styles.footerTopRow}>
+          <Text style={[styles.footerTaxText, { color: mono.textSecondary }]}>
+            Taxable: ₹{taxableAmount.toFixed(2)}
+          </Text>
+          <Text style={[styles.footerDividerText, { color: mono.border }]}>|</Text>
+          <Text style={[styles.footerTaxText, { color: mono.textSecondary }]}>
+            GST ({businessProfile.defaultGstRate || 18}%): ₹{taxSplit.totalTax.toFixed(2)}
+          </Text>
+        </View>
+
+        {/* Bottom Row: Net Payable & Primary Charge CTA */}
+        <View style={styles.footerBottomRow}>
+          <View style={styles.footerTotalsLeft}>
+            <Text style={[styles.footerTotalQty, { color: mono.textSecondary }]}>
+              {totalItemsCount} {totalItemsCount === 1 ? 'unit' : 'units'}
+            </Text>
+            <Text style={[styles.footerTotalAmount, { color: mono.textPrimary }]}>
+              ₹{totalAmount.toFixed(2)}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.primaryChargeButton,
+              {
+                backgroundColor: cart.length === 0 ? mono.border : mono.primaryFill,
+              },
+            ]}
+            disabled={cart.length === 0}
+            onPress={handleOpenTenderSheet}
+            activeOpacity={0.85}
+          >
+            <Text
+              style={[
+                styles.primaryChargeButtonText,
+                { color: cart.length === 0 ? mono.textSecondary : mono.primaryText },
+              ]}
+            >
+              Charge →
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* 6. Customer Account Selection Modal */}
+      <Modal
+        visible={customerModalVisible}
+        title="Select Customer / Khata Account"
+        onClose={() => setCustomerModalVisible(false)}
+      >
+        <View style={styles.modalBody}>
+          <View style={[styles.modalSearchBox, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+            <IconifyIcon name="lucide:search" size={16} color={mono.textSecondary} />
+            <TextInput
+              placeholder="Search by customer name or phone..."
+              placeholderTextColor={mono.textSecondary}
+              value={customerSearchQuery}
+              onChangeText={setCustomerSearchQuery}
+              style={[styles.modalSearchInput, { color: mono.textPrimary }]}
+            />
+          </View>
+
+          <ScrollView style={{ maxHeight: 350 }} showsVerticalScrollIndicator={false}>
+            {filteredCustomers.map((cust) => {
+              const hasDebt = (cust.currentBalance || 0) > 0;
+
+              return (
+                <TouchableOpacity
+                  key={cust.id}
+                  style={[styles.customerModalRow, { borderBottomColor: mono.border }]}
+                  onPress={() => {
+                    setSelectedCustomer(cust);
+                    setCustomerModalVisible(false);
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.custModalName, { color: mono.textPrimary }]}>{cust.name}</Text>
+                    <Text style={[styles.custModalPhone, { color: mono.textSecondary }]}>
+                      {cust.phone || 'No phone'} • {cust.tier || 'Standard'}
+                    </Text>
+                  </View>
+
+                  {hasDebt ? (
+                    <View style={[styles.debtBadge, { backgroundColor: mono.warning + '20', borderColor: mono.warning }]}>
+                      <Text style={[styles.debtBadgeText, { color: mono.warning }]}>
+                        Due: ₹{(cust.currentBalance || 0).toFixed(2)}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.debtBadgeText, { color: mono.textSecondary }]}>Due: ₹0.00</Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* 7. Camera Barcode Scanner Modal */}
+      <RNModal
+        visible={cameraVisible}
+        animationType="slide"
+        onRequestClose={() => setCameraVisible(false)}
+      >
+        <View style={[styles.cameraModalContainer, { backgroundColor: '#000000' }]}>
+          <View style={styles.cameraHeader}>
+            <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
+            <TouchableOpacity
+              style={styles.cameraCloseBtn}
+              onPress={() => setCameraVisible(false)}
+            >
+              <IconifyIcon name="lucide:x" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          <CameraView
+            style={StyleSheet.absoluteFillObject}
+            facing="back"
+            barcodeScannerSettings={{
+              barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'],
+            }}
+            onBarcodeScanned={isScanningActive ? handleBarcodeScanned : undefined}
+          />
+
+          {/* Monochromatic Barcode Framing Overlay */}
+          <View style={styles.scannerOverlay}>
+            <View style={styles.scannerTargetBox}>
+              <View style={[styles.targetCorner, styles.targetTopLeft]} />
+              <View style={[styles.targetCorner, styles.targetTopRight]} />
+              <View style={[styles.targetCorner, styles.targetBottomLeft]} />
+              <View style={[styles.targetCorner, styles.targetBottomRight]} />
             </View>
+            <Text style={styles.scannerInstructionText}>Align barcode inside the frame</Text>
+          </View>
+        </View>
+      </RNModal>
 
-            <View style={[styles.summaryRow, styles.totalRow, { borderTopColor: colors.divider }]}>
-              <Text style={[styles.totalLabel, { color: colors.text }]}>Grand Total:</Text>
-              <Text style={[styles.totalAmount, { color: colors.primary }]}>₹{totalAmount.toFixed(2)}</Text>
-            </View>
+      {/* 8. Split-Tender Payment Sheet Modal */}
+      <Modal
+        visible={tenderSheetVisible}
+        title="Payment Tender Breakdown"
+        onClose={() => setTenderSheetVisible(false)}
+      >
+        <View style={styles.modalBody}>
+          <Text style={[styles.tenderTotalAmountDisplay, { color: mono.textPrimary }]}>
+            Total: ₹{totalAmount.toFixed(2)}
+          </Text>
 
-            {/* Split-Tender Payment Selector (Phase 3 Requirement) */}
-            <Text style={[styles.payLabel, { color: colors.textSecondary }]}>Payment Tender Mode</Text>
-            <View style={styles.payMethodsRow}>
-              {(
-                [
-                  { id: 'UPI', label: 'UPI Only' },
-                  { id: 'CASH', label: 'Cash Only' },
-                  { id: 'KHATA', label: 'Khata Credit' },
-                  { id: 'SPLIT', label: 'Custom Split' },
-                ] as const
-              ).map((m) => (
+          {/* Segmented Tender Mode Chips */}
+          <View style={styles.tenderModesRow}>
+            {(
+              [
+                { id: 'CASH', label: 'Cash' },
+                { id: 'UPI', label: 'UPI' },
+                { id: 'KHATA', label: 'Khata Credit' },
+                { id: 'SPLIT', label: 'Custom Split' },
+              ] as const
+            ).map((m) => {
+              const isSelected = tenderMode === m.id;
+
+              return (
                 <TouchableOpacity
                   key={m.id}
                   style={[
-                    styles.payChip,
-                    {
-                      backgroundColor: tenderMode === m.id ? colors.primary : colors.inputBg,
-                    },
+                    styles.tenderChip,
+                    isSelected
+                      ? { backgroundColor: mono.primaryFill, borderColor: mono.primaryFill }
+                      : { backgroundColor: mono.surface, borderColor: mono.border },
                   ]}
                   onPress={() => setTenderMode(m.id)}
                 >
                   <Text
-                    style={{
-                      color: tenderMode === m.id ? '#FFF' : colors.text,
-                      fontWeight: '700',
-                      fontSize: 12,
-                    }}
+                    style={[
+                      styles.tenderChipText,
+                      { color: isSelected ? mono.primaryText : mono.textPrimary },
+                    ]}
                   >
                     {m.label}
                   </Text>
                 </TouchableOpacity>
-              ))}
-            </View>
+              );
+            })}
+          </View>
 
-            {/* Custom Split-Tender Inputs */}
-            {tenderMode === 'SPLIT' && (
-              <View style={[styles.splitBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
-                <Text style={[styles.splitTitle, { color: colors.text }]}>Custom Split Tender Allocation</Text>
+          {/* Custom Split-Tender Numeric Inputs */}
+          {tenderMode === 'SPLIT' && (
+            <View style={[styles.splitTenderBox, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+              <Text style={[styles.splitTenderHeading, { color: mono.textPrimary }]}>
+                Custom Split Allocation
+              </Text>
 
-                <View style={styles.splitInputsRow}>
-                  <View style={{ flex: 1 }}>
-                    <Input
-                      label="Cash (₹)"
-                      value={cashSplit}
-                      onChangeText={setCashSplit}
-                      keyboardType="numeric"
-                      placeholder="0.00"
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Input
-                      label="UPI (₹)"
-                      value={upiSplit}
-                      onChangeText={setUpiSplit}
-                      keyboardType="numeric"
-                      placeholder="0.00"
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Input
-                      label="Khata Credit (₹)"
-                      value={khataSplit}
-                      onChangeText={setKhataSplit}
-                      keyboardType="numeric"
-                      placeholder="0.00"
-                    />
-                  </View>
+              <View style={styles.splitInputColumns}>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="Cash (₹)"
+                    value={cashSplit}
+                    onChangeText={setCashSplit}
+                    keyboardType="numeric"
+                    placeholder="0.00"
+                  />
                 </View>
-
-                {/* Live Tender Balance Indicator */}
-                <View style={styles.balanceStatusRow}>
-                  <Text style={[styles.balanceStatusLabel, { color: colors.textSecondary }]}>
-                    Allocated: ₹{(totalAllocatedPaise / 100).toFixed(2)} / ₹{(totalPaise / 100).toFixed(2)}
-                  </Text>
-                  {remainingUnallocatedPaise === 0 ? (
-                    <Badge label="✓ BALANCED" variant="success" />
-                  ) : (
-                    <Badge
-                      label={`Remaining: ₹${(remainingUnallocatedPaise / 100).toFixed(2)}`}
-                      variant="danger"
-                    />
-                  )}
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="UPI (₹)"
+                    value={upiSplit}
+                    onChangeText={setUpiSplit}
+                    keyboardType="numeric"
+                    placeholder="0.00"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="Khata (₹)"
+                    value={khataSplit}
+                    onChangeText={setKhataSplit}
+                    keyboardType="numeric"
+                    placeholder="0.00"
+                  />
                 </View>
               </View>
-            )}
 
-            <Button
-              title={`Complete Sale • ₹${totalAmount.toFixed(2)}`}
-              onPress={handleInitiateCheckout}
-              size="lg"
-              style={{ marginTop: 16 }}
-            />
-          </Card>
-        )}
-      </ScrollView>
+              {/* Functional Semantic Balanced Indicator */}
+              <View style={[styles.splitBalanceIndicator, { borderTopColor: mono.border }]}>
+                <Text style={[styles.splitBalanceText, { color: mono.textSecondary }]}>
+                  Allocated: ₹{(totalAllocatedPaise / 100).toFixed(2)} / ₹{(totalPaise / 100).toFixed(2)}
+                </Text>
+                {remainingUnallocatedPaise === 0 ? (
+                  <View style={[styles.balancedBadge, { backgroundColor: mono.success }]}>
+                    <Text style={styles.balancedBadgeText}>✓ BALANCED</Text>
+                  </View>
+                ) : (
+                  <View style={[styles.unbalancedBadge, { backgroundColor: mono.danger }]}>
+                    <Text style={styles.unbalancedBadgeText}>
+                      Remaining: ₹{(remainingUnallocatedPaise / 100).toFixed(2)}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          )}
 
-      {/* Dynamic NPCI UPI QR Modal */}
+          {/* Confirm Tender Action Button */}
+          <TouchableOpacity
+            style={[styles.primaryChargeButton, { backgroundColor: mono.primaryFill, marginTop: 18 }]}
+            onPress={handleInitiateCheckout}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.primaryChargeButtonText, { color: mono.primaryText }]}>
+              Complete Sale • ₹{totalAmount.toFixed(2)}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
+      {/* 9. Dynamic NPCI UPI QR Modal */}
       {activeUpiTender && (
         <DynamicUpiModal
           visible={upiModalVisible}
@@ -732,79 +1110,95 @@ export const BillingScreen: React.FC = () => {
         />
       )}
 
-      {/* Printable Tax Invoice Modal with Decoupled Thermal Print Status */}
+      {/* 10. Printable Tax Invoice Modal with Thermal Status */}
       <Modal
         visible={receiptVisible}
         title="Tax Invoice Generated"
         onClose={() => setReceiptVisible(false)}
       >
         {receiptInvoice && (
-          <View style={styles.receiptContent}>
+          <View style={styles.receiptModalContainer}>
             <View style={styles.receiptHeaderRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.receiptStoreName, { color: colors.text }]}>{businessProfile.tradeName}</Text>
-                <Text style={[styles.receiptSub, { color: colors.textSecondary }]}>{businessProfile.address}</Text>
-                <Text style={[styles.receiptSub, { color: colors.textSecondary }]}>GSTIN: {businessProfile.gstin}</Text>
+                <Text style={[styles.receiptTradeName, { color: mono.textPrimary }]}>{businessProfile.tradeName}</Text>
+                <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>{businessProfile.address}</Text>
+                <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>GSTIN: {businessProfile.gstin}</Text>
               </View>
-              <Badge
-                label={printStatus === 'PRINTED' ? '🖨️ PRINTED' : 'PENDING PRINT'}
-                variant={printStatus === 'PRINTED' ? 'success' : 'warning'}
-              />
+              <View
+                style={[
+                  styles.printStatusPill,
+                  {
+                    backgroundColor: printStatus === 'PRINTED' ? mono.success + '20' : mono.warning + '20',
+                    borderColor: printStatus === 'PRINTED' ? mono.success : mono.warning,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.printStatusText,
+                    { color: printStatus === 'PRINTED' ? mono.success : mono.warning },
+                  ]}
+                >
+                  {printStatus === 'PRINTED' ? '🖨️ PRINTED' : 'PENDING PRINT'}
+                </Text>
+              </View>
             </View>
 
-            <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+            <View style={[styles.receiptDivider, { backgroundColor: mono.border }]} />
 
-            <Text style={[styles.receiptInvNum, { color: colors.text }]}>Invoice #{receiptInvoice.invoiceNumber}</Text>
-            <Text style={[styles.receiptSub, { color: colors.textSecondary }]}>Date: {receiptInvoice.date}</Text>
-            <Text style={[styles.receiptSub, { color: colors.textSecondary }]}>Customer: {receiptInvoice.customerName}</Text>
-            <Text style={[styles.receiptSub, { color: colors.textSecondary }]}>Payment: {receiptInvoice.paymentMethod}</Text>
+            <Text style={[styles.receiptInvNumber, { color: mono.textPrimary }]}>
+              Invoice #{receiptInvoice.invoiceNumber}
+            </Text>
+            <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>Date: {receiptInvoice.date}</Text>
+            <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>Customer: {receiptInvoice.customerName}</Text>
+            <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>Payment: {receiptInvoice.paymentMethod}</Text>
 
-            <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+            <View style={[styles.receiptDivider, { backgroundColor: mono.border }]} />
 
             {receiptInvoice.items.map((i) => (
               <View key={i.productId} style={styles.receiptItemRow}>
-                <Text style={{ flex: 1, color: colors.text, fontSize: 13 }}>
+                <Text style={[styles.receiptItemTitle, { color: mono.textPrimary }]}>
                   {i.name} x{i.quantity}
                 </Text>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 13 }}>
+                <Text style={[styles.receiptItemTotal, { color: mono.textPrimary }]}>
                   ₹{i.total.toFixed(2)}
                 </Text>
               </View>
             ))}
 
-            <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+            <View style={[styles.receiptDivider, { backgroundColor: mono.border }]} />
 
-            <View style={styles.summaryRow}>
-              <Text style={{ color: colors.textSecondary }}>Taxable Amount:</Text>
-              <Text style={{ color: colors.text }}>
+            <View style={styles.receiptSummaryLine}>
+              <Text style={{ color: mono.textSecondary }}>Taxable Amount:</Text>
+              <Text style={{ color: mono.textPrimary }}>
                 ₹{(receiptInvoice.subtotal - receiptInvoice.discount).toFixed(2)}
               </Text>
             </View>
-            <View style={styles.summaryRow}>
-              <Text style={{ color: colors.textSecondary }}>GST Tax:</Text>
-              <Text style={{ color: colors.text }}>₹{receiptInvoice.tax.toFixed(2)}</Text>
+            <View style={styles.receiptSummaryLine}>
+              <Text style={{ color: mono.textSecondary }}>GST Total:</Text>
+              <Text style={{ color: mono.textPrimary }}>₹{receiptInvoice.tax.toFixed(2)}</Text>
             </View>
-            <View style={styles.summaryRow}>
-              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>Total Net:</Text>
-              <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 16 }}>
+            <View style={styles.receiptSummaryLine}>
+              <Text style={[styles.receiptTotalLabel, { color: mono.textPrimary }]}>Net Payable:</Text>
+              <Text style={[styles.receiptTotalVal, { color: mono.textPrimary }]}>
                 ₹{receiptInvoice.totalAmount.toFixed(2)}
               </Text>
             </View>
 
-            {/* Action Buttons: Decoupled Print & Share */}
-            <View style={styles.receiptActionRow}>
-              <Button
-                title="🖨️ Print Receipt"
-                variant={printStatus === 'PRINTED' ? 'outline' : 'primary'}
+            {/* Print & Share Actions */}
+            <View style={styles.receiptActionsRow}>
+              <TouchableOpacity
+                style={[styles.ghostActionButton, { borderColor: mono.border }]}
                 onPress={handlePrintReceipt}
-                style={{ flex: 1 }}
-              />
-              <Button
-                title="Share Receipt"
-                variant="secondary"
+              >
+                <Text style={[styles.ghostActionText, { color: mono.textPrimary }]}>🖨️ Print Receipt</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.solidActionButton, { backgroundColor: mono.primaryFill }]}
                 onPress={handleShareReceipt}
-                style={{ flex: 1 }}
-              />
+              >
+                <Text style={[styles.solidActionText, { color: mono.primaryText }]}>Share Receipt</Text>
+              </TouchableOpacity>
             </View>
           </View>
         )}
@@ -817,225 +1211,560 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
+  headerContainer: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingTop: 10,
+    paddingBottom: 10,
     borderBottomWidth: 1,
     gap: 8,
   },
-  searchBox: {
+  searchBarWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    height: 42,
+    paddingLeft: 12,
+    paddingRight: 6,
+    height: 44,
     borderRadius: 10,
     borderWidth: 1,
   },
   searchInput: {
     flex: 1,
     marginLeft: 8,
-    fontSize: 13,
+    fontSize: 13.5,
+    fontWeight: '500',
   },
-  channelRow: {
+  searchClearBtn: {
+    padding: 6,
+    marginRight: 4,
+  },
+  cameraTriggerBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  channelSegmentRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  channelChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 14,
-    backgroundColor: 'transparent',
+  channelBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 8,
   },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
+  channelBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  scrollBody: {
+    padding: 14,
+    paddingBottom: 100,
     gap: 14,
   },
-  searchResultsCard: {
-    padding: 12,
+  searchMatchesCard: {
+    padding: 14,
     borderRadius: 12,
+    borderWidth: 1,
   },
-  searchResultItem: {
+  searchResultRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
   },
-  searchProdName: {
-    fontSize: 14,
+  searchItemName: {
+    fontSize: 13.5,
     fontWeight: '700',
   },
-  searchProdMeta: {
+  searchItemMeta: {
     fontSize: 11.5,
     marginTop: 2,
   },
-  searchProdPrice: {
+  searchItemPrice: {
     fontSize: 14,
     fontWeight: '800',
-    marginRight: 6,
+    marginRight: 8,
   },
-  sectionCard: {
+  addBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  addBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  cardContainer: {
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 12,
+    borderWidth: 1,
   },
-  cardHeader: {
+  sectionHeading: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 10,
+  },
+  customerSegmentWrapper: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  customerSegmentBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customerSegmentText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  customerInfoBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  customerActiveName: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  customerActiveSub: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  customerDebtBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  debtBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  debtBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  customerClearIconBtn: {
+    padding: 4,
+  },
+  fastMovingHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
   },
-  sectionTitle: {
+  fastMovingSubText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  fastMovingGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  fastMovingCard: {
+    width: '48.2%',
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    justifyContent: 'space-between',
+    minHeight: 96,
+  },
+  fastMovingTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  fastMovingItemName: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  fastMovingSku: {
+    fontSize: 10.5,
+    fontWeight: '500',
+    marginTop: 3,
+  },
+  fastMovingBottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginTop: 8,
+  },
+  fastMovingPrice: {
     fontSize: 14,
+    fontWeight: '900',
+  },
+  lowStockBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  amberDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  lowStockText: {
+    fontSize: 10.5,
     fontWeight: '800',
   },
-  customerPills: {
-    gap: 8,
-    paddingVertical: 4,
+  stockText: {
+    fontSize: 10.5,
+    fontWeight: '600',
   },
-  custChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1,
+  cartHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
   },
-  custDetails: {
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(150,150,150,0.15)',
-  },
-  custMetaText: {
+  clearCartText: {
     fontSize: 11.5,
+    fontWeight: '700',
   },
-  cartItemRow: {
+  cartRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
   },
-  cartItemName: {
-    fontSize: 13.5,
+  cartRowInfo: {
+    flex: 1,
+    paddingRight: 6,
+  },
+  cartRowName: {
+    fontSize: 13,
     fontWeight: '700',
   },
-  cartItemPrice: {
-    fontSize: 11.5,
+  cartRowUnitPrice: {
+    fontSize: 11,
     marginTop: 2,
   },
-  qtyControls: {
+  stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 12,
+    gap: 6,
+    marginHorizontal: 8,
   },
-  qtyBtn: {
+  stepperSquareBtn: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: 6,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyBtnText: {
-    fontSize: 15,
+  stepperBtnText: {
+    fontSize: 14,
     fontWeight: '800',
   },
-  qtyText: {
-    fontSize: 13,
+  stepperQtyText: {
+    fontSize: 12.5,
     fontWeight: '800',
     minWidth: 18,
     textAlign: 'center',
   },
-  cartLineTotal: {
-    fontSize: 14,
-    fontWeight: '800',
-    minWidth: 64,
+  cartRowLineTotal: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    minWidth: 60,
     textAlign: 'right',
   },
-  summaryRow: {
+  trashBtn: {
+    padding: 6,
+    marginLeft: 6,
+  },
+  discountBarRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 4,
-  },
-  discountInput: {
-    height: 36,
-    fontSize: 13,
-    textAlign: 'right',
-  },
-  totalRow: {
     borderTopWidth: 1,
     paddingTop: 10,
-    marginTop: 8,
+    marginTop: 6,
   },
-  totalLabel: {
-    fontSize: 16,
-    fontWeight: '800',
+  discountLabel: {
+    fontSize: 12,
+    fontWeight: '600',
   },
-  totalAmount: {
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  payLabel: {
+  discountInputBox: {
+    width: 80,
+    height: 32,
+    borderRadius: 6,
+    borderWidth: 1,
+    paddingHorizontal: 8,
     fontSize: 12,
     fontWeight: '700',
-    marginTop: 12,
-    marginBottom: 8,
+    textAlign: 'right',
   },
-  payMethodsRow: {
+  footerContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
+  },
+  footerTopRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
+    marginBottom: 6,
   },
-  payChip: {
-    flex: 1,
-    paddingVertical: 9,
+  footerTaxText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  footerDividerText: {
+    fontSize: 11,
+  },
+  footerBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  footerTotalsLeft: {
+    justifyContent: 'center',
+  },
+  footerTotalQty: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  footerTotalAmount: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  primaryChargeButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  splitBox: {
-    marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
+  primaryChargeButtonText: {
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: 0.3,
+  },
+  modalBody: {
+    paddingVertical: 4,
+  },
+  modalSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    height: 40,
+    borderRadius: 8,
     borderWidth: 1,
+    marginBottom: 10,
   },
-  splitTitle: {
-    fontSize: 12.5,
+  modalSearchInput: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 13,
+  },
+  customerModalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  custModalName: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  custModalPhone: {
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  cameraModalContainer: {
+    flex: 1,
+  },
+  cameraHeader: {
+    position: 'absolute',
+    top: 50,
+    left: 20,
+    right: 20,
+    zIndex: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  cameraTitle: {
+    color: '#FFFFFF',
+    fontSize: 17,
     fontWeight: '800',
-    marginBottom: 8,
   },
-  splitInputsRow: {
+  cameraCloseBtn: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  scannerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scannerTargetBox: {
+    width: 250,
+    height: 250,
+    position: 'relative',
+  },
+  targetCorner: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    borderColor: '#FFFFFF',
+  },
+  targetTopLeft: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+  },
+  targetTopRight: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+  },
+  targetBottomLeft: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+  },
+  targetBottomRight: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+  },
+  scannerInstructionText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 20,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  tenderTotalAmountDisplay: {
+    fontSize: 22,
+    fontWeight: '900',
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  tenderModesRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  balanceStatusRow: {
+  tenderChip: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tenderChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  splitTenderBox: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  splitTenderHeading: {
+    fontSize: 12,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  splitInputColumns: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  splitBalanceIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(150,150,150,0.15)',
   },
-  balanceStatusLabel: {
-    fontSize: 12,
+  splitBalanceText: {
+    fontSize: 11.5,
     fontWeight: '600',
   },
-  receiptContent: {
-    padding: 6,
+  balancedBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  balancedBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10.5,
+    fontWeight: '900',
+  },
+  unbalancedBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  unbalancedBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10.5,
+    fontWeight: '900',
+  },
+  receiptModalContainer: {
+    paddingVertical: 4,
   },
   receiptHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  receiptStoreName: {
+  receiptTradeName: {
     fontSize: 16,
     fontWeight: '900',
   },
-  receiptSub: {
+  receiptMetaText: {
     fontSize: 11.5,
     marginTop: 2,
   },
-  receiptInvNum: {
+  printStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  printStatusText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  receiptDivider: {
+    height: 1,
+    marginVertical: 10,
+  },
+  receiptInvNumber: {
     fontSize: 14,
     fontWeight: '800',
   },
@@ -1044,13 +1773,52 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginVertical: 4,
   },
-  divider: {
-    height: 1,
-    marginVertical: 10,
+  receiptItemTitle: {
+    fontSize: 13,
   },
-  receiptActionRow: {
+  receiptItemTotal: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  receiptSummaryLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 3,
+  },
+  receiptTotalLabel: {
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  receiptTotalVal: {
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  receiptActionsRow: {
     flexDirection: 'row',
     gap: 10,
     marginTop: 16,
+  },
+  ghostActionButton: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ghostActionText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  solidActionButton: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  solidActionText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

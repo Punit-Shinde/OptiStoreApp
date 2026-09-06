@@ -77,21 +77,21 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
               {/* Amount Display */}
-              <View style={[styles.amountCard, { backgroundColor: colors.inputBg }]}>
+              <View style={[styles.amountCard, { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1 }]}>
                 <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>TOTAL AMOUNT PAYABLE</Text>
                 <Text style={[styles.amountVal, { color: colors.text }]}>₹{amountRupees}</Text>
-                <Text style={[styles.vpaSub, { color: colors.primary }]}>
-                  VPA: <Text style={{ fontWeight: '800' }}>{safeVpa}</Text>
+                <Text style={[styles.vpaSub, { color: colors.textSecondary }]}>
+                  VPA: <Text style={{ fontWeight: '800', color: colors.text }}>{safeVpa}</Text>
                 </Text>
               </View>
 
               {/* 240x240 SVG QR Code with white padding */}
               <View style={styles.qrContainer}>
-                <View style={styles.qrWrapper}>
+                <View style={[styles.qrWrapper, { borderColor: colors.border, borderWidth: 1 }]}>
                   <QRCode
                     value={upiPayload}
                     size={220}
-                    color="#0F172A"
+                    color="#09090B"
                     backgroundColor="#FFFFFF"
                     quietZone={10}
                   />
@@ -106,11 +106,11 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                 <Text style={[styles.inputLabel, { color: colors.text }]}>
                   UPI Transaction ID / UTR Number (Optional)
                 </Text>
-                <View style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
-                  <IconifyIcon name="lucide:hash" size={16} color={colors.textTertiary} />
+                <View style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                  <IconifyIcon name="lucide:hash" size={16} color={colors.textSecondary} />
                   <TextInput
                     placeholder="Enter 12-digit UTR from customer phone"
-                    placeholderTextColor={colors.textTertiary}
+                    placeholderTextColor={colors.textSecondary}
                     value={utrNumber}
                     onChangeText={setUtrNumber}
                     keyboardType="numeric"
@@ -129,7 +129,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
               <View style={styles.actionsGroup}>
                 {/* 1. Payment Received (Emerald CTA) */}
                 <TouchableOpacity
-                  style={[styles.ctaButton, { backgroundColor: '#10B981' }]}
+                  style={[styles.ctaButton, { backgroundColor: colors.success }]}
                   activeOpacity={0.85}
                   onPress={handleConfirm}
                 >
@@ -139,12 +139,12 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
 
                 {/* 2. Network Lag: Mark Pending (Amber Outline) */}
                 <TouchableOpacity
-                  style={[styles.pendingButton, { borderColor: '#F59E0B' }]}
+                  style={[styles.pendingButton, { borderColor: colors.warning, backgroundColor: 'transparent' }]}
                   activeOpacity={0.85}
                   onPress={onMarkPending}
                 >
-                  <IconifyIcon name="lucide:clock" size={16} color="#F59E0B" />
-                  <Text style={[styles.pendingButtonText, { color: '#F59E0B' }]}>
+                  <IconifyIcon name="lucide:clock" size={16} color={colors.warning} />
+                  <Text style={[styles.pendingButtonText, { color: colors.warning }]}>
                     ⏳ Network Lag: Mark Pending
                   </Text>
                 </TouchableOpacity>

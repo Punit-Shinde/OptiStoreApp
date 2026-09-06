@@ -1,7 +1,14 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as SQLite from 'expo-sqlite';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+// Safe dynamic loader for GoogleSignin native module
+let GoogleSignin: any = null;
+try {
+  const gPkg = require('@react-native-google-signin/google-signin');
+  GoogleSignin = gPkg.GoogleSignin;
+} catch (err) {
+  console.log('[BackupEngine] GoogleSignin native module unavailable (Running in Expo Go).');
+}
 
 export interface BackupStatus {
   lastBackupTimestamp: number | null;
@@ -9,15 +16,36 @@ export interface BackupStatus {
 }
 
 /**
+ * Checks if native Google Sign-in is available in current runtime
+ */
+export function isGoogleSignInAvailable(): boolean {
+  return !!GoogleSignin && typeof GoogleSignin.configure === 'function';
+}
+
+/**
  * Configure Google Sign-In with hidden appDataFolder permissions
  */
 export function configureGoogleSignIn(): void {
+  if (!isGoogleSignInAvailable()) return;
   try {
     GoogleSignin.configure({
       scopes: ['https://www.googleapis.com/auth/drive.appdata'],
     });
   } catch (err) {
     console.warn('[BackupEngine] GoogleSignin configure error:', err);
+  }
+}
+
+/**
+ * Safely fetches logged in Google email if available
+ */
+export async function getGoogleConnectedEmail(): Promise<string | null> {
+  if (!isGoogleSignInAvailable()) return null;
+  try {
+    const currentUser = await GoogleSignin.getCurrentUser();
+    return currentUser?.user?.email || null;
+  } catch {
+    return null;
   }
 }
 
@@ -58,6 +86,10 @@ export async function createLocalSnapshot(db: SQLite.SQLiteDatabase): Promise<st
 export async function executeSafeCloudBackup(
   db: SQLite.SQLiteDatabase
 ): Promise<{ fileName: string; sizeBytes: number }> {
+  if (!isGoogleSignInAvailable()) {
+    throw new Error('Google Drive cloud backup requires a standalone APK build (eas:build). In Expo Go, please use the "Export / Share .db File" button below to export your complete database.');
+  }
+
   configureGoogleSignIn();
 
   // 1. Create local WAL-safe snapshot
