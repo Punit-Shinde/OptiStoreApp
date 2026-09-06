@@ -26,6 +26,7 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
+import { HubSearchPanel } from '../components/HubSearchPanel';
 import { getDatabase } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 
@@ -42,6 +43,7 @@ export type HubSubRoute =
 export const AppNavigator: React.FC = () => {
   const {
     colors,
+    themeMode,
     businessProfile,
     businessType,
     isLoaded,
@@ -53,11 +55,20 @@ export const AppNavigator: React.FC = () => {
     logout,
   } = useAppStore();
 
+  const isDarkMode =
+    colors.background === '#09090B' ||
+    colors.text === '#FAFAFA' ||
+    themeMode === 'dark';
+
   // Core Navigation State (Phase 2 Spec)
   const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
   const [activeHubSubRoute, setActiveHubSubRoute] = useState<HubSubRoute | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountVisible, setAccountVisible] = useState<boolean>(false);
+
+  // Hub Universal Search State
+  const [hubSearchActive, setHubSearchActive] = useState<boolean>(false);
+  const [hubSearchQuery, setHubSearchQuery] = useState<string>('');
 
   // Backup Watchdog State (Phase 6 Spec)
   const [backupHealth, setBackupHealth] = useState<BackupHealthResult>({
@@ -97,9 +108,32 @@ export const AppNavigator: React.FC = () => {
   const alertsCount =
     lowStockItems.length + pendingInvoices.length + (backupHealth.isHealthy ? 0 : 1);
 
+  // Search Navigation Handlers
+  const handleNavigateTab = (tab: PrimaryTab, subRoute?: HubSubRoute | null) => {
+    setHubSearchActive(false);
+    setHubSearchQuery('');
+    setActiveTab(tab);
+    if (subRoute !== undefined) {
+      setActiveHubSubRoute(subRoute);
+    }
+  };
+
+  const handleOpenModal = (modal: 'profile' | 'plans' | 'pin') => {
+    setHubSearchActive(false);
+    setHubSearchQuery('');
+    if (modal === 'profile') setProfileModalVisible(true);
+    if (modal === 'plans') setPlansModalVisible(true);
+    if (modal === 'pin') setPinModalVisible(true);
+  };
+
   // Hardware Android Back Button Handler
   useEffect(() => {
     const onBackPress = () => {
+      if (hubSearchActive) {
+        setHubSearchActive(false);
+        setHubSearchQuery('');
+        return true;
+      }
       if (profileModalVisible) {
         setProfileModalVisible(false);
         return true;
@@ -134,6 +168,7 @@ export const AppNavigator: React.FC = () => {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
   }, [
+    hubSearchActive,
     profileModalVisible,
     plansModalVisible,
     pinModalVisible,
@@ -213,8 +248,62 @@ export const AppNavigator: React.FC = () => {
 
   // Render Sub-Screen inside Hub
   const renderHubContent = () => {
-    if (!activeHubSubRoute) {
+    if (activeHubSubRoute) {
+      // Standardized Sub-route Renderer with "Back to Hub" Button
+      const activeItem = hubActions.find((a) => a.id === activeHubSubRoute);
+
       return (
+        <View style={{ flex: 1 }}>
+          {/* Standardized Sub-route Navigation Top Bar */}
+          <View
+            style={[
+              styles.subRouteBar,
+              { backgroundColor: colors.surface, borderBottomColor: colors.border },
+            ]}
+          >
+            <TouchableOpacity
+              style={[styles.backArrowBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
+              onPress={() => setActiveHubSubRoute(null)}
+              activeOpacity={0.7}
+            >
+              <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
+            </TouchableOpacity>
+            <Text style={[styles.subRouteTitle, { color: colors.text }]} numberOfLines={1}>
+              {activeItem?.title || activeHubSubRoute}
+            </Text>
+          </View>
+
+          {/* Render Sub-Screen */}
+          <View style={{ flex: 1 }}>
+            {activeHubSubRoute === 'Accounting' && <AccountingScreen />}
+            {activeHubSubRoute === 'CashRegister' && <CashRegisterScreen />}
+            {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
+            {activeHubSubRoute === 'Analytics' && <AnalyticsScreen />}
+            {activeHubSubRoute === 'Settings' && <SettingsScreen />}
+            {activeHubSubRoute === 'Collaborators' && <CollaboratorsScreen />}
+          </View>
+        </View>
+      );
+    }
+
+    if (hubSearchActive) {
+      return (
+        <HubSearchPanel
+          isSearchActive={hubSearchActive}
+          setIsSearchActive={setHubSearchActive}
+          searchQuery={hubSearchQuery}
+          setSearchQuery={setHubSearchQuery}
+          onNavigateTab={handleNavigateTab}
+          onOpenModal={handleOpenModal}
+          onLogout={logout}
+          colors={colors}
+          isDarkMode={isDarkMode}
+        />
+      );
+    }
+
+    return (
+      <View style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.hubScroll} showsVerticalScrollIndicator={false}>
           <View style={styles.hubHeaderSection}>
             <Text style={[styles.hubMainTitle, { color: colors.text }]}>Operations & Management Hub</Text>
@@ -258,42 +347,19 @@ export const AppNavigator: React.FC = () => {
             ))}
           </View>
         </ScrollView>
-      );
-    }
 
-    // Standardized Sub-route Renderer with "Back to Hub" Button
-    const activeItem = hubActions.find((a) => a.id === activeHubSubRoute);
-
-    return (
-      <View style={{ flex: 1 }}>
-        {/* Standardized Sub-route Navigation Top Bar */}
-        <View
-          style={[
-            styles.subRouteBar,
-            { backgroundColor: colors.surface, borderBottomColor: colors.border },
-          ]}
-        >
-          <TouchableOpacity
-            style={[styles.backArrowBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
-            onPress={() => setActiveHubSubRoute(null)}
-            activeOpacity={0.7}
-          >
-            <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={[styles.subRouteTitle, { color: colors.text }]} numberOfLines={1}>
-            {activeItem?.title || activeHubSubRoute}
-          </Text>
-        </View>
-
-        {/* Render Sub-Screen */}
-        <View style={{ flex: 1 }}>
-          {activeHubSubRoute === 'Accounting' && <AccountingScreen />}
-          {activeHubSubRoute === 'CashRegister' && <CashRegisterScreen />}
-          {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
-          {activeHubSubRoute === 'Analytics' && <AnalyticsScreen />}
-          {activeHubSubRoute === 'Settings' && <SettingsScreen />}
-          {activeHubSubRoute === 'Collaborators' && <CollaboratorsScreen />}
-        </View>
+        {/* Bottom Search Bar (Idle Trigger Mode) */}
+        <HubSearchPanel
+          isSearchActive={hubSearchActive}
+          setIsSearchActive={setHubSearchActive}
+          searchQuery={hubSearchQuery}
+          setSearchQuery={setHubSearchQuery}
+          onNavigateTab={handleNavigateTab}
+          onOpenModal={handleOpenModal}
+          onLogout={logout}
+          colors={colors}
+          isDarkMode={isDarkMode}
+        />
       </View>
     );
   };
