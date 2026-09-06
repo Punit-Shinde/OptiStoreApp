@@ -94,3 +94,99 @@ export async function sendKhataReminderWhatsApp(params: {
     }
   }
 }
+
+/**
+ * Sends a digital tax invoice receipt via WhatsApp or native SMS
+ */
+export async function sendInvoiceWhatsApp(params: {
+  customerName: string;
+  phone?: string;
+  invoiceNumber: string;
+  date: string;
+  totalAmount: number;
+  tradeName: string;
+  paymentMethod: string;
+  items: { name: string; quantity: number; price: number }[];
+  upiId?: string;
+}): Promise<boolean> {
+  const {
+    customerName,
+    phone,
+    invoiceNumber,
+    date,
+    totalAmount,
+    tradeName,
+    paymentMethod,
+    items,
+    upiId,
+  } = params;
+
+  if (!phone) {
+    Alert.alert('No Phone Number', 'This invoice does not have a customer phone number linked.');
+    return false;
+  }
+
+  const cleanPhone = cleanIndianPhoneNumber(phone);
+  if (!cleanPhone || cleanPhone.length < 10) {
+    Alert.alert('Invalid Phone Number', 'Customer phone number must contain at least 10 valid digits.');
+    return false;
+  }
+
+  const formattedTotal = totalAmount.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  const itemsListText = items
+    .slice(0, 8)
+    .map((item) => `• ${item.name} x${item.quantity} - ₹${(item.price * item.quantity).toFixed(2)}`)
+    .join('\n');
+
+  const moreItemsText = items.length > 8 ? `\n...and ${items.length - 8} more items` : '';
+
+  const messageText =
+    `🧾 *Tax Invoice - ${tradeName}*\n\n` +
+    `Dear ${customerName},\n` +
+    `Thank you for your purchase! Here is your invoice summary:\n\n` +
+    `*Invoice No:* #${invoiceNumber}\n` +
+    `*Date:* ${date}\n` +
+    `*Payment Mode:* ${paymentMethod}\n\n` +
+    `*Items:*\n${itemsListText}${moreItemsText}\n\n` +
+    `*Total Amount:* ₹${formattedTotal}\n\n` +
+    (upiId ? `Pay/Verify via UPI: *${upiId}*\n\n` : '') +
+    `Have a wonderful day! Visit again.`;
+
+  const encodedText = encodeURIComponent(messageText);
+  const whatsappUrl = `whatsapp://send?phone=91${cleanPhone}&text=${encodedText}`;
+  const fallbackSmsUrl = `sms:+91${cleanPhone}?body=${encodedText}`;
+
+  try {
+    const canOpenWhatsApp = await Linking.canOpenURL('whatsapp://send');
+    if (canOpenWhatsApp) {
+      await Linking.openURL(whatsappUrl);
+      return true;
+    } else {
+      const canOpenSms = await Linking.canOpenURL(fallbackSmsUrl);
+      if (canOpenSms) {
+        await Linking.openURL(fallbackSmsUrl);
+        return true;
+      } else {
+        Alert.alert(
+          'Messaging App Not Available',
+          'Neither WhatsApp nor SMS app could be launched on this device.'
+        );
+        return false;
+      }
+    }
+  } catch (err: any) {
+    console.error('[Messaging] Invoice share failed:', err);
+    try {
+      await Linking.openURL(fallbackSmsUrl);
+      return true;
+    } catch {
+      Alert.alert('Error', 'Unable to launch messaging service.');
+      return false;
+    }
+  }
+}
+

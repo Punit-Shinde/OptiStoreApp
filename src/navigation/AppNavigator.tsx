@@ -11,7 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { useAppStore } from '../lib/store';
-import { BillingScreen } from '../screens/BillingScreen';
+import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/InventoryScreen';
 import { KhataScreen } from '../screens/KhataScreen';
 import { AccountingScreen } from '../screens/AccountingScreen';
@@ -368,7 +368,7 @@ export const AppNavigator: React.FC = () => {
   const renderPrimaryContent = () => {
     switch (activeTab) {
       case 'POS':
-        return <BillingScreen />;
+        return <POSScreen />;
       case 'Inventory':
         return <InventoryScreen />;
       case 'Register':
@@ -378,7 +378,7 @@ export const AppNavigator: React.FC = () => {
       case 'Hub':
         return renderHubContent();
       default:
-        return <BillingScreen />;
+        return <POSScreen />;
     }
   };
 
