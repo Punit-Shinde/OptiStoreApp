@@ -9,6 +9,7 @@ import {
 import { SAMPLE_DATA_BY_MODEL } from './modelSampleData';
 import { getStorageItem, clearAllStorage, STORAGE_KEYS } from './storage';
 import { getThemeColors, type ThemeMode, type ThemeColors } from './theme';
+import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
 import {
   getDatabase,
   initDatabaseSchema,
@@ -131,6 +132,10 @@ export interface Invoice {
   invoiceType?: 'tax-invoice' | 'standard-bill';
   b2bDetails?: B2BDetails;
   taxSplit?: TaxSplit;
+  sellerTradeName?: string;
+  sellerGstin?: string;
+  sellerAddress?: string;
+  sellerPhone?: string;
 }
 
 export interface BusinessProfile {
@@ -234,6 +239,8 @@ interface AppContextType {
   
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
+  printerConfig: PrinterConfig;
+  updatePrinterConfig: (config: Partial<PrinterConfig>) => Promise<void>;
 }
 
 export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
@@ -292,6 +299,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [businessProfile, setBusinessProfile] = useState<BusinessProfile>(DEFAULT_BUSINESS_PROFILE);
   const [businessType, setBusinessTypeState] = useState<BusinessTypeId>('retail-wholesale');
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [printerConfig, setPrinterConfigState] = useState<PrinterConfig>(DEFAULT_PRINTER_CONFIG);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
   const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
@@ -438,10 +446,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         invoiceType: meta.invoiceType || 'tax-invoice',
         b2bDetails: meta.b2bDetails,
         taxSplit: meta.taxSplit,
+        sellerTradeName: tx.seller_trade_name_snapshot || undefined,
+        sellerGstin: tx.seller_gstin_snapshot || undefined,
+        sellerAddress: tx.seller_address_snapshot || undefined,
+        sellerPhone: tx.seller_phone_snapshot || undefined,
       };
     });
 
-    // 4. Load App Configurations
+    // 4. Load App & Hardware Configurations
+    const printerRaw = await getConfigValue('printer_config');
+    if (printerRaw) {
+      try {
+        setPrinterConfigState((prev) => ({ ...prev, ...JSON.parse(printerRaw) }));
+      } catch {}
+    }
     const profileRaw = await getConfigValue('business_profile');
     if (profileRaw) {
       try {
@@ -864,9 +882,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await db.runAsync('DELETE FROM transactions');
       await db.runAsync('DELETE FROM transaction_items');
       await db.runAsync('DELETE FROM ledger_entries');
+      // Plugged leaks: wipe cash shifts, staff rosters, attendance, and reset invoice sequences
+      await db.runAsync('DELETE FROM cash_shifts');
+      await db.runAsync('DELETE FROM staff');
+      await db.runAsync('DELETE FROM staff_attendance');
+      await db.runAsync('DELETE FROM invoice_sequences');
+
       await setConfigValue('contacts_metadata', '{}');
       await setConfigValue('transactions_metadata', '{}');
       await setConfigValue('business_profile', JSON.stringify(DEFAULT_BUSINESS_PROFILE));
+      await setConfigValue('last_backup_timestamp', '');
       await logAuditEvent('CLEAR_ALL_DATA', {});
     });
 
@@ -875,6 +900,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers([]);
     setInvoices([]);
     setBusinessProfile(DEFAULT_BUSINESS_PROFILE);
+  };
+
+  const updatePrinterConfig = async (configUpdate: Partial<PrinterConfig>) => {
+    const updated = { ...printerConfig, ...configUpdate };
+    setPrinterConfigState(updated);
+    await setConfigValue('printer_config', JSON.stringify(updated));
+    await logAuditEvent('PRINTER_CONFIG_UPDATED', { updatedKeys: Object.keys(configUpdate) });
   };
 
   const updateBusinessProfile = async (profileUpdate: Partial<BusinessProfile>) => {
@@ -1309,9 +1341,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           id, invoice_number, financial_year, contact_id, transaction_type,
           total_amount, tax_amount, net_payable, payment_mode,
           cash_paid, upi_paid, khata_added, upi_reference,
-          print_status, status, receipt_image_path, is_deleted,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          print_status, status, receipt_image_path,
+          seller_trade_name_snapshot, seller_gstin_snapshot, seller_address_snapshot, seller_phone_snapshot,
+          is_deleted, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           newId, officialInvoiceNum, fy, invoiceData.customerId, 'SALE',
           totalPaise, taxPaise, netPaise, invoiceData.paymentMethod,
@@ -1319,7 +1352,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           invoiceData.paymentMethod === 'UPI' ? netPaise : 0,
           invoiceData.status === 'Pending' ? netPaise : 0,
           null,
-          'PENDING_PRINT', invoiceData.status, null, 0,
+          'PENDING_PRINT', invoiceData.status, null,
+          businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
+          businessProfile.gstin || '',
+          businessProfile.address || '',
+          businessProfile.phone || '',
+          0,
           now, now
         ]
       );
@@ -1390,6 +1428,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: newId,
       invoiceNumber: officialInvoiceNum,
       date: dateStr,
+      sellerTradeName: businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
+      sellerGstin: businessProfile.gstin || '',
+      sellerAddress: businessProfile.address || '',
+      sellerPhone: businessProfile.phone || '',
     };
 
     setProducts((prev) => {
@@ -1544,6 +1586,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         returnInvoiceItems,
         updateBusinessProfile,
         reloadFromDatabase,
+        printerConfig,
+        updatePrinterConfig,
         activeTab,
         setActiveTab,
       }}

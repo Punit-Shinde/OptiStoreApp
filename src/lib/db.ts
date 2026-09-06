@@ -80,6 +80,10 @@ export interface TransactionRow {
   print_status: string;
   status: string;
   receipt_image_path?: string | null;
+  seller_trade_name_snapshot?: string | null;
+  seller_gstin_snapshot?: string | null;
+  seller_address_snapshot?: string | null;
+  seller_phone_snapshot?: string | null;
   is_deleted: number;
   created_at: number;
   updated_at: number;
@@ -291,6 +295,10 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
         print_status TEXT DEFAULT 'PENDING_PRINT',
         status TEXT DEFAULT 'COMPLETED',
         receipt_image_path TEXT,
+        seller_trade_name_snapshot TEXT,
+        seller_gstin_snapshot TEXT,
+        seller_address_snapshot TEXT,
+        seller_phone_snapshot TEXT,
         is_deleted INTEGER DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
@@ -415,6 +423,26 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
         'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
         [currentFY, `INV-${currentFY.slice(0, 4)}-`, 0]
       );
+    }
+
+    // 14. Idempotent migration: seller snapshot columns on transactions (CGST Rule 46)
+    try {
+      const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions);');
+      const colNames = txColumns.map((c) => c.name);
+      if (!colNames.includes('seller_trade_name_snapshot')) {
+        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_trade_name_snapshot TEXT;');
+      }
+      if (!colNames.includes('seller_gstin_snapshot')) {
+        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_gstin_snapshot TEXT;');
+      }
+      if (!colNames.includes('seller_address_snapshot')) {
+        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_address_snapshot TEXT;');
+      }
+      if (!colNames.includes('seller_phone_snapshot')) {
+        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_phone_snapshot TEXT;');
+      }
+    } catch (migErr) {
+      console.warn('[SQLite] Seller snapshot column migration notice:', migErr);
     }
   });
 

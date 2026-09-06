@@ -23,6 +23,12 @@ export interface CheckoutPayload {
   khataAdded: number; // In Paise
   upiRef?: string;
   items: CheckoutLineItem[];
+  sellerSnapshot?: {
+    tradeName: string;
+    gstin?: string;
+    address?: string;
+    phone?: string;
+  };
 }
 
 export interface CheckoutResult {
@@ -128,9 +134,30 @@ export async function executeBulletproofCheckout(
   const transactionId = Crypto.randomUUID();
   let officialInvoiceNum = '';
 
-  // 4. Atomic SQLite Transaction
+  // 4. Resolve Seller Snapshot for CGST Rule 46 Point-in-Time Compliance
+  let sellerTradeName = payload.sellerSnapshot?.tradeName || '';
+  let sellerGstin = payload.sellerSnapshot?.gstin || '';
+  let sellerAddress = payload.sellerSnapshot?.address || '';
+  let sellerPhone = payload.sellerSnapshot?.phone || '';
+
+  if (!sellerTradeName) {
+    try {
+      const profRow = await db.getFirstAsync<{ value: string }>(
+        "SELECT value FROM app_config WHERE key = 'business_profile'"
+      );
+      if (profRow?.value) {
+        const prof = JSON.parse(profRow.value);
+        sellerTradeName = prof.tradeName || prof.legalName || 'OptiStore Retailing';
+        sellerGstin = prof.gstin || '';
+        sellerAddress = prof.address || '';
+        sellerPhone = prof.phone || '';
+      }
+    } catch {}
+  }
+
+  // 5. Atomic SQLite Transaction
   await db.withTransactionAsync(async () => {
-    // 4.1. CGST Rule 46 Sequential Numbering
+    // 5.1. CGST Rule 46 Sequential Numbering
     const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
       'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
       [fyString]
@@ -152,7 +179,7 @@ export async function executeBulletproofCheckout(
       );
     }
 
-    // 4.2. Master row into transactions
+    // 5.2. Master row into transactions (stamping point-in-time seller snapshots)
     const txStatus =
       payload.mode === 'UPI' && payload.upiRef === 'PENDING'
         ? 'PENDING_UPI'
@@ -163,9 +190,10 @@ export async function executeBulletproofCheckout(
         id, invoice_number, financial_year, contact_id, transaction_type,
         total_amount, tax_amount, net_payable, payment_mode,
         cash_paid, upi_paid, khata_added, upi_reference,
-        print_status, status, receipt_image_path, is_deleted,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        print_status, status, receipt_image_path,
+        seller_trade_name_snapshot, seller_gstin_snapshot, seller_address_snapshot, seller_phone_snapshot,
+        is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         transactionId,
         officialInvoiceNum,
@@ -183,6 +211,10 @@ export async function executeBulletproofCheckout(
         'PENDING_PRINT',
         txStatus,
         null,
+        sellerTradeName,
+        sellerGstin,
+        sellerAddress,
+        sellerPhone,
         0,
         timestamp,
         timestamp,

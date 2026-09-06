@@ -365,11 +365,11 @@ export const InventoryScreen: React.FC = () => {
   // Available subpage segments
   const availableSegments: InventorySegment[] = useMemo(() => {
     const segs: InventorySegment[] = ['all', 'low', 'raw'];
-    if (businessConfig.allowManufacturedItems || manufacturedProducts.length > 0) {
+    if (businessConfig.showBOMBuilder || businessConfig.allowManufacturedItems || manufacturedProducts.length > 0) {
       segs.push('assemblies');
     }
     return segs;
-  }, [businessConfig.allowManufacturedItems, manufacturedProducts.length]);
+  }, [businessConfig.showBOMBuilder, businessConfig.allowManufacturedItems, manufacturedProducts.length]);
 
   // Swipe Left / Right Gesture Handler to navigate between Inventory subpages
   const panResponder = useMemo(

@@ -37,6 +37,7 @@ import {
   getIndianFinancialYear,
 } from '../lib/checkoutEngine';
 import { getDatabase } from '../lib/db';
+import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 
 export type TenderMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
 
@@ -46,6 +47,7 @@ export const BillingScreen: React.FC = () => {
     customers,
     businessProfile,
     businessConfig,
+    printerConfig,
     colors,
     themeMode,
     reloadFromDatabase,
@@ -472,6 +474,12 @@ export const BillingScreen: React.FC = () => {
         khataAdded: params.khataPaise,
         upiRef: params.upiRef,
         items: checkoutItems,
+        sellerSnapshot: {
+          tradeName: businessProfile.tradeName || 'OptiStore Flagship',
+          gstin: businessProfile.gstin || '',
+          address: businessProfile.address || '',
+          phone: businessProfile.phone || '',
+        },
       });
 
       const createdInvoice: Invoice = {
@@ -505,6 +513,10 @@ export const BillingScreen: React.FC = () => {
           companyName: selectedCustomer?.name || '',
         },
         taxSplit,
+        sellerTradeName: businessProfile.tradeName || 'OptiStore Flagship',
+        sellerGstin: businessProfile.gstin || '',
+        sellerAddress: businessProfile.address || '',
+        sellerPhone: businessProfile.phone || '',
       };
 
       await reloadFromDatabase();
@@ -527,15 +539,16 @@ export const BillingScreen: React.FC = () => {
   const handlePrintReceipt = async () => {
     if (!receiptInvoice) return;
     try {
+      const text = generateReceiptText(receiptInvoice, businessProfile, printerConfig);
+      await executePrintOrSpool(text, printerConfig);
       const db = await getDatabase();
       await db.runAsync(
         'UPDATE transactions SET print_status = ?, updated_at = ? WHERE id = ?',
         ['PRINTED', Date.now(), receiptInvoice.id]
       );
       setPrintStatus('PRINTED');
-      Alert.alert('Print Spooler', `Invoice #${receiptInvoice.invoiceNumber} queued to thermal counter printer.`);
-    } catch (err) {
-      Alert.alert('Printer Error', 'Failed to communicate with printer driver.');
+    } catch (err: any) {
+      Alert.alert('Printer Error', err?.message || 'Failed to communicate with printer driver.');
     }
   };
 
@@ -1194,9 +1207,15 @@ export const BillingScreen: React.FC = () => {
           <View style={styles.receiptModalContainer}>
             <View style={styles.receiptHeaderRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.receiptTradeName, { color: mono.textPrimary }]}>{businessProfile.tradeName}</Text>
-                <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>{businessProfile.address}</Text>
-                <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>GSTIN: {businessProfile.gstin}</Text>
+                <Text style={[styles.receiptTradeName, { color: mono.textPrimary }]}>
+                  {receiptInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
+                </Text>
+                <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>
+                  {receiptInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
+                </Text>
+                <Text style={[styles.receiptMetaText, { color: mono.textSecondary }]}>
+                  GSTIN: {receiptInvoice.sellerGstin || businessProfile.gstin || 'Unregistered'}
+                </Text>
               </View>
               <View
                 style={[

@@ -18,6 +18,7 @@ import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { sendInvoiceWhatsApp } from '../lib/messaging';
+import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 
 export interface InvoicesScreenProps {
   onNewBill?: () => void;
@@ -30,6 +31,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     invoices,
     updateInvoiceStatus,
     businessProfile,
+    printerConfig,
     colors,
     themeMode,
     reloadFromDatabase,
@@ -132,12 +134,10 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     }
   };
 
-  // Handle Thermal Print Simulation
-  const handlePrint = (inv: Invoice) => {
-    Alert.alert(
-      'Thermal Spooler',
-      `Invoice #${inv.invoiceNumber} (₹${inv.totalAmount.toFixed(2)}) sent to counter thermal receipt printer.`
-    );
+  // Handle Dynamic Thermal Print Dispatch
+  const handlePrint = async (inv: Invoice) => {
+    const text = generateReceiptText(inv, businessProfile, printerConfig);
+    await executePrintOrSpool(text, printerConfig);
   };
 
   // Handle WhatsApp Receipt
@@ -458,17 +458,17 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
       >
         {selectedInvoice && (
           <View style={styles.modalBody}>
-            {/* Store & Tax Header */}
+            {/* Store & Tax Header (Point-in-Time Snapshot under CGST Rule 46) */}
             <View style={[styles.receiptStoreBlock, { borderBottomColor: colors.border }]}>
               <Text style={[styles.receiptTradeName, { color: colors.text }]}>
-                {businessProfile.tradeName || 'OptiStore Retailing'}
+                {selectedInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
               </Text>
               <Text style={[styles.receiptMeta, { color: colors.textSecondary }]}>
-                {businessProfile.address || 'Counter POS Terminal'}
+                {selectedInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
               </Text>
-              {businessProfile.gstin ? (
+              {(selectedInvoice.sellerGstin || businessProfile.gstin) ? (
                 <Text style={[styles.receiptGstText, { color: colors.primary }]}>
-                  GSTIN: {businessProfile.gstin}
+                  GSTIN: {selectedInvoice.sellerGstin || businessProfile.gstin}
                 </Text>
               ) : null}
             </View>

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  TextInput,
+  Switch,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
@@ -14,13 +16,33 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
+import { Modal } from '../components/ui/Modal';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import type { ThemeMode } from '../lib/theme';
 import { getDatabase } from '../lib/db';
-import { executeSafeCloudBackup, exportDatabaseFile, configureGoogleSignIn, getGoogleConnectedEmail } from '../lib/backupEngine';
+import {
+  executeSafeCloudBackup,
+  exportDatabaseFile,
+  configureGoogleSignIn,
+  getGoogleConnectedEmail,
+} from '../lib/backupEngine';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
+import {
+  type PaperWidth,
+  type PrinterInterface,
+  type RupeeSymbolMode,
+  type PrinterConfig,
+  generateTestReceipt,
+  executePrintOrSpool,
+} from '../lib/printerEngine';
 
-type SettingSectionKey = 'theme' | 'business_model' | 'legal_profile' | 'database_cloud' | 'integrations';
+type SettingSectionKey =
+  | 'theme'
+  | 'business_model'
+  | 'legal_profile'
+  | 'hardware_printer'
+  | 'database_cloud'
+  | 'integrations';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -32,14 +54,16 @@ export const SettingsScreen: React.FC = () => {
     clearAllData,
     themeMode,
     setThemeMode,
+    printerConfig,
+    updatePrinterConfig,
     colors,
   } = useAppStore();
 
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
-  // Accordion State: only one card expanded at a time
-  const [expandedSection, setExpandedSection] = useState<SettingSectionKey | null>('theme');
+  // Accordion State
+  const [expandedSection, setExpandedSection] = useState<SettingSectionKey | null>('hardware_printer');
 
   const toggleSection = (section: SettingSectionKey) => {
     setExpandedSection((prev) => (prev === section ? null : section));
@@ -55,27 +79,17 @@ export const SettingsScreen: React.FC = () => {
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
-  // Load health & Google account info
-  const loadBackupStatus = async () => {
-    try {
-      configureGoogleSignIn();
-      const db = await getDatabase();
-      const health = await checkBackupHealth(db);
-      setBackupHealth(health);
+  // Printer Local State
+  const [paperWidth, setPaperWidth] = useState<PaperWidth>(printerConfig.paperWidth || '58mm');
+  const [printerInterface, setPrinterInterface] = useState<PrinterInterface>(printerConfig.interfaceType || 'bluetooth');
+  const [targetIdentifier, setTargetIdentifier] = useState<string>(printerConfig.targetIdentifier || '00:11:22:33:AA:BB');
+  const [autoCut, setAutoCut] = useState<boolean>(printerConfig.autoCut ?? true);
+  const [rupeeMode, setRupeeMode] = useState<RupeeSymbolMode>(printerConfig.rupeeSymbolMode || 'fallback_rs');
+  const [feedLines, setFeedLines] = useState<number>(printerConfig.feedLines || 3);
+  const [receiptPreviewText, setReceiptPreviewText] = useState<string | null>(null);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState<boolean>(false);
 
-      const email = await getGoogleConnectedEmail();
-      if (email) {
-        setGoogleEmail(email);
-      }
-    } catch (err) {
-      console.warn('[SettingsScreen] Failed to load backup status:', err);
-    }
-  };
-
-  React.useEffect(() => {
-    loadBackupStatus();
-  }, []);
-
+  // Business Profile Form State
   const [tradeName, setTradeName] = useState(businessProfile.tradeName);
   const [legalName, setLegalName] = useState(businessProfile.legalName);
   const [gstin, setGstin] = useState(businessProfile.gstin);
@@ -89,26 +103,95 @@ export const SettingsScreen: React.FC = () => {
   const [bankIfsc, setBankIfsc] = useState(businessProfile.bankIfsc || '');
   const [upiId, setUpiId] = useState(businessProfile.upiId || '');
 
-  const handleSaveProfile = () => {
+  // Load health & Google account info
+  const loadBackupStatus = async () => {
+    try {
+      configureGoogleSignIn();
+      const db = await getDatabase();
+      const health = await checkBackupHealth(db);
+      setBackupHealth(health);
+
+      const emailResult = await getGoogleConnectedEmail();
+      if (emailResult) {
+        setGoogleEmail(emailResult);
+      }
+    } catch (err) {
+      console.warn('[SettingsScreen] Failed to load backup status:', err);
+    }
+  };
+
+  useEffect(() => {
+    loadBackupStatus();
+  }, []);
+
+  const handleSaveProfile = async () => {
     const selectedState = INDIAN_STATES.find((s) => s.code === stateCode);
 
-    updateBusinessProfile({
-      tradeName,
-      legalName,
-      gstin,
-      pan,
-      stateCode,
+    await updateBusinessProfile({
+      tradeName: tradeName.trim(),
+      legalName: legalName.trim(),
+      gstin: gstin.trim().toUpperCase(),
+      pan: pan.trim().toUpperCase(),
+      stateCode: stateCode.trim(),
       stateName: selectedState ? selectedState.name : 'State',
-      address,
-      phone,
-      email,
-      bankName,
-      bankAccountNumber,
-      bankIfsc,
-      upiId,
+      address: address.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      bankName: bankName.trim(),
+      bankAccountNumber: bankAccountNumber.trim(),
+      bankIfsc: bankIfsc.trim().toUpperCase(),
+      upiId: upiId.trim(),
     });
 
-    Alert.alert('Profile Saved', 'Business GST and store profile updated successfully.');
+    Alert.alert(
+      'Profile Saved',
+      'Business GST and store profile updated successfully.\n(Past invoice records retain their point-in-time snapshots per CGST Rule 46).'
+    );
+  };
+
+  const handleSavePrinterConfig = async () => {
+    const colWidth = paperWidth === '58mm' ? 32 : 48;
+    await updatePrinterConfig({
+      paperWidth,
+      columnWidth: colWidth,
+      interfaceType: printerInterface,
+      targetIdentifier: targetIdentifier.trim(),
+      autoCut,
+      rupeeSymbolMode: rupeeMode,
+      feedLines,
+    });
+    Alert.alert('Printer Config Saved', `Hardware preferences updated for ${paperWidth} (${colWidth} columns).`);
+  };
+
+  const handlePrintTestReceipt = async () => {
+    const activeCfg: PrinterConfig = {
+      paperWidth,
+      columnWidth: paperWidth === '58mm' ? 32 : 48,
+      interfaceType: printerInterface,
+      targetIdentifier: targetIdentifier.trim(),
+      autoCut,
+      rupeeSymbolMode: rupeeMode,
+      feedLines,
+    };
+
+    const receipt = generateTestReceipt(businessProfile, activeCfg);
+    setReceiptPreviewText(receipt);
+    setIsPreviewModalOpen(true);
+  };
+
+  const handleDispatchPrint = async () => {
+    if (!receiptPreviewText) return;
+    const activeCfg: PrinterConfig = {
+      paperWidth,
+      columnWidth: paperWidth === '58mm' ? 32 : 48,
+      interfaceType: printerInterface,
+      targetIdentifier: targetIdentifier.trim(),
+      autoCut,
+      rupeeSymbolMode: rupeeMode,
+      feedLines,
+    };
+    setIsPreviewModalOpen(false);
+    await executePrintOrSpool(receiptPreviewText, activeCfg);
   };
 
   const handleLoadSampleData = () => {
@@ -131,15 +214,16 @@ export const SettingsScreen: React.FC = () => {
   const handleClearData = () => {
     Alert.alert(
       'Clear All Local Data',
-      'This will remove all products, suppliers, customers, and invoices stored locally on this device. Are you sure?',
+      'This will safely wipe all products, suppliers, customers, invoices, cash shifts, staff rosters, and sequence numbers. Schema migrations remain intact. Continue?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Clear Data',
           style: 'destructive',
-          onPress: () => {
-            clearAllData();
-            Alert.alert('Storage Cleared', 'All local data has been cleared.');
+          onPress: async () => {
+            await clearAllData();
+            await loadBackupStatus();
+            Alert.alert('Storage Cleared', 'All local records, shifts, and sequences have been cleanly cleared.');
           },
         },
       ]
@@ -158,7 +242,7 @@ export const SettingsScreen: React.FC = () => {
       );
     } catch (err: any) {
       console.error('[SettingsScreen] Backup failed:', err);
-      Alert.alert('Backup Failed', err?.message || 'Could not complete Google Drive backup.');
+      Alert.alert('Backup Notice', err?.message || 'Could not complete Google Drive backup.');
     } finally {
       setIsBackingUp(false);
     }
@@ -183,17 +267,404 @@ export const SettingsScreen: React.FC = () => {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.title, { color: colors.text }]}>Settings & Business Profile</Text>
+      <Text style={[styles.title, { color: colors.text }]}>Settings & Hardware</Text>
 
-      {/* 1. Appearance & Theme Accordion Card */}
+      {/* 1. Hardware & Bluetooth ESC/POS Thermal Printer Accordion Card */}
+      <Card style={styles.sectionCard}>
+        <TouchableOpacity
+          style={styles.accordionHeader}
+          onPress={() => toggleSection('hardware_printer')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:printer" size={18} color={colors.text} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={[styles.accordionTitle, { color: colors.text }]}>Hardware & Thermal Printer</Text>
+            <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
+              {paperWidth} ({paperWidth === '58mm' ? '32' : '48'} cols) • {printerInterface.toUpperCase()}
+            </Text>
+          </View>
+          <IconifyIcon
+            name={expandedSection === 'hardware_printer' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </TouchableOpacity>
+
+        {expandedSection === 'hardware_printer' && (
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
+            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+              Configure counter receipt printers. Layout formatting adapts dynamically to eliminate jagged line-wrapping on 58mm mobile heads.
+            </Text>
+
+            {/* Paper Width & Column Pitch */}
+            <Text style={[styles.subHeader, { color: colors.text }]}>Paper Width & Character Pitch</Text>
+            <View style={styles.pillRow}>
+              {[
+                { id: '58mm' as PaperWidth, label: '58mm (32 Columns)', desc: 'Mobile POS / Bluetooth' },
+                { id: '80mm' as PaperWidth, label: '80mm (48 Columns)', desc: 'Standard Counter Thermal' },
+              ].map((p) => {
+                const isSelected = paperWidth === p.id;
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: isSelected ? colors.primary : colors.surfaceElevated,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setPaperWidth(p.id)}
+                  >
+                    <Text style={[styles.pillBtnText, { color: isSelected ? primaryContrast : colors.text }]}>
+                      {p.label}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: isSelected ? primaryContrast : colors.textSecondary, marginTop: 2 }}>
+                      {p.desc}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Connection Interface */}
+            <Text style={[styles.subHeader, { color: colors.text, marginTop: 14 }]}>Connection Interface</Text>
+            <View style={styles.pillRow}>
+              {[
+                { id: 'bluetooth' as PrinterInterface, label: 'Bluetooth', icon: 'lucide:bluetooth' as const },
+                { id: 'network' as PrinterInterface, label: 'Network / LAN', icon: 'lucide:wifi' as const },
+                { id: 'usb' as PrinterInterface, label: 'USB OTG', icon: 'lucide:usb' as const },
+              ].map((iface) => {
+                const isSelected = printerInterface === iface.id;
+                return (
+                  <TouchableOpacity
+                    key={iface.id}
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: isSelected ? colors.primary : colors.surfaceElevated,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setPrinterInterface(iface.id)}
+                  >
+                    <IconifyIcon name={iface.icon} size={14} color={isSelected ? primaryContrast : colors.text} />
+                    <Text style={[styles.pillBtnText, { color: isSelected ? primaryContrast : colors.text, marginTop: 3 }]}>
+                      {iface.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Target Identifier Input */}
+            <Text style={[styles.subHeader, { color: colors.text, marginTop: 14 }]}>
+              {printerInterface === 'bluetooth'
+                ? 'Target Device Bluetooth MAC'
+                : printerInterface === 'network'
+                ? 'Printer IP Address'
+                : 'USB Device Identifier'}
+            </Text>
+            <View style={[styles.monoInputWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+              <TextInput
+                value={targetIdentifier}
+                onChangeText={setTargetIdentifier}
+                placeholder={printerInterface === 'bluetooth' ? '00:11:22:33:AA:BB' : '192.168.1.100'}
+                placeholderTextColor={colors.textTertiary}
+                autoCapitalize="characters"
+                style={[styles.monoInput, { color: colors.text }]}
+              />
+            </View>
+
+            {/* Rupee Symbol & Formatting Toggles */}
+            <Text style={[styles.subHeader, { color: colors.text, marginTop: 14 }]}>Print Formatting & Codepage</Text>
+            <View style={styles.pillRow}>
+              {[
+                { id: 'fallback_rs' as RupeeSymbolMode, label: "ASCII 'Rs.' (Recommended)", desc: 'Prevents corrupted glyphs' },
+                { id: 'wpc1252' as RupeeSymbolMode, label: "Unicode '₹' (WPC1252)", desc: 'Requires modern printhead' },
+              ].map((rm) => {
+                const isSelected = rupeeMode === rm.id;
+                return (
+                  <TouchableOpacity
+                    key={rm.id}
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: isSelected ? colors.primary : colors.surfaceElevated,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setRupeeMode(rm.id)}
+                  >
+                    <Text style={[styles.pillBtnText, { color: isSelected ? primaryContrast : colors.text }]}>
+                      {rm.label}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: isSelected ? primaryContrast : colors.textSecondary, marginTop: 2 }}>
+                      {rm.desc}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Hardware Switches */}
+            <View style={[styles.switchRow, { borderBottomColor: colors.border }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.switchLabel, { color: colors.text }]}>Auto-Cut Paper (GS V 66 0)</Text>
+                <Text style={[styles.switchDesc, { color: colors.textSecondary }]}>
+                  Send automated paper-cutter knife command at conclusion of bill.
+                </Text>
+              </View>
+              <Switch
+                value={autoCut}
+                onValueChange={setAutoCut}
+                thumbColor={autoCut ? colors.primary : colors.textTertiary}
+                trackColor={{ false: colors.border, true: colors.primaryLight }}
+              />
+            </View>
+
+            {/* Feed lines stepper */}
+            <View style={[styles.switchRow, { borderBottomColor: colors.border }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.switchLabel, { color: colors.text }]}>Receipt Tear Feed Margin</Text>
+                <Text style={[styles.switchDesc, { color: colors.textSecondary }]}>
+                  Blank lines fed past cutter: {feedLines} lines
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TouchableOpacity
+                  style={[styles.stepBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+                  onPress={() => setFeedLines((f) => Math.max(1, f - 1))}
+                >
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>-</Text>
+                </TouchableOpacity>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text, minWidth: 20, textAlign: 'center' }}>
+                  {feedLines}
+                </Text>
+                <TouchableOpacity
+                  style={[styles.stepBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+                  onPress={() => setFeedLines((f) => Math.min(6, f + 1))}
+                >
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Actions */}
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+              <Button
+                title="Print Test Receipt"
+                icon={<IconifyIcon name="lucide:printer" size={15} color={colors.text} />}
+                variant="outline"
+                onPress={handlePrintTestReceipt}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Save Printer Settings"
+                variant="primary"
+                onPress={handleSavePrinterConfig}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        )}
+      </Card>
+
+      {/* 2. Legal Business & GST Profile Accordion Card */}
+      <Card style={styles.sectionCard}>
+        <TouchableOpacity
+          style={styles.accordionHeader}
+          onPress={() => toggleSection('legal_profile')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:receipt" size={18} color={colors.text} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={[styles.accordionTitle, { color: colors.text }]}>Legal Business & GST Profile</Text>
+            <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
+              {tradeName || 'GSTIN & Store Details'}
+            </Text>
+          </View>
+          <IconifyIcon
+            name={expandedSection === 'legal_profile' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </TouchableOpacity>
+
+        {expandedSection === 'legal_profile' && (
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
+            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+              Statutory seller credentials under CGST Rule 46. Past invoices preserve historical snapshots upon edit.
+            </Text>
+
+            <Input label="Store / Trade Name" value={tradeName} onChangeText={setTradeName} />
+            <Input label="Legal Company Name" value={legalName} onChangeText={setLegalName} />
+
+            {/* Monospace GSTIN */}
+            <View style={styles.fieldWrap}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Store GSTIN (15 Digits)</Text>
+              <View style={[styles.monoInputWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+                <TextInput
+                  value={gstin}
+                  onChangeText={setGstin}
+                  autoCapitalize="characters"
+                  placeholder="27AAAAA0000A1Z5"
+                  placeholderTextColor={colors.textTertiary}
+                  style={[styles.monoInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            {/* Monospace PAN */}
+            <View style={styles.fieldWrap}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>PAN Number</Text>
+              <View style={[styles.monoInputWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+                <TextInput
+                  value={pan}
+                  onChangeText={setPan}
+                  autoCapitalize="characters"
+                  placeholder="AAAAA0000A"
+                  placeholderTextColor={colors.textTertiary}
+                  style={[styles.monoInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.rowInputs}>
+              <Input
+                label="State Code"
+                value={stateCode}
+                onChangeText={setStateCode}
+                keyboardType="numeric"
+                containerStyle={{ flex: 1, marginRight: 6 }}
+              />
+              <Input
+                label="Support Phone"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                containerStyle={{ flex: 1, marginLeft: 6 }}
+              />
+            </View>
+
+            <Input label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
+            <Input label="Billing Address" value={address} onChangeText={setAddress} multiline numberOfLines={2} />
+
+            <Text style={[styles.subHeader, { color: colors.text, marginTop: 12 }]}>Settlement Bank & UPI Details</Text>
+            <Input label="Bank Name" value={bankName} onChangeText={setBankName} placeholder="HDFC Bank" />
+            <Input label="Account Number" value={bankAccountNumber} onChangeText={setBankAccountNumber} keyboardType="numeric" />
+
+            {/* Monospace IFSC */}
+            <View style={styles.fieldWrap}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Bank IFSC Code</Text>
+              <View style={[styles.monoInputWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+                <TextInput
+                  value={bankIfsc}
+                  onChangeText={setBankIfsc}
+                  autoCapitalize="characters"
+                  placeholder="HDFC0001234"
+                  placeholderTextColor={colors.textTertiary}
+                  style={[styles.monoInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            {/* Monospace UPI ID */}
+            <View style={styles.fieldWrap}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Primary UPI VPA / QR ID</Text>
+              <View style={[styles.monoInputWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+                <TextInput
+                  value={upiId}
+                  onChangeText={setUpiId}
+                  autoCapitalize="none"
+                  placeholder="store@upi"
+                  placeholderTextColor={colors.textTertiary}
+                  style={[styles.monoInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            <Button title="Save Profile Settings" onPress={handleSaveProfile} style={{ marginTop: 14 }} />
+          </View>
+        )}
+      </Card>
+
+      {/* 3. Business Operational Model Accordion Card */}
+      <Card style={styles.sectionCard}>
+        <TouchableOpacity
+          style={styles.accordionHeader}
+          onPress={() => toggleSection('business_model')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:store" size={18} color={colors.text} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={[styles.accordionTitle, { color: colors.text }]}>Business Operational Model</Text>
+            <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
+              {BUSINESS_CONFIGS[businessType]?.title || 'Select model'}
+            </Text>
+          </View>
+          <IconifyIcon
+            name={expandedSection === 'business_model' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </TouchableOpacity>
+
+        {expandedSection === 'business_model' && (
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
+            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary, marginBottom: 12 }]}>
+              Select your business vertical to adjust inventory tabs, dual-pricing slabs, and automated raw material deduction.
+            </Text>
+
+            {Object.values(BUSINESS_CONFIGS).map((cfg) => {
+              const isSelected = businessType === cfg.id;
+
+              return (
+                <TouchableOpacity
+                  key={cfg.id}
+                  style={[
+                    styles.modelCard,
+                    {
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                      borderWidth: isSelected ? 2 : 1,
+                    },
+                  ]}
+                  onPress={() => setBusinessType(cfg.id)}
+                >
+                  <View style={styles.modelHeader}>
+                    <Text style={[styles.modelTitle, { color: colors.text }]}>
+                      {cfg.title}
+                    </Text>
+                    {isSelected && <Badge label="Active Model" variant="primary" />}
+                  </View>
+                  <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 4 }}>
+                    {cfg.showBOMBuilder ? '• BOM Recipe Assemblies ' : '• Direct Stock '}
+                    {cfg.showDualPricingInputs ? '• Retail & Wholesale Pricing ' : '• Flat Retail Pricing '}
+                    {cfg.deductRawMaterialsOnSale ? '• Auto-deduct Raw Material ' : ''}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </Card>
+
+      {/* 4. Appearance & Theme Accordion Card */}
       <Card style={styles.sectionCard}>
         <TouchableOpacity
           style={styles.accordionHeader}
           onPress={() => toggleSection('theme')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.primaryLight }]}>
-            <IconifyIcon name="lucide:sun" size={18} color={colors.primary} />
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:sun" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={[styles.accordionTitle, { color: colors.text }]}>Appearance & Theme</Text>
@@ -209,12 +680,12 @@ export const SettingsScreen: React.FC = () => {
         </TouchableOpacity>
 
         {expandedSection === 'theme' && (
-          <View style={[styles.accordionBody, { borderTopColor: colors.divider }]}>
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
             <View style={styles.themeRow}>
               {[
-                { id: 'light', label: 'Light', icon: 'lucide:sun' as const },
-                { id: 'dark', label: 'Dark', icon: 'lucide:moon' as const },
-                { id: 'system', label: 'System', icon: 'lucide:laptop' as const },
+                { id: 'light' as ThemeMode, label: 'Light', icon: 'lucide:sun' as const },
+                { id: 'dark' as ThemeMode, label: 'Dark', icon: 'lucide:moon' as const },
+                { id: 'system' as ThemeMode, label: 'System', icon: 'lucide:laptop' as const },
               ].map((t) => {
                 const isActive = themeMode === t.id;
                 return (
@@ -223,11 +694,11 @@ export const SettingsScreen: React.FC = () => {
                     style={[
                       styles.themeBtn,
                       {
-                        backgroundColor: isActive ? colors.primary : colors.inputBg,
-                        borderColor: isActive ? colors.primary : colors.inputBorder,
+                        backgroundColor: isActive ? colors.primary : colors.surfaceElevated,
+                        borderColor: isActive ? colors.primary : colors.border,
                       },
                     ]}
-                    onPress={() => setThemeMode(t.id as ThemeMode)}
+                    onPress={() => setThemeMode(t.id)}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <IconifyIcon
@@ -253,140 +724,26 @@ export const SettingsScreen: React.FC = () => {
         )}
       </Card>
 
-      {/* 2. Business Operational Model Accordion Card */}
-      <Card style={styles.sectionCard}>
-        <TouchableOpacity
-          style={styles.accordionHeader}
-          onPress={() => toggleSection('business_model')}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.primaryLight }]}>
-            <IconifyIcon name="lucide:store" size={18} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[styles.accordionTitle, { color: colors.text }]}>Business Operational Model</Text>
-            <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
-              {BUSINESS_CONFIGS[businessType]?.title || 'Select model'}
-            </Text>
-          </View>
-          <IconifyIcon
-            name={expandedSection === 'business_model' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
-            size={18}
-            color={colors.textSecondary}
-          />
-        </TouchableOpacity>
-
-        {expandedSection === 'business_model' && (
-          <View style={[styles.accordionBody, { borderTopColor: colors.divider }]}>
-            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary, marginBottom: 10 }]}>
-              Select your business vertical to dynamically adjust capability flags, BOM tools, and default sales channels.
-            </Text>
-
-            {Object.values(BUSINESS_CONFIGS).map((cfg) => {
-              const isSelected = businessType === cfg.id;
-
-              return (
-                <TouchableOpacity
-                  key={cfg.id}
-                  style={[
-                    styles.modelCard,
-                    {
-                      backgroundColor: isSelected ? colors.primaryLight : colors.surfaceElevated,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                  onPress={() => setBusinessType(cfg.id)}
-                >
-                  <View style={styles.modelHeader}>
-                    <Text style={[styles.modelTitle, { color: isSelected ? colors.primary : colors.text }]}>
-                      {cfg.title}
-                    </Text>
-                    {isSelected && <Badge label="Active Model" variant="primary" />}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-      </Card>
-
-      {/* 3. Legal Business & GST Profile Accordion Card */}
-      <Card style={styles.sectionCard}>
-        <TouchableOpacity
-          style={styles.accordionHeader}
-          onPress={() => toggleSection('legal_profile')}
-          activeOpacity={0.7}
-        >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.primaryLight }]}>
-            <IconifyIcon name="lucide:receipt" size={18} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[styles.accordionTitle, { color: colors.text }]}>Legal Business & GST Profile</Text>
-            <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
-              {tradeName || 'GSTIN & Store Details'}
-            </Text>
-          </View>
-          <IconifyIcon
-            name={expandedSection === 'legal_profile' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
-            size={18}
-            color={colors.textSecondary}
-          />
-        </TouchableOpacity>
-
-        {expandedSection === 'legal_profile' && (
-          <View style={[styles.accordionBody, { borderTopColor: colors.divider }]}>
-            <Input label="Store / Trade Name" value={tradeName} onChangeText={setTradeName} />
-            <Input label="Legal Company Name" value={legalName} onChangeText={setLegalName} />
-            <Input label="Store GSTIN" value={gstin} onChangeText={setGstin} autoCapitalize="characters" />
-            <Input label="PAN Number" value={pan} onChangeText={setPan} autoCapitalize="characters" />
-
-            <View style={styles.rowInputs}>
-              <Input
-                label="State Code"
-                value={stateCode}
-                onChangeText={setStateCode}
-                keyboardType="numeric"
-                containerStyle={{ flex: 1, marginRight: 6 }}
-              />
-              <Input
-                label="Phone"
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-                containerStyle={{ flex: 1, marginLeft: 6 }}
-              />
-            </View>
-
-            <Input label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
-            <Input label="Billing Address" value={address} onChangeText={setAddress} multiline numberOfLines={2} />
-
-            <Text style={[styles.subHeader, { color: colors.text }]}>Bank & UPI Payment Details</Text>
-            <Input label="Bank Name" value={bankName} onChangeText={setBankName} placeholder="HDFC Bank" />
-            <Input label="Account Number" value={bankAccountNumber} onChangeText={setBankAccountNumber} keyboardType="numeric" />
-            <Input label="IFSC Code" value={bankIfsc} onChangeText={setBankIfsc} autoCapitalize="characters" />
-            <Input label="UPI ID" value={upiId} onChangeText={setUpiId} placeholder="store@upi" />
-
-            <Button title="Save Profile Settings" onPress={handleSaveProfile} style={{ marginTop: 12 }} />
-          </View>
-        )}
-      </Card>
-
-      {/* 4. Database & Cloud Protection Accordion Card */}
+      {/* 5. Database & Cloud Protection Accordion Card */}
       <Card style={styles.sectionCard}>
         <TouchableOpacity
           style={styles.accordionHeader}
           onPress={() => toggleSection('database_cloud')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.primaryLight }]}>
-            <IconifyIcon name="lucide:shield" size={18} color={colors.primary} />
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:shield" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={[styles.accordionTitle, { color: colors.text }]}>Database & Cloud Protection</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.accordionTitle, { color: colors.text }]}>Database & Cloud Protection</Text>
+              <Badge
+                label={backupHealth.isHealthy ? `Protected (${backupHealth.hoursElapsed}h ago)` : 'Backup Overdue'}
+                variant={backupHealth.isHealthy ? 'success' : 'danger'}
+              />
+            </View>
             <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
-              {backupHealth.isHealthy
-                ? `Protected (${backupHealth.hoursElapsed}h ago)`
-                : 'Backup sync overdue'}
+              {backupHealth.isHealthy ? 'WAL-Safe snapshots active' : 'Backup overdue > 48 hours'}
             </Text>
           </View>
           <IconifyIcon
@@ -397,12 +754,12 @@ export const SettingsScreen: React.FC = () => {
         </TouchableOpacity>
 
         {expandedSection === 'database_cloud' && (
-          <View style={[styles.accordionBody, { borderTopColor: colors.divider }]}>
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
               WAL-safe snapshots using SQLite's native VACUUM INTO command, 7-day rolling Google Drive retention, and on-demand local database export.
             </Text>
 
-            {/* Google Account Info */}
+            {/* Google Account Info Card */}
             <View style={[styles.modelCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, marginBottom: 12 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <IconifyIcon name="logos:google-icon" size={18} />
@@ -435,7 +792,7 @@ export const SettingsScreen: React.FC = () => {
               />
             </View>
 
-            <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 14 }} />
+            <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} />
 
             <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 14 }]}>Database Diagnostics & Reset</Text>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
@@ -458,15 +815,15 @@ export const SettingsScreen: React.FC = () => {
         )}
       </Card>
 
-      {/* 5. Integrations Hub Accordion Card */}
+      {/* 6. Integrations Hub Accordion Card */}
       <Card style={styles.sectionCard}>
         <TouchableOpacity
           style={styles.accordionHeader}
           onPress={() => toggleSection('integrations')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.primaryLight }]}>
-            <IconifyIcon name="lucide:link" size={18} color={colors.primary} />
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:link" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={[styles.accordionTitle, { color: colors.text }]}>Integrations Hub</Text>
@@ -482,7 +839,7 @@ export const SettingsScreen: React.FC = () => {
         </TouchableOpacity>
 
         {expandedSection === 'integrations' && (
-          <View style={[styles.accordionBody, { borderTopColor: colors.divider }]}>
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary, marginBottom: 10 }]}>
               Connect third-party services to automate payments, messaging, and accounting exports.
             </Text>
@@ -493,36 +850,32 @@ export const SettingsScreen: React.FC = () => {
                 title: 'UPI Dynamic QR Payments',
                 desc: 'Generate real-time UPI QR codes for instant checkout payments.',
                 connected: !!businessProfile.upiId,
-                color: '#8B5CF6',
               },
               {
                 icon: 'lucide:message-square' as const,
                 title: 'WhatsApp Business API',
                 desc: 'Send invoices and order confirmations via WhatsApp.',
                 connected: false,
-                color: '#22C55E',
               },
               {
                 icon: 'lucide:credit-card' as const,
                 title: 'Razorpay / Stripe Gateway',
                 desc: 'Accept online card and UPI payments through payment gateway.',
                 connected: false,
-                color: '#3B82F6',
               },
               {
                 icon: 'lucide:layers' as const,
                 title: 'Tally / Zoho Books Export',
                 desc: 'Export invoices and ledger data as JSON or CSV for accounting.',
                 connected: false,
-                color: '#F59E0B',
               },
             ].map((integration, i) => (
               <View
                 key={i}
                 style={[styles.integrationCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
               >
-                <View style={[styles.integrationIcon, { backgroundColor: `${integration.color}15` }]}>
-                  <IconifyIcon name={integration.icon} size={20} color={integration.color} />
+                <View style={[styles.integrationIcon, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+                  <IconifyIcon name={integration.icon} size={18} color={colors.text} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -539,6 +892,34 @@ export const SettingsScreen: React.FC = () => {
           </View>
         )}
       </Card>
+
+      {/* Test Receipt Preview Modal */}
+      <Modal
+        visible={isPreviewModalOpen}
+        title={`Receipt Preview [${paperWidth}]`}
+        onClose={() => setIsPreviewModalOpen(false)}
+      >
+        <ScrollView style={styles.previewScroll} showsVerticalScrollIndicator={true}>
+          <View style={[styles.receiptPaper, { backgroundColor: '#FFFFFF', borderColor: '#E4E4E7' }]}>
+            <Text style={styles.receiptMonoText}>{receiptPreviewText}</Text>
+          </View>
+        </ScrollView>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Button
+            title="Close"
+            variant="outline"
+            onPress={() => setIsPreviewModalOpen(false)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            title="Dispatch Print"
+            icon={<IconifyIcon name="lucide:printer" size={15} color={primaryContrast} />}
+            variant="primary"
+            onPress={handleDispatchPrint}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -549,7 +930,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 90,
   },
   title: {
     fontSize: 22,
@@ -598,10 +979,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   subHeader: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   themeRow: {
     flexDirection: 'row',
@@ -615,10 +995,72 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
   },
+  pillRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 8,
+  },
+  pillBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  pillBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  monoInputWrap: {
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  monoInput: {
+    fontSize: 13,
+    fontFamily: 'monospace',
+    letterSpacing: 1.1,
+    padding: 0,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  switchLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  switchDesc: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  stepBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldWrap: {
+    marginBottom: 10,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
   modelCard: {
     padding: 12,
     borderRadius: 12,
-    borderWidth: 1,
     marginBottom: 8,
   },
   modelHeader: {
@@ -642,9 +1084,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   integrationIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -656,5 +1098,19 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 3,
     lineHeight: 16,
+  },
+  previewScroll: {
+    maxHeight: 380,
+  },
+  receiptPaper: {
+    padding: 14,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  receiptMonoText: {
+    fontFamily: 'monospace',
+    fontSize: 11,
+    lineHeight: 15,
+    color: '#09090B',
   },
 });
