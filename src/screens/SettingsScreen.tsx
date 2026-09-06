@@ -5,8 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
 } from 'react-native';
+import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { BUSINESS_CONFIGS } from '../lib/businessConfig';
 import { INDIAN_STATES } from '../lib/taxEngine';

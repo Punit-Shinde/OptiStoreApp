@@ -241,8 +241,8 @@ export async function executeBulletproofCheckout(
     const syncId = Crypto.randomUUID();
     await db.runAsync(
       `INSERT INTO sync_outbox (
-        id, entity_type, entity_id, operation, payload, created_at, status, retry_count
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        mutation_id, table_name, record_id, action, payload, created_at, sync_status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         syncId,
         'transactions',
@@ -263,7 +263,6 @@ export async function executeBulletproofCheckout(
         }),
         timestamp,
         'PENDING',
-        0,
       ]
     );
   });

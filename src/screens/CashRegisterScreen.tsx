@@ -5,9 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   TextInput,
 } from 'react-native';
+import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';

@@ -6,10 +6,10 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Alert,
   SafeAreaView,
   TextInput,
 } from 'react-native';
+import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';

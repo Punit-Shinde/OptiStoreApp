@@ -6,9 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   Image,
 } from 'react-native';
+import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';

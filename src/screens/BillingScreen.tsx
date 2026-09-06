@@ -6,13 +6,13 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   Share,
   Vibration,
   Platform,
   Image,
   Modal as RNModal,
 } from 'react-native';
+import { customAlert as Alert, showAlert } from '../lib/customAlert';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import {
   useAppStore,

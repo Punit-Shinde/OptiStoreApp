@@ -10,8 +10,8 @@ import {
   Dimensions,
   TextInput,
   ScrollView,
-  Alert,
 } from 'react-native';
+import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';

@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
+import { showAlert } from './customAlert';
 
 /**
  * Request library permission and open system gallery
@@ -8,7 +8,7 @@ export async function pickImageFromGallery(): Promise<string | null> {
   try {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert('Permission Required', 'Permission to access photo gallery is required to choose a product image.');
+      showAlert('Permission Required', 'Permission to access photo gallery is required to choose a product image.');
       return null;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -22,7 +22,7 @@ export async function pickImageFromGallery(): Promise<string | null> {
     }
   } catch (err) {
     console.warn('[ImagePicker] Gallery error:', err);
-    Alert.alert('Error', 'Unable to pick image from gallery.');
+    showAlert('Error', 'Unable to pick image from gallery.');
   }
   return null;
 }
@@ -34,7 +34,7 @@ export async function capturePhotoFromCamera(): Promise<string | null> {
   try {
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert('Permission Required', 'Permission to access camera is required to take a product photo.');
+      showAlert('Permission Required', 'Permission to access camera is required to take a product photo.');
       return null;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -47,7 +47,7 @@ export async function capturePhotoFromCamera(): Promise<string | null> {
     }
   } catch (err) {
     console.warn('[ImagePicker] Camera error:', err);
-    Alert.alert('Error', 'Unable to capture photo from camera.');
+    showAlert('Error', 'Unable to capture photo from camera.');
   }
   return null;
 }
@@ -90,5 +90,5 @@ export function promptProductImageOptions(
 
   buttons.push({ text: 'Cancel', style: 'cancel' });
 
-  Alert.alert('Product Image', 'Capture or choose a photo for this product', buttons);
+  showAlert('Product Image', 'Capture or choose a photo for this product', buttons, { type: 'image' });
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
 import { AppProvider } from './src/lib/store';
 import { AppNavigator } from './src/navigation/AppNavigator';
+import { CustomAlertModal } from './src/components/ui/CustomAlertModal';
 import { initDatabaseSchema } from './src/lib/db';
 
 export default function App() {
@@ -49,6 +50,7 @@ export default function App() {
   return (
     <AppProvider>
       <AppNavigator />
+      <CustomAlertModal />
     </AppProvider>
   );
 }
