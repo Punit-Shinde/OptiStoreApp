@@ -202,7 +202,7 @@ export const PayrollScreen: React.FC = () => {
             null,
             null,
             advancePaise,
-            `Salary Advance to ${selectedStaff.name} (ID: ${selectedStaff.id})${advanceReason ? ` - ${advanceReason}` : ''}`,
+            `Salary Advance to ${selectedStaff.name} (ID: ${selectedStaff.id}) ${deductFromTill ? '[Cash Till Payout]' : '[Bank Transfer]'}${advanceReason ? ` - ${advanceReason}` : ''}`,
             now,
           ]
         );

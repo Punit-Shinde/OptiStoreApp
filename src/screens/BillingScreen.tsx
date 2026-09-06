@@ -49,6 +49,7 @@ export const BillingScreen: React.FC = () => {
     colors,
     themeMode,
     reloadFromDatabase,
+    setActiveTab,
   } = useAppStore();
 
   // Reliable dark mode detection matching active theme tokens
@@ -362,6 +363,31 @@ export const BillingScreen: React.FC = () => {
       }
     }
 
+    // POS Cash Guard: Verify that a cash register shift is open before taking cash
+    if (cashPaise > 0) {
+      const db = await getDatabase();
+      const activeShift = await db.getFirstAsync<{ id: string }>(
+        "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
+      );
+      if (!activeShift) {
+        Alert.alert(
+          'No Cash Drawer Open',
+          'You must open a register shift with an opening float before accepting cash payments.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Open Register',
+              onPress: () => {
+                setTenderSheetVisible(false);
+                setActiveTab('Register');
+              },
+            },
+          ]
+        );
+        return;
+      }
+    }
+
     setTenderSheetVisible(false);
 
     // If UPI tender is active, open Dynamic UPI QR Modal
@@ -395,6 +421,27 @@ export const BillingScreen: React.FC = () => {
   }) => {
     try {
       const db = await getDatabase();
+
+      if (params.cashPaise > 0) {
+        const activeShift = await db.getFirstAsync<{ id: string }>(
+          "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
+        );
+        if (!activeShift) {
+          Alert.alert(
+            'No Cash Drawer Open',
+            'You must open a register shift with an opening float before accepting cash payments.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Open Register',
+                onPress: () => setActiveTab('Register'),
+              },
+            ]
+          );
+          return;
+        }
+      }
+
       const isInter = Boolean(taxSplit.isInterState);
 
       const checkoutItems: CheckoutLineItem[] = cart.map((c) => {

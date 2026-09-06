@@ -195,6 +195,10 @@ interface AppContextType {
   colors: ThemeColors;
   isLoaded: boolean;
   
+  // Navigation State
+  activeTab: PrimaryTab;
+  setActiveTab: (tab: PrimaryTab) => void;
+  
   // Auth State & Handlers
   isAuthenticated: boolean;
   userSession: { name: string; email: string; role: string } | null;
@@ -231,6 +235,8 @@ interface AppContextType {
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
 }
+
+export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -288,6 +294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
 
   // Hydrate SQLite database into React store state
   const reloadFromDatabase = async () => {
@@ -1537,6 +1544,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         returnInvoiceItems,
         updateBusinessProfile,
         reloadFromDatabase,
+        activeTab,
+        setActiveTab,
       }}
     >
       {children}

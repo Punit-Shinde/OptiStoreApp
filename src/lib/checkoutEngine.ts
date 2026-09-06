@@ -110,6 +110,16 @@ export async function executeBulletproofCheckout(
     );
   }
 
+  // 2.1. Cash Shift Guard: Cash checkout requires an active drawer shift
+  if (payload.cashPaid > 0) {
+    const activeShift = await db.getFirstAsync<{ id: string }>(
+      "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
+    );
+    if (!activeShift) {
+      throw new Error('No active cash register shift. Open a shift with float before taking cash.');
+    }
+  }
+
   // 3. Indian Financial Year Determination
   const now = new Date();
   const timestamp = now.getTime();

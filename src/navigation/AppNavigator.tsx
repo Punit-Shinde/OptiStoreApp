@@ -53,6 +53,8 @@ export const AppNavigator: React.FC = () => {
     isAuthenticated,
     userSession,
     logout,
+    activeTab,
+    setActiveTab,
   } = useAppStore();
 
   const isDarkMode =
@@ -61,7 +63,6 @@ export const AppNavigator: React.FC = () => {
     themeMode === 'dark';
 
   // Core Navigation State (Phase 2 Spec)
-  const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
   const [activeHubSubRoute, setActiveHubSubRoute] = useState<HubSubRoute | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountVisible, setAccountVisible] = useState<boolean>(false);
