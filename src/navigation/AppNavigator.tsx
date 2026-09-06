@@ -588,7 +588,7 @@ export const AppNavigator: React.FC = () => {
         title="USER ACCOUNT & SECURITY"
         onClose={() => setAccountVisible(false)}
       >
-        <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
+        <View style={{ paddingBottom: 8 }}>
           {/* User Profile Card */}
           <View style={styles.drawerUserSection}>
             <View style={[styles.drawerAvatarCircle, { backgroundColor: colors.primary }]}>
@@ -679,7 +679,7 @@ export const AppNavigator: React.FC = () => {
             <IconifyIcon name="lucide:log-out" size={18} color="#EF4444" />
             <Text style={styles.logoutBtnText}>Log Out from Device</Text>
           </TouchableOpacity>
-        </ScrollView>
+        </View>
       </Modal>
 
       {/* System Notifications & Alerts Modal */}
@@ -688,7 +688,7 @@ export const AppNavigator: React.FC = () => {
         title={`Operational Alerts (${alertsCount})`}
         onClose={() => setAlertsVisible(false)}
       >
-        <ScrollView style={{ maxHeight: 420 }}>
+        <View style={{ paddingBottom: 8 }}>
           {alertsCount === 0 ? (
             <View style={{ alignItems: 'center', padding: 24 }}>
               <IconifyIcon name="lucide:sparkles" size={32} color={colors.success} />
@@ -794,7 +794,7 @@ export const AppNavigator: React.FC = () => {
               )}
             </View>
           )}
-        </ScrollView>
+        </View>
       </Modal>
 
       {/* User Profile View Modal */}
