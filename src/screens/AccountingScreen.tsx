@@ -40,7 +40,7 @@ interface ExpenseRow {
 }
 
 export const AccountingScreen: React.FC = () => {
-  const { colors, themeMode } = useAppStore();
+  const { colors, themeMode, t, language } = useAppStore();
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
 
   // Period Horizon State
@@ -392,13 +392,13 @@ export const AccountingScreen: React.FC = () => {
 
         {/* Gross Sales */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Gross Sales Revenue:</Text>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t.accounting?.totalSales || (language === 'hinglish' ? 'Kul Bikri (Sales)' : 'Total Sales')}:</Text>
           <Text style={[styles.metricVal, { color: colors.text }]}>{formatRupees(grossRevenuePaise)}</Text>
         </View>
 
         {/* COGS */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Less: Cost of Goods Sold (COGS):</Text>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Less: {t.accounting?.purchaseCost || (language === 'hinglish' ? 'Kharid Lagat (COGS)' : 'Purchase Cost')}:</Text>
           <Text style={[styles.metricVal, { color: colors.textSecondary }]}>-{formatRupees(cogsPaise)}</Text>
         </View>
 
@@ -420,7 +420,7 @@ export const AccountingScreen: React.FC = () => {
         {/* General Expenses */}
         <View style={styles.metricRow}>
           <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
-            Less: General Store Expenses:
+            Less: {language === 'hinglish' ? 'Dukaan ke Kharche' : (t.accounting?.operatingExpenses || 'Operating Expenses')}:
           </Text>
           <Text style={[styles.metricVal, { color: colors.textSecondary }]}>
             -{formatRupees(generalExpensesPaise)}
@@ -443,7 +443,7 @@ export const AccountingScreen: React.FC = () => {
         <View style={styles.metricRow}>
           <View>
             <Text style={[styles.metricLabel, { fontWeight: '900', fontSize: 14, color: colors.text }]}>
-              Net Bottom-Line Profit:
+              {language === 'hinglish' ? 'Asli Munafa (In-Hand Profit)' : (t.accounting?.netProfit || 'Net Profit')}:
             </Text>
             <Text style={{ fontSize: 11, color: colors.textTertiary, marginTop: 1 }}>
               Net Margin: {netMargin}%
@@ -517,17 +517,9 @@ export const AccountingScreen: React.FC = () => {
 
           <View style={styles.gstCol}>
             <Text style={[styles.gstColLabel, { color: colors.textSecondary }]}>
-              {netGstLiabilityPaise >= 0 ? 'NET TAX PAYABLE' : 'ITC CARRY-FORWARD'}
+              {netGstLiabilityPaise >= 0 ? (language === 'hinglish' ? 'Sarkar ko Bharna GST' : (t.accounting?.gstPayable || 'Net GST to Pay')) : 'ITC CARRY-FORWARD'}
             </Text>
-            <Text
-              style={[
-                styles.gstColVal,
-                {
-                  color: netGstLiabilityPaise >= 0 ? colors.text : '#10B981',
-                  fontWeight: '900',
-                },
-              ]}
-            >
+            <Text style={[styles.gstColVal, { color: colors.text }]}>
               {formatRupees(Math.abs(netGstLiabilityPaise))}
             </Text>
           </View>

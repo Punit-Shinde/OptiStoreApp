@@ -30,7 +30,7 @@ export interface CustomersScreenProps {
 }
 
 export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
-  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode } = useAppStore();
+  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode, t } = useAppStore();
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
@@ -270,9 +270,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     <Text style={[styles.statVal, { color: colors.primary }]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
                   </View>
                   <View>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Dynamic Due</Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+                      {hasDue ? t.khata.dueBalance('') : t.khata.advanceBalance('')}
+                    </Text>
                     <Text style={[styles.statVal, { color: hasDue ? colors.danger : colors.success }]}>
-                      ₹{dynamicBalanceRupees.toFixed(2)}
+                      ₹{Math.abs(dynamicBalanceRupees).toFixed(2)}
                     </Text>
                   </View>
                 </View>
@@ -302,7 +304,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   >
                     <IconifyIcon name="lucide:message-circle" size={14} color={hasDue ? '#FFFFFF' : colors.textTertiary} />
                     <Text style={[styles.actionBtnText, { color: hasDue ? '#FFFFFF' : colors.textTertiary }]}>
-                      {hasDue ? 'Reminder' : 'No Dues'}
+                      {hasDue ? t.khata.sendReminder : 'No Dues'}
                     </Text>
                   </TouchableOpacity>
 
@@ -317,7 +319,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   >
                     <IconifyIcon name="lucide:check-circle-2" size={14} color={primaryContrast} />
                     <Text style={[styles.actionBtnText, { color: primaryContrast }]}>
-                      {hasDue ? 'Collect' : '+ Deposit'}
+                      {hasDue ? t.khata.gotPaymentBtn : t.khata.giveCreditBtn}
                     </Text>
                   </TouchableOpacity>
                 </View>

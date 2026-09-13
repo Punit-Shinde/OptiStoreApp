@@ -10,7 +10,7 @@ import { getContactBalances } from '../lib/khataEngine';
 export type KhataSegment = 'customers' | 'suppliers';
 
 export const KhataScreen: React.FC = () => {
-  const { colors, customers, suppliers } = useAppStore();
+  const { colors, customers, suppliers, t } = useAppStore();
   const [activeSegment, setActiveSegment] = useState<KhataSegment>('customers');
 
   // Live calculated balances from SQLite covering index
@@ -181,6 +181,22 @@ export const KhataScreen: React.FC = () => {
         </ScrollView>
       </View>
 
+      {/* Header Aggregate Cards */}
+      <View style={styles.aggregateCardsRow}>
+        <View style={[styles.aggregateCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+          <Text style={[styles.aggregateCardLabel, { color: colors.danger }]}>{t.khata.toReceive}</Text>
+          <Text style={[styles.aggregateCardVal, { color: colors.text }]}>
+            ₹{Math.round(totalReceivablesRupees).toLocaleString('en-IN')}
+          </Text>
+        </View>
+        <View style={[styles.aggregateCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+          <Text style={[styles.aggregateCardLabel, { color: colors.warning }]}>{t.khata.toPay}</Text>
+          <Text style={[styles.aggregateCardVal, { color: colors.text }]}>
+            ₹{Math.round(totalPayablesRupees).toLocaleString('en-IN')}
+          </Text>
+        </View>
+      </View>
+
       {/* Screen Viewport */}
       <View style={styles.viewport}>
         {activeSegment === 'customers' ? (
@@ -236,5 +252,27 @@ const styles = StyleSheet.create({
   },
   viewport: {
     flex: 1,
+  },
+  aggregateCardsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 8,
+  },
+  aggregateCard: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  aggregateCardLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  aggregateCardVal: {
+    fontSize: 15,
+    fontWeight: '900',
+    marginTop: 2,
   },
 });

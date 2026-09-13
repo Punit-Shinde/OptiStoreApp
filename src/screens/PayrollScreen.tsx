@@ -28,7 +28,7 @@ interface StaffWithAttendance extends StaffRow {
 }
 
 export const PayrollScreen: React.FC = () => {
-  const { colors, themeMode } = useAppStore();
+  const { colors, themeMode, t, language } = useAppStore();
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
 
   const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -703,7 +703,7 @@ export const PayrollScreen: React.FC = () => {
                             },
                           ]}
                         >
-                          P (Full)
+                          {t.payroll.present}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -736,7 +736,7 @@ export const PayrollScreen: React.FC = () => {
                             },
                           ]}
                         >
-                          H (Half)
+                          {t.payroll.halfDay}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -769,7 +769,7 @@ export const PayrollScreen: React.FC = () => {
                             },
                           ]}
                         >
-                          A (Absent)
+                          {t.payroll.absent}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -783,7 +783,7 @@ export const PayrollScreen: React.FC = () => {
                     onPress={() => handleOpenAdvanceModal(member)}
                   >
                     <IconifyIcon name="lucide:arrow-up-circle" size={14} color={colors.text} />
-                    <Text style={[styles.outlineBtnText, { color: colors.text }]}>Pay Advance</Text>
+                    <Text style={[styles.outlineBtnText, { color: colors.text }]}>{t.payroll?.payAdvance || "Advance Kharcha"}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -807,7 +807,7 @@ export const PayrollScreen: React.FC = () => {
                         { color: isDarkMode ? '#09090B' : '#FAFAFA' },
                       ]}
                     >
-                      Settle Salary
+                      {t.payroll?.settleSalary || "Tankhwah Hisab"}
                     </Text>
                   </TouchableOpacity>
                 </View>

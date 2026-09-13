@@ -12,6 +12,7 @@ import { SAMPLE_DATA_BY_MODEL } from './modelSampleData';
 import { getStorageItem, clearAllStorage, STORAGE_KEYS } from './storage';
 import { getThemeColors, type ThemeMode, type ThemeColors } from './theme';
 import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
+import { type AppLanguage, type Translations, TRANSLATIONS } from './i18n';
 import {
   getDatabase,
   initDatabaseSchema,
@@ -202,6 +203,9 @@ interface AppContextType {
   themeMode: ThemeMode;
   colors: ThemeColors;
   isLoaded: boolean;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => Promise<void>;
+  t: Translations;
   
   // Navigation State
   activeTab: PrimaryTab;
@@ -310,6 +314,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
   const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
   const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
+  const [language, setLanguageState] = useState<AppLanguage>('en_simple');
+  const t = TRANSLATIONS[language] || TRANSLATIONS.en_simple;
 
   // Hydrate SQLite database into React store state
   const reloadFromDatabase = async () => {
@@ -486,6 +492,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const parsed = JSON.parse(flagsRaw);
         setFeatureFlags({ ...DEFAULT_FEATURE_FLAGS, ...parsed });
       } catch {}
+    }
+
+    const langRaw = await getConfigValue('app_language');
+    if (langRaw === 'hinglish' || langRaw === 'en_simple') {
+      setLanguageState(langRaw);
     }
 
     const authRaw = await getConfigValue('auth_session');
@@ -931,6 +942,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await logAuditEvent('FEATURE_FLAG_TOGGLED', { key, value });
     // 2. STATE UPDATE AFTER DISK WRITE
     setFeatureFlags(updated);
+  };
+
+  const setLanguage = async (newLang: AppLanguage) => {
+    await setConfigValue('app_language', newLang);
+    await logAuditEvent('LANGUAGE_CHANGED', { language: newLang });
+    setLanguageState(newLang);
   };
 
   const updateBusinessProfile = async (profileUpdate: Partial<BusinessProfile>) => {
@@ -1596,6 +1613,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loadSampleDataForModel,
         clearAllData,
         toggleFeatureFlag,
+        language,
+        setLanguage,
+        t,
         addProduct,
         updateProduct,
         deleteProduct,

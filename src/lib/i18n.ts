@@ -1,0 +1,231 @@
+export type AppLanguage = 'en_simple' | 'hinglish';
+
+export interface Translations {
+  navigation: {
+    pos: string;
+    inventory: string;
+    register: string;
+    khata: string;
+    hub: string;
+  };
+  settings: {
+    languageSection: string;
+    languageSubtitle: string;
+    englishSimple: string;
+    hinglish: string;
+  };
+  pos: {
+    searchPlaceholder: string;
+    quickAdd: string;
+    chargeButton: (formattedTotal: string) => string;
+    cashTendered: string;
+    upiTendered: string;
+    khataCredit: string;
+    changeDue: string;
+  };
+  register: {
+    shiftActive: string;
+    noShift: string;
+    reconcileBtn: string;
+    openShiftBtn: string;
+    expectedCash: string;
+    actualCounted: string;
+    differenceShort: (amount: string) => string;
+    differenceSurplus: (amount: string) => string;
+  };
+  khata: {
+    toReceive: string;
+    toPay: string;
+    giveCreditBtn: string;
+    gotPaymentBtn: string;
+    dueBalance: (balance: string) => string;
+    advanceBalance: (balance: string) => string;
+    sendReminder: string;
+  };
+  inventory: {
+    allStock: string;
+    lowStock: string;
+    rawMaterials: string;
+    assemblies: string;
+    produceBtn: string;
+    batchSize: string;
+  };
+  payroll: {
+    present: string;
+    halfDay: string;
+    absent: string;
+    payAdvance: string;
+    settleSalary: string;
+  };
+  accounting: {
+    totalSales: string;
+    purchaseCost: string;
+    operatingExpenses: string;
+    netProfit: string;
+    gstPayable: string;
+  };
+  alerts: {
+    cartEmptyTitle: string;
+    cartEmptyMsg: string;
+    shiftRequiredTitle: string;
+    shiftRequiredMsg: string;
+    saleSuccessToast: (invNum: string, totalAmt: string) => string;
+  };
+  search: {
+    placeholder: string;
+  };
+}
+
+export const TRANSLATIONS: Record<AppLanguage, Translations> = {
+  en_simple: {
+    navigation: {
+      pos: 'POS',
+      inventory: 'Stock',
+      register: 'Register',
+      khata: 'Khata',
+      hub: 'Hub',
+    },
+    settings: {
+      languageSection: 'App Language / Bhasha',
+      languageSubtitle: 'Select interface language for buttons, alerts, and navigation',
+      englishSimple: 'Simple English',
+      hinglish: 'Hinglish (Hindi + English)',
+    },
+    pos: {
+      searchPlaceholder: 'Search products, scan barcode...',
+      quickAdd: 'Quick Items',
+      chargeButton: (formattedTotal: string) => `Charge ${formattedTotal}`,
+      cashTendered: 'Cash Tendered',
+      upiTendered: 'UPI / Online',
+      khataCredit: 'Customer Khata',
+      changeDue: 'Change Return',
+    },
+    register: {
+      shiftActive: 'Register Shift Active',
+      noShift: 'No Shift Open',
+      reconcileBtn: 'Reconcile & Close Shift',
+      openShiftBtn: 'Open New Shift',
+      expectedCash: 'Expected Cash',
+      actualCounted: 'Actual Counted',
+      differenceShort: (amount: string) => `Shortage: -${amount}`,
+      differenceSurplus: (amount: string) => `Surplus: +${amount}`,
+    },
+    khata: {
+      toReceive: 'Total to Receive (Lena Hai)',
+      toPay: 'Total to Pay (Dena Hai)',
+      giveCreditBtn: 'Give Credit (Udhar Diya)',
+      gotPaymentBtn: 'Got Payment (Jama Kiya)',
+      dueBalance: (balance: string) => `Due: ${balance}`,
+      advanceBalance: (balance: string) => `Advance: ${balance}`,
+      sendReminder: 'Send WhatsApp Reminder',
+    },
+    inventory: {
+      allStock: 'All Stock',
+      lowStock: 'Low Stock',
+      rawMaterials: 'Raw Materials',
+      assemblies: 'Finished Assemblies',
+      produceBtn: 'Produce Assembly',
+      batchSize: 'Batch Production Size',
+    },
+    payroll: {
+      present: 'P (Full)',
+      halfDay: 'H (Half)',
+      absent: 'A (Absent)',
+      payAdvance: 'Pay Advance',
+      settleSalary: 'Settle Salary',
+    },
+    accounting: {
+      totalSales: 'Total Sales',
+      purchaseCost: 'Purchase Cost (COGS)',
+      operatingExpenses: 'Operating Expenses',
+      netProfit: 'Net Profit',
+      gstPayable: 'Net GST to Pay',
+    },
+    alerts: {
+      cartEmptyTitle: 'Empty Cart',
+      cartEmptyMsg: 'Please add items to cart before checkout.',
+      shiftRequiredTitle: 'Cash Register Shift Required',
+      shiftRequiredMsg: 'You must open a register shift with an opening float before accepting cash payments.',
+      saleSuccessToast: (invNum: string, totalAmt: string) => `Sale #${invNum} for ${totalAmt} completed!`,
+    },
+    search: {
+      placeholder: 'Search all options, settings & modules...',
+    },
+  },
+
+  hinglish: {
+    navigation: {
+      pos: 'Bikri (POS)',
+      inventory: 'Stock (Inventory)',
+      register: 'Galla (Register)',
+      khata: 'Khata (CRM)',
+      hub: 'Hub (Menu)',
+    },
+    settings: {
+      languageSection: 'App Language / भाषा',
+      languageSubtitle: 'Dukaan ki bhasha chunein: Simple English ya Hinglish',
+      englishSimple: 'Simple English',
+      hinglish: 'Hinglish (Hindi + English)',
+    },
+    pos: {
+      searchPlaceholder: 'Items khojein, barcode scan karein...',
+      quickAdd: 'Jaldi Bikne Wale Items',
+      chargeButton: (formattedTotal: string) => `Payment Lein ${formattedTotal}`,
+      cashTendered: 'Cash Mila',
+      upiTendered: 'UPI / Online Payment',
+      khataCredit: 'Udhar Khata (Credit)',
+      changeDue: 'Wapas Dene Hain (Change)',
+    },
+    register: {
+      shiftActive: 'Shift Chalu Hai (Active)',
+      noShift: 'Koi Shift Chalu Nahi Hai',
+      reconcileBtn: 'Galla Milayein Aur Shift Band Karein',
+      openShiftBtn: 'Nayi Shift Kholein',
+      expectedCash: 'Galle me Hona Chahiye',
+      actualCounted: 'Gine Hue Rupaye',
+      differenceShort: (amount: string) => `Kam Pade: -${amount}`,
+      differenceSurplus: (amount: string) => `Jyada Nikle: +${amount}`,
+    },
+    khata: {
+      toReceive: 'Market se Lena Hai (To Receive)',
+      toPay: 'Supplier ko Dena Hai (To Pay)',
+      giveCreditBtn: 'Udhar Diya (Debit)',
+      gotPaymentBtn: 'Jama Kiya (Credit)',
+      dueBalance: (balance: string) => `Lena Baki: ${balance}`,
+      advanceBalance: (balance: string) => `Advance Jama: ${balance}`,
+      sendReminder: 'WhatsApp Reminder Bhejein',
+    },
+    inventory: {
+      allStock: 'Sabhi Items',
+      lowStock: 'Khatam Hone Wala Stock',
+      rawMaterials: 'Kacha Maal (Raw Materials)',
+      assemblies: 'Taiyar Maal (Assemblies)',
+      produceBtn: 'Maal Banayein (Produce)',
+      batchSize: 'Kitna Maal Banana Hai',
+    },
+    payroll: {
+      present: 'P (Pura Din)',
+      halfDay: 'H (Aadha Din)',
+      absent: 'A (Chutti)',
+      payAdvance: 'Advance Kharcha',
+      settleSalary: 'Tankhwah Hisab',
+    },
+    accounting: {
+      totalSales: 'Kul Bikri (Sales)',
+      purchaseCost: 'Kharid Lagat (COGS)',
+      operatingExpenses: 'Dukaan ke Kharche',
+      netProfit: 'Asli Munafa (In-Hand Profit)',
+      gstPayable: 'Sarkar ko Bharna GST',
+    },
+    alerts: {
+      cartEmptyTitle: 'Cart Khali Hai',
+      cartEmptyMsg: 'Payment lene se pehle bill me item add karein.',
+      shiftRequiredTitle: 'Shift Kholna Zaroori Hai',
+      shiftRequiredMsg: 'Cash lene se pehle register shift open karein.',
+      saleSuccessToast: (invNum: string, totalAmt: string) => `Bill #${invNum} (${totalAmt}) safalta se ban gaya!`,
+    },
+    search: {
+      placeholder: 'Sabhi features, settings aur options khojein...',
+    },
+  },
+};

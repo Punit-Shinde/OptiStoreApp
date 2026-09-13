@@ -53,6 +53,8 @@ export const BillingScreen: React.FC = () => {
     reloadFromDatabase,
     setActiveTab,
     featureFlags,
+    t,
+    language,
   } = useAppStore();
 
   // Reliable dark mode detection matching active theme tokens
@@ -334,7 +336,7 @@ export const BillingScreen: React.FC = () => {
   // Checkout Execution
   const handleOpenTenderSheet = () => {
     if (cart.length === 0) {
-      Alert.alert('Empty Cart', 'Please add items before charging.');
+      Alert.alert(t.alerts.cartEmptyTitle, t.alerts.cartEmptyMsg);
       return;
     }
     if (businessConfig.requireCustomerForCheckout && !selectedCustomer) {
@@ -374,8 +376,8 @@ export const BillingScreen: React.FC = () => {
       );
       if (!activeShift) {
         Alert.alert(
-          'No Cash Drawer Open',
-          'You must open a register shift with an opening float before accepting cash payments.',
+          t.alerts.shiftRequiredTitle,
+          t.alerts.shiftRequiredMsg,
           [
             { text: 'Cancel', style: 'cancel' },
             {
@@ -431,8 +433,8 @@ export const BillingScreen: React.FC = () => {
         );
         if (!activeShift) {
           Alert.alert(
-            'No Cash Drawer Open',
-            'You must open a register shift with an opening float before accepting cash payments.',
+            t.alerts.shiftRequiredTitle,
+            t.alerts.shiftRequiredMsg,
             [
               { text: 'Cancel', style: 'cancel' },
               {
@@ -525,6 +527,7 @@ export const BillingScreen: React.FC = () => {
       setReceiptInvoice(createdInvoice);
       setPrintStatus('PENDING_PRINT');
       setReceiptVisible(true);
+      Alert.alert('Success', t.alerts.saleSuccessToast(createdInvoice.invoiceNumber, `₹${createdInvoice.totalAmount.toFixed(2)}`));
       setCart([]);
       setSelectedCustomer(null);
       setDiscountAmount('0');
@@ -577,7 +580,7 @@ export const BillingScreen: React.FC = () => {
         <View style={[styles.searchBarWrapper, { backgroundColor: mono.cardBg, borderColor: mono.border }]}>
           <IconifyIcon name="lucide:search" size={17} color={mono.textSecondary} />
           <TextInput
-            placeholder="Search item name, SKU, or scan barcode..."
+            placeholder={t.pos.searchPlaceholder}
             placeholderTextColor={mono.textSecondary}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -765,8 +768,8 @@ export const BillingScreen: React.FC = () => {
         {cart.length === 0 ? (
           <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
             <View style={styles.fastMovingHeaderRow}>
-              <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>Quick Add / Fast Moving</Text>
-              <Text style={[styles.fastMovingSubText, { color: mono.textSecondary }]}>Top in-stock items</Text>
+              <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>{t.pos.quickAdd}</Text>
+              <Text style={[styles.fastMovingSubText, { color: mono.textSecondary }]}>{t.alerts.cartEmptyMsg}</Text>
             </View>
 
             <View style={styles.fastMovingGrid}>
@@ -952,7 +955,7 @@ export const BillingScreen: React.FC = () => {
                 { color: cart.length === 0 ? mono.textSecondary : mono.primaryText },
               ]}
             >
-              Charge →
+              {t.pos.chargeButton(`₹${totalAmount.toFixed(2)}`)}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1066,9 +1069,9 @@ export const BillingScreen: React.FC = () => {
           <View style={styles.tenderModesRow}>
             {(
               [
-                { id: 'CASH', label: 'Cash' },
-                { id: 'UPI', label: 'UPI' },
-                { id: 'KHATA', label: 'Khata Credit' },
+                { id: 'CASH', label: t.pos.cashTendered },
+                { id: 'UPI', label: t.pos.upiTendered },
+                { id: 'KHATA', label: t.pos.khataCredit },
                 { id: 'SPLIT', label: 'Custom Split' },
               ] as const
             ).map((m) => {
@@ -1108,7 +1111,7 @@ export const BillingScreen: React.FC = () => {
               <View style={styles.splitInputColumns}>
                 <View style={{ flex: 1 }}>
                   <Input
-                    label="Cash (₹)"
+                    label={`${t.pos.cashTendered} (₹)`}
                     value={cashSplit}
                     onChangeText={setCashSplit}
                     keyboardType="numeric"
@@ -1117,7 +1120,7 @@ export const BillingScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Input
-                    label="UPI (₹)"
+                    label={`${t.pos.upiTendered} (₹)`}
                     value={upiSplit}
                     onChangeText={setUpiSplit}
                     keyboardType="numeric"
@@ -1126,7 +1129,7 @@ export const BillingScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Input
-                    label="Khata (₹)"
+                    label={`${t.pos.khataCredit} (₹)`}
                     value={khataSplit}
                     onChangeText={setKhataSplit}
                     keyboardType="numeric"

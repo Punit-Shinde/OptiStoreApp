@@ -59,6 +59,9 @@ export const SettingsScreen: React.FC = () => {
     updatePrinterConfig,
     featureFlags,
     toggleFeatureFlag,
+    language,
+    setLanguage,
+    t,
     colors,
   } = useAppStore();
 
@@ -596,6 +599,40 @@ export const SettingsScreen: React.FC = () => {
         )}
       </Card>
 
+      {/* 2.5. Dedicated App Language / Bhasha Selector Card */}
+      <View style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+        <View style={styles.cardHeader}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>
+            {t.settings.languageSection}
+          </Text>
+          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
+            {t.settings.languageSubtitle}
+          </Text>
+        </View>
+
+        <View style={[styles.segmentedRow, { borderColor: colors.border }]}>
+          <TouchableOpacity
+            style={[styles.segmentBtn, language === 'en_simple' && { backgroundColor: colors.text }]}
+            onPress={() => setLanguage('en_simple')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.segmentText, { color: language === 'en_simple' ? colors.background : colors.textSecondary }]}>
+              {t.settings.englishSimple}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.segmentBtn, language === 'hinglish' && { backgroundColor: colors.text }]}
+            onPress={() => setLanguage('hinglish')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.segmentText, { color: language === 'hinglish' ? colors.background : colors.textSecondary }]}>
+              {t.settings.hinglish}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
       {/* 3. Business Operational Model Accordion Card */}
       <Card style={styles.sectionCard}>
         <TouchableOpacity
@@ -1028,9 +1065,45 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionCard: {
+    borderRadius: 16,
     marginBottom: 12,
-    padding: 0,
     overflow: 'hidden',
+  },
+  card: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardHeader: {
+    marginBottom: 12,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  cardSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 18,
+  },
+  segmentedRow: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    gap: 6,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   accordionHeader: {
     flexDirection: 'row',

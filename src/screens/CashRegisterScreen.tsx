@@ -49,7 +49,7 @@ const initialDenominations: DenominationState = {
 };
 
 export const CashRegisterScreen: React.FC = () => {
-  const { colors, themeMode } = useAppStore();
+  const { colors, themeMode, t, language } = useAppStore();
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
 
   const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);
@@ -399,7 +399,7 @@ export const CashRegisterScreen: React.FC = () => {
           <Text style={[styles.moduleTitle, { color: colors.text }]}>Cash Register & Drawer</Text>
         </View>
         <Badge
-          label={activeShift ? 'Drawer Active' : 'No Open Shift'}
+          label={activeShift ? t.register.shiftActive : t.register.noShift}
           variant={activeShift ? 'success' : 'neutral'}
         />
       </View>
@@ -412,7 +412,7 @@ export const CashRegisterScreen: React.FC = () => {
             Open a counter session with an opening float to begin logging cash sales, petty expenses, and drawer payouts.
           </Text>
           <Button
-            title="Start New Shift"
+            title={t.register.openShiftBtn}
             variant="primary"
             style={{ marginTop: 16 }}
             onPress={() => setOpenShiftModalVisible(true)}
@@ -447,7 +447,7 @@ export const CashRegisterScreen: React.FC = () => {
             </View>
             <View style={[styles.cashDivider, { backgroundColor: colors.border }]} />
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { color: colors.text, fontWeight: '800', fontSize: 14 }]}>└─ Expected Cash:</Text>
+              <Text style={[styles.cashLabel, { color: colors.text, fontWeight: '800', fontSize: 14 }]}>└─ {t.register.expectedCash}:</Text>
               <Text style={[styles.cashVal, { color: colors.text, fontWeight: '900', fontSize: 20 }]}>
                 {formatRupees(expectedCashPaise)}
               </Text>
@@ -512,10 +512,7 @@ export const CashRegisterScreen: React.FC = () => {
                 <IconifyIcon name="lucide:check-square" size={18} color={isDarkMode ? '#09090B' : '#FAFAFA'} />
               </View>
               <Text style={[styles.actionBtnText, { color: isDarkMode ? '#09090B' : '#FAFAFA' }]}>
-                Reconcile
-              </Text>
-              <Text style={[styles.actionBtnSub, { color: isDarkMode ? '#52525B' : '#A1A1AA' }]}>
-                Count & Close
+                {t.register.reconcileBtn}
               </Text>
             </TouchableOpacity>
           </View>
@@ -711,11 +708,11 @@ export const CashRegisterScreen: React.FC = () => {
             ]}
           >
             <View style={styles.summaryCol}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>EXPECTED IN TILL</Text>
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.register.expectedCash.toUpperCase()}</Text>
               <Text style={[styles.summaryVal, { color: colors.text }]}>{formatRupees(expectedCashPaise)}</Text>
             </View>
             <View style={[styles.summaryCol, { alignItems: 'flex-end' }]}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>TOTAL COUNTED</Text>
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.register.actualCounted.toUpperCase()}</Text>
               <Text style={[styles.summaryVal, { color: colors.text, fontWeight: '900' }]}>
                 ₹{totalCountedRupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </Text>
@@ -766,8 +763,8 @@ export const CashRegisterScreen: React.FC = () => {
               {liveVariancePaise === 0
                 ? '✓ Drawer Matches Exactly (Balanced)'
                 : liveVariancePaise < 0
-                ? `⚠️ Shortage: -₹${(Math.abs(liveVariancePaise) / 100).toFixed(2)} (Will post as Expense debit)`
-                : `ℹ️ Surplus: +₹${(liveVariancePaise / 100).toFixed(2)} (Will log as Cash Float credit)`}
+                ? t.register.differenceShort(`₹${(Math.abs(liveVariancePaise) / 100).toFixed(2)}`)
+                : t.register.differenceSurplus(`₹${(liveVariancePaise / 100).toFixed(2)}`)}
             </Text>
           </View>
 
@@ -852,7 +849,7 @@ export const CashRegisterScreen: React.FC = () => {
           </View>
 
           <Button
-            title="Confirm & Close Shift"
+            title={t.register.reconcileBtn}
             variant="primary"
             style={{ marginTop: 20, marginBottom: 16 }}
             onPress={handleReconcileShift}

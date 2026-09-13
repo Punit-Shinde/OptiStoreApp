@@ -46,6 +46,7 @@ export const InventoryScreen: React.FC = () => {
     featureFlags,
     colors,
     reloadFromDatabase,
+    t,
   } = useAppStore();
 
   const [activeSegment, setActiveSegment] = useState<InventorySegment>('all');
@@ -448,7 +449,7 @@ export const InventoryScreen: React.FC = () => {
             onPress={() => setActiveSegment('all')}
           >
             <Text style={[styles.segmentText, { color: activeSegment === 'all' ? primaryActiveText : colors.text }]}>
-              All Products ({products.length})
+              {t.inventory.allStock} ({products.length})
             </Text>
           </TouchableOpacity>
 
@@ -473,7 +474,7 @@ export const InventoryScreen: React.FC = () => {
                   { color: activeSegment === 'low' ? primaryActiveText : colors.text },
                 ]}
               >
-                Low Stock ({lowStockCount})
+                {t.inventory.lowStock} ({lowStockCount})
               </Text>
             </View>
           </TouchableOpacity>
@@ -487,7 +488,7 @@ export const InventoryScreen: React.FC = () => {
               onPress={() => setActiveSegment('raw')}
             >
               <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? primaryActiveText : colors.text }]}>
-                Raw Materials ({products.filter((p) => p.itemType === 'raw_material').length})
+                {t.inventory.rawMaterials} ({products.filter((p) => p.itemType === 'raw_material').length})
               </Text>
             </TouchableOpacity>
           )}
@@ -501,7 +502,7 @@ export const InventoryScreen: React.FC = () => {
               onPress={() => setActiveSegment('assemblies')}
             >
               <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? primaryActiveText : colors.text }]}>
-                Assemblies ({manufacturedProducts.length})
+                {t.inventory.assemblies} ({manufacturedProducts.length})
               </Text>
             </TouchableOpacity>
           )}
@@ -692,7 +693,7 @@ export const InventoryScreen: React.FC = () => {
                         }}
                       >
                         <IconifyIcon name="lucide:sparkles" size={14} color={colors.success} />
-                        <Text style={[styles.cardActionText, { color: colors.success }]}>Produce</Text>
+                        <Text style={[styles.cardActionText, { color: colors.success }]}>{t.inventory.produceBtn}</Text>
                       </TouchableOpacity>
                     )}
 
@@ -754,21 +755,21 @@ export const InventoryScreen: React.FC = () => {
       {/* Production Run Modal */}
       <Modal
         visible={productionModalVisible}
-        title={`Produce Batch: ${selectedProduct?.name || ''}`}
+        title={`${t.inventory.batchSize}: ${selectedProduct?.name || ''}`}
         onClose={() => setProductionModalVisible(false)}
       >
         <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
           Deducts component BOM raw materials and produces finished goods into inventory.
         </Text>
         <Input
-          label="Batch Quantity to Produce"
+          label={t.inventory.batchSize}
           value={productionBatchQty}
           onChangeText={setProductionBatchQty}
           keyboardType="numeric"
           placeholder="10"
         />
         <Button
-          title="Execute Production Run"
+          title={t.inventory.produceBtn}
           variant="primary"
           style={{ marginTop: 12 }}
           onPress={handleExecuteProduction}

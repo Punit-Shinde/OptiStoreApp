@@ -15,6 +15,7 @@ import { type ThemeColors } from '../lib/theme';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Badge } from './ui/Badge';
 import { type PrimaryTab, type HubSubRoute } from '../navigation/AppNavigator';
+import { useAppStore } from '../lib/store';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -53,6 +54,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   colors,
   isDarkMode,
 }) => {
+  const { t } = useAppStore();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const inputRef = useRef<TextInput>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -542,7 +544,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
           <TextInput
             ref={inputRef}
             style={[styles.topSearchInput, { color: colors.text }]}
-            placeholder="Search all options, settings & modules..."
+            placeholder={t.search.placeholder}
             placeholderTextColor={colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}

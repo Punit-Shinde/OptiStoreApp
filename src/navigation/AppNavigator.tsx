@@ -56,6 +56,7 @@ export const AppNavigator: React.FC = () => {
     activeTab,
     setActiveTab,
     featureFlags,
+    t,
   } = useAppStore();
 
   const isDarkMode =
@@ -473,7 +474,7 @@ export const AppNavigator: React.FC = () => {
               activeTab === 'POS' && styles.activeTabLabel,
             ]}
           >
-            POS
+            {t.navigation.pos}
           </Text>
         </TouchableOpacity>
 
@@ -498,7 +499,7 @@ export const AppNavigator: React.FC = () => {
               activeTab === 'Inventory' && styles.activeTabLabel,
             ]}
           >
-            Inventory
+            {t.navigation.inventory}
           </Text>
         </TouchableOpacity>
 
@@ -524,7 +525,7 @@ export const AppNavigator: React.FC = () => {
                 activeTab === 'Register' && styles.activeTabLabel,
               ]}
             >
-              Register
+              {t.navigation.register}
             </Text>
           </TouchableOpacity>
         )}
@@ -551,7 +552,7 @@ export const AppNavigator: React.FC = () => {
                 activeTab === 'Khata' && styles.activeTabLabel,
               ]}
             >
-              Khata
+              {t.navigation.khata}
             </Text>
           </TouchableOpacity>
         )}
@@ -577,7 +578,7 @@ export const AppNavigator: React.FC = () => {
               activeTab === 'Hub' && styles.activeTabLabel,
             ]}
           >
-            Hub
+            {t.navigation.hub}
           </Text>
         </TouchableOpacity>
       </View>
