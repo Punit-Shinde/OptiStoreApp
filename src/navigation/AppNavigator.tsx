@@ -55,6 +55,7 @@ export const AppNavigator: React.FC = () => {
     logout,
     activeTab,
     setActiveTab,
+    featureFlags,
   } = useAppStore();
 
   const isDarkMode =
@@ -101,6 +102,16 @@ export const AppNavigator: React.FC = () => {
       isSubscribed = false;
     };
   }, [activeTab, activeHubSubRoute]);
+
+  // Safety fallback: redirect disabled tabs to POS
+  useEffect(() => {
+    if (activeTab === 'Register' && !featureFlags.enableCashRegister) {
+      setActiveTab('POS');
+    }
+    if (activeTab === 'Khata' && !featureFlags.enableKhataCRM) {
+      setActiveTab('POS');
+    }
+  }, [featureFlags.enableCashRegister, featureFlags.enableKhataCRM, activeTab]);
 
   // Alerts Calculation (low-stock, pending invoices & backup watchdog)
   const lowStockItems = products.filter((p) => p.stockQuantity <= p.reorderLevel);
@@ -287,22 +298,6 @@ export const AppNavigator: React.FC = () => {
       );
     }
 
-    if (hubSearchActive) {
-      return (
-        <HubSearchPanel
-          isSearchActive={hubSearchActive}
-          setIsSearchActive={setHubSearchActive}
-          searchQuery={hubSearchQuery}
-          setSearchQuery={setHubSearchQuery}
-          onNavigateTab={handleNavigateTab}
-          onOpenModal={handleOpenModal}
-          onLogout={logout}
-          colors={colors}
-          isDarkMode={isDarkMode}
-        />
-      );
-    }
-
     return (
       <View style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.hubScroll} showsVerticalScrollIndicator={false}>
@@ -348,19 +343,6 @@ export const AppNavigator: React.FC = () => {
             ))}
           </View>
         </ScrollView>
-
-        {/* Bottom Search Bar (Idle Trigger Mode) */}
-        <HubSearchPanel
-          isSearchActive={hubSearchActive}
-          setIsSearchActive={setHubSearchActive}
-          searchQuery={hubSearchQuery}
-          setSearchQuery={setHubSearchQuery}
-          onNavigateTab={handleNavigateTab}
-          onOpenModal={handleOpenModal}
-          onLogout={logout}
-          colors={colors}
-          isDarkMode={isDarkMode}
-        />
       </View>
     );
   };
@@ -416,6 +398,19 @@ export const AppNavigator: React.FC = () => {
 
           {/* Right Action Cluster */}
           <View style={styles.rightCluster}>
+            {/* Quick Search Button */}
+            <TouchableOpacity
+              style={[styles.headerIconBtn, { backgroundColor: colors.inputBg }]}
+              activeOpacity={0.8}
+              onPress={() => setHubSearchActive(true)}
+            >
+              <IconifyIcon
+                name="lucide:search"
+                size={18}
+                color={colors.text}
+              />
+            </TouchableOpacity>
+
             {/* Alerts Bell Button */}
             <TouchableOpacity
               style={[styles.headerIconBtn, { backgroundColor: colors.inputBg }]}
@@ -507,55 +502,59 @@ export const AppNavigator: React.FC = () => {
           </Text>
         </TouchableOpacity>
 
-        {/* Tab 3: 💵 Cash Register */}
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'Register' && styles.activeTabBtn]}
-          onPress={() => {
-            setActiveTab('Register');
-            setActiveHubSubRoute(null);
-          }}
-          activeOpacity={0.8}
-        >
-          <IconifyIcon
-            name="lucide:wallet"
-            size={20}
-            color={activeTab === 'Register' ? colors.primary : colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === 'Register' ? colors.primary : colors.textSecondary },
-              activeTab === 'Register' && styles.activeTabLabel,
-            ]}
+        {/* Tab 3: 💵 Cash Register (conditionally rendered) */}
+        {featureFlags.enableCashRegister && (
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'Register' && styles.activeTabBtn]}
+            onPress={() => {
+              setActiveTab('Register');
+              setActiveHubSubRoute(null);
+            }}
+            activeOpacity={0.8}
           >
-            Register
-          </Text>
-        </TouchableOpacity>
+            <IconifyIcon
+              name="lucide:wallet"
+              size={20}
+              color={activeTab === 'Register' ? colors.primary : colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: activeTab === 'Register' ? colors.primary : colors.textSecondary },
+                activeTab === 'Register' && styles.activeTabLabel,
+              ]}
+            >
+              Register
+            </Text>
+          </TouchableOpacity>
+        )}
 
-        {/* Tab 4: 👥 Khata */}
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'Khata' && styles.activeTabBtn]}
-          onPress={() => {
-            setActiveTab('Khata');
-            setActiveHubSubRoute(null);
-          }}
-          activeOpacity={0.8}
-        >
-          <IconifyIcon
-            name="lucide:users"
-            size={20}
-            color={activeTab === 'Khata' ? colors.primary : colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === 'Khata' ? colors.primary : colors.textSecondary },
-              activeTab === 'Khata' && styles.activeTabLabel,
-            ]}
+        {/* Tab 4: 👥 Khata (conditionally rendered) */}
+        {featureFlags.enableKhataCRM && (
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'Khata' && styles.activeTabBtn]}
+            onPress={() => {
+              setActiveTab('Khata');
+              setActiveHubSubRoute(null);
+            }}
+            activeOpacity={0.8}
           >
-            Khata
-          </Text>
-        </TouchableOpacity>
+            <IconifyIcon
+              name="lucide:users"
+              size={20}
+              color={activeTab === 'Khata' ? colors.primary : colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: activeTab === 'Khata' ? colors.primary : colors.textSecondary },
+                activeTab === 'Khata' && styles.activeTabLabel,
+              ]}
+            >
+              Khata
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {/* Tab 5: Hub */}
         <TouchableOpacity
@@ -582,6 +581,23 @@ export const AppNavigator: React.FC = () => {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* 4. Global Quick Search Overlay */}
+      {hubSearchActive && (
+        <View style={[styles.globalSearchOverlay, { backgroundColor: colors.background }]}>
+          <HubSearchPanel
+            isSearchActive={hubSearchActive}
+            setIsSearchActive={setHubSearchActive}
+            searchQuery={hubSearchQuery}
+            setSearchQuery={setHubSearchQuery}
+            onNavigateTab={handleNavigateTab}
+            onOpenModal={handleOpenModal}
+            onLogout={logout}
+            colors={colors}
+            isDarkMode={isDarkMode}
+          />
+        </View>
+      )}
 
       {/* User Avatar Sheet (Profile, Subscriptions, PIN Settings, Logout) */}
       <Modal
@@ -832,6 +848,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  globalSearchOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 999,
+    elevation: 20,
+  },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
@@ -913,7 +938,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderTopWidth: 1,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 22 : 10,
+    paddingBottom: Platform.OS === 'ios' ? 22 : 36,
     paddingHorizontal: 8,
   },
   tabBtn: {

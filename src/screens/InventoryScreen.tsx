@@ -43,6 +43,7 @@ export const InventoryScreen: React.FC = () => {
     adjustStock,
     executeProductionRun,
     businessConfig,
+    featureFlags,
     colors,
     reloadFromDatabase,
   } = useAppStore();
@@ -364,12 +365,16 @@ export const InventoryScreen: React.FC = () => {
 
   // Available subpage segments
   const availableSegments: InventorySegment[] = useMemo(() => {
-    const segs: InventorySegment[] = ['all', 'low', 'raw'];
-    if (businessConfig.showBOMBuilder || businessConfig.allowManufacturedItems || manufacturedProducts.length > 0) {
-      segs.push('assemblies');
+    const segs: InventorySegment[] = ['all', 'low'];
+    // Only show Raw Materials and Assemblies tabs when BOM module is enabled
+    if (featureFlags.enableInventoryBOM) {
+      segs.push('raw');
+      if (businessConfig.showBOMBuilder || businessConfig.allowManufacturedItems || manufacturedProducts.length > 0) {
+        segs.push('assemblies');
+      }
     }
     return segs;
-  }, [businessConfig.showBOMBuilder, businessConfig.allowManufacturedItems, manufacturedProducts.length]);
+  }, [businessConfig.showBOMBuilder, businessConfig.allowManufacturedItems, manufacturedProducts.length, featureFlags.enableInventoryBOM]);
 
   // Swipe Left / Right Gesture Handler to navigate between Inventory subpages
   const panResponder = useMemo(
@@ -473,19 +478,21 @@ export const InventoryScreen: React.FC = () => {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[
-              styles.segmentBtn,
-              activeSegment === 'raw' && { backgroundColor: colors.primary },
-            ]}
-            onPress={() => setActiveSegment('raw')}
-          >
-            <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? primaryActiveText : colors.text }]}>
-              Raw Materials ({products.filter((p) => p.itemType === 'raw_material').length})
-            </Text>
-          </TouchableOpacity>
+          {featureFlags.enableInventoryBOM && (
+            <TouchableOpacity
+              style={[
+                styles.segmentBtn,
+                activeSegment === 'raw' && { backgroundColor: colors.primary },
+              ]}
+              onPress={() => setActiveSegment('raw')}
+            >
+              <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? primaryActiveText : colors.text }]}>
+                Raw Materials ({products.filter((p) => p.itemType === 'raw_material').length})
+              </Text>
+            </TouchableOpacity>
+          )}
 
-          {availableSegments.includes('assemblies') && (
+          {featureFlags.enableInventoryBOM && availableSegments.includes('assemblies') && (
             <TouchableOpacity
               style={[
                 styles.segmentBtn,

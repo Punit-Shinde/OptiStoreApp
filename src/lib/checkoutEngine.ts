@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
+import type { AppFeatureFlags } from './businessConfig';
 
 export interface CheckoutLineItem {
   itemId: string;
@@ -62,7 +63,8 @@ export function getIndianFinancialYear(date: Date = new Date()): { fyString: str
  */
 export async function executeBulletproofCheckout(
   db: SQLite.SQLiteDatabase,
-  payload: CheckoutPayload
+  payload: CheckoutPayload,
+  featureFlags?: AppFeatureFlags
 ): Promise<CheckoutResult> {
   if (!payload.items || payload.items.length === 0) {
     throw new Error('Cannot checkout an empty cart.');
@@ -116,8 +118,8 @@ export async function executeBulletproofCheckout(
     );
   }
 
-  // 2.1. Cash Shift Guard: Cash checkout requires an active drawer shift
-  if (payload.cashPaid > 0) {
+  // 2.1. Cash Shift Guard: Cash checkout requires an active drawer shift (bypassed when Cash Register module is disabled)
+  if (payload.cashPaid > 0 && featureFlags?.enableCashRegister !== false) {
     const activeShift = await db.getFirstAsync<{ id: string }>(
       "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
     );

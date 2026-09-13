@@ -171,4 +171,11 @@ export const SAMPLE_DATA_BY_MODEL: Record<BusinessTypeId, ModelSampleDataset> = 
     products: createProducts(),
     invoices: [],
   },
+  'retail-wholesale-manufacturing': {
+    businessProfile: { ...CHOUDHARY_ENTERPRISES_PROFILE, businessType: 'retail-wholesale-manufacturing' },
+    suppliers: AUTO_SUPPLIERS,
+    customers: AUTO_CUSTOMERS,
+    products: createProducts(),
+    invoices: [],
+  },
 };

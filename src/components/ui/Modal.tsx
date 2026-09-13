@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 0,
     maxHeight: '88%',
     minHeight: '35%',
-    paddingBottom: Platform.OS === 'ios' ? 28 : (Platform.OS === 'android' ? 16 : 8),
+    paddingBottom: Platform.OS === 'ios' ? 28 : (Platform.OS === 'android' ? 32 : 8),
     elevation: 24,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },

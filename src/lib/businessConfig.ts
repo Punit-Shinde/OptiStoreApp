@@ -3,7 +3,8 @@ export type BusinessTypeId =
   | 'wholesale'
   | 'cafe-restaurant'
   | 'retail-wholesale'
-  | 'manufacturing';
+  | 'manufacturing'
+  | 'retail-wholesale-manufacturing';
 
 export interface BusinessCapabilityConfig {
   id: BusinessTypeId;
@@ -103,6 +104,22 @@ export const BUSINESS_CONFIGS: Record<BusinessTypeId, BusinessCapabilityConfig> 
     requireCustomerForCheckout: false,
     defaultChannel: 'wholesale',
   },
+  'retail-wholesale-manufacturing': {
+    id: 'retail-wholesale-manufacturing',
+    title: 'Retail + Wholesale + Manufacturing',
+    showBOMBuilder: true,
+    showDualPricingInputs: true,
+    showPOSChannelToggle: true,
+    showProductionRunButton: true,
+    showRawMaterialFilterTabs: true,
+    showCustomerGSTFields: true,
+    showKDSKitchenDisplay: false,
+    allowRawMaterials: true,
+    allowManufacturedItems: true,
+    deductRawMaterialsOnSale: false,
+    requireCustomerForCheckout: false,
+    defaultChannel: 'retail',
+  },
 };
 
 export const getBusinessConfig = (typeId?: string | null): BusinessCapabilityConfig => {
@@ -110,4 +127,20 @@ export const getBusinessConfig = (typeId?: string | null): BusinessCapabilityCon
     return BUSINESS_CONFIGS[typeId as BusinessTypeId];
   }
   return BUSINESS_CONFIGS.retail;
+};
+
+export interface AppFeatureFlags {
+  enableCashRegister: boolean;
+  enableInventoryBOM: boolean;
+  enableKhataCRM: boolean;
+  enableStaffPayroll: boolean;
+  enableGSTEngine: boolean;
+}
+
+export const DEFAULT_FEATURE_FLAGS: AppFeatureFlags = {
+  enableCashRegister: true,
+  enableInventoryBOM: true,
+  enableKhataCRM: true,
+  enableStaffPayroll: true,
+  enableGSTEngine: true,
 };

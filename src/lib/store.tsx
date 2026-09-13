@@ -5,6 +5,8 @@ import {
   getBusinessConfig,
   type BusinessTypeId,
   type BusinessCapabilityConfig,
+  type AppFeatureFlags,
+  DEFAULT_FEATURE_FLAGS,
 } from './businessConfig';
 import { SAMPLE_DATA_BY_MODEL } from './modelSampleData';
 import { getStorageItem, clearAllStorage, STORAGE_KEYS } from './storage';
@@ -196,6 +198,7 @@ interface AppContextType {
   businessProfile: BusinessProfile;
   businessType: BusinessTypeId;
   businessConfig: BusinessCapabilityConfig;
+  featureFlags: AppFeatureFlags;
   themeMode: ThemeMode;
   colors: ThemeColors;
   isLoaded: boolean;
@@ -216,6 +219,9 @@ interface AppContextType {
   setBusinessType: (type: BusinessTypeId) => Promise<void>;
   loadSampleDataForModel: (modelId: BusinessTypeId) => Promise<void>;
   clearAllData: () => Promise<void>;
+
+  // Feature Flags
+  toggleFeatureFlag: (key: keyof AppFeatureFlags, value: boolean) => Promise<void>;
 
   // Actions (Pessimistic write-ordering: returns Promise)
   addProduct: (product: Omit<Product, 'id'>) => Promise<Product>;
@@ -303,6 +309,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
   const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
+  const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
 
   // Hydrate SQLite database into React store state
   const reloadFromDatabase = async () => {
@@ -472,6 +479,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const themeRaw = await getConfigValue('theme_mode');
     if (themeRaw) setThemeModeState(themeRaw as ThemeMode);
+
+    const flagsRaw = await getConfigValue('feature_flags');
+    if (flagsRaw) {
+      try {
+        const parsed = JSON.parse(flagsRaw);
+        setFeatureFlags({ ...DEFAULT_FEATURE_FLAGS, ...parsed });
+      } catch {}
+    }
 
     const authRaw = await getConfigValue('auth_session');
     if (authRaw) {
@@ -907,6 +922,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPrinterConfigState(updated);
     await setConfigValue('printer_config', JSON.stringify(updated));
     await logAuditEvent('PRINTER_CONFIG_UPDATED', { updatedKeys: Object.keys(configUpdate) });
+  };
+
+  const toggleFeatureFlag = async (key: keyof AppFeatureFlags, value: boolean) => {
+    const updated = { ...featureFlags, [key]: value };
+    // 1. DISK WRITE FIRST (Pessimistic Write Ordering)
+    await setConfigValue('feature_flags', JSON.stringify(updated));
+    await logAuditEvent('FEATURE_FLAG_TOGGLED', { key, value });
+    // 2. STATE UPDATE AFTER DISK WRITE
+    setFeatureFlags(updated);
   };
 
   const updateBusinessProfile = async (profileUpdate: Partial<BusinessProfile>) => {
@@ -1558,6 +1582,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         businessProfile,
         businessType,
         businessConfig,
+        featureFlags,
         themeMode,
         colors,
         isLoaded,
@@ -1570,6 +1595,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBusinessType,
         loadSampleDataForModel,
         clearAllData,
+        toggleFeatureFlag,
         addProduct,
         updateProduct,
         deleteProduct,

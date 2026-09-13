@@ -9,6 +9,7 @@ import {
   Animated,
   Dimensions,
   Platform,
+  StatusBar,
 } from 'react-native';
 import { type ThemeColors } from '../lib/theme';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
@@ -533,7 +534,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
    * 2. ACTIVE SEARCH STATE: Full Hub Search Panel with Top Search Bar
    * ========================================================================== */
   return (
-    <Animated.View style={[styles.activePanelContainer, { opacity: fadeAnim }]}>
+    <Animated.View style={[styles.activePanelContainer, { backgroundColor: colors.background, opacity: fadeAnim }]}>
       {/* Top Search Header Bar */}
       <View style={[styles.topSearchBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <View style={[styles.topSearchInputWrapper, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
@@ -739,7 +740,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 10,
+    paddingBottom: 10,
     borderBottomWidth: 1,
     gap: 10,
   },
@@ -823,7 +825,7 @@ const styles = StyleSheet.create({
   },
   resultsContentContainer: {
     paddingHorizontal: 14,
-    paddingBottom: 28,
+    paddingBottom: Platform.OS === 'android' ? 56 : 28,
     gap: 10,
   },
   resultCard: {

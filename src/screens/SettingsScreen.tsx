@@ -42,6 +42,7 @@ type SettingSectionKey =
   | 'legal_profile'
   | 'hardware_printer'
   | 'database_cloud'
+  | 'store_modules'
   | 'integrations';
 
 export const SettingsScreen: React.FC = () => {
@@ -56,6 +57,8 @@ export const SettingsScreen: React.FC = () => {
     setThemeMode,
     printerConfig,
     updatePrinterConfig,
+    featureFlags,
+    toggleFeatureFlag,
     colors,
   } = useAppStore();
 
@@ -63,7 +66,7 @@ export const SettingsScreen: React.FC = () => {
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   // Accordion State
-  const [expandedSection, setExpandedSection] = useState<SettingSectionKey | null>('hardware_printer');
+  const [expandedSection, setExpandedSection] = useState<SettingSectionKey | null>(null);
 
   const toggleSection = (section: SettingSectionKey) => {
     setExpandedSection((prev) => (prev === section ? null : section));
@@ -724,6 +727,93 @@ export const SettingsScreen: React.FC = () => {
         )}
       </Card>
 
+      {/* 4b. Store Modules & Capabilities Accordion Card */}
+      <Card style={styles.sectionCard}>
+        <TouchableOpacity
+          style={styles.accordionHeader}
+          onPress={() => toggleSection('store_modules')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+            <IconifyIcon name="lucide:toggle-right" size={18} color={colors.text} />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={[styles.accordionTitle, { color: colors.text }]}>Store Modules & Capabilities</Text>
+            <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
+              Enable or disable advanced workflows
+            </Text>
+          </View>
+          <IconifyIcon
+            name={expandedSection === 'store_modules' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </TouchableOpacity>
+
+        {expandedSection === 'store_modules' && (
+          <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
+            <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+              Enable or disable advanced workflows to simplify your interface.
+            </Text>
+
+            {[
+              {
+                key: 'enableCashRegister' as const,
+                label: 'Cash Register Till',
+                desc: 'Track cash drawer float, denominations, and shift audits.',
+                icon: 'lucide:wallet' as const,
+              },
+              {
+                key: 'enableInventoryBOM' as const,
+                label: 'Bill of Materials (BOM)',
+                desc: 'Multi-item recipes, raw materials, and batch assembly.',
+                icon: 'lucide:layers' as const,
+              },
+              {
+                key: 'enableKhataCRM' as const,
+                label: 'Customer & Supplier Khata',
+                desc: 'Credit limits, receivables, payables, and ledgers.',
+                icon: 'lucide:users' as const,
+              },
+              {
+                key: 'enableStaffPayroll' as const,
+                label: 'Staff Attendance & Payroll',
+                desc: 'Daily attendance rosters and pro-rated wage payouts.',
+                icon: 'lucide:user' as const,
+              },
+              {
+                key: 'enableGSTEngine' as const,
+                label: 'GST & HSN Tax Engine',
+                desc: 'Statutory GSTR-1 HSN reporting and ITC deduction.',
+                icon: 'lucide:receipt' as const,
+              },
+            ].map((toggle) => (
+              <View
+                key={toggle.key}
+                style={[
+                  styles.moduleToggleRow,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                ]}
+              >
+                <View style={[styles.moduleToggleIcon, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <IconifyIcon name={toggle.icon} size={16} color={colors.text} />
+                </View>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={[styles.switchLabel, { color: colors.text }]}>{toggle.label}</Text>
+                  <Text style={[styles.switchDesc, { color: colors.textSecondary }]}>{toggle.desc}</Text>
+                </View>
+                <Switch
+                  value={featureFlags[toggle.key]}
+                  onValueChange={(val) => toggleFeatureFlag(toggle.key, val)}
+                  thumbColor={featureFlags[toggle.key] ? colors.primary : colors.textTertiary}
+                  trackColor={{ false: colors.border, true: colors.primaryLight }}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+      </Card>
+
       {/* 5. Database & Cloud Protection Accordion Card */}
       <Card style={styles.sectionCard}>
         <TouchableOpacity
@@ -1112,5 +1202,21 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     color: '#09090B',
+  },
+  moduleToggleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  moduleToggleIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
 });

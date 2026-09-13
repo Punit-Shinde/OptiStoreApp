@@ -52,6 +52,7 @@ export const BillingScreen: React.FC = () => {
     themeMode,
     reloadFromDatabase,
     setActiveTab,
+    featureFlags,
   } = useAppStore();
 
   // Reliable dark mode detection matching active theme tokens
@@ -480,7 +481,7 @@ export const BillingScreen: React.FC = () => {
           address: businessProfile.address || '',
           phone: businessProfile.phone || '',
         },
-      });
+      }, featureFlags);
 
       const createdInvoice: Invoice = {
         id: checkoutResult.transactionId,
