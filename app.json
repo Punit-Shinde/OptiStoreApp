@@ -12,14 +12,27 @@
       "backgroundColor": "#6366F1"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Camera is required to scan product barcodes and inward tax invoices.",
+        "NSPhotoLibraryUsageDescription": "Photo library is required to select item photos and receipt scans.",
+        "NSBluetoothAlwaysUsageDescription": "Bluetooth is required to connect to 58mm and 80mm thermal receipt printers."
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#6366F1"
       },
-      "package": "com.optistore.inventory"
+      "package": "com.optistore.inventory",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "BLUETOOTH",
+        "BLUETOOTH_CONNECT",
+        "BLUETOOTH_SCAN"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

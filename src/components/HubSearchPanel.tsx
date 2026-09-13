@@ -371,29 +371,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         action: () => onNavigateTab('Hub', 'Settings'),
       },
 
-      // 8. Collaborators & Access Permissions
-      {
-        id: 'collab-invite',
-        category: 'Team',
-        title: 'Invite New Collaborator',
-        breadcrumb: 'Collaborators > Send Invitation',
-        desc: 'Add team members with role-based permissions (Cashier, Admin)',
-        icon: 'lucide:shield',
-        keywords: ['invite', 'collaborator', 'team member', 'access', 'staff permission', 'share store'],
-        action: () => onNavigateTab('Hub', 'Collaborators'),
-      },
-      {
-        id: 'collab-roles',
-        category: 'Team',
-        title: 'Role Permissions & Access Control',
-        breadcrumb: 'Collaborators > Manage Roles',
-        desc: 'Control who can view accounting, adjust stock, or apply discounts',
-        icon: 'lucide:shield',
-        keywords: ['roles', 'permissions', 'access control', 'security roles', 'admin permission'],
-        action: () => onNavigateTab('Hub', 'Collaborators'),
-      },
-
-      // 9. Analytics & Reports
+      // 8. Analytics & Reports
       {
         id: 'analytics-sales',
         category: 'Analytics',

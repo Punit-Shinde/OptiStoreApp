@@ -167,16 +167,16 @@ export interface BusinessProfile {
 }
 
 export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
-  tradeName: 'My Store',
-  legalName: 'My Store Private Limited',
+  tradeName: 'OptiStore Counter',
+  legalName: 'Retail Merchant Store',
   tagline: 'Inventory & Billing Management',
   logoUrl: '',
-  address: 'Main Street',
-  phone: '+91 98000 00000',
-  email: 'store@example.com',
+  address: 'Store Counter Location',
+  phone: '',
+  email: '',
   website: '',
-  gstin: '27AAAAA0000A1Z5',
-  pan: 'AAAAA0000A',
+  gstin: '',
+  pan: '',
   stateCode: '27',
   stateName: 'Maharashtra',
   bankName: '',
@@ -652,23 +652,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
                 if (inv.items && inv.items.length > 0) {
                   for (const it of inv.items) {
-                    await db.runAsync(
-                      `INSERT OR REPLACE INTO transaction_items (
-                        id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
-                        unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
-                        sgst_rate_snapshot, igst_rate_snapshot, quantity,
-                        taxable_amount, tax_total, line_total
-                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                      [
-                        generateUUID(), inv.id, it.productId, it.name, it.sku || '0000',
-                        Math.round(((it.originalPrice || it.price) || 0) * 100),
-                        Math.round(((it.price || 0)) * 100),
-                        900, 900, 1800, it.quantity,
-                        Math.round(((it.total || 0)) * 100),
-                        Math.round(((it.total || 0)) * 0.18 * 100),
-                        Math.round(((it.total || 0)) * 1.18 * 100)
-                      ]
-                    );
+                      const prodMatch = savedProducts?.find((p) => p.id === it.productId);
+                      const cgst = prodMatch?.cgstRate ?? 900;
+                      const sgst = prodMatch?.sgstRate ?? 900;
+                      const igst = prodMatch?.igstRate ?? 1800;
+                      const taxable = Math.round(((it.total || 0)) * 100);
+                      const taxTot = Math.round((taxable * (cgst + sgst)) / 10000);
+                      await db.runAsync(
+                        `INSERT OR REPLACE INTO transaction_items (
+                          id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
+                          unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
+                          sgst_rate_snapshot, igst_rate_snapshot, quantity,
+                          taxable_amount, tax_total, line_total
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [
+                          generateUUID(), inv.id, it.productId, it.name, it.sku || prodMatch?.hsnCode || '0000',
+                          Math.round(((it.originalPrice || it.price) || 0) * 100),
+                          Math.round(((it.price || 0)) * 100),
+                          cgst, sgst, igst, it.quantity,
+                          taxable,
+                          taxTot,
+                          taxable + taxTot
+                        ]
+                      );
                   }
                 }
 
@@ -937,6 +943,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleFeatureFlag = async (key: keyof AppFeatureFlags, value: boolean) => {
     const updated = { ...featureFlags, [key]: value };
+    const db = await getDatabase();
+
+    // Auto-close open shifts when Cash Register is disabled
+    if (key === 'enableCashRegister' && !value) {
+      await db.runAsync(
+        "UPDATE cash_shifts SET status = 'CLOSED', closed_at = ? WHERE status = 'OPEN'",
+        [Date.now()]
+      );
+    }
+
     // 1. DISK WRITE FIRST (Pessimistic Write Ordering)
     await setConfigValue('feature_flags', JSON.stringify(updated));
     await logAuditEvent('FEATURE_FLAG_TOGGLED', { key, value });
@@ -1404,6 +1420,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
 
       for (const item of invoiceData.items) {
+        const prod = products.find((p) => p.id === item.productId);
+        const cgstRate = prod?.cgstRate ?? 900;
+        const sgstRate = prod?.sgstRate ?? 900;
+        const igstRate = prod?.igstRate ?? 1800;
+        const taxablePaise = Math.round(((item.total || 0)) * 100);
+
+        const isInterState = Boolean(invoiceData.taxSplit?.isInterState);
+        const taxTotalPaise = isInterState
+          ? Math.round((taxablePaise * igstRate) / 10000)
+          : Math.round((taxablePaise * (cgstRate + sgstRate)) / 10000);
+        const lineTotalPaise = taxablePaise + taxTotalPaise;
+
         await db.runAsync(
           `INSERT INTO transaction_items (
             id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
@@ -1412,13 +1440,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             taxable_amount, tax_total, line_total
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            generateUUID(), newId, item.productId, item.name, item.sku || '0000',
-            Math.round(((item.originalPrice || item.price) || 0) * 100),
+            generateUUID(),
+            newId,
+            item.productId,
+            item.name,
+            prod?.hsnCode || item.sku || '0000',
+            Math.round(((item.originalPrice || prod?.costPrice || item.price) || 0) * 100),
             Math.round(((item.price || 0)) * 100),
-            900, 900, 1800, item.quantity,
-            Math.round(((item.total || 0)) * 100),
-            Math.round(((item.total || 0)) * 0.18 * 100),
-            Math.round(((item.total || 0)) * 1.18 * 100)
+            isInterState ? 0 : cgstRate,
+            isInterState ? 0 : sgstRate,
+            isInterState ? igstRate : 0,
+            item.quantity,
+            taxablePaise,
+            taxTotalPaise,
+            lineTotalPaise,
           ]
         );
 

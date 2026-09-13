@@ -303,12 +303,55 @@ export const BillingScreen: React.FC = () => {
   const taxableAmount = Math.max(0, subtotal - numericDiscount);
 
   const buyerStateCode = selectedCustomer?.stateCode || businessProfile.stateCode || '27';
-  const taxSplit = calculateGST({
+  const isInterState = Boolean(
+    businessProfile.stateCode && buyerStateCode && businessProfile.stateCode.trim() !== buyerStateCode.trim()
+  );
+
+  // Compute item-by-item GST to cleanly isolate 0% exempt lines from taxable lines
+  const itemTaxBreakdown = useMemo(() => {
+    let totalCgst = 0;
+    let totalSgst = 0;
+    let totalIgst = 0;
+
+    cart.forEach((item) => {
+      const prod = products.find((p) => p.id === item.productId);
+      const cgstRate = prod?.cgstRate ?? 900;
+      const sgstRate = prod?.sgstRate ?? 900;
+      const igstRate = prod?.igstRate ?? 1800;
+      const lineTaxable = item.total;
+
+      if (isInterState) {
+        totalIgst += (lineTaxable * igstRate) / 10000;
+      } else {
+        totalCgst += (lineTaxable * cgstRate) / 10000;
+        totalSgst += (lineTaxable * sgstRate) / 10000;
+      }
+    });
+
+    const totalTax = totalCgst + totalSgst + totalIgst;
+    return {
+      isInterState,
+      totalTax,
+      cgstAmount: totalCgst,
+      sgstAmount: totalSgst,
+      igstAmount: totalIgst,
+      totalWithTax: taxableAmount + totalTax,
+    };
+  }, [cart, products, isInterState, taxableAmount]);
+
+  const taxSplit = {
     taxableAmount,
     rate: businessProfile.defaultGstRate || 18,
-    sellerStateCode: businessProfile.stateCode,
-    buyerStateCode,
-  });
+    isInterState,
+    cgstRate: isInterState ? 0 : 9,
+    cgstAmount: itemTaxBreakdown.cgstAmount,
+    sgstRate: isInterState ? 0 : 9,
+    sgstAmount: itemTaxBreakdown.sgstAmount,
+    igstRate: isInterState ? 18 : 0,
+    igstAmount: itemTaxBreakdown.igstAmount,
+    totalTax: itemTaxBreakdown.totalTax,
+    totalWithTax: itemTaxBreakdown.totalWithTax,
+  };
 
   const totalAmount = taxSplit.totalWithTax;
   const totalPaise = Math.round(totalAmount * 100);
@@ -451,15 +494,18 @@ export const BillingScreen: React.FC = () => {
 
       const checkoutItems: CheckoutLineItem[] = cart.map((c) => {
         const prod = products.find((p) => p.id === c.productId);
+        const cgstRate = prod?.cgstRate ?? 900;
+        const sgstRate = prod?.sgstRate ?? 900;
+        const igstRate = prod?.igstRate ?? 1800;
         return {
           itemId: c.productId,
           name: c.name,
-          hsn: c.sku || '0000',
+          hsn: c.sku || prod?.hsnCode || '0000',
           costPrice: Math.round((prod?.costPrice || c.price || 0) * 100),
           sellingPrice: Math.round((c.price || 0) * 100),
-          cgstRate: isInter ? 0 : 900,
-          sgstRate: isInter ? 0 : 900,
-          igstRate: isInter ? 1800 : 0,
+          cgstRate: isInter ? 0 : cgstRate,
+          sgstRate: isInter ? 0 : sgstRate,
+          igstRate: isInter ? igstRate : 0,
           qty: c.quantity,
         };
       });
@@ -1069,11 +1115,11 @@ export const BillingScreen: React.FC = () => {
           <View style={styles.tenderModesRow}>
             {(
               [
-                { id: 'CASH', label: t.pos.cashTendered },
-                { id: 'UPI', label: t.pos.upiTendered },
-                { id: 'KHATA', label: t.pos.khataCredit },
-                { id: 'SPLIT', label: 'Custom Split' },
-              ] as const
+                { id: 'CASH' as const, label: t.pos.cashTendered },
+                { id: 'UPI' as const, label: t.pos.upiTendered },
+                ...(featureFlags.enableKhataCRM ? [{ id: 'KHATA' as const, label: t.pos.khataCredit }] : []),
+                { id: 'SPLIT' as const, label: 'Custom Split' },
+              ]
             ).map((m) => {
               const isSelected = tenderMode === m.id;
 
@@ -1127,15 +1173,17 @@ export const BillingScreen: React.FC = () => {
                     placeholder="0.00"
                   />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Input
-                    label={`${t.pos.khataCredit} (₹)`}
-                    value={khataSplit}
-                    onChangeText={setKhataSplit}
-                    keyboardType="numeric"
-                    placeholder="0.00"
-                  />
-                </View>
+                {featureFlags.enableKhataCRM && (
+                  <View style={{ flex: 1 }}>
+                    <Input
+                      label={`${t.pos.khataCredit} (₹)`}
+                      value={khataSplit}
+                      onChangeText={setKhataSplit}
+                      keyboardType="numeric"
+                      placeholder="0.00"
+                    />
+                  </View>
+                )}
               </View>
 
               {/* Functional Semantic Balanced Indicator */}

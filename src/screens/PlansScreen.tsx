@@ -29,7 +29,7 @@ const PLANS: Plan[] = [
     monthlyPrice: 0,
     yearlyPrice: 0,
     description: 'Perfect for single store testing and basic catalog setup.',
-    features: ['1 Workspace', 'Up to 2 Collaborators', '100 Catalog SKUs', 'Basic POS Billing', 'Community Support'],
+    features: ['1 Store Register', 'Offline Local SQLite', '100 Catalog SKUs', 'Basic POS Billing', 'Community Support'],
   },
   {
     id: 'standard',
@@ -37,7 +37,7 @@ const PLANS: Plan[] = [
     monthlyPrice: 19,
     yearlyPrice: 15,
     description: 'Great for growing retail stores needing stock control.',
-    features: ['3 Workspaces', 'Up to 5 Collaborators', '1,000 Catalog SKUs', 'Advanced Tax Invoicing', 'Email & Chat Support'],
+    features: ['3 Store Registers', 'Thermal Printer Integration', '1,000 Catalog SKUs', 'Advanced Tax Invoicing', 'Email & Chat Support'],
   },
   {
     id: 'pro',
@@ -45,7 +45,7 @@ const PLANS: Plan[] = [
     monthlyPrice: 29,
     yearlyPrice: 24,
     description: 'Designed for high volume wholesale and multi-store outlets.',
-    features: ['5 Workspaces', 'Up to 15 Collaborators', '5,000 Catalog SKUs', 'Partial Returns & Restock', 'Priority 24/7 Support'],
+    features: ['5 Store Registers', 'Local Multi-Counter Mode', '5,000 Catalog SKUs', 'Partial Returns & Restock', 'Priority 24/7 Support'],
     highlighted: true,
   },
   {
@@ -53,16 +53,16 @@ const PLANS: Plan[] = [
     name: 'Ultimate',
     monthlyPrice: 49,
     yearlyPrice: 39,
-    description: 'Unlimited multi-tenant warehouses and cafe networks.',
-    features: ['Unlimited Workspaces', 'Up to 50 Collaborators', 'Unlimited Catalog SKUs', 'Automated Low-Stock Alerts', 'Dedicated Account Manager'],
+    description: 'Unlimited multi-terminal warehouses and cafe networks.',
+    features: ['Unlimited Registers', 'Automated Local Backups', 'Unlimited Catalog SKUs', 'Automated Low-Stock Alerts', 'Dedicated Account Manager'],
   },
   {
     id: 'agency',
     name: 'Agency White-Label',
     monthlyPrice: 99,
     yearlyPrice: 79,
-    description: 'White-label SaaS for distributors & franchise networks.',
-    features: ['Custom Domain & Branding', 'Unlimited Members', 'Custom API & Webhooks', 'SLA 99.9% Uptime', 'Custom Integration Manager'],
+    description: 'Custom offline-first deployment for retail networks.',
+    features: ['Custom Store Branding', 'Custom Thermal Templates', 'Local Export & Sync Tools', 'Hardware Support', 'Custom Integration Manager'],
   },
 ];
 

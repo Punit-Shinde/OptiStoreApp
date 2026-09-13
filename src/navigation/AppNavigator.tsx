@@ -19,7 +19,6 @@ import { CashRegisterScreen } from '../screens/CashRegisterScreen';
 import { PayrollScreen } from '../screens/PayrollScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { CollaboratorsScreen } from '../screens/CollaboratorsScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { PlansScreen } from '../screens/PlansScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -37,8 +36,7 @@ export type HubSubRoute =
   | 'CashRegister'
   | 'Payroll'
   | 'Analytics'
-  | 'Settings'
-  | 'Collaborators';
+  | 'Settings';
 
 export const AppNavigator: React.FC = () => {
   const {
@@ -250,13 +248,6 @@ export const AppNavigator: React.FC = () => {
       icon: 'bitcoin-icons:settings-outline',
       badge: 'Config',
     },
-    {
-      id: 'Collaborators',
-      title: 'Collaborators',
-      desc: 'Multi-user roles, staff access permissions & invites',
-      icon: 'lucide:shield',
-      badge: 'Access',
-    },
   ];
 
   // Render Sub-Screen inside Hub
@@ -293,7 +284,6 @@ export const AppNavigator: React.FC = () => {
             {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
             {activeHubSubRoute === 'Analytics' && <AnalyticsScreen />}
             {activeHubSubRoute === 'Settings' && <SettingsScreen />}
-            {activeHubSubRoute === 'Collaborators' && <CollaboratorsScreen />}
           </View>
         </View>
       );
@@ -433,7 +423,7 @@ export const AppNavigator: React.FC = () => {
               onPress={() => setAccountVisible(true)}
             >
               <Text style={[styles.headerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
-                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : 'BW'}
+                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -611,15 +601,15 @@ export const AppNavigator: React.FC = () => {
           <View style={styles.drawerUserSection}>
             <View style={[styles.drawerAvatarCircle, { backgroundColor: colors.primary }]}>
               <Text style={[styles.drawerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
-                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : 'BW'}
+                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
               <View style={styles.drawerOnlineDot} />
             </View>
             <Text style={[styles.drawerUserName, { color: colors.text }]}>
-              {userSession?.name || 'Bruce Wayne (Store Admin)'}
+              {userSession?.name || businessProfile.tradeName || 'Store Manager'}
             </Text>
             <Text style={[styles.drawerUserEmail, { color: colors.textSecondary }]}>
-              {userSession?.email || 'admin@wayne-enterprises.com'}
+              {userSession?.email || businessProfile.email || 'counter@store.local'}
             </Text>
             <Badge label={userSession?.role || 'Store Administrator'} variant="primary" style={{ marginTop: 6 }} />
           </View>

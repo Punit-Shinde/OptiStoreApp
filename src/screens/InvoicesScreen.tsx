@@ -123,7 +123,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
         `Tax: ₹${inv.tax.toFixed(2)}\n` +
         `TOTAL: ₹${inv.totalAmount.toFixed(2)} (${inv.paymentMethod})\n` +
         `Status: ${inv.status.toUpperCase()}\n\n` +
-        `${businessProfile.tradeName || 'OptiStore'}`;
+        `${inv.sellerTradeName || businessProfile.tradeName || 'OptiStore'}`;
 
       await Share.share({
         message,

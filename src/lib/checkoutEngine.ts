@@ -83,11 +83,11 @@ export async function executeBulletproofCheckout(
     let igstRate = 0;
 
     if (payload.isInterState) {
-      igstRate = item.igstRate || 1800;
+      igstRate = item.igstRate ?? 1800;
       taxTotal = Math.round((taxableAmount * igstRate) / 10000);
     } else {
-      cgstRate = item.cgstRate || 900;
-      sgstRate = item.sgstRate || 900;
+      cgstRate = item.cgstRate ?? 900;
+      sgstRate = item.sgstRate ?? 900;
       const cgstAmt = Math.round((taxableAmount * cgstRate) / 10000);
       const sgstAmt = Math.round((taxableAmount * sgstRate) / 10000);
       taxTotal = cgstAmt + sgstAmt;

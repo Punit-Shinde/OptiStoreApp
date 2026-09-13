@@ -96,23 +96,6 @@ export const PayrollScreen: React.FC = () => {
     try {
       const db = await getDatabase();
 
-      // Seed initial sample staff if table is completely empty
-      const countRow = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM staff');
-      if (!countRow || countRow.count === 0) {
-        const now = Date.now();
-        await db.runAsync(
-          `INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) VALUES 
-           (?, ?, ?, ?, ?, ?, 1, ?),
-           (?, ?, ?, ?, ?, ?, 1, ?),
-           (?, ?, ?, ?, ?, ?, 1, ?)`,
-          [
-            'staff-1', 'Rajesh Sharma', '+91 98765 43210', 'Head Cashier', 'MONTHLY', 2500000, now,
-            'staff-2', 'Priya Patel', '+91 98765 43211', 'Counter Assistant', 'DAILY', 60000, now,
-            'staff-3', 'Vikram Singh', '+91 98765 43212', 'Warehouse & Delivery', 'DAILY', 50000, now,
-          ]
-        );
-      }
-
       // 1. Fetch active staff
       const rows = await db.getAllAsync<StaffRow>(
         'SELECT * FROM staff WHERE is_active = 1 ORDER BY created_at ASC'

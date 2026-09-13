@@ -17,19 +17,19 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 type AccountTab = 'profile' | 'subscription' | 'referrals' | 'security';
 
 export const AccountScreen: React.FC = () => {
-  const { colors, products, logout, themeMode } = useAppStore();
+  const { colors, products, logout, themeMode, businessProfile, updateBusinessProfile, userSession } = useAppStore();
   const [activeTab, setActiveTab] = useState<AccountTab>('profile');
 
   const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
-  // Profile Form State
+  // Profile Form State bound to authentic business profile & user session
   const [profileForm, setProfileForm] = useState({
-    name: 'Bruce Wayne (Batman)',
-    email: 'batman@wayne.com',
-    phone: '+91 (022) 6789-0123',
-    role: 'Store Owner & Administrator',
-    bio: 'Senior Store Administrator & Inventory Controller at OptiStore.',
+    name: userSession?.name || businessProfile.tradeName || 'Store Manager',
+    email: userSession?.email || businessProfile.email || 'counter@store.local',
+    phone: businessProfile.phone || '',
+    role: userSession?.role || 'Store Owner & Administrator',
+    bio: businessProfile.tagline || 'Store Administrator & Inventory Controller at OptiStore.',
   });
 
   // Password State
@@ -48,8 +48,17 @@ export const AccountScreen: React.FC = () => {
     { id: 'security', label: 'Security', icon: <IconifyIcon name="lucide:shield" size={16} color={activeTab === 'security' ? primaryContrast : colors.textSecondary} /> },
   ];
 
-  const handleSaveProfile = () => {
-    Alert.alert('Profile Saved', 'Account profile updated successfully!');
+  const handleSaveProfile = async () => {
+    try {
+      await updateBusinessProfile({
+        tradeName: profileForm.name.trim(),
+        phone: profileForm.phone.trim(),
+        tagline: profileForm.bio.trim(),
+      });
+      Alert.alert('Profile Saved', 'Account and store profile updated successfully!');
+    } catch (err: any) {
+      Alert.alert('Save Failed', err?.message || 'Could not save profile changes.');
+    }
   };
 
   const handleUpdatePassword = () => {
@@ -82,7 +91,9 @@ export const AccountScreen: React.FC = () => {
       {/* Avatar Header */}
       <View style={[styles.avatarRow, { borderBottomColor: colors.divider }]}>
         <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.avatarText, { color: primaryContrast }]}>BW</Text>
+          <Text style={[styles.avatarText, { color: primaryContrast }]}>
+            {profileForm.name ? profileForm.name.slice(0, 2).toUpperCase() : 'OS'}
+          </Text>
         </View>
         <View style={{ marginLeft: 14, flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
@@ -90,7 +101,7 @@ export const AccountScreen: React.FC = () => {
             <Badge label={profileForm.role} variant="primary" />
           </View>
           <Text style={[styles.profileEmail, { color: colors.textSecondary }]}>{profileForm.email}</Text>
-          <Text style={[styles.profileJoined, { color: colors.textTertiary }]}>Joined OptiStore in January 2026 • Verified Admin</Text>
+          <Text style={[styles.profileJoined, { color: colors.textTertiary }]}>OptiStore Terminal Account • Verified</Text>
         </View>
       </View>
 
@@ -165,8 +176,7 @@ export const AccountScreen: React.FC = () => {
         {/* Quota Bars */}
         <View style={[styles.quotaGrid, { borderTopColor: colors.divider }]}>
           {[
-            { label: 'Workspaces', used: '4 / 5', pct: 0.8, barColor: colors.primary },
-            { label: 'Collaborators', used: '4 / 15', pct: 0.26, barColor: colors.textSecondary },
+            { label: 'Device Database', used: 'Local SQLite (Active)', pct: 1.0, barColor: colors.primary },
             { label: 'Catalog SKUs', used: `${products.length} / 5,000`, pct: Math.min(products.length / 5000, 1), barColor: colors.success },
           ].map((q, i) => (
             <View key={i} style={[styles.quotaItem, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -197,7 +207,7 @@ export const AccountScreen: React.FC = () => {
           </View>
           <View style={{ marginLeft: 12, flex: 1 }}>
             <Text style={[styles.cardNumber, { color: colors.text }]}>•••• •••• •••• 4242</Text>
-            <Text style={[styles.cardExpiry, { color: colors.textSecondary }]}>Expires 08/2028 • Wayne Enterprises</Text>
+            <Text style={[styles.cardExpiry, { color: colors.textSecondary }]}>Expires 08/2028 • {businessProfile.tradeName || 'OptiStore Counter'}</Text>
           </View>
         </View>
       </Card>
@@ -225,7 +235,7 @@ export const AccountScreen: React.FC = () => {
         <View style={[styles.referralLinkBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
           <Text style={[styles.referralLinkLabel, { color: colors.textSecondary }]}>YOUR LINK:</Text>
           <Text style={[styles.referralLinkUrl, { color: colors.primary }]} numberOfLines={1}>
-            https://optistore.io/ref/bruce-wayne-992
+            https://optistore.io/ref/{(businessProfile.tradeName || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-')}
           </Text>
         </View>
 
