@@ -206,7 +206,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>Suppliers & Procurement ({suppliers.length})</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>

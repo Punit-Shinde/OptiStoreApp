@@ -391,6 +391,7 @@ export const CashRegisterScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
       {/* Module Title Header */}
       <View style={styles.moduleHeader}>
@@ -699,7 +700,7 @@ export const CashRegisterScreen: React.FC = () => {
         title="Reconcile & Close Shift"
         onClose={() => setReconcileModalVisible(false)}
       >
-        <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Expected vs Counted Summary Banner */}
           <View
             style={[

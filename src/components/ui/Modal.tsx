@@ -31,7 +31,7 @@ export const Modal: React.FC<ModalProps> = ({ visible, title, onClose, children 
       navigationBarTranslucent={true}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
@@ -48,6 +48,7 @@ export const Modal: React.FC<ModalProps> = ({ visible, title, onClose, children 
             style={styles.body}
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
             {children}
           </ScrollView>

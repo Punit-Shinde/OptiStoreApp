@@ -509,7 +509,7 @@ export const InventoryScreen: React.FC = () => {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Metric Valuation Summary */}
         <View style={styles.metricsRow}>
           <StatCard

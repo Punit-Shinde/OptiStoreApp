@@ -8,6 +8,7 @@ import {
   TextInput,
   Switch,
 } from 'react-native';
+import { KeyboardAwareContainer } from '../components/common/KeyboardAwareContainer';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { BUSINESS_CONFIGS } from '../lib/businessConfig';
@@ -268,10 +269,9 @@ export const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+    <KeyboardAwareContainer
+      style={{ ...styles.container, backgroundColor: colors.background }}
       contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.title, { color: colors.text }]}>Settings & Hardware</Text>
 
@@ -1047,7 +1047,7 @@ export const SettingsScreen: React.FC = () => {
           />
         </View>
       </Modal>
-    </ScrollView>
+    </KeyboardAwareContainer>
   );
 };
 

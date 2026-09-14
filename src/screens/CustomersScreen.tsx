@@ -217,7 +217,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>Customer CRM & Khata ({customers.length})</Text>
           <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
@@ -447,7 +447,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
             </Text>
           </View>
         ) : (
-          <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8, paddingVertical: 6 }}>
               {statementEntries.map((entry) => {
                 const isDebit = entry.entry_type === 'DEBIT';

@@ -690,7 +690,7 @@ export const BillingScreen: React.FC = () => {
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Instant Search Matches Overlay Card */}
         {filteredProducts.length > 0 && (
           <View style={[styles.searchMatchesCard, { backgroundColor: mono.surface, borderColor: mono.border }]}>
@@ -1025,7 +1025,7 @@ export const BillingScreen: React.FC = () => {
             />
           </View>
 
-          <ScrollView style={{ maxHeight: 350 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ maxHeight: 350 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {filteredCustomers.map((cust) => {
               const hasDebt = (cust.currentBalance || 0) > 0;
 

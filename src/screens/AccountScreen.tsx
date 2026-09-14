@@ -8,6 +8,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
+import { KeyboardAwareContainer } from '../components/common/KeyboardAwareContainer';
 import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -422,10 +423,9 @@ export const AccountScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+    <KeyboardAwareContainer
+      style={{ ...styles.container, backgroundColor: colors.background }}
       contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.pageTitle, { color: colors.text }]}>Account & Profile</Text>
       <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
@@ -470,7 +470,7 @@ export const AccountScreen: React.FC = () => {
       {activeTab === 'subscription' && renderSubscriptionTab()}
       {activeTab === 'referrals' && renderReferralsTab()}
       {activeTab === 'security' && renderSecurityTab()}
-    </ScrollView>
+    </KeyboardAwareContainer>
   );
 };
 
