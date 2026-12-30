@@ -4,10 +4,8 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  SafeAreaView,
-  Platform,
-  StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Notice } from '../components/ui/Notice';
@@ -28,7 +26,7 @@ import { getAbsoluteMediaPath } from '../lib/mediaEngine';
 import type { ScanResult, ParsedBillItem } from '../lib/scannerEngine';
 import { getDatabase, getCurrentFinancialYear } from '../lib/db';
 import * as Crypto from 'expo-crypto';
-import { FIXED } from '../styles/global';
+import { FIXED, HIT_SLOP } from '../styles/global';
 import { scanReviewStyles as styles } from '../styles/screens';
 import { useStyles } from '../styles/useStyles';
 
@@ -350,10 +348,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={[styles.container, s.fillCanvas]}>
+    <SafeAreaView style={[styles.container, s.fillCanvas]} edges={['top', 'bottom', 'left', 'right']}>
       {/* Top Header */}
       <View style={[styles.headerBar, s.fillSurface, s.lineBottom]}>
-        <TouchableOpacity style={styles.headerBtn} onPress={onClose}>
+        <TouchableOpacity style={styles.headerBtn} hitSlop={HIT_SLOP} onPress={onClose} accessibilityLabel="Close">
           <IconifyIcon name="lucide:x" size={20} color={colors.text} />
         </TouchableOpacity>
 
@@ -368,7 +366,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           />
         </View>
 
-        <TouchableOpacity style={styles.headerBtn} onPress={() => setZoomModalVisible(true)}>
+        <TouchableOpacity style={styles.headerBtn} hitSlop={HIT_SLOP} onPress={() => setZoomModalVisible(true)} accessibilityLabel="View full bill">
           <IconifyIcon name="lucide:maximize-2" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
@@ -487,7 +485,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
             <Image source={{ uri: absoluteImageUri }} style={styles.pinnedImage} resizeMode="contain" />
             <TouchableOpacity style={styles.pinchHint} onPress={() => setZoomModalVisible(true)}>
               <IconifyIcon name="lucide:maximize" size={14} color={FIXED.white} />
-              <Text style={styles.pinchHintText}>Tap for Full Zoom</Text>
+              <Text style={styles.pinchHintText}>View Full Bill</Text>
             </TouchableOpacity>
           </View>
 

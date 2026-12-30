@@ -15,6 +15,7 @@ import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { SelectField } from '../components/ui/SelectField';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { computed } from '../styles/global';
 import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
@@ -22,6 +23,7 @@ import { useStyles } from '../styles/useStyles';
 import { accountingStyles as styles } from '../styles/screens';
 
 type PeriodOption = 'today' | 'mtd' | 'ytd' | 'all';
+type AccountingSection = 'pnl' | 'gst' | 'expenses';
 
 interface HsnGstSummary {
   hsn_code: string;
@@ -43,11 +45,12 @@ interface ExpenseRow {
 const EXPENSE_CATEGORIES = ['Rent', 'Utilities', 'Wages', 'Tea/Pooja', 'Maintenance', 'Miscellaneous'] as const;
 
 export const AccountingScreen: React.FC = () => {
-  const { featureFlags, businessProfile, colors, themeMode, t, language } = useAppStore();
+  const { featureFlags, businessProfile, colors, t } = useAppStore();
   const { s } = useStyles();
 
-  // Period Horizon State
+  // Period Horizon & Sub-View State
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>('mtd');
+  const [activeSection, setActiveSection] = useState<AccountingSection>('pnl');
 
   // Financial Metrics State (In Paise)
   const [grossRevenuePaise, setGrossRevenuePaise] = useState(0);
@@ -350,6 +353,11 @@ export const AccountingScreen: React.FC = () => {
     }
   };
 
+  const cogsShare = grossRevenuePaise > 0 ? Math.min(100, Math.max(0, Math.round((cogsPaise / grossRevenuePaise) * 100))) : 0;
+  const expShare = grossRevenuePaise > 0 ? Math.min(100 - cogsShare, Math.max(0, Math.round((totalOperatingExpensesPaise / grossRevenuePaise) * 100))) : 0;
+  const profitShare = Math.max(0, 100 - cogsShare - expShare);
+  const gstCompareMax = Math.max(1, totalOutputGstPaise, itcPaise);
+
   return (
     <ScrollView
       style={[styles.container, s.fillCanvas]}
@@ -360,7 +368,7 @@ export const AccountingScreen: React.FC = () => {
       <View style={styles.headerRow}>
         <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:calculator" size={24} color={colors.text} />
-          <Text style={[styles.title, s.text]}>Accounting & P&L</Text>
+          <Text style={[styles.title, s.text]}>Accounting & P&amp;L</Text>
         </View>
         <Button
           title="+ Log Expense"
@@ -381,243 +389,269 @@ export const AccountingScreen: React.FC = () => {
         onChange={setSelectedPeriod}
       />
 
+      <Tabs
+        options={[
+          { value: 'pnl', label: 'P&L Overview', icon: 'lucide:trending-up' },
+          { value: 'gst', label: 'GST & Tax', icon: 'lucide:receipt' },
+          {
+            value: 'expenses',
+            label: 'Expenses',
+            icon: 'lucide:file-text',
+            badge: expenseList.length ? String(expenseList.length) : undefined,
+          },
+        ]}
+        value={activeSection}
+        onChange={setActiveSection}
+      />
+
       {isLoading && (
         <ActivityIndicator size="small" color={colors.primary} style={s.mv8} />
       )}
 
-      {/* 2. 📊 P&L EXECUTIVE SUMMARY - High Contrast Monochromatic Card */}
-      <Card
-        style={[
-          styles.summaryCard,
-          s.fillCard,
-        ]}
-      >
-        <View style={styles.cardHeaderRow}>
-          <Text style={[styles.cardHeaderTitle, s.textMuted]}>
-            PROFIT & LOSS STATEMENT
-          </Text>
-          <Badge
-            label={
-              selectedPeriod === 'today'
-                ? 'Today'
-                : selectedPeriod === 'mtd'
-                ? 'Month-to-Date'
-                : selectedPeriod === 'ytd'
-                ? 'Year-to-Date'
-                : 'Lifetime'
-            }
-            variant="neutral"
-          />
-        </View>
-        <Text style={[styles.cardSubTitle, s.textFaint]}>
-          Calculated from your completed sales and expenses
-        </Text>
-
-        {/* Gross Sales */}
-        <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, s.textMuted]}>{t.accounting?.totalSales || (language === 'hinglish' ? 'Kul Bikri (Sales)' : 'Total Sales')} (excl. GST):</Text>
-          <Text style={[styles.metricVal, s.text]}>{formatRupees(grossRevenuePaise)}</Text>
-        </View>
-
-        {/* COGS */}
-        <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, s.textMuted]}>Less: {t.accounting?.purchaseCost || (language === 'hinglish' ? 'Kharid Lagat' : 'Purchase Cost')}:</Text>
-          <Text style={[styles.metricVal, s.textMuted]}>-{formatRupees(cogsPaise)}</Text>
-        </View>
-
-        <View style={[styles.divider, s.fillBorder]} />
-
-        {/* Gross Operating Profit */}
-        <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, s.weight800, s.text]}>
-            Gross Operating Profit:
-          </Text>
-          <Text style={[styles.metricVal, s.text, s.weight800]}>
-            {formatRupees(grossProfitPaise)}{' '}
-            <Text style={[s.size11, s.weight700, s.textMuted]}>
-              ({grossMargin}%)
-            </Text>
-          </Text>
-        </View>
-
-        {/* General Expenses */}
-        <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, s.textMuted]}>
-            Less: {language === 'hinglish' ? 'Dukaan ke Kharche' : (t.accounting?.operatingExpenses || 'Operating Expenses')}:
-          </Text>
-          <Text style={[styles.metricVal, s.textMuted]}>
-            -{formatRupees(generalExpensesPaise)}
-          </Text>
-        </View>
-
-        {/* Staff Wages & Payroll */}
-        <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, s.textMuted]}>
-            Less: Staff Wages & Payroll:
-          </Text>
-          <Text style={[styles.metricVal, s.textMuted]}>
-            -{formatRupees(salaryExpensesPaise)}
-          </Text>
-        </View>
-
-        <View style={[styles.divider, s.fillBorder, s.h1_5]} />
-
-        {/* Net Bottom-Line Profit */}
-        <View style={styles.metricRow}>
-          <View>
-            <Text style={[styles.metricLabel, s.weight800, s.size14, s.text]}>
-              {language === 'hinglish' ? 'Asli Munafa (In-Hand Profit)' : (t.accounting?.netProfit || 'Net Profit')}:
-            </Text>
-            <Text style={[s.size11, s.textFaint, s.mt1]}>
-              Net Margin: {netMargin}%
-            </Text>
-          </View>
-          <View style={[s.alignEnd, s.gap4]}>
-            <Text
-              style={[
-                styles.metricVal,
-                s.text, s.weight800, s.size19,
-              ]}
-            >
-              {formatRupees(netProfitPaise)}
-            </Text>
-            <View
-              style={[
-                styles.netPill,
-                netProfitPaise >= 0
-                  ? s.noticeSuccess
-                  : s.noticeDanger,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.netPillText,
-                  netProfitPaise >= 0 ? s.textSuccess : s.textDanger,
-                ]}
-              >
-                {netProfitPaise >= 0 ? '✓ Net Profitable' : '⚠️ Net Deficit'}
-              </Text>
+      {activeSection === 'pnl' && (
+        <>
+          {/* 2. P&L EXECUTIVE SUMMARY - Icon-anchored + Visual Margin Bar */}
+          <Card style={[styles.summaryCard, s.fillCard]}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={[styles.cardHeaderTitle, s.textMuted]}>PROFIT &amp; LOSS STATEMENT</Text>
+              <Badge
+                label={
+                  selectedPeriod === 'today'
+                    ? 'Today'
+                    : selectedPeriod === 'mtd'
+                    ? 'Month-to-Date'
+                    : selectedPeriod === 'ytd'
+                    ? 'Year-to-Date'
+                    : 'Lifetime'
+                }
+                variant="neutral"
+              />
             </View>
-          </View>
-        </View>
-      </Card>
-
-      {monthly && (
-        <SeriesChart
-          title="Sales and costs by month"
-          kind="column"
-          labels={monthly.labels}
-          titles={monthly.titles}
-          series={[
-            { name: 'Sales', color: colors.chart1, values: monthly.sales },
-            { name: 'Costs', color: colors.chart2, values: monthly.costs },
-          ]}
-          summary="Last 6 months, excl. GST. Costs are stock sold, expenses and wages."
-          emptyText="No sales or costs in the last 6 months."
-        />
-      )}
-
-      {/* 3. 📑 GST COMPLIANCE & INPUT TAX CREDIT (ITC) */}
-      <Card style={[styles.sectionCard, s.fillCard]}>
-        <View style={styles.sectionHeader}>
-          <View style={s.fill}>
-            <Text style={[styles.sectionTitle, s.text]}>GST to Pay</Text>
-            <Text style={[styles.sectionSub, s.textMuted]}>
-              Output GST: {formatRupees(totalOutputGstPaise)} | ITC: {formatRupees(itcPaise)}
+            <Text style={[styles.cardSubTitle, s.textFaint]}>
+              Based on completed sales and logged expenses
             </Text>
-          </View>
-          <Button
-            title="HSN Breakdown"
-            variant="outline"
-            size="sm"
-            onPress={() => setGstModalVisible(true)}
-          />
-        </View>
 
-        <View style={[styles.gstMetricBox, s.fillElevated]}>
-          <View style={styles.gstCol}>
-            <Text style={[styles.gstColLabel, s.textMuted]}>OUTPUT TAX (SALES)</Text>
-            <Text style={[styles.gstColVal, s.text]}>{formatRupees(totalOutputGstPaise)}</Text>
-          </View>
-
-          <View style={[styles.gstColDivider, s.fillBorder]} />
-
-          <View style={styles.gstCol}>
-            <Text style={[styles.gstColLabel, s.textMuted]}>LESS: INPUT CREDIT (ITC)</Text>
-            <Text style={[styles.gstColVal, s.textMuted]}>-{formatRupees(itcPaise)}</Text>
-          </View>
-
-          <View style={[styles.gstColDivider, s.fillBorder]} />
-
-          <View style={styles.gstCol}>
-            <Text style={[styles.gstColLabel, s.textMuted]}>
-              {netGstLiabilityPaise >= 0 ? (language === 'hinglish' ? 'Sarkar ko Bharna GST' : (t.accounting?.gstPayable || 'Net GST to Pay')) : 'ITC CARRY-FORWARD'}
-            </Text>
-            <Text style={[styles.gstColVal, s.text]}>
-              {formatRupees(Math.abs(netGstLiabilityPaise))}
-            </Text>
-          </View>
-        </View>
-      </Card>
-
-      {monthly && (
-        <SeriesChart
-          title="GST by month"
-          kind="column"
-          labels={monthly.labels}
-          titles={monthly.titles}
-          series={[
-            { name: 'Collected', color: colors.chart1, values: monthly.gstCollected },
-            { name: 'Paid', color: colors.chart2, values: monthly.gstPaid },
-          ]}
-          summary="Last 6 months"
-          emptyText="No GST in the last 6 months."
-        />
-      )}
-
-      {/* 4. 🧾 RECENT OPERATIONAL EXPENSES */}
-      <Card style={[styles.sectionCard, s.fillCard]}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, s.text]}>Logged Operating Expenses</Text>
-          <Badge label={`${expenseList.length} records`} variant="neutral" />
-        </View>
-
-        {expenseList.length === 0 ? (
-          <Text style={[styles.emptyText, s.textMuted]}>
-            No operational expenses logged for this period. Tap "+ Log Expense" to record rent, utilities, tea, or maintenance.
-          </Text>
-        ) : (
-          expenseList.map((exp) => (
-            <View key={exp.id} style={[styles.expRow, s.lineBottom]}>
-              <View style={[s.fill, s.gap2]}>
-                <Text style={[styles.expNotes, s.text]} numberOfLines={1}>
-                  {exp.notes || 'Operating Expense'}
-                </Text>
-                <View style={[s.row, s.gap8]}>
-                  <Text style={[styles.expDate, s.textFaint]}>
-                    {new Date(exp.created_at).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Text>
-                  {exp.receipt_image_path && (
-                    <TouchableOpacity
-                      onPress={() => setViewingReceiptUri(getAbsoluteMediaPath(exp.receipt_image_path!))}
-                      style={styles.receiptTag}
-                    >
-                      <IconifyIcon name="lucide:image" size={11} color={colors.primary} />
-                      <Text style={[styles.receiptTagText, s.textPrimary]}>Slip Attached</Text>
-                    </TouchableOpacity>
+            {/* Proportional Revenue Split Bar */}
+            {grossRevenuePaise > 0 && (
+              <View style={[s.gap6, s.mb12]}>
+                <View style={s.stackedBar}>
+                  <View style={[s.stackedSegment, s.fillControl, computed.widthPercent(cogsShare)]} />
+                  <View style={[s.stackedSegment, s.fillWarning, computed.widthPercent(expShare)]} />
+                  {netProfitPaise > 0 && (
+                    <View style={[s.stackedSegment, s.fillSuccess, computed.widthPercent(profitShare)]} />
                   )}
                 </View>
+                <View style={[s.row, s.wrap, s.gap12]}>
+                  <Text style={[s.size12, s.textMuted]}>Stock Cost: {cogsShare}%</Text>
+                  <Text style={[s.size12, s.textWarning]}>Expenses: {expShare}%</Text>
+                  <Text style={[s.size12, netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
+                    Net: {netMargin}%
+                  </Text>
+                </View>
               </View>
-              <Text style={[styles.expAmount, s.text]}>-{formatRupees(exp.amount)}</Text>
+            )}
+
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={[s.iconCircleSm, s.softPrimary]}>
+                  <IconifyIcon name="lucide:trending-up" size={15} color={colors.primary} />
+                </View>
+                <Text style={s.metricRowLabel}>{t.accounting.totalSales} (excl. GST)</Text>
+              </View>
+              <Text style={s.metricRowVal}>{formatRupees(grossRevenuePaise)}</Text>
             </View>
-          ))
-        )}
-      </Card>
+
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={s.iconCircleSm}>
+                  <IconifyIcon name="lucide:box" size={15} color={colors.textSecondary} />
+                </View>
+                <Text style={s.metricRowLabel}>{t.accounting.purchaseCost}</Text>
+              </View>
+              <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(cogsPaise)}</Text>
+            </View>
+
+            <View style={[styles.divider, s.fillBorder]} />
+
+            <View style={s.metricRowClean}>
+              <Text style={s.metricRowLabelStrong}>Gross Profit ({grossMargin}%)</Text>
+              <Text style={[s.metricRowVal, s.weight800]}>{formatRupees(grossProfitPaise)}</Text>
+            </View>
+
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={[s.iconCircleSm, s.softWarning]}>
+                  <IconifyIcon name="lucide:receipt" size={15} color={colors.warning} />
+                </View>
+                <Text style={s.metricRowLabel}>{t.accounting.operatingExpenses}</Text>
+              </View>
+              <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(generalExpensesPaise)}</Text>
+            </View>
+
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={s.iconCircleSm}>
+                  <IconifyIcon name="lucide:users" size={15} color={colors.textSecondary} />
+                </View>
+                <Text style={s.metricRowLabel}>Staff Wages &amp; Payroll</Text>
+              </View>
+              <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(salaryExpensesPaise)}</Text>
+            </View>
+
+            <View style={[styles.divider, s.fillBorder, s.h1_5]} />
+
+            <View style={s.metricRowClean}>
+              <View>
+                <Text style={s.metricRowLabelStrong}>{t.accounting.netProfit}</Text>
+                <Text style={[s.size12, s.textFaint, s.mt1]}>Net Margin: {netMargin}%</Text>
+              </View>
+              <View style={[s.alignEnd, s.gap4]}>
+                <Text style={[styles.metricVal, s.text, s.weight800, s.size19]}>
+                  {formatRupees(netProfitPaise)}
+                </Text>
+                <Badge
+                  label={netProfitPaise >= 0 ? 'Net Profitable' : 'Net Deficit'}
+                  variant={netProfitPaise >= 0 ? 'success' : 'danger'}
+                />
+              </View>
+            </View>
+          </Card>
+
+          {monthly && (
+            <SeriesChart
+              title="Sales and costs by month"
+              kind="column"
+              labels={monthly.labels}
+              titles={monthly.titles}
+              series={[
+                { name: 'Sales', color: colors.chart1, values: monthly.sales },
+                { name: 'Costs', color: colors.chart2, values: monthly.costs },
+              ]}
+              summary="Last 6 months, excl. GST. Costs are stock sold, expenses and wages."
+              emptyText="No sales or costs in the last 6 months."
+            />
+          )}
+        </>
+      )}
+
+      {activeSection === 'gst' && (
+        <>
+          {/* 3. GST COMPLIANCE & INPUT TAX CREDIT (ITC) */}
+          <Card style={[styles.sectionCard, s.fillCard]}>
+            <View style={styles.sectionHeader}>
+              <View style={s.fill}>
+                <Text style={[styles.sectionTitle, s.text]}>GST Summary</Text>
+                <Text style={[styles.sectionSub, s.textMuted]}>
+                  Output GST compared with purchase input credit
+                </Text>
+              </View>
+              <Button
+                title="HSN Breakdown"
+                variant="outline"
+                size="sm"
+                onPress={() => setGstModalVisible(true)}
+              />
+            </View>
+
+            <View style={[s.gap10, s.mt6]}>
+              <View style={s.gap4}>
+                <View style={s.metricRowClean}>
+                  <Text style={s.metricRowLabel}>Output Tax (Sales)</Text>
+                  <Text style={s.metricRowVal}>{formatRupees(totalOutputGstPaise)}</Text>
+                </View>
+                <View style={s.progressTrack}>
+                  <View style={[s.progressFill, s.fillPrimary, computed.widthPercent(Math.round((totalOutputGstPaise / gstCompareMax) * 100))]} />
+                </View>
+              </View>
+
+              <View style={s.gap4}>
+                <View style={s.metricRowClean}>
+                  <Text style={s.metricRowLabel}>Less: Input Credit (ITC)</Text>
+                  <Text style={[s.metricRowVal, s.textSuccess]}>-{formatRupees(itcPaise)}</Text>
+                </View>
+                <View style={s.progressTrack}>
+                  <View style={[s.progressFill, s.fillSuccess, computed.widthPercent(Math.round((itcPaise / gstCompareMax) * 100))]} />
+                </View>
+              </View>
+
+              <View style={[styles.divider, s.fillBorder]} />
+
+              <View style={s.metricRowClean}>
+                <Text style={s.metricRowLabelStrong}>
+                  {netGstLiabilityPaise >= 0 ? t.accounting.gstPayable : 'ITC Carry-Forward'}
+                </Text>
+                <Text style={[styles.metricVal, s.weight800, s.size19, netGstLiabilityPaise >= 0 ? s.text : s.textSuccess]}>
+                  {formatRupees(Math.abs(netGstLiabilityPaise))}
+                </Text>
+              </View>
+            </View>
+          </Card>
+
+          {monthly && (
+            <SeriesChart
+              title="GST by month"
+              kind="column"
+              labels={monthly.labels}
+              titles={monthly.titles}
+              series={[
+                { name: 'Collected', color: colors.chart1, values: monthly.gstCollected },
+                { name: 'Paid', color: colors.chart2, values: monthly.gstPaid },
+              ]}
+              summary="Last 6 months"
+              emptyText="No GST in the last 6 months."
+            />
+          )}
+        </>
+      )}
+
+      {activeSection === 'expenses' && (
+        /* 4. RECENT OPERATIONAL EXPENSES */
+        <Card style={[styles.sectionCard, s.fillCard]}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, s.text]}>Logged Operating Expenses</Text>
+            <Badge label={`${expenseList.length} records`} variant="neutral" />
+          </View>
+
+          {expenseList.length === 0 ? (
+            <Text style={[styles.emptyText, s.textMuted]}>
+              No operational expenses logged for this period. Tap &quot;+ Log Expense&quot; to record rent, utilities, tea, or maintenance.
+            </Text>
+          ) : (
+            expenseList.map((exp) => (
+              <View key={exp.id} style={[styles.expRow, s.lineBottom]}>
+                <View style={[s.iconCircleSm, s.mr10]}>
+                  <IconifyIcon name="lucide:file-text" size={14} color={colors.textSecondary} />
+                </View>
+                <View style={[s.fill, s.gap2]}>
+                  <Text style={[styles.expNotes, s.text]} numberOfLines={1}>
+                    {exp.notes || 'Operating Expense'}
+                  </Text>
+                  <View style={[s.row, s.gap8]}>
+                    <Text style={[styles.expDate, s.textFaint]}>
+                      {new Date(exp.created_at).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </Text>
+                    {exp.receipt_image_path && (
+                      <TouchableOpacity
+                        onPress={() => setViewingReceiptUri(getAbsoluteMediaPath(exp.receipt_image_path!))}
+                        style={styles.receiptTag}
+                      >
+                        <IconifyIcon name="lucide:image" size={11} color={colors.primary} />
+                        <Text style={[styles.receiptTagText, s.textPrimary]}>Slip Attached</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+                <Text style={[styles.expAmount, s.text]}>-{formatRupees(exp.amount)}</Text>
+              </View>
+            ))
+          )}
+        </Card>
+      )}
 
       {/* Log Expense Modal */}
       <Modal
@@ -625,7 +659,7 @@ export const AccountingScreen: React.FC = () => {
         title="Record Operating Expense"
         onClose={() => setExpenseModalVisible(false)}
       >
-        <ScrollView style={s.maxH480} showsVerticalScrollIndicator={false}>
+        <View>
           <Input
             label="Expense Title / Payee *"
             value={expTitle}
@@ -692,7 +726,7 @@ export const AccountingScreen: React.FC = () => {
             disabled={isSavingExpense}
             onPress={handleLogExpense}
           />
-        </ScrollView>
+        </View>
       </Modal>
 
       {/* GST HSN Breakdown Modal (GSTR-1 Table 12 Compliance) */}
@@ -701,7 +735,7 @@ export const AccountingScreen: React.FC = () => {
         title="HSN-wise GST Breakdown (GSTR-1 Table 12)"
         onClose={() => setGstModalVisible(false)}
       >
-        <ScrollView style={s.maxH420} showsVerticalScrollIndicator={false}>
+        <View>
           {gstSummary.length === 0 ? (
             <Text style={[s.textCentre, s.p20, s.textMuted]}>
               No settled outward sales with GST data found for this period.
@@ -743,7 +777,7 @@ export const AccountingScreen: React.FC = () => {
               </View>
             ))
           )}
-        </ScrollView>
+        </View>
       </Modal>
 
       {/* Receipt Image Full Preview Modal */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, TouchableOpacity, Switch } from 'react-native';
-import { Text, TextInput } from '../components/ui/Text';
+import { View, TouchableOpacity, Switch, Pressable } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { KeyboardAwareContainer } from '../components/common/KeyboardAwareContainer';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
@@ -36,6 +36,7 @@ import { settingsStyles as styles } from '../styles/screens';
 
 type SettingSectionKey =
   | 'theme'
+  | 'language'
   | 'business_model'
   | 'legal_profile'
   | 'hardware_printer'
@@ -340,7 +341,7 @@ export const SettingsScreen: React.FC = () => {
         {expandedSection === 'hardware_printer' && (
           <View style={[styles.accordionBody, s.lineTop]}>
             <Text style={[styles.sectionSubtitle, s.textMuted]}>
-              OptiStore formats the receipt, then hands it to a printer app on your phone, which does the printing. Choose your paper width here.
+              OptiStore sends formatted bills to your phone&apos;s thermal printer app. Match your paper roll width below.
             </Text>
 
             {/* Paper Width & Column Pitch */}
@@ -399,23 +400,21 @@ export const SettingsScreen: React.FC = () => {
             </View>
 
             {/* Target Identifier Input */}
-            <Text style={[styles.subHeader, s.text, s.mt14]}>
-              {printerInterface === 'bluetooth'
-                ? 'Target Device Bluetooth MAC'
-                : printerInterface === 'network'
-                ? 'Printer IP Address'
-                : 'USB Device Identifier'}
-            </Text>
-            <View style={[styles.monoInputWrap, s.fillElevated, s.line]}>
-              <TextInput
-                value={targetIdentifier}
-                onChangeText={setTargetIdentifier}
-                placeholder={printerInterface === 'bluetooth' ? '00:11:22:33:AA:BB' : '192.168.1.100'}
-                placeholderTextColor={colors.textTertiary}
-                autoCapitalize="characters"
-                style={[styles.monoInput, s.text]}
-              />
-            </View>
+            <Input
+              label={
+                printerInterface === 'bluetooth'
+                  ? 'Target Device Bluetooth MAC'
+                  : printerInterface === 'network'
+                  ? 'Printer IP Address'
+                  : 'USB Device Identifier'
+              }
+              value={targetIdentifier}
+              onChangeText={setTargetIdentifier}
+              placeholder={printerInterface === 'bluetooth' ? '00:11:22:33:AA:BB' : '192.168.1.100'}
+              autoCapitalize="characters"
+              style={s.mono}
+              containerStyle={s.mt12}
+            />
 
             {/* Rupee Symbol & Formatting Toggles */}
             <Text style={[styles.subHeader, s.text, s.mt14]}>Print Formatting & Codepage</Text>
@@ -446,7 +445,7 @@ export const SettingsScreen: React.FC = () => {
             </View>
 
             {/* Hardware Switches */}
-            <View style={[styles.switchRow, s.lineBottom]}>
+            <Pressable style={[styles.switchRow, s.lineBottom]} onPress={() => setAutoCut((v) => !v)}>
               <View style={s.fill}>
                 <Text style={[styles.switchLabel, s.text]}>Auto-Cut Paper (GS V 66 0)</Text>
                 <Text style={[styles.switchDesc, s.textMuted]}>
@@ -459,7 +458,7 @@ export const SettingsScreen: React.FC = () => {
                 thumbColor={autoCut ? colors.primary : colors.textTertiary}
                 trackColor={{ false: colors.border, true: colors.primaryLight }}
               />
-            </View>
+            </Pressable>
 
             {/* Feed lines stepper */}
             <View style={[styles.switchRow, s.lineBottom]}>
@@ -540,35 +539,23 @@ export const SettingsScreen: React.FC = () => {
             <Input label="Store / Trade Name" value={tradeName} onChangeText={setTradeName} />
             <Input label="Legal Company Name" value={legalName} onChangeText={setLegalName} />
 
-            {/* Monospace GSTIN */}
-            <View style={styles.fieldWrap}>
-              <Text style={[styles.fieldLabel, s.textMuted]}>Store GSTIN (15 Digits)</Text>
-              <View style={[styles.monoInputWrap, s.fillElevated, s.line]}>
-                <TextInput
-                  value={gstin}
-                  onChangeText={setGstin}
-                  autoCapitalize="characters"
-                  placeholder="27AAAAA0000A1Z5"
-                  placeholderTextColor={colors.textTertiary}
-                  style={[styles.monoInput, s.text]}
-                />
-              </View>
-            </View>
+            <Input
+              label="Store GSTIN (15 Digits)"
+              value={gstin}
+              onChangeText={setGstin}
+              autoCapitalize="characters"
+              placeholder="27AAAAA0000A1Z5"
+              style={s.mono}
+            />
 
-            {/* Monospace PAN */}
-            <View style={styles.fieldWrap}>
-              <Text style={[styles.fieldLabel, s.textMuted]}>PAN Number</Text>
-              <View style={[styles.monoInputWrap, s.fillElevated, s.line]}>
-                <TextInput
-                  value={pan}
-                  onChangeText={setPan}
-                  autoCapitalize="characters"
-                  placeholder="AAAAA0000A"
-                  placeholderTextColor={colors.textTertiary}
-                  style={[styles.monoInput, s.text]}
-                />
-              </View>
-            </View>
+            <Input
+              label="PAN Number"
+              value={pan}
+              onChangeText={setPan}
+              autoCapitalize="characters"
+              placeholder="AAAAA0000A"
+              style={s.mono}
+            />
 
             <View style={styles.rowInputs}>
               <Input
@@ -590,78 +577,85 @@ export const SettingsScreen: React.FC = () => {
             <Input label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
             <Input label="Billing Address" value={address} onChangeText={setAddress} multiline numberOfLines={2} />
 
-            <Text style={[styles.subHeader, s.text, s.mt12]}>Settlement Bank & UPI Details</Text>
+            <Text style={[styles.subHeader, s.text, s.mt12]}>Settlement Bank &amp; UPI Details</Text>
             <Input label="Bank Name" value={bankName} onChangeText={setBankName} placeholder="HDFC Bank" />
             <Input label="Account Number" value={bankAccountNumber} onChangeText={setBankAccountNumber} keyboardType="numeric" />
 
-            {/* Monospace IFSC */}
-            <View style={styles.fieldWrap}>
-              <Text style={[styles.fieldLabel, s.textMuted]}>Bank IFSC Code</Text>
-              <View style={[styles.monoInputWrap, s.fillElevated, s.line]}>
-                <TextInput
-                  value={bankIfsc}
-                  onChangeText={setBankIfsc}
-                  autoCapitalize="characters"
-                  placeholder="HDFC0001234"
-                  placeholderTextColor={colors.textTertiary}
-                  style={[styles.monoInput, s.text]}
-                />
-              </View>
-            </View>
+            <Input
+              label="Bank IFSC Code"
+              value={bankIfsc}
+              onChangeText={setBankIfsc}
+              autoCapitalize="characters"
+              placeholder="HDFC0001234"
+              style={s.mono}
+            />
 
-            {/* Monospace UPI ID */}
-            <View style={styles.fieldWrap}>
-              <Text style={[styles.fieldLabel, s.textMuted]}>Primary UPI VPA / QR ID</Text>
-              <View style={[styles.monoInputWrap, s.fillElevated, s.line]}>
-                <TextInput
-                  value={upiId}
-                  onChangeText={setUpiId}
-                  autoCapitalize="none"
-                  placeholder="store@upi"
-                  placeholderTextColor={colors.textTertiary}
-                  style={[styles.monoInput, s.text]}
-                />
-              </View>
-            </View>
+            <Input
+              label="Primary UPI VPA / QR ID"
+              value={upiId}
+              onChangeText={setUpiId}
+              autoCapitalize="none"
+              placeholder="store@upi"
+              style={s.mono}
+            />
 
             <Button title="Save Profile Settings" onPress={handleSaveProfile} style={s.mt14} />
           </View>
         )}
       </Card>
 
-      {/* 2.5. Dedicated App Language / Bhasha Selector Card */}
-      <View style={[styles.card, s.fillCard]}>
-        <View style={styles.cardHeader}>
-          <Text style={[styles.cardTitle, s.text]}>
-            {t.settings.languageSection}
-          </Text>
-          <Text style={[styles.cardSubtitle, s.textMuted]}>
-            {t.settings.languageSubtitle}
-          </Text>
-        </View>
-
-        <View style={[styles.segmentedRow, s.line]}>
-          <TouchableOpacity
-            style={[styles.segmentBtn, language === 'en_simple' && s.fillSelected]}
-            onPress={() => setLanguage('en_simple')}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.segmentText, language === 'en_simple' ? s.textSelected : s.textMuted]}>
-              {t.settings.englishSimple}
+      {/* 2.5. App Language / Bhasha Accordion Card */}
+      <Card style={styles.sectionCard}>
+        <TouchableOpacity
+          style={styles.accordionHeader}
+          onPress={() => toggleSection('language')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.accordionIconWrap, s.fillElevated]}>
+            <IconifyIcon name="lucide:globe" size={18} color={colors.text} />
+          </View>
+          <View style={[s.fill, s.ml12]}>
+            <Text style={[styles.accordionTitle, s.text]}>{t.settings.languageSection}</Text>
+            <Text style={[styles.accordionSubtitle, s.textMuted]}>
+              {language === 'hinglish' ? t.settings.hinglish : t.settings.englishSimple}
             </Text>
-          </TouchableOpacity>
+          </View>
+          <IconifyIcon
+            name={expandedSection === 'language' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.segmentBtn, language === 'hinglish' && s.fillSelected]}
-            onPress={() => setLanguage('hinglish')}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.segmentText, language === 'hinglish' ? s.textSelected : s.textMuted]}>
-              {t.settings.hinglish}
+        {expandedSection === 'language' && (
+          <View style={[styles.accordionBody, s.lineTop]}>
+            <Text style={[styles.sectionSubtitle, s.textMuted]}>
+              {t.settings.languageSubtitle}
             </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+            <View style={[styles.segmentedRow, s.line]}>
+              <TouchableOpacity
+                style={[styles.segmentBtn, language === 'en_simple' && s.fillSelected]}
+                onPress={() => setLanguage('en_simple')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.segmentText, language === 'en_simple' ? s.textSelected : s.textMuted]}>
+                  {t.settings.englishSimple}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.segmentBtn, language === 'hinglish' && s.fillSelected]}
+                onPress={() => setLanguage('hinglish')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.segmentText, language === 'hinglish' ? s.textSelected : s.textMuted]}>
+                  {t.settings.hinglish}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </Card>
 
       {/* 3. Business Operational Model Accordion Card */}
       <Card style={styles.sectionCard}>
@@ -844,12 +838,13 @@ export const SettingsScreen: React.FC = () => {
                 icon: 'lucide:receipt' as const,
               },
             ].map((toggle) => (
-              <View
+              <Pressable
                 key={toggle.key}
                 style={[
                   styles.moduleToggleRow,
                   s.fillElevated, s.line,
                 ]}
+                onPress={() => toggleFeatureFlag(toggle.key, !featureFlags[toggle.key])}
               >
                 <View style={[styles.moduleToggleIcon, s.fillSurface]}>
                   <IconifyIcon name={toggle.icon} size={16} color={colors.text} />
@@ -864,7 +859,7 @@ export const SettingsScreen: React.FC = () => {
                   thumbColor={featureFlags[toggle.key] ? colors.primary : colors.textTertiary}
                   trackColor={{ false: colors.border, true: colors.primaryLight }}
                 />
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
@@ -1001,55 +996,27 @@ export const SettingsScreen: React.FC = () => {
 
         {expandedSection === 'integrations' && (
           <View style={[styles.accordionBody, s.lineTop]}>
-            <Text style={[styles.sectionSubtitle, s.textMuted, s.mb10]}>
-              UPI QR works once you add your UPI ID in the GST profile above. The others are planned.
-            </Text>
-
-            {[
-              {
-                icon: 'lucide:qr-code' as const,
-                title: 'UPI Dynamic QR Payments',
-                desc: 'Generate real-time UPI QR codes for instant checkout payments.',
-                connected: !!businessProfile.upiId,
-              },
-              {
-                icon: 'lucide:message-square' as const,
-                title: 'WhatsApp Business API',
-                desc: 'Send invoices and order confirmations via WhatsApp.',
-                connected: false,
-              },
-              {
-                icon: 'lucide:credit-card' as const,
-                title: 'Razorpay / Stripe Gateway',
-                desc: 'Accept online card and UPI payments through payment gateway.',
-                connected: false,
-              },
-              {
-                icon: 'lucide:layers' as const,
-                title: 'Tally / Zoho Books Export',
-                desc: 'Export invoices and ledger data as JSON or CSV for accounting.',
-                connected: false,
-              },
-            ].map((integration, i) => (
-              <View
-                key={i}
-                style={[styles.integrationCard, s.fillElevated]}
-              >
-                <View style={[styles.integrationIcon, s.fillSurface, s.line, s.border1]}>
-                  <IconifyIcon name={integration.icon} size={18} color={colors.text} />
-                </View>
-                <View style={[s.fill, s.ml12]}>
-                  <View style={[s.row, s.gap6, s.wrap]}>
-                    <Text style={[styles.integrationTitle, s.text]}>{integration.title}</Text>
-                    <Badge
-                      label={integration.connected ? 'Connected' : i === 0 ? 'Add UPI ID' : 'Not Available Yet'}
-                      variant={integration.connected ? 'success' : 'neutral'}
-                    />
-                  </View>
-                  <Text style={[styles.integrationDesc, s.textMuted]}>{integration.desc}</Text>
-                </View>
+            <View style={[styles.integrationCard, s.fillElevated]}>
+              <View style={[styles.integrationIcon, s.fillSurface, s.line, s.border1]}>
+                <IconifyIcon name="lucide:qr-code" size={18} color={colors.text} />
               </View>
-            ))}
+              <View style={[s.fill, s.ml12]}>
+                <View style={[s.row, s.gap6, s.wrap]}>
+                  <Text style={[styles.integrationTitle, s.text]}>UPI Dynamic QR Payments</Text>
+                  <Badge
+                    label={businessProfile.upiId ? 'Connected' : 'Add UPI ID'}
+                    variant={businessProfile.upiId ? 'success' : 'neutral'}
+                  />
+                </View>
+                <Text style={[styles.integrationDesc, s.textMuted]}>
+                  Generate exact-amount UPI QR codes at POS checkout. Configure your UPI ID in Legal Business &amp; GST Profile above.
+                </Text>
+              </View>
+            </View>
+
+            <Text style={[styles.sectionSubtitle, s.textFaint, s.mb0, s.mt4]}>
+              Upcoming integrations: WhatsApp Business API, Razorpay/Stripe Gateway, and Tally/Zoho Books Export.
+            </Text>
           </View>
         )}
       </Card>
@@ -1060,11 +1027,9 @@ export const SettingsScreen: React.FC = () => {
         title={`Receipt Preview [${paperWidth}]`}
         onClose={() => setIsPreviewModalOpen(false)}
       >
-        <ScrollView style={styles.previewScroll} showsVerticalScrollIndicator={true}>
-          <View style={[styles.receiptPaper, s.receiptPaper]}>
-            <Text style={styles.receiptMonoText}>{receiptPreviewText}</Text>
-          </View>
-        </ScrollView>
+        <View style={[styles.receiptPaper, s.receiptPaper]}>
+          <Text style={styles.receiptMonoText}>{receiptPreviewText}</Text>
+        </View>
         <View style={[s.horizontal, s.gap10, s.mt14]}>
           <Button
             title="Close"

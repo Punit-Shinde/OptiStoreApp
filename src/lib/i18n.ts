@@ -18,6 +18,7 @@ export interface Translations {
   pos: {
     searchPlaceholder: string;
     quickAdd: string;
+    quickAddHint: string;
     chargeButton: (formattedTotal: string) => string;
     cashTendered: string;
     upiTendered: string;
@@ -96,6 +97,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     pos: {
       searchPlaceholder: 'Search products, scan barcode...',
       quickAdd: 'Quick Items',
+      quickAddHint: 'Tap any item to start a bill',
       chargeButton: (formattedTotal: string) => `Charge ${formattedTotal}`,
       cashTendered: 'Cash Tendered',
       upiTendered: 'UPI / Online',
@@ -173,6 +175,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     pos: {
       searchPlaceholder: 'Items khojein, barcode scan karein...',
       quickAdd: 'Jaldi Bikne Wale Items',
+      quickAddHint: 'Bill shuru karne ke liye kisi item par tap karein',
       chargeButton: (formattedTotal: string) => `Payment Lein ${formattedTotal}`,
       cashTendered: 'Cash Mila',
       upiTendered: 'UPI / Online Payment',

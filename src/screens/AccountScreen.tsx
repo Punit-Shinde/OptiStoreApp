@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Text } from '../components/ui/Text';
 import { Input } from '../components/ui/Input';
 import { useFieldErrors } from '../lib/useFieldErrors';
@@ -55,6 +56,7 @@ const PasswordForm: React.FC = () => {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const { fail, field } = useFieldErrors();
 
   useEffect(() => {
@@ -79,13 +81,25 @@ const PasswordForm: React.FC = () => {
     }
   };
 
-  const secure = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false } as const;
+  const secure = {
+    secureTextEntry: !showPassword,
+    autoCapitalize: 'none',
+    autoCorrect: false,
+    right: (
+      <PaperTextInput.Icon
+        icon={showPassword ? 'lucide:eye-off' : 'lucide:eye'}
+        color={colors.textSecondary}
+        onPress={() => setShowPassword((v) => !v)}
+        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+      />
+    ),
+  } as const;
   return (
     <View>
       <Text style={[styles.note, s.textMuted]}>
         {hasPassword
           ? 'Your password is saved only on this phone. Changing it also gives you a new recovery code.'
-          : 'This account has no password yet. Set one before you log out, or you will need to sign up again.'}
+          : 'Set a password before logging out so you can sign back in to this store.'}
       </Text>
       {hasPassword && <Input label="Current Password *" value={current} onChangeText={setCurrent} {...secure} />}
       <Input label="New Password *" helperText={`At least ${MIN_PASSWORD_LENGTH} characters`} value={next} onChangeText={setNext} {...secure} />

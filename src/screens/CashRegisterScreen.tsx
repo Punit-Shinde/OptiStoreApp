@@ -9,7 +9,9 @@ import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { HIT_SLOP } from '../styles/global';
 import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
 import { executeSafeCloudBackup } from '../lib/backupEngine';
@@ -68,6 +70,7 @@ export const CashRegisterScreen: React.FC = () => {
 
   const [reconcileModalVisible, setReconcileModalVisible] = useState(false);
   const [denomCounts, setDenomCounts] = useState<DenominationState>(initialDenominations);
+  const [showAllMovements, setShowAllMovements] = useState(false);
 
   // Load active shift & movements from SQLite
   const loadActiveShift = useCallback(async () => {
@@ -400,21 +403,18 @@ export const CashRegisterScreen: React.FC = () => {
 
       {!activeShift ? (
         <Card style={[styles.noShiftCard, s.fillCard]}>
-          <IconifyIcon name="lucide:lock" size={36} color={colors.textSecondary} />
-          <Text style={[styles.noShiftTitle, s.text]}>No Open Cash Register Shift</Text>
-          <Text style={[styles.noShiftSub, s.textMuted]}>
-            Open a counter session with an opening float to begin logging cash sales, petty expenses, and drawer payouts.
-          </Text>
-          <Button
-            title={t.register.openShiftBtn}
-            variant="primary"
-            style={s.mt16}
-            onPress={() => setOpenShiftModalVisible(true)}
+          <EmptyState
+            icon="lucide:lock"
+            illustration="register"
+            title="No Open Cash Register Shift"
+            description="Open a counter session with an opening float to log cash sales, petty expenses, and drawer payouts."
+            actionLabel={t.register.openShiftBtn}
+            onAction={() => setOpenShiftModalVisible(true)}
           />
         </Card>
       ) : (
         <>
-          {/* CURRENT CASH POSITION CARD - High Contrast & Monochromatic */}
+          {/* CURRENT CASH POSITION CARD - Icon-anchored, clean rows */}
           <Card style={[styles.cashCard, s.fillCard]}>
             <View style={styles.cardHeaderRow}>
               <Text style={[styles.cashCardTitle, s.textMuted]}>CURRENT CASH IN DRAWER</Text>
@@ -423,25 +423,45 @@ export const CashRegisterScreen: React.FC = () => {
               </Text>
             </View>
 
-            <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, s.textMuted]}>├─ Opening Float:</Text>
-              <Text style={[styles.cashVal, s.text]}>{formatRupees(openingPaise)}</Text>
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={s.iconCircleSm}>
+                  <IconifyIcon name="lucide:wallet" size={15} color={colors.textSecondary} />
+                </View>
+                <Text style={s.metricRowLabel}>Opening Float</Text>
+              </View>
+              <Text style={s.metricRowVal}>{formatRupees(openingPaise)}</Text>
             </View>
-            <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, s.textMuted]}>├─ Cash Sales (POS):</Text>
-              <Text style={[styles.cashVal, s.text]}>+{formatRupees(cashSalesPaise)}</Text>
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={[s.iconCircleSm, s.softSuccess]}>
+                  <IconifyIcon name="lucide:shopping-bag" size={15} color={colors.success} />
+                </View>
+                <Text style={s.metricRowLabel}>Cash Sales (POS)</Text>
+              </View>
+              <Text style={[s.metricRowVal, s.textSuccess]}>+{formatRupees(cashSalesPaise)}</Text>
             </View>
-            <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, s.textMuted]}>├─ Float Additions (Cash In):</Text>
-              <Text style={[styles.cashVal, s.text]}>+{formatRupees(totalInPaise)}</Text>
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={[s.iconCircleSm, s.softSuccess]}>
+                  <IconifyIcon name="lucide:arrow-down-left" size={15} color={colors.success} />
+                </View>
+                <Text style={s.metricRowLabel}>Float Additions (Cash In)</Text>
+              </View>
+              <Text style={[s.metricRowVal, s.textSuccess]}>+{formatRupees(totalInPaise)}</Text>
             </View>
-            <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, s.textMuted]}>├─ Payouts & Expenses (Cash Out):</Text>
-              <Text style={[styles.cashVal, s.textMuted]}>-{formatRupees(totalOutPaise)}</Text>
+            <View style={s.metricRowClean}>
+              <View style={s.metricRowLeft}>
+                <View style={[s.iconCircleSm, s.softDanger]}>
+                  <IconifyIcon name="lucide:arrow-up-right" size={15} color={colors.danger} />
+                </View>
+                <Text style={s.metricRowLabel}>Payouts & Expenses (Out)</Text>
+              </View>
+              <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(totalOutPaise)}</Text>
             </View>
             <View style={[styles.cashDivider, s.fillBorder]} />
-            <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, s.text, s.weight800, s.size14]}>└─ {t.register.expectedCash}:</Text>
+            <View style={s.metricRowClean}>
+              <Text style={s.metricRowLabelStrong}>{t.register.expectedCash}</Text>
               <Text style={[styles.cashVal, s.text, s.weight800, s.size20]}>
                 {formatRupees(expectedCashPaise)}
               </Text>
@@ -493,10 +513,10 @@ export const CashRegisterScreen: React.FC = () => {
             <Text style={[styles.actionBtnText, s.text]}>{t.register.reconcileBtn}</Text>
           </TouchableOpacity>
 
-          {/* CASH MOVEMENTS LOG */}
+          {/* CASH MOVEMENTS LOG (latest 5 by default) */}
           <Card style={[styles.txnsCard, s.fillCard]}>
             <View style={styles.txnsHeader}>
-              <Text style={[styles.txnsTitle, s.text]}>Today's Cash Movements</Text>
+              <Text style={[styles.txnsTitle, s.text]}>Today&apos;s Cash Movements</Text>
               <Badge label={`${movements.length} logged`} variant="neutral" />
             </View>
 
@@ -505,44 +525,58 @@ export const CashRegisterScreen: React.FC = () => {
                 No cash movements logged yet for this shift.
               </Text>
             ) : (
-              movements.map((txn) => (
-                <View key={txn.id} style={[styles.txnRow, s.lineBottom]}>
-                  <View
-                    style={[
-                      styles.typeIconWrap,
-                      s.fillElevated,
-                    ]}
-                  >
-                    <IconifyIcon
-                      name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
-                      size={16}
-                      color={txn.type === 'in' ? colors.success : colors.danger}
-                    />
-                  </View>
-
-                  <View style={[s.fill, s.ml10]}>
-                    <Text style={[styles.txnCategory, s.text]}>{txn.category}</Text>
-                    <Text style={[styles.txnDesc, s.textMuted]} numberOfLines={1}>
-                      {txn.notes}
-                    </Text>
-                  </View>
-
-                  <View style={s.alignEnd}>
-                    <Text
+              <>
+                {(showAllMovements ? movements : movements.slice(0, 5)).map((txn) => (
+                  <View key={txn.id} style={[styles.txnRow, s.lineBottom]}>
+                    <View
                       style={[
-                        styles.txnAmount,
-                        s.text,
+                        styles.typeIconWrap,
+                        s.fillElevated,
                       ]}
                     >
-                      {txn.type === 'in' ? '+' : '-'}
-                      {formatRupees(txn.amountPaise)}
-                    </Text>
-                    <Text style={[styles.txnTime, s.textFaint]}>
-                      {new Date(txn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
+                      <IconifyIcon
+                        name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
+                        size={16}
+                        color={txn.type === 'in' ? colors.success : colors.danger}
+                      />
+                    </View>
+
+                    <View style={[s.fill, s.ml10]}>
+                      <Text style={[styles.txnCategory, s.text]}>{txn.category}</Text>
+                      <Text style={[styles.txnDesc, s.textMuted]} numberOfLines={1}>
+                        {txn.notes}
+                      </Text>
+                    </View>
+
+                    <View style={s.alignEnd}>
+                      <Text
+                        style={[
+                          styles.txnAmount,
+                          s.text,
+                        ]}
+                      >
+                        {txn.type === 'in' ? '+' : '-'}
+                        {formatRupees(txn.amountPaise)}
+                      </Text>
+                      <Text style={[styles.txnTime, s.textFaint]}>
+                        {new Date(txn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))
+                ))}
+                {movements.length > 5 && (
+                  <TouchableOpacity
+                    style={s.detailsToggle}
+                    hitSlop={HIT_SLOP}
+                    onPress={() => setShowAllMovements((v) => !v)}
+                  >
+                    <Text style={s.detailsToggleText}>
+                      {showAllMovements ? 'Show latest 5' : `Show all ${movements.length} movements`}
+                    </Text>
+                    <IconifyIcon name={showAllMovements ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={14} color={colors.primary} />
+                  </TouchableOpacity>
+                )}
+              </>
             )}
           </Card>
         </>
@@ -663,7 +697,7 @@ export const CashRegisterScreen: React.FC = () => {
         title="Reconcile & Close Shift"
         onClose={() => setReconcileModalVisible(false)}
       >
-        <ScrollView style={s.maxH460} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View>
           {/* Expected vs Counted Summary Banner */}
           <View
             style={[
@@ -718,7 +752,7 @@ export const CashRegisterScreen: React.FC = () => {
               ]}
             >
               {liveVariancePaise === 0
-                ? '✓ Drawer Matches Exactly (Balanced)'
+                ? 'Drawer matches expected cash (Balanced)'
                 : liveVariancePaise < 0
                 ? t.register.differenceShort(`₹${(Math.abs(liveVariancePaise) / 100).toFixed(2)}`)
                 : t.register.differenceSurplus(`₹${(liveVariancePaise / 100).toFixed(2)}`)}
@@ -726,9 +760,16 @@ export const CashRegisterScreen: React.FC = () => {
           </View>
 
           {/* Denomination Rows Header */}
-          <Text style={[styles.denomSectionHeader, s.textMuted]}>
-            PHYSICAL NOTES & COINS COUNT
-          </Text>
+          <View style={[s.row, s.mt4, s.mb8]}>
+            <Text style={[styles.denomSectionHeader, s.textMuted, s.fill, s.mt0, s.mb0]}>
+              PHYSICAL NOTES & COINS COUNT
+            </Text>
+            {totalCountedPaise > 0 && (
+              <TouchableOpacity hitSlop={HIT_SLOP} onPress={() => setDenomCounts(initialDenominations)}>
+                <Text style={[s.size12, s.weight700, s.textPrimary]}>Clear</Text>
+              </TouchableOpacity>
+            )}
+          </View>
 
           {([500, 200, 100, 50, 20, 10] as const).map((denom) => {
             const count = parseInt(denomCounts[denom], 10) || 0;
@@ -803,7 +844,7 @@ export const CashRegisterScreen: React.FC = () => {
             style={[s.mt20, s.mb16]}
             onPress={handleReconcileShift}
           />
-        </ScrollView>
+        </View>
       </Modal>
     </ScrollView>
   );

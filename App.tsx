@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator, SafeAreaView, StatusBar } from 'react-native';
+import { View, ActivityIndicator, StatusBar } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './src/components/ui/Text';
 import { AppProvider } from './src/lib/store';
 import { AppNavigator } from './src/navigation/AppNavigator';
@@ -44,33 +45,29 @@ export default function App() {
   // If the font cannot load, carry on with the phone's own font
   if (!fontsLoaded && !fontError) return <View style={styles.center} />;
 
-  if (errorMsg) {
-    return (
-      <SafeAreaView style={styles.center}>
-        <StatusBar barStyle="light-content" />
-        <Text style={styles.errorTitle}>Could not open your store data</Text>
-        <Text style={styles.errorSub}>{errorMsg}</Text>
-      </SafeAreaView>
-    );
-  }
-
-  if (!isDbReady) {
-    return (
-      <SafeAreaView style={styles.center}>
-        <StatusBar barStyle="light-content" />
-        <ActivityIndicator size="large" color={darkColors.primary} />
-        <Text style={styles.loadingText}>Opening your store...</Text>
-        <Text style={styles.loadingSub}>This only takes a moment</Text>
-      </SafeAreaView>
-    );
-  }
-
   return (
-    <AppProvider>
-      <PaperTheme>
-        <AppNavigator />
-        <CustomAlertModal />
-      </PaperTheme>
-    </AppProvider>
+    <SafeAreaProvider>
+      {errorMsg ? (
+        <SafeAreaView style={styles.center}>
+          <StatusBar barStyle="light-content" />
+          <Text style={styles.errorTitle}>Could not open your store data</Text>
+          <Text style={styles.errorSub}>{errorMsg}</Text>
+        </SafeAreaView>
+      ) : !isDbReady ? (
+        <SafeAreaView style={styles.center}>
+          <StatusBar barStyle="light-content" />
+          <ActivityIndicator size="large" color={darkColors.primary} />
+          <Text style={styles.loadingText}>Opening your store...</Text>
+          <Text style={styles.loadingSub}>This only takes a moment</Text>
+        </SafeAreaView>
+      ) : (
+        <AppProvider>
+          <PaperTheme>
+            <AppNavigator />
+            <CustomAlertModal />
+          </PaperTheme>
+        </AppProvider>
+      )}
+    </SafeAreaProvider>
   );
 }

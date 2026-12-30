@@ -3,10 +3,10 @@ import { View, TouchableOpacity } from 'react-native';
 import { Text } from './ui/Text';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { Button } from './ui/Button';
-import { FIXED } from '../styles/global';
+import { IconifyIcon } from './ui/IconifyIcon';
+import { computed, HIT_SLOP } from '../styles/global';
 import { coachmarksStyles as styles } from '../styles/screens';
 import { useStyles } from '../styles/useStyles';
-import { computed } from '../styles/global';
 
 interface Props {
   /** Visible bottom tabs, in order, used to place the spotlight. */
@@ -22,12 +22,11 @@ const STEPS: { tab: PrimaryTab; title: string; text: string }[] = [
   { tab: 'POS', title: 'Make your first bill', text: 'In POS, tap an item to add it to the cart, then tap Charge.' },
 ];
 
-const DIM = FIXED.scrim;
 const SIDE_PADDING = 8; // same as the tab bar
 
 export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, onDone }) => {
-  const { colors, setActiveTab } = useAppStore();
-  const { s } = useStyles();
+  const { setActiveTab } = useAppStore();
+  const { s, colors } = useStyles();
   const steps = STEPS.filter((x) => x.tab !== 'Home' || cashRegister);
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
@@ -54,12 +53,17 @@ export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, 
           <Text style={[styles.title, s.text]}>{step.title}</Text>
           <Text style={[styles.text, s.textMuted]}>{step.text}</Text>
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.skip} onPress={onDone} accessibilityRole="button">
+            <TouchableOpacity style={styles.skip} hitSlop={HIT_SLOP} onPress={onDone} accessibilityRole="button">
               <Text style={[styles.skipText, s.textMuted]}>{isLast ? '' : 'Skip'}</Text>
             </TouchableOpacity>
             <Button title={isLast ? 'Start' : 'Next'} size="sm" onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
           </View>
         </View>
+        {width > 0 && (
+          <View style={[computed.width(tabWidth), computed.padTop(6), s.alignCenter, computed.marginLeft(Math.max(0, left - 16))]}>
+            <IconifyIcon name="lucide:chevron-down" size={20} color={colors.primary} />
+          </View>
+        )}
       </View>
       {/* Dim the tab bar except for the tab being explained */}
       {width > 0 && (

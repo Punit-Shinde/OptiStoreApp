@@ -558,6 +558,38 @@ export const IconifyIcon: React.FC<IconifyIconProps> = ({
         </Svg>
       );
 
+    case 'lucide:trending-down':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M23 18L13.5 8.5L8.5 13.5L1 6" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M17 18H23V12" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:percent':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M19 5L5 19" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx="6.5" cy="6.5" r="2.5" stroke={color} strokeWidth={strokeWidth} />
+          <Circle cx="17.5" cy="17.5" r="2.5" stroke={color} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+
+    case 'lucide:arrow-left-right':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M8 3L4 7L8 11M4 7H20M16 21L20 17L16 13M20 17H4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:award':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx="12" cy="8" r="6" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M15.477 12.89L17 22L12 19L7 22L8.523 12.89" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
     case 'lucide:bar-chart-2':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

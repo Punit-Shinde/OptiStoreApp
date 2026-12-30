@@ -207,6 +207,9 @@ export const eyebrow: TextStyle = {
 /** field: inputs and buttons. notice: alerts and inner boxes. card: cards and popups. */
 export const RADII = { field: 10, notice: 16, card: 22, pill: 999 } as const;
 
+/** Standard touch-target expansion for small inline icons. */
+export const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 } as const;
+
 // Dark mode shows depth with lighter greys, so its shadows are plain black and only sit behind popups
 const shadow = (isDark: boolean, y: number, opacity: number, radius: number, elevation: number): ViewStyle => ({
   shadowColor: isDark ? '#000000' : '#919EAB',
@@ -320,6 +323,7 @@ function createStyles(c: ThemeColors) {
     mono: { fontFamily: 'monospace' },
     mr6: { marginRight: 6 },
     mr8: { marginRight: 8 },
+    mr10: { marginRight: 10 },
     mt0: { marginTop: 0 },
     mt1: { marginTop: 1 },
     mt2: { marginTop: 2 },
@@ -374,7 +378,7 @@ function createStyles(c: ThemeColors) {
     statHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
     statTitle: { ...eyebrow, flexShrink: 1, color: c.textSecondary },
     statValue: { fontSize: 22, fontWeight: '800', color: c.text },
-    statSubtitle: { fontSize: 11, marginTop: 4, color: c.textTertiary },
+    statSubtitle: { fontSize: 12, marginTop: 4, color: c.textTertiary },
 
     // Form field
     field: { width: '100%', marginBottom: 12 },
@@ -501,9 +505,9 @@ function createStyles(c: ThemeColors) {
       width: '100%',
       borderTopLeftRadius: RADII.card,
       borderTopRightRadius: RADII.card,
-      maxHeight: '88%',
+      maxHeight: '90%',
       minHeight: '35%',
-      paddingBottom: Platform.OS === 'ios' ? 28 : Platform.OS === 'android' ? 32 : 8,
+      paddingBottom: 8,
       backgroundColor: c.surface,
     },
     sheetTall: { height: '92%', maxHeight: '92%' },
@@ -512,13 +516,14 @@ function createStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: 20,
-      paddingVertical: 16,
+      paddingVertical: 14,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
     sheetTitle: { flexShrink: 1, fontSize: 18, fontWeight: '700', color: c.text },
-    sheetActions: { flexDirection: 'row', gap: 4, marginLeft: 'auto', marginRight: 14 },
+    sheetActions: { flexDirection: 'row', gap: 4, marginLeft: 'auto', marginRight: 8 },
     sheetClose: { fontSize: 20, fontWeight: '600', color: c.textSecondary },
+    sheetCloseBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
     sheetBody: { paddingHorizontal: 20, paddingTop: 16 },
     sheetBodyContent: { paddingBottom: 24 },
     fill: { flex: 1 },
@@ -578,7 +583,7 @@ function createStyles(c: ThemeColors) {
     calendarTitle: { fontSize: 16, fontWeight: '700', color: c.text },
     calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
     calendarWeekday: { width: '14.28%', textAlign: 'center', fontSize: 12, fontWeight: '600', paddingBottom: 6, color: c.textSecondary },
-    calendarCell: { width: '14.28%', height: 44, alignItems: 'center', justifyContent: 'center' },
+    calendarCell: { width: '14.28%', minHeight: 46, alignItems: 'center', justifyContent: 'center' },
     calendarDay: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
     calendarToday: { borderColor: c.primary },
     calendarSelected: { backgroundColor: c.primaryFill },
@@ -589,7 +594,7 @@ function createStyles(c: ThemeColors) {
     chartCard: { gap: 10 },
     chartHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     chartTitle: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: c.text },
-    chartToggle: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 6 },
+    chartToggle: { minHeight: 40, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
     linkText: { fontSize: 13, fontWeight: '700', color: c.primary },
     chartPoint: { fontSize: 12.5, color: c.textSecondary },
     legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
@@ -611,9 +616,34 @@ function createStyles(c: ThemeColors) {
     tableHead: { flex: 1, fontSize: 12, fontWeight: '700', color: c.textSecondary },
     tableCell: { flex: 1, fontSize: 12.5, color: c.text },
     tableNumber: { textAlign: 'right' },
-    attendanceDay: { width: 40, height: 40, borderRadius: RADII.field, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+    attendanceDay: { width: 42, height: 46, borderRadius: RADII.field, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
     attendanceNumber: { fontSize: 12.5, fontWeight: '600', color: c.text },
     attendanceLetter: { fontSize: 11, fontWeight: '800' },
+
+    // Visual data helpers: icon badges, avatars, progress & stacked bars, expandable toggles
+    iconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLight },
+    iconCircleSm: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.raisedStrong },
+    avatarCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLight },
+    avatarText: { fontSize: 14, fontWeight: '800', color: c.primary },
+    progressTrack: { height: 7, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raisedStrong, width: '100%' },
+    progressFill: { height: '100%', borderRadius: 4 },
+    stackedBar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', backgroundColor: c.raisedStrong, width: '100%' },
+    stackedSegment: { height: '100%' },
+    metricRowClean: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, gap: 10 },
+    metricRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+    metricRowLabel: { fontSize: 13.5, color: c.textSecondary, flexShrink: 1 },
+    metricRowLabelStrong: { fontSize: 14.5, fontWeight: '800', color: c.text, flexShrink: 1 },
+    metricRowVal: { fontSize: 14, fontWeight: '700', color: c.text },
+    kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    kpiTile: { flexGrow: 1, flexBasis: '46%', minWidth: 144, borderRadius: RADII.notice, padding: 14, borderWidth: 1, borderColor: c.cardBorder, backgroundColor: c.card, gap: 6 },
+    kpiTileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+    kpiTileLabel: { ...eyebrow, flex: 1, color: c.textSecondary },
+    kpiTileVal: { fontSize: 20, fontWeight: '800', color: c.text },
+    kpiTileSub: { fontSize: 12, color: c.textSecondary },
+    detailsToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, paddingVertical: 6 },
+    detailsToggleText: { fontSize: 13, fontWeight: '700', color: c.primary },
+    sectionGroupToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: RADII.field, borderWidth: 1, borderColor: c.border, backgroundColor: c.raised, marginBottom: 12 },
+    sectionGroupTitle: { fontSize: 14, fontWeight: '700', color: c.text },
 
     // Screens
     screen: { flex: 1, backgroundColor: c.background },
@@ -635,21 +665,21 @@ function createStyles(c: ThemeColors) {
     // Bottom tabs
     navBar: {
       flexDirection: 'row',
-      paddingTop: 8,
-      paddingBottom: Platform.OS === 'ios' ? 22 : 36,
+      paddingTop: 6,
+      paddingBottom: 6,
       paddingHorizontal: 8,
       borderTopWidth: 1,
       borderTopColor: c.border,
       backgroundColor: c.surface,
     },
-    navTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-    navLabel: { fontSize: 11, fontWeight: '600', marginTop: 3, color: c.textSecondary },
+    navTab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+    navLabel: { fontSize: 11.5, fontWeight: '600', marginTop: 3, color: c.textSecondary },
     navLabelActive: { fontWeight: '800', color: c.primary },
 
     // Roster day stepper
     dayStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     dayStepperField: { flex: 1, marginBottom: 0 },
-    dayStepperButton: { width: 44, height: 50, marginTop: 6, alignItems: 'center', justifyContent: 'center', borderRadius: RADII.field, backgroundColor: c.raisedStrong },
+    dayStepperButton: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: RADII.field, backgroundColor: c.raisedStrong },
 
     fillWhatsapp: { backgroundColor: c.successLight, borderColor: c.successLight },
     textOnWhatsapp: { color: c.success },
@@ -660,6 +690,7 @@ function createStyles(c: ThemeColors) {
 export const animated = {
   fade: (opacity: Animated.Value) => ({ opacity }),
   grow: (scale: Animated.Value) => ({ transform: [{ scale }] }),
+  slideUp: (translateY: Animated.Value) => ({ transform: [{ translateY }] }),
 };
 
 /** Styles worked out from a number or colour while the app runs. */
@@ -667,6 +698,10 @@ export const computed = {
   height: (height: number): ViewStyle => ({ height }),
   width: (width: number): ViewStyle => ({ width }),
   widthPercent: (percent: number): ViewStyle => ({ width: `${percent}%` }),
+  flex: (flex: number): ViewStyle => ({ flex }),
+  padTop: (paddingTop: number): ViewStyle => ({ paddingTop }),
+  padBottom: (paddingBottom: number): ViewStyle => ({ paddingBottom }),
+  marginLeft: (marginLeft: number): ViewStyle => ({ marginLeft }),
   fill: (backgroundColor: string): ViewStyle => ({ backgroundColor }),
 };
 

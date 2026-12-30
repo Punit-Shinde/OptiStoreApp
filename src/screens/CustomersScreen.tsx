@@ -13,6 +13,7 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { computed, HIT_SLOP } from '../styles/global';
 import { getDatabase } from '../lib/db';
 import {
   getContactBalances,
@@ -34,6 +35,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
   const { s } = useStyles();
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
+  const [expandedCustomerId, setExpandedCustomerId] = useState<string | null>(null);
 
   // Modals
   const [modalVisible, setModalVisible] = useState(false);
@@ -258,6 +260,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         {customers.length === 0 ? (
           <EmptyState
             icon="lucide:users"
+            illustration="customers"
             title="No customers added"
             description="Register customer profiles for wholesale billing, GST compliance, and credit balance tracking."
             actionLabel="+ Add Customer"
@@ -269,46 +272,27 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
             const dynamicBalancePaise = liveBalances.get(c.id) ?? Math.round((c.currentBalance || 0) * 100);
             const dynamicBalanceRupees = dynamicBalancePaise / 100;
             const hasDue = dynamicBalanceRupees > 0;
-            const isOverLimit = dynamicBalanceRupees > (c.creditLimit || 20000);
+            const limitVal = c.creditLimit || 20000;
+            const isOverLimit = dynamicBalanceRupees > limitVal;
+            const usagePct = limitVal > 0 ? Math.min(100, Math.round((Math.max(0, dynamicBalanceRupees) / limitVal) * 100)) : 0;
+            const isExpanded = expandedCustomerId === c.id;
 
             return (
               <Card key={c.id} style={styles.card}>
                 <View style={styles.cardHeader}>
+                  <View style={[s.avatarCircle, s.mr10]}>
+                    <Text style={s.avatarText}>{(c.name || 'C').slice(0, 1).toUpperCase()}</Text>
+                  </View>
                   <View style={[s.fill, s.mr8]}>
                     <Text style={[styles.name, s.text]}>{c.name}</Text>
-                    <View style={[s.row, s.wrap, s.colGap10, s.rowGap2, s.mt3]}>
-                      <View style={[s.row, s.gap4]}>
-                        <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
-                        <Text style={[styles.meta, s.textMuted]}>{c.phone || 'No phone'}</Text>
-                      </View>
-                      <View style={[s.row, s.gap4]}>
-                        <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
-                        <Text style={[styles.meta, s.textMuted]}>{c.email || 'No email'}</Text>
-                      </View>
+                    <View style={[s.row, s.gap4, s.mt3]}>
+                      <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
+                      <Text style={[styles.meta, s.textMuted]}>{c.phone || 'No phone'}</Text>
                     </View>
                   </View>
-                  <Badge
-                    label={c.tier === 'Wholesale_Distributor' ? 'B2B Wholesale' : c.tier === 'VIP' ? 'VIP' : 'Standard'}
-                    variant={c.tier === 'Wholesale_Distributor' ? 'primary' : c.tier === 'VIP' ? 'warning' : 'neutral'}
-                  />
-                </View>
-
-                {/* Metrics Row */}
-                <View style={[styles.statsRow, s.fillElevated]}>
-                  <View>
-                    <Text style={[styles.statLabel, s.textMuted]}>Credit Limit</Text>
-                    <Text style={[styles.statVal, isOverLimit ? s.textDanger : s.text]}>₹{(c.creditLimit || 20000).toLocaleString('en-IN')}</Text>
-                    {isOverLimit && (
-                      <Text style={[styles.statLabel, s.textDanger]}>Over limit</Text>
-                    )}
-                  </View>
-                  <View>
-                    <Text style={[styles.statLabel, s.textMuted]}>Lifetime Purchases</Text>
-                    <Text style={[styles.statVal, s.text]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
-                  </View>
-                  <View>
+                  <View style={s.alignEnd}>
                     <Text style={[styles.statLabel, s.textMuted]}>
-                      {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'No Dues'}
+                      {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'Settled'}
                     </Text>
                     <Text style={[styles.statVal, hasDue ? s.textDanger : s.textSuccess]}>
                       ₹{Math.abs(dynamicBalanceRupees).toFixed(2)}
@@ -316,7 +300,27 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   </View>
                 </View>
 
-                {/* Action Buttons: Statement, WhatsApp & Collect Payment */}
+                {/* Visual Credit Utilization Bar */}
+                {hasDue && (
+                  <View style={[s.gap4, s.mb8]}>
+                    <View style={s.progressTrack}>
+                      <View
+                        style={[
+                          s.progressFill,
+                          isOverLimit ? s.fillDanger : usagePct > 75 ? s.fillWarning : s.fillPrimary,
+                          computed.widthPercent(usagePct),
+                        ]}
+                      />
+                    </View>
+                    <Text style={[s.size12, isOverLimit ? s.textDanger : s.textMuted]}>
+                      {isOverLimit
+                        ? `Over ₹${limitVal.toLocaleString('en-IN')} limit`
+                        : `Limit used: ${usagePct}% of ₹${limitVal.toLocaleString('en-IN')}`}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Focused Primary Actions */}
                 <View style={styles.quickKhataActions}>
                   <TouchableOpacity
                     style={[styles.actionBtn, s.fillElevated, s.line]}
@@ -327,58 +331,103 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
                   </TouchableOpacity>
 
-                  {hasDue && (
-                    <TouchableOpacity
-                      style={[styles.actionBtn, s.fillWhatsapp]}
-                      activeOpacity={0.8}
-                      onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
-                    >
-                      <IconifyIcon name="lucide:message-circle" size={14} color={colors.success} />
-                      <Text style={[styles.actionBtnText, s.textOnWhatsapp]}>{t.khata.sendReminder}</Text>
-                    </TouchableOpacity>
-                  )}
+                  <TouchableOpacity
+                    style={[styles.actionBtn, s.fillPrimary, s.linePrimary]}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      const action = hasDue ? 'PAYMENT' : 'CREDIT';
+                      setSelectedContactForPay({ id: c.id, name: c.name });
+                      setKhataAction(action);
+                      setPaymentNotes('');
+                      setPaymentAmount(hasDue ? dynamicBalanceRupees.toFixed(2) : '');
+                      setPaymentModalVisible(true);
+                    }}
+                  >
+                    <IconifyIcon
+                      name={hasDue ? 'lucide:check-circle-2' : 'lucide:arrow-up-right'}
+                      size={14}
+                      color={colors.onPrimary}
+                    />
+                    <Text style={[styles.actionBtnText, s.textOnPrimary]}>
+                      {hasDue ? t.khata.gotPaymentBtn : t.khata.giveCreditBtn}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
-                  {(['PAYMENT', 'CREDIT'] as const).map((action) => {
-                    const isPayment = action === 'PAYMENT';
-                    const isMain = isPayment === hasDue;
-                    return (
+                {isExpanded && (
+                  <View style={[s.fillRaised, s.rounded, s.p8, s.mt8, s.gap8]}>
+                    <View style={[styles.statsRow, s.fillElevated, s.mb0, s.mt0]}>
+                      <View style={s.fill}>
+                        <Text style={[styles.statLabel, s.textMuted]}>Tier</Text>
+                        <Text style={[styles.statVal, s.text]}>
+                          {c.tier === 'Wholesale_Distributor' ? 'Wholesale' : c.tier || 'Standard'}
+                        </Text>
+                      </View>
+                      <View style={s.fill}>
+                        <Text style={[styles.statLabel, s.textMuted]}>Lifetime</Text>
+                        <Text style={[styles.statVal, s.text]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
+                      </View>
+                      <View style={s.fill}>
+                        <Text style={[styles.statLabel, s.textMuted]}>Limit</Text>
+                        <Text style={[styles.statVal, s.text]}>₹{limitVal.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                    <Text style={[styles.gstText, s.textMuted]}>
+                      GSTIN: {c.gstin || 'None'} • State: {c.stateCode || businessProfile.stateCode || '27'}
+                      {c.email ? ` • ${c.email}` : ''}
+                    </Text>
+                    <View style={styles.quickKhataActions}>
+                      {hasDue && (
+                        <TouchableOpacity
+                          style={[styles.actionBtn, s.fillWhatsapp]}
+                          activeOpacity={0.8}
+                          onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
+                        >
+                          <IconifyIcon name="lucide:message-circle" size={14} color={colors.success} />
+                          <Text style={[styles.actionBtnText, s.textOnWhatsapp]}>{t.khata.sendReminder}</Text>
+                        </TouchableOpacity>
+                      )}
                       <TouchableOpacity
-                        key={action}
-                        style={[
-                          styles.actionBtn,
-                          isMain ? [s.fillPrimary, s.linePrimary] : [s.fillElevated, s.line],
-                        ]}
+                        style={[styles.actionBtn, s.fillElevated, s.line]}
                         activeOpacity={0.8}
                         onPress={() => {
+                          const action = hasDue ? 'CREDIT' : 'PAYMENT';
                           setSelectedContactForPay({ id: c.id, name: c.name });
                           setKhataAction(action);
                           setPaymentNotes('');
-                          setPaymentAmount(isPayment && hasDue ? dynamicBalanceRupees.toFixed(2) : '');
+                          setPaymentAmount('');
                           setPaymentModalVisible(true);
                         }}
                       >
                         <IconifyIcon
-                          name={isPayment ? 'lucide:check-circle-2' : 'lucide:arrow-up-right'}
+                          name={hasDue ? 'lucide:arrow-up-right' : 'lucide:check-circle-2'}
                           size={14}
-                          color={isMain ? colors.onPrimary : colors.text}
+                          color={colors.text}
                         />
-                        <Text style={[styles.actionBtnText, isMain ? s.textOnPrimary : s.text]}>
-                          {isPayment ? t.khata.gotPaymentBtn : t.khata.giveCreditBtn}
+                        <Text style={[styles.actionBtnText, s.text]}>
+                          {hasDue ? t.khata.giveCreditBtn : t.khata.gotPaymentBtn}
                         </Text>
                       </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                    </View>
+                  </View>
+                )}
 
                 <View style={[styles.cardFooter, s.lineTop]}>
-                  <Text style={[styles.gstText, s.textMuted]}>
-                    GSTIN: {c.gstin || 'None'} • State: {c.stateCode || businessProfile.stateCode || '27'}
-                  </Text>
-                  <View style={s.horizontal}>
-                    <TouchableOpacity onPress={() => openEditModal(c)}>
-                      <Text style={[s.textPrimary, s.weight700, s.size13]}>Edit</Text>
-                    </TouchableOpacity>
-                  </View>
+                  <TouchableOpacity
+                    style={s.detailsToggle}
+                    hitSlop={HIT_SLOP}
+                    onPress={() => setExpandedCustomerId(isExpanded ? null : c.id)}
+                  >
+                    <Text style={s.detailsToggleText}>{isExpanded ? 'Hide Details' : 'More Details'}</Text>
+                    <IconifyIcon name={isExpanded ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={14} color={colors.primary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[s.pill, s.fillElevated]}
+                    hitSlop={HIT_SLOP}
+                    onPress={() => openEditModal(c)}
+                  >
+                    <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
+                  </TouchableOpacity>
                 </View>
               </Card>
             );
@@ -497,51 +546,49 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         ) : statementEntries.length === 0 ? (
           <EmptyState icon="lucide:file-text" title="No entries yet" description="Credit given and payments received will show here." />
         ) : (
-          <ScrollView style={s.maxH380} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View style={[s.gap8, s.pv6]}>
-              {statementEntries.map((entry) => {
-                const isDebit = entry.entry_type === 'DEBIT';
-                const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
+          <View style={[s.gap8, s.pv6]}>
+            {statementEntries.map((entry) => {
+              const isDebit = entry.entry_type === 'DEBIT';
+              const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
 
-                return (
-                  <View
-                    key={entry.id}
-                    style={[
-                      styles.statementRow,
-                      s.fillElevated, s.line,
-                    ]}
-                  >
-                    <View style={s.fill}>
-                      <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
-                      <Text style={[styles.statementNotes, s.text]}>
-                        {entry.notes || (isDebit ? 'Khata Sale' : 'Payment Received')}
-                      </Text>
-                    </View>
-                    <View style={s.alignEnd}>
-                      <Text
-                        style={[
-                          styles.statementAmount,
-                          isDebit ? s.textDanger : s.textSuccess,
-                        ]}
-                      >
-                        {isDebit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
-                      </Text>
-                      <Badge
-                        label={isDebit ? 'DEBIT' : 'CREDIT'}
-                        variant={isDebit ? 'danger' : 'success'}
-                      />
-                    </View>
+              return (
+                <View
+                  key={entry.id}
+                  style={[
+                    styles.statementRow,
+                    s.fillElevated, s.line,
+                  ]}
+                >
+                  <View style={s.fill}>
+                    <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
+                    <Text style={[styles.statementNotes, s.text]}>
+                      {entry.notes || (isDebit ? 'Khata Sale' : 'Payment Received')}
+                    </Text>
                   </View>
-                );
-              })}
-            </View>
-          </ScrollView>
+                  <View style={s.alignEnd}>
+                    <Text
+                      style={[
+                        styles.statementAmount,
+                        isDebit ? s.textDanger : s.textSuccess,
+                      ]}
+                    >
+                      {isDebit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
+                    </Text>
+                    <Badge
+                      label={isDebit ? 'DEBIT' : 'CREDIT'}
+                      variant={isDebit ? 'danger' : 'success'}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         )}
       </Modal>
     </View>

@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
-  Dimensions,
   ScrollView,
+  PanResponder,
+  useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Text } from '../components/ui/Text';
 import { Input } from '../components/ui/Input';
@@ -17,11 +18,10 @@ import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { showRecoveryCode } from '../lib/recoveryCodeAlert';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
-import { StoreHero } from '../components/StoreHero';
+import { OnboardingSlideHero } from '../components/Illustrations';
+import { HIT_SLOP } from '../styles/global';
 import { loginStyles as styles } from '../styles/screens';
 import { useStyles } from '../styles/useStyles';
-
-const { width } = Dimensions.get('window');
 
 const SLIDES = [
   {
@@ -49,7 +49,20 @@ const SLIDES = [
 export const LoginScreen: React.FC = () => {
   const { colors, login, signup, resetPassword } = useAppStore();
   const { s } = useStyles();
+  const { width } = useWindowDimensions();
   const [activeSlide, setActiveSlide] = useState(0);
+
+  const slideSwipeResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_, g) => {
+          if (g.dx < -40) setActiveSlide((prev) => Math.min(SLIDES.length - 1, prev + 1));
+          else if (g.dx > 40) setActiveSlide((prev) => Math.max(0, prev - 1));
+        },
+      }),
+    []
+  );
 
   // Modals state
   const [loginModalVisible, setLoginModalVisible] = useState(false);
@@ -143,32 +156,40 @@ export const LoginScreen: React.FC = () => {
       <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* Shopfront illustration */}
-        <View style={styles.heroContainer}>
-          <StoreHero size={Math.min(width * 0.72, 280)} />
-        </View>
+        <View {...slideSwipeResponder.panHandlers}>
+          {/* Theme-aware slide illustration */}
+          <View style={styles.heroContainer}>
+            <OnboardingSlideHero slide={activeSlide} size={Math.min(width * 0.68, 260)} />
+          </View>
 
-        {/* Centered Descriptive Slide Content */}
-        <View style={styles.textContainer}>
-          <Text style={[styles.slideDescription, s.textMuted]}>
-            {SLIDES[activeSlide].description}
-          </Text>
+          {/* Centered Descriptive Slide Content */}
+          <View style={styles.textContainer}>
+            <Text style={[s.size20, s.weight800, s.text, s.textCentre, s.mb8]}>
+              {SLIDES[activeSlide].title}
+            </Text>
+            <Text style={[styles.slideDescription, s.textMuted]}>
+              {SLIDES[activeSlide].description}
+            </Text>
 
-          {/* Carousel Pagination Dots */}
-          <View style={styles.paginationRow}>
-            {SLIDES.map((_, index) => {
-              const isActive = index === activeSlide;
-              return (
-                <TouchableOpacity
-                  key={index}
-                  onPress={() => setActiveSlide(index)}
-                  style={[
-                    styles.dot,
-                    isActive ? [s.fillPrimary, s.w6, s.h6] : [s.fillControl, s.w5, s.h5],
-                  ]}
-                />
-              );
-            })}
+            {/* Carousel Pagination Dots */}
+            <View style={styles.paginationRow}>
+              {SLIDES.map((slide, index) => {
+                const isActive = index === activeSlide;
+                return (
+                  <TouchableOpacity
+                    key={slide.title}
+                    hitSlop={HIT_SLOP}
+                    onPress={() => setActiveSlide(index)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Slide ${index + 1}: ${slide.title}`}
+                    style={[
+                      styles.dot,
+                      isActive ? [s.fillPrimary, s.w6, s.h6] : [s.fillControl, s.w5, s.h5],
+                    ]}
+                  />
+                );
+              })}
+            </View>
           </View>
         </View>
 
@@ -278,25 +299,23 @@ export const LoginScreen: React.FC = () => {
 
       {/* Subscription & Privacy Info Modal */}
       <Modal visible={infoModalVisible} title="Privacy & Terms" onClose={() => setInfoModalVisible(false)}>
-        <ScrollView style={s.maxH380} showsVerticalScrollIndicator={false}>
-          <View style={[s.row, s.gap6, s.mt10, s.mb4]}>
-            <IconifyIcon name="lucide:shield" size={16} color={colors.textSecondary} />
-            <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Data Security & Local Privacy</Text>
-          </View>
-          <Text style={[styles.infoParagraph, s.textMuted]}>
-            OptiStore stores your catalog, sales, invoices, and customer records locally on your device.
-          </Text>
+        <View style={[s.row, s.gap6, s.mt4, s.mb4]}>
+          <IconifyIcon name="lucide:shield" size={16} color={colors.textSecondary} />
+          <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Data Security & Local Privacy</Text>
+        </View>
+        <Text style={[styles.infoParagraph, s.textMuted]}>
+          OptiStore stores your catalog, sales, invoices, and customer records locally on your device.
+        </Text>
 
-          <View style={[s.row, s.gap6, s.mt10, s.mb4]}>
-            <IconifyIcon name="lucide:receipt" size={16} color={colors.textSecondary} />
-            <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Compliance & Terms</Text>
-          </View>
-          <Text style={[styles.infoParagraph, s.textMuted]}>
-            Invoices show CGST, SGST and IGST. Please check them with your CA before filing.
-          </Text>
+        <View style={[s.row, s.gap6, s.mt10, s.mb4]}>
+          <IconifyIcon name="lucide:receipt" size={16} color={colors.textSecondary} />
+          <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Compliance & Terms</Text>
+        </View>
+        <Text style={[styles.infoParagraph, s.textMuted]}>
+          Invoices show CGST, SGST and IGST. Please check them with your CA before filing.
+        </Text>
 
-          <Button title="Got it, Continue" onPress={() => setInfoModalVisible(false)} style={s.mt16} />
-        </ScrollView>
+        <Button title="Got it, Continue" onPress={() => setInfoModalVisible(false)} style={s.mt16} />
       </Modal>
     </SafeAreaView>
   );

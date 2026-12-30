@@ -11,7 +11,7 @@ import {
 import { Text, TextInput } from './ui/Text';
 import { useAppStore } from '../lib/store';
 import { generateUUID, getDatabase, logAuditEvent } from '../lib/db';
-import { eyebrow } from '../styles/global';
+import { eyebrow, HIT_SLOP } from '../styles/global';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 import { shareText } from '../lib/shareSummary';
 import type { PendingChange } from '../lib/assistantCommands';
@@ -649,6 +649,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             <View style={styles.row}>
               <TouchableOpacity
                 style={[styles.iconBtn, plusOpen ? s.softPrimary : s.fillElevated]}
+                hitSlop={HIT_SLOP}
                 onPress={() => {
                   if (!plusOpen) Keyboard.dismiss();
                   setPlusOpen(!plusOpen);
@@ -676,6 +677,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
               <View style={styles.flex} />
               <TouchableOpacity
                 style={[styles.roundBtn, voice.listening && s.fillDanger]}
+                hitSlop={HIT_SLOP}
                 onPress={() => {
                   setHistory(null);
                   readAloud.stop(); // the mic must not hear the answer
@@ -690,6 +692,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.roundBtn, canSend ? s.fillPrimary : s.fillBorder]}
+                hitSlop={HIT_SLOP}
                 onPress={send}
                 disabled={!canSend}
                 accessibilityRole="button"

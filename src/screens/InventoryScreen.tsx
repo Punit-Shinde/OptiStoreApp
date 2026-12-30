@@ -66,6 +66,9 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
   const [activeSegment, setActiveSegment] = useState<InventorySegment>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
+  const [showTaxDetails, setShowTaxDetails] = useState(false);
+  const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
   // Scanner Review Staging Modal State
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -175,6 +178,8 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
     setSelectedBomCandidateId('');
     setBomQtyRequired('1');
     setImageUrl('');
+    setShowTaxDetails(false);
+    setShowAdvancedDetails(false);
     setProductModalVisible(true);
   };
 
@@ -206,6 +211,8 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
     setSelectedBomCandidateId('');
     setBomQtyRequired('1');
     setImageUrl(p.imageUrl || '');
+    setShowTaxDetails(false);
+    setShowAdvancedDetails(p.itemType === 'manufactured' || Boolean(p.wholesalePrice));
     setProductModalVisible(true);
   };
 
@@ -559,6 +566,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                 : 'No products in this segment. Tap "+ Add Product" to get started.'
             }
             icon="lucide:box"
+            illustration="inventory"
             actionLabel="+ Add Product"
             onAction={openAddModal}
           />
@@ -566,6 +574,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           <View style={styles.list}>
             {filteredProducts.map((product) => {
               const isLowStock = product.stockQuantity <= product.reorderLevel;
+              const isExpanded = expandedProductId === product.id;
               const resolvedImageUri = product.imageUrl
                 ? getAbsoluteMediaPath(product.imageUrl)
                 : '';
@@ -607,16 +616,11 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                     </TouchableOpacity>
 
                     <View style={[s.fill, s.ml10]}>
-                      <Text style={[styles.productName, s.text]}>{product.name}</Text>
+                      <Text style={[styles.productName, s.text]} numberOfLines={2}>{product.name}</Text>
                       <Text style={[styles.productMeta, s.textMuted]}>
-                        SKU: {product.sku}
-                        {product.barcode ? ` • Barcode: ${product.barcode}` : ''}
-                        {product.hsnCode ? ` • HSN: ${product.hsnCode}` : ''}
-                      </Text>
-                      <Text style={[styles.productMeta, s.textFaint]}>
-                        {product.category || 'General'}
-                        {product.itemType === 'manufactured' && ' • BOM Assembly'}
-                        {product.itemType === 'raw_material' && ' • Raw Material'}
+                        ₹{product.sellingPrice.toFixed(2)} • {product.category || 'General'}
+                        {product.itemType === 'manufactured' && ' • Assembly'}
+                        {product.itemType === 'raw_material' && ' • Raw'}
                       </Text>
                     </View>
 
@@ -626,23 +630,31 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                     />
                   </View>
 
-                  {/* Standardized 2-Decimal Currency Display */}
-                  <View style={styles.priceRow}>
-                    <View>
-                      <Text style={[styles.priceLabel, s.textMuted]}>Cost / Unit</Text>
-                      <Text style={[styles.priceVal, s.text]}>₹{product.costPrice.toFixed(2)}</Text>
-                    </View>
-                    <View>
-                      <Text style={[styles.priceLabel, s.textMuted]}>Retail Price</Text>
-                      <Text style={[styles.priceVal, s.text]}>₹{product.sellingPrice.toFixed(2)}</Text>
-                    </View>
-                    {product.wholesalePrice !== undefined && product.wholesalePrice !== null ? (
-                      <View>
-                        <Text style={[styles.priceLabel, s.textMuted]}>Wholesale</Text>
-                        <Text style={[styles.priceVal, s.textSuccess]}>₹{product.wholesalePrice.toFixed(2)}</Text>
+                  {isExpanded && (
+                    <View style={[s.fillRaised, s.rounded, s.p8, s.mb10, s.gap6]}>
+                      <Text style={[styles.productMeta, s.textMuted]}>
+                        SKU: {product.sku}
+                        {product.barcode ? ` • Barcode: ${product.barcode}` : ''}
+                        {product.hsnCode ? ` • HSN: ${product.hsnCode}` : ''}
+                      </Text>
+                      <View style={styles.priceRow}>
+                        <View>
+                          <Text style={[styles.priceLabel, s.textMuted]}>Cost / Unit</Text>
+                          <Text style={[styles.priceVal, s.text]}>₹{product.costPrice.toFixed(2)}</Text>
+                        </View>
+                        <View>
+                          <Text style={[styles.priceLabel, s.textMuted]}>Retail Price</Text>
+                          <Text style={[styles.priceVal, s.text]}>₹{product.sellingPrice.toFixed(2)}</Text>
+                        </View>
+                        {product.wholesalePrice !== undefined && product.wholesalePrice !== null ? (
+                          <View>
+                            <Text style={[styles.priceLabel, s.textMuted]}>Wholesale</Text>
+                            <Text style={[styles.priceVal, s.textSuccess]}>₹{product.wholesalePrice.toFixed(2)}</Text>
+                          </View>
+                        ) : null}
                       </View>
-                    ) : null}
-                  </View>
+                    </View>
+                  )}
 
                   {/* Quick Card Actions */}
                   <View style={[styles.cardActions, s.lineTop]}>
@@ -674,6 +686,14 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
 
                     <TouchableOpacity
                       style={styles.cardActionBtn}
+                      onPress={() => setExpandedProductId(isExpanded ? null : product.id)}
+                    >
+                      <IconifyIcon name={isExpanded ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={14} color={colors.textSecondary} />
+                      <Text style={[styles.cardActionText, s.textMuted]}>{isExpanded ? 'Less' : 'Details'}</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.cardActionBtn}
                       onPress={() => openEditModal(product)}
                     >
                       <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
@@ -699,13 +719,15 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         <QtyStepper value={adjustDelta} onChange={setAdjustDelta} quickAdds={[10, 50, 100]} />
         <View style={styles.modalBtnRow}>
           <Button
-            title="➖ Reduce Stock"
+            title="Reduce Stock"
+            icon={<IconifyIcon name="lucide:minus" size={16} color={colors.text} />}
             variant="outline"
             style={s.fill}
             onPress={() => handleExecuteAdjust(false)}
           />
           <Button
-            title="➕ Add Stock"
+            title="Add Stock"
+            icon={<IconifyIcon name="lucide:plus" size={16} color={colors.onPrimary} />}
             variant="primary"
             style={s.fill}
             onPress={() => handleExecuteAdjust(true)}
@@ -802,12 +824,25 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         <View style={[s.horizontal, s.gap12]}>
           <View style={s.fill}>
             <Input
-              label="SKU Code"
-              value={sku}
-              onChangeText={setSku}
-              placeholder="e.g. ACT-001"
+              label="Selling Price (₹) *"
+              value={sellingPrice}
+              onChangeText={setSellingPrice}
+              keyboardType="numeric"
+              placeholder="0.00"
             />
           </View>
+          <View style={s.fill}>
+            <Input
+              label="Current Stock"
+              value={stockQuantity}
+              onChangeText={setStockQuantity}
+              keyboardType="numeric"
+              placeholder="0"
+            />
+          </View>
+        </View>
+
+        <View style={[s.horizontal, s.gap12]}>
           <View style={s.fill}>
             <SelectField
               label="Category"
@@ -817,59 +852,14 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               allowNew
             />
           </View>
-        </View>
-
-        {/* Barcode Input with Embedded Camera Trigger */}
-        <View style={s.mb14}>
-          <Text style={[styles.formLabel, s.text]}>Barcode (EAN-13 / UPC / Code128)</Text>
-          <View style={[styles.barcodeInputRow, s.fillInput, s.lineInput]}>
-            <TextInput
-              placeholder="Scan or type barcode..."
-              placeholderTextColor={colors.textTertiary}
-              value={barcode}
-              onChangeText={setBarcode}
-              style={[styles.barcodeTextInput, s.text]}
-            />
-            <TouchableOpacity
-              style={[styles.barcodeScanBtn, s.fillPrimary]}
-              onPress={handleOpenBarcodeScanner}
-              activeOpacity={0.8}
-            >
-              <IconifyIcon name="lucide:camera" size={16} color={colors.onPrimary} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* HSN Code & GST Tax Slab Picker */}
-        <View style={[s.horizontal, s.gap12]}>
           <View style={s.fill}>
             <Input
-              label="HSN Code"
-              value={hsnCode}
-              onChangeText={setHsnCode}
-              placeholder="e.g. 8708"
+              label="Reorder Level"
+              value={reorderLevel}
+              onChangeText={setReorderLevel}
+              keyboardType="numeric"
+              placeholder="5"
             />
-          </View>
-          <View style={s.fill}>
-            <Text style={[styles.formLabel, s.text]}>GST Tax Slab</Text>
-            <View style={styles.slabRow}>
-              {TAX_SLABS.map((slab) => (
-                <TouchableOpacity
-                  key={slab}
-                  style={[
-                    styles.slabBtn,
-                    taxSlab === slab ? s.fillSelected : [s.fillInput, s.lineInput],
-                  ]}
-                  onPress={() => setTaxSlab(slab)}
-                >
-                  <Text
-                    style={[s.size11, s.weight700, taxSlab === slab ? s.textSelected : s.text]}
-                  >
-                    {slab}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
           </View>
         </View>
 
@@ -886,7 +876,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               onPress={() => setUnit(u)}
             >
               <Text
-                style={[s.size11, s.weight700, unit.toUpperCase() === u ? s.textSelected : s.text]}
+                style={[s.size12, s.weight700, unit.toUpperCase() === u ? s.textSelected : s.text]}
               >
                 {u}
               </Text>
@@ -894,172 +884,119 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           ))}
         </View>
 
-        <SelectField
-          label="Supplier"
-          value={supplierId}
-          options={[{ value: '', label: 'No supplier' }, ...suppliers.map((p) => ({ value: p.id, label: p.name, detail: p.phone }))]}
-          onChangeText={setSupplierId}
-        />
+        {/* Collapsible Section 1: Barcode, SKU & GST */}
+        <TouchableOpacity
+          style={s.sectionGroupToggle}
+          onPress={() => setShowTaxDetails((v) => !v)}
+          accessibilityRole="button"
+        >
+          <View style={[s.row, s.gap8]}>
+            <IconifyIcon name="lucide:scan-barcode" size={16} color={colors.primary} />
+            <Text style={s.sectionGroupTitle}>Barcode, SKU & GST Tax</Text>
+          </View>
+          <IconifyIcon name={showTaxDetails ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
 
-        {/* Item Classification Type */}
-        <Text style={[styles.formLabel, s.text]}>Item Classification</Text>
-        <View style={styles.typeRow}>
-          {(['trading_good', 'manufactured', 'raw_material'] as ItemType[]).map((t) => (
-            <TouchableOpacity
-              key={t}
-              style={[
-                styles.typeBtn,
-                itemType === t ? s.fillSelected : [s.fillInput, s.lineInput],
-              ]}
-              onPress={() => setItemType(t)}
-            >
-              <Text style={[s.size12, s.weight700, itemType === t ? s.textSelected : s.text]}>
-                {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Bill of Materials (BOM) Recipe Builder */}
-        {itemType === 'manufactured' && (
-          <View style={[styles.bomContainer, s.fillSurface, s.line]}>
-            <View style={[s.row, s.gap6, s.mb8]}>
-              <IconifyIcon name="lucide:sparkles" size={16} color={colors.primary} />
-              <Text style={[styles.bomTitle, s.text]}>Recipe / Bill of Materials (BOM)</Text>
-            </View>
-            <Text style={[styles.bomDesc, s.textMuted]}>
-              Add raw material or trading components deducted whenever 1 unit of this finished item is produced.
-            </Text>
-
-            {/* List of currently assigned components */}
-            {bom.length > 0 ? (
-              <View style={styles.bomList}>
-                {bom.map((b, idx) => {
-                  const compProduct = products.find((p) => p.id === b.componentProductId);
-                  return (
-                    <View
-                      key={b.componentProductId + idx}
-                      style={[styles.bomItemRow, s.line, s.fillCard]}
-                    >
-                      <View style={s.fill}>
-                        <Text style={[styles.bomItemName, s.text]}>
-                          {compProduct?.name || 'Unknown Component'}
-                        </Text>
-                        <Text style={[styles.bomItemMeta, s.textMuted]}>
-                          Requires: {b.quantity} {compProduct?.unit || 'PCS'} per finished unit
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        onPress={() => handleRemoveBomItem(idx)}
-                        style={styles.bomItemDeleteBtn}
-                      >
-                        <IconifyIcon name="lucide:trash-2" size={16} color={colors.danger} />
-                      </TouchableOpacity>
-                    </View>
-                  );
-                })}
-              </View>
-            ) : (
-              <Text style={[styles.bomEmptyText, s.textFaint]}>
-                No component items added yet. Select a raw material below.
-              </Text>
-            )}
-
-            {/* Component Picker & Adder */}
-            {availableBomCandidates.length > 0 ? (
-              <View style={[styles.bomAddSection, s.divided]}>
-                <SelectField
-                  label="Component"
-                  value={selectedBomCandidateId}
-                  options={availableBomCandidates.map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                    detail: `${c.stockQuantity} ${c.unit || 'PCS'} in stock`,
-                  }))}
-                  onChangeText={setSelectedBomCandidateId}
+        {showTaxDetails && (
+          <View style={s.mb8}>
+            <View style={[s.horizontal, s.gap12]}>
+              <View style={s.fill}>
+                <Input
+                  label="SKU Code"
+                  value={sku}
+                  onChangeText={setSku}
+                  placeholder="e.g. ACT-001"
                 />
-
-                <View style={styles.bomAddInputsRow}>
-                  <View style={s.fill}>
-                    <Input
-                      label="Qty Required"
-                      value={bomQtyRequired}
-                      {...field('bomQty', setBomQtyRequired)}
-                      keyboardType="numeric"
-                      placeholder="1"
-                      containerStyle={s.mb0}
-                    />
-                  </View>
-                  <Button
-                    title="+ Add to Recipe"
-                    variant="secondary"
-                    size="sm"
-                    style={[s.selfEnd, s.h48]}
-                    onPress={handleAddBomItem}
-                  />
-                </View>
               </View>
-            ) : (
-              <Text style={[styles.bomEmptyText, s.textWarning]}>
-                ⚠️ No raw materials or trading goods available to link. Add raw materials first.
-              </Text>
-            )}
+              <View style={s.fill}>
+                <Input
+                  label="HSN Code"
+                  value={hsnCode}
+                  onChangeText={setHsnCode}
+                  placeholder="e.g. 8708"
+                />
+              </View>
+            </View>
+
+            {/* Barcode Input with Embedded Camera Trigger */}
+            <View style={s.mb14}>
+              <Text style={[styles.formLabel, s.text]}>Barcode (EAN-13 / UPC / Code128)</Text>
+              <View style={[styles.barcodeInputRow, s.fillInput, s.lineInput]}>
+                <TextInput
+                  placeholder="Scan or type barcode..."
+                  placeholderTextColor={colors.textTertiary}
+                  value={barcode}
+                  onChangeText={setBarcode}
+                  style={[styles.barcodeTextInput, s.text]}
+                />
+                <TouchableOpacity
+                  style={[styles.barcodeScanBtn, s.fillPrimary]}
+                  onPress={handleOpenBarcodeScanner}
+                  activeOpacity={0.8}
+                >
+                  <IconifyIcon name="lucide:camera" size={16} color={colors.onPrimary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <Text style={[styles.formLabel, s.text]}>GST Tax Slab</Text>
+            <View style={[styles.slabRow, s.mb14]}>
+              {TAX_SLABS.map((slab) => (
+                <TouchableOpacity
+                  key={slab}
+                  style={[
+                    styles.slabBtn,
+                    taxSlab === slab ? s.fillSelected : [s.fillInput, s.lineInput],
+                  ]}
+                  onPress={() => setTaxSlab(slab)}
+                >
+                  <Text
+                    style={[s.size12, s.weight700, taxSlab === slab ? s.textSelected : s.text]}
+                  >
+                    {slab}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
         )}
 
-        <View style={[s.horizontal, s.gap12]}>
-          <View style={s.fill}>
-            <Input
-              label="Cost Price (₹)"
-              value={costPrice}
-              onChangeText={setCostPrice}
-              keyboardType="numeric"
-              placeholder="0.00"
-            />
+        {/* Collapsible Section 2: Cost, Wholesale, Supplier & BOM */}
+        <TouchableOpacity
+          style={s.sectionGroupToggle}
+          onPress={() => setShowAdvancedDetails((v) => !v)}
+          accessibilityRole="button"
+        >
+          <View style={[s.row, s.gap8]}>
+            <IconifyIcon name="lucide:layers" size={16} color={colors.primary} />
+            <Text style={s.sectionGroupTitle}>Cost, Wholesale, Supplier & Recipe</Text>
           </View>
-          <View style={s.fill}>
-            <Input
-              label="Selling Price (₹) *"
-              value={sellingPrice}
-              onChangeText={setSellingPrice}
-              keyboardType="numeric"
-              placeholder="0.00"
-            />
-          </View>
-        </View>
+          <IconifyIcon name={showAdvancedDetails ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
 
-        <View style={[s.horizontal, s.gap12]}>
-          <View style={s.fill}>
-            <Input
-              label="Current Stock"
-              value={stockQuantity}
-              onChangeText={setStockQuantity}
-              keyboardType="numeric"
-              placeholder="0"
-            />
-          </View>
-          <View style={s.fill}>
-            <Input
-              label="Reorder Level"
-              value={reorderLevel}
-              onChangeText={setReorderLevel}
-              keyboardType="numeric"
-              placeholder="5"
-            />
-          </View>
-        </View>
+        {showAdvancedDetails && (
+          <View style={s.mb8}>
+            <View style={[s.horizontal, s.gap12]}>
+              <View style={s.fill}>
+                <Input
+                  label="Cost Price (₹)"
+                  value={costPrice}
+                  onChangeText={setCostPrice}
+                  keyboardType="numeric"
+                  placeholder="0.00"
+                />
+              </View>
+              <View style={s.fill}>
+                <Input
+                  label="Wholesale (₹)"
+                  value={wholesalePrice}
+                  onChangeText={setWholesalePrice}
+                  keyboardType="numeric"
+                  placeholder="Optional"
+                />
+              </View>
+            </View>
 
-        <View style={[s.horizontal, s.gap12]}>
-          <View style={s.fill}>
-            <Input
-              label="Wholesale (₹)"
-              value={wholesalePrice}
-              onChangeText={setWholesalePrice}
-              keyboardType="numeric"
-              placeholder="Optional"
-            />
-          </View>
-          <View style={s.fill}>
             <Input
               label="Wholesale Min Qty"
               value={wholesaleMinQty}
@@ -1067,8 +1004,119 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               keyboardType="numeric"
               placeholder="10"
             />
+
+            <SelectField
+              label="Supplier"
+              value={supplierId}
+              options={[{ value: '', label: 'No supplier' }, ...suppliers.map((p) => ({ value: p.id, label: p.name, detail: p.phone }))]}
+              onChangeText={setSupplierId}
+            />
+
+            {/* Item Classification Type */}
+            <Text style={[styles.formLabel, s.text]}>Item Classification</Text>
+            <View style={styles.typeRow}>
+              {(['trading_good', 'manufactured', 'raw_material'] as ItemType[]).map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  style={[
+                    styles.typeBtn,
+                    itemType === t ? s.fillSelected : [s.fillInput, s.lineInput],
+                  ]}
+                  onPress={() => setItemType(t)}
+                >
+                  <Text style={[s.size12, s.weight700, itemType === t ? s.textSelected : s.text]}>
+                    {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* Bill of Materials (BOM) Recipe Builder */}
+            {itemType === 'manufactured' && (
+              <View style={[styles.bomContainer, s.fillSurface, s.line]}>
+                <View style={[s.row, s.gap6, s.mb8]}>
+                  <IconifyIcon name="lucide:sparkles" size={16} color={colors.primary} />
+                  <Text style={[styles.bomTitle, s.text]}>Recipe / Bill of Materials (BOM)</Text>
+                </View>
+                <Text style={[styles.bomDesc, s.textMuted]}>
+                  Add raw material or trading components deducted whenever 1 unit of this finished item is produced.
+                </Text>
+
+                {bom.length > 0 ? (
+                  <View style={styles.bomList}>
+                    {bom.map((b, idx) => {
+                      const compProduct = products.find((p) => p.id === b.componentProductId);
+                      return (
+                        <View
+                          key={b.componentProductId + idx}
+                          style={[styles.bomItemRow, s.line, s.fillCard]}
+                        >
+                          <View style={s.fill}>
+                            <Text style={[styles.bomItemName, s.text]}>
+                              {compProduct?.name || 'Unknown Component'}
+                            </Text>
+                            <Text style={[styles.bomItemMeta, s.textMuted]}>
+                              Requires: {b.quantity} {compProduct?.unit || 'PCS'} per finished unit
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => handleRemoveBomItem(idx)}
+                            style={styles.bomItemDeleteBtn}
+                          >
+                            <IconifyIcon name="lucide:trash-2" size={16} color={colors.danger} />
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <Text style={[styles.bomEmptyText, s.textFaint]}>
+                    No component items added yet. Select a raw material below.
+                  </Text>
+                )}
+
+                {availableBomCandidates.length > 0 ? (
+                  <View style={[styles.bomAddSection, s.divided]}>
+                    <SelectField
+                      label="Component"
+                      value={selectedBomCandidateId}
+                      options={availableBomCandidates.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                        detail: `${c.stockQuantity} ${c.unit || 'PCS'} in stock`,
+                      }))}
+                      onChangeText={setSelectedBomCandidateId}
+                    />
+
+                    <View style={styles.bomAddInputsRow}>
+                      <View style={s.fill}>
+                        <Input
+                          label="Qty Required"
+                          value={bomQtyRequired}
+                          {...field('bomQty', setBomQtyRequired)}
+                          keyboardType="numeric"
+                          placeholder="1"
+                          containerStyle={s.mb0}
+                        />
+                      </View>
+                      <Button
+                        title="+ Add to Recipe"
+                        variant="secondary"
+                        size="sm"
+                        style={[s.selfEnd, s.h48]}
+                        onPress={handleAddBomItem}
+                      />
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={[styles.bomEmptyText, s.textWarning]}>
+                    No raw materials or trading goods available to link. Add raw materials first.
+                  </Text>
+                )}
+              </View>
+            )}
           </View>
-        </View>
+        )}
 
         <Button
           title={editingId ? 'Save Changes' : 'Create Product'}
@@ -1089,12 +1137,12 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         )}
       </Modal>
 
-      {/* Document Scanner Staging Review Modal */}
+      {/* Document Scanner Fullscreen Review Modal */}
       {scanResult && (
-        <Modal
+        <RNModal
           visible={reviewModalVisible}
-          title="Document Scanner"
-          onClose={() => setReviewModalVisible(false)}
+          animationType="slide"
+          onRequestClose={() => setReviewModalVisible(false)}
         >
           <ScanReviewScreen
             scanResult={scanResult}
@@ -1105,7 +1153,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               await reloadFromDatabase();
             }}
           />
-        </Modal>
+        </RNModal>
       )}
 
       {/* Dedicated Fullscreen Camera Barcode Scanner Modal */}

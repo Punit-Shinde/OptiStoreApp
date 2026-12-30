@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, TouchableOpacity, Modal, SafeAreaView, ScrollView } from 'react-native';
+import { View, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
 import QRCode from 'react-native-qrcode-svg';
 import { useAppStore } from '../lib/store';
-import { FIXED } from '../styles/global';
+import { FIXED, HIT_SLOP } from '../styles/global';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { useStyles } from '../styles/useStyles';
 import { dynamicUpiModalStyles as styles } from '../styles/screens';
@@ -66,8 +67,8 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
-                <Text style={[styles.closeBtnText, s.textMuted]}>✕</Text>
+              <TouchableOpacity style={styles.closeBtn} hitSlop={HIT_SLOP} onPress={onClose} activeOpacity={0.7} accessibilityLabel="Close">
+                <IconifyIcon name="lucide:x" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -136,10 +137,10 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   onPress={handleConfirm}
                 >
                   <IconifyIcon name="lucide:check-circle-2" size={18} color={colors.onStatus} />
-                  <Text style={[styles.ctaButtonText, s.textOnStatus]}>✓ Payment Received</Text>
+                  <Text style={[styles.ctaButtonText, s.textOnStatus]}>Payment Received</Text>
                 </TouchableOpacity>
 
-                {/* 2. Network Lag: Mark Pending (Amber Outline) */}
+                {/* 2. Save as Pending (Amber Outline) */}
                 <TouchableOpacity
                   style={[styles.pendingButton, s.lineWarning, s.fillNone]}
                   activeOpacity={0.85}
@@ -147,7 +148,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                 >
                   <IconifyIcon name="lucide:clock" size={16} color={colors.warning} />
                   <Text style={[styles.pendingButtonText, s.textWarning]}>
-                    ⏳ Network Lag: Mark Pending
+                    Save as Pending (Confirm Later)
                   </Text>
                 </TouchableOpacity>
               </View>

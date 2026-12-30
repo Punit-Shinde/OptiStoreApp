@@ -21,13 +21,13 @@ import {
   type SalesChannel,
   type InvoiceItem,
 } from '../lib/store';
-import { FIXED } from '../styles/global';
+import { FIXED, HIT_SLOP } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
-import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { calculateGST } from '../lib/taxEngine';
 import { resolveItemPrice } from '../lib/pricingEngine';
 import { DynamicUpiModal } from '../components/DynamicUpiModal';
@@ -69,6 +69,7 @@ export const BillingScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [channel, setChannel] = useState<SalesChannel>('retail');
   const [discountAmount, setDiscountAmount] = useState('0');
+  const [showDiscount, setShowDiscount] = useState(false);
 
   // Customer Selector Modal State
   const [customerModalVisible, setCustomerModalVisible] = useState(false);
@@ -650,8 +651,10 @@ export const BillingScreen: React.FC = () => {
           ) : null}
           <TouchableOpacity
             style={[styles.cameraTriggerBtn, s.line]}
+            hitSlop={HIT_SLOP}
             onPress={handleOpenBarcodeScanner}
             activeOpacity={0.7}
+            accessibilityLabel="Scan product barcode"
           >
             <IconifyIcon name="lucide:scan-barcode" size={18} color={colors.text} />
           </TouchableOpacity>
@@ -700,11 +703,18 @@ export const BillingScreen: React.FC = () => {
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView style={s.fill} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Instant Search Matches Overlay Card */}
         {filteredProducts.length > 0 && (
           <View style={[styles.searchMatchesCard, s.fillSurface, s.line]}>
-            <Text style={[styles.sectionHeading, s.textMuted]}>Search Results ({filteredProducts.length})</Text>
+            <View style={[s.row, s.mb8]}>
+              <Text style={[styles.sectionHeading, s.textMuted, s.mb0, s.fill]}>
+                Search Results ({filteredProducts.length})
+              </Text>
+              {filteredProducts.length > 6 && (
+                <Text style={[s.size12, s.textMuted]}>Showing top 6</Text>
+              )}
+            </View>
             {filteredProducts.slice(0, 6).map((item) => (
               <TouchableOpacity
                 key={item.id}
@@ -724,7 +734,7 @@ export const BillingScreen: React.FC = () => {
                 <View style={s.fill}>
                   <Text style={[styles.searchItemName, s.text]}>{item.name}</Text>
                   <Text style={[styles.searchItemMeta, s.textMuted]}>
-                    SKU: {item.sku} • Stock: {item.stockQuantity} {item.unit || 'pcs'}
+                    Stock: {item.stockQuantity} {item.unit || 'pcs'}
                   </Text>
                 </View>
                 <Text style={[styles.searchItemPrice, s.text]}>
@@ -738,94 +748,50 @@ export const BillingScreen: React.FC = () => {
           </View>
         )}
 
-        {/* 2. Customer Selector (Walk-in vs Khata Credit Account) */}
+        {/* 2. Customer Selector (Compact Walk-in vs Khata Account) */}
         <View style={[styles.cardContainer, s.fillSurface]}>
-          <Text style={[styles.sectionHeading, s.textMuted]}>Customer Account</Text>
-
-          <View style={styles.customerSegmentWrapper}>
-            {/* Option 1: Walk-in */}
-            <TouchableOpacity
-              style={[
-                styles.customerSegmentBtn,
-                !selectedCustomer
-                  ? s.fillSelected
-                  : [s.fillNone, s.line],
-              ]}
-              onPress={() => setSelectedCustomer(null)}
-            >
-              <Text
-                style={[
-                  styles.customerSegmentText,
-                  !selectedCustomer ? s.textSelected : s.text,
-                ]}
-              >
-                Walk-in
-              </Text>
-            </TouchableOpacity>
-
-            {/* Option 2: Select Account / Khata */}
-            <TouchableOpacity
-              style={[
-                styles.customerSegmentBtn,
-                selectedCustomer
-                  ? s.fillSelected
-                  : [s.fillNone, s.line],
-              ]}
-              onPress={() => setCustomerModalVisible(true)}
-            >
-              <Text
-                style={[
-                  styles.customerSegmentText,
-                  selectedCustomer ? s.textSelected : s.text,
-                ]}
-              >
-                {selectedCustomer ? selectedCustomer.name : 'Select Account / Khata'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Selected Customer Active Info Card */}
-          {selectedCustomer && (
-            <View style={[styles.customerInfoBar, s.fillRaised, s.line]}>
-              <View style={s.fill}>
-                <Text style={[styles.customerActiveName, s.text]}>
-                  {selectedCustomer.name}
-                </Text>
-                <Text style={[styles.customerActiveSub, s.textMuted]}>
-                  Phone: {selectedCustomer.phone || 'N/A'} • GSTIN: {selectedCustomer.gstin || 'Unregistered'}
-                </Text>
-              </View>
-
-              {/* Debt Status Badge */}
-              <View style={styles.customerDebtBox}>
-                {(selectedCustomer.currentBalance || 0) > 0 ? (
-                  <View style={[styles.debtBadge, s.softWarning, s.lineWarning]}>
-                    <Text style={[styles.debtBadgeText, s.textWarning]}>
-                      Due: ₹{(selectedCustomer.currentBalance || 0).toFixed(2)}
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={[styles.debtBadge, s.fillBorder, s.line]}>
-                    <Text style={[styles.debtBadgeText, s.textMuted]}>Due: ₹0.00</Text>
-                  </View>
-                )}
-                <TouchableOpacity
-                  onPress={() => setSelectedCustomer(null)}
-                  style={styles.customerClearIconBtn}
-                >
-                  <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
+          <View style={[s.row, s.gap8]}>
+            <View style={s.iconCircleSm}>
+              <IconifyIcon name="lucide:user" size={16} color={selectedCustomer ? colors.primary : colors.textSecondary} />
             </View>
-          )}
+            <View style={s.fill}>
+              <Text style={[styles.customerActiveName, s.text]} numberOfLines={1}>
+                {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
+              </Text>
+              {selectedCustomer ? (
+                <Text style={[styles.customerActiveSub, s.textMuted]} numberOfLines={1}>
+                  {selectedCustomer.phone || 'No phone'} • Due: ₹{(selectedCustomer.currentBalance || 0).toFixed(2)}
+                </Text>
+              ) : (
+                <Text style={[styles.customerActiveSub, s.textMuted]}>Tap Change for Khata or GST bill</Text>
+              )}
+            </View>
+            <TouchableOpacity
+              style={[s.pill, s.fillElevated]}
+              onPress={() => setCustomerModalVisible(true)}
+              accessibilityRole="button"
+            >
+              <Text style={[s.pillText, s.textPrimary]}>{selectedCustomer ? 'Change' : 'Select Khata'}</Text>
+            </TouchableOpacity>
+            {selectedCustomer && (
+              <TouchableOpacity
+                onPress={() => setSelectedCustomer(null)}
+                hitSlop={HIT_SLOP}
+                style={styles.customerClearIconBtn}
+                accessibilityLabel="Clear customer"
+              >
+                <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         {/* 3. Fast-Moving Items Grid (When Cart is Empty) */}
         {cart.length === 0 ? (
           <View style={[styles.cardContainer, s.fillSurface]}>
             <View style={styles.fastMovingHeaderRow}>
-              <Text style={[styles.sectionHeading, s.textMuted]}>{t.pos.quickAdd}</Text>
-              <Text style={[styles.fastMovingSubText, s.textMuted]}>{t.alerts.cartEmptyMsg}</Text>
+              <Text style={[styles.sectionHeading, s.textMuted, s.mb0]}>{t.pos.quickAdd}</Text>
+              <Text style={[styles.fastMovingSubText, s.textMuted]}>{t.pos.quickAddHint}</Text>
             </View>
 
             <View style={styles.fastMovingGrid}>
@@ -854,7 +820,6 @@ export const BillingScreen: React.FC = () => {
                         <Text style={[styles.fastMovingItemName, s.text]} numberOfLines={2}>
                           {item.name}
                         </Text>
-                        <Text style={[styles.fastMovingSku, s.textMuted]}>SKU: {item.sku}</Text>
                       </View>
                     </View>
 
@@ -884,7 +849,7 @@ export const BillingScreen: React.FC = () => {
               <Text style={[styles.sectionHeading, s.textMuted]}>
                 Cart ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
               </Text>
-              <TouchableOpacity onPress={() => setCart([])}>
+              <TouchableOpacity hitSlop={HIT_SLOP} onPress={() => setCart([])}>
                 <Text style={[styles.clearCartText, s.textDanger]}>Clear All</Text>
               </TouchableOpacity>
             </View>
@@ -916,8 +881,10 @@ export const BillingScreen: React.FC = () => {
                       {/* Trash Delete Trigger */}
                       <TouchableOpacity
                         style={styles.trashBtn}
+                        hitSlop={HIT_SLOP}
                         onPress={() => removeFromCart(item.productId)}
                         activeOpacity={0.6}
+                        accessibilityLabel={`Remove ${item.name}`}
                       >
                         <IconifyIcon name="lucide:trash-2" size={16} color={colors.textSecondary} />
                       </TouchableOpacity>
@@ -929,6 +896,7 @@ export const BillingScreen: React.FC = () => {
                         <TouchableOpacity
                           style={[styles.stepperSquareBtn, s.fillControl, s.line]}
                           onPress={() => updateQuantity(item.productId, -1)}
+                          accessibilityLabel={`Decrease ${item.name}`}
                         >
                           <Text style={[styles.stepperBtnText, s.text]}>-</Text>
                         </TouchableOpacity>
@@ -938,6 +906,7 @@ export const BillingScreen: React.FC = () => {
                         <TouchableOpacity
                           style={[styles.stepperSquareBtn, s.fillControl, s.line]}
                           onPress={() => updateQuantity(item.productId, 1)}
+                          accessibilityLabel={`Increase ${item.name}`}
                         >
                           <Text style={[styles.stepperBtnText, s.text]}>+</Text>
                         </TouchableOpacity>
@@ -953,21 +922,32 @@ export const BillingScreen: React.FC = () => {
               );
             })}
 
-            {/* Discount Row */}
-            <View style={[styles.discountBarRow, s.lineTop]}>
-              <Text style={[styles.discountLabel, s.textMuted]}>Custom Discount (₹):</Text>
-              <TextInput
-                value={discountAmount}
-                onChangeText={setDiscountAmount}
-                keyboardType="numeric"
-                style={[
-                  styles.discountInputBox,
-                  s.fillRaisedStrong, s.line, s.text,
-                ]}
-                placeholder="0.00"
-                placeholderTextColor={colors.textSecondary}
-              />
-            </View>
+            {/* Collapsible Discount Row */}
+            {showDiscount || numericDiscount > 0 ? (
+              <View style={[styles.discountBarRow, s.lineTop]}>
+                <Text style={[styles.discountLabel, s.textMuted]}>Bill Discount (₹):</Text>
+                <TextInput
+                  value={discountAmount}
+                  onChangeText={setDiscountAmount}
+                  keyboardType="numeric"
+                  style={[
+                    styles.discountInputBox,
+                    s.fillRaisedStrong, s.line, s.text,
+                  ]}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.textSecondary}
+                />
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={s.detailsToggle}
+                onPress={() => setShowDiscount(true)}
+                accessibilityRole="button"
+              >
+                <IconifyIcon name="lucide:percent" size={14} color={colors.primary} />
+                <Text style={s.detailsToggleText}>Add bill discount</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </ScrollView>
@@ -1035,7 +1015,7 @@ export const BillingScreen: React.FC = () => {
             />
           </View>
 
-          <ScrollView style={s.maxH350} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <View>
             {filteredCustomers.map((cust) => {
               const hasDebt = (cust.currentBalance || 0) > 0;
 
@@ -1067,7 +1047,7 @@ export const BillingScreen: React.FC = () => {
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </View>
         </View>
       </Modal>
 
@@ -1121,14 +1101,14 @@ export const BillingScreen: React.FC = () => {
             Total: ₹{totalAmount.toFixed(2)}
           </Text>
 
-          {/* Segmented Tender Mode Chips */}
+          {/* Segmented Tender Mode Cards (2x2 with icons) */}
           <View style={styles.tenderModesRow}>
             {(
               [
-                { id: 'CASH' as const, label: t.pos.cashTendered },
-                { id: 'UPI' as const, label: t.pos.upiTendered },
-                ...(featureFlags.enableKhataCRM ? [{ id: 'KHATA' as const, label: t.pos.khataCredit }] : []),
-                { id: 'SPLIT' as const, label: 'Custom Split' },
+                { id: 'CASH' as const, label: t.pos.cashTendered, icon: 'lucide:banknote' as IconifyName },
+                { id: 'UPI' as const, label: t.pos.upiTendered, icon: 'lucide:qr-code' as IconifyName },
+                ...(featureFlags.enableKhataCRM ? [{ id: 'KHATA' as const, label: t.pos.khataCredit, icon: 'lucide:users' as IconifyName }] : []),
+                { id: 'SPLIT' as const, label: 'Custom Split', icon: 'lucide:layers' as IconifyName },
               ]
             ).map((m) => {
               const isSelected = tenderMode === m.id;
@@ -1143,7 +1123,10 @@ export const BillingScreen: React.FC = () => {
                       : [s.fillSurface, s.line],
                   ]}
                   onPress={() => setTenderMode(m.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
                 >
+                  <IconifyIcon name={m.icon} size={18} color={isSelected ? colors.primary : colors.textSecondary} />
                   <Text
                     style={[
                       styles.tenderChipText,

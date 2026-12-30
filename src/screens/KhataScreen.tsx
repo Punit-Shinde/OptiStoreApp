@@ -86,15 +86,11 @@ export const KhataScreen: React.FC = () => {
             value: 'customers',
             label: `Customers (${customers.length})`,
             icon: 'lucide:users',
-            badge: totalReceivablesRupees > 0 ? `₹${Math.round(totalReceivablesRupees).toLocaleString('en-IN')}` : undefined,
-            badgeTone: 'danger',
           },
           {
             value: 'suppliers',
             label: `Suppliers (${suppliers.length})`,
             icon: 'lucide:truck',
-            badge: totalPayablesRupees > 0 ? `Due: ₹${Math.round(totalPayablesRupees).toLocaleString('en-IN')}` : undefined,
-            badgeTone: 'warning',
           },
         ]}
         value={activeSegment}

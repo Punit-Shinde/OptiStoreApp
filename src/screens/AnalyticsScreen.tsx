@@ -4,17 +4,20 @@ import { Text } from '../components/ui/Text';
 import { Tabs } from '../components/ui/Tabs';
 import { RankChart, RingChart, SeriesChart } from '../components/ui/Charts';
 import { getPeriod, loadSalesTrend, type TimeHorizon } from '../lib/salesSeries';
-import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
+import { Modal } from '../components/ui/Modal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { computed, HIT_SLOP } from '../styles/global';
 import { getDatabase } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
 import { analyticsStyles as styles } from '../styles/screens';
 
+type AnalyticsTab = 'overview' | 'payments' | 'products';
+type BreakdownKind = 'sales' | 'profit' | 'orders' | 'inventory' | null;
 
 interface TopProductRow {
   item_id: string;
@@ -55,6 +58,8 @@ export const AnalyticsScreen: React.FC = () => {
   const { s } = useStyles();
 
   const [timeRange, setTimeRange] = useState<TimeHorizon>('30D');
+  const [activeTab, setActiveTab] = useState<AnalyticsTab>('overview');
+  const [detailKind, setDetailKind] = useState<BreakdownKind>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const [metrics, setMetrics] = useState<AnalyticsMetrics>({
@@ -85,7 +90,6 @@ export const AnalyticsScreen: React.FC = () => {
 
   const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
 
-  // Indian Financial Year Label
   const fyLabel = useMemo(() => {
     const now = new Date();
     const fyStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
@@ -95,7 +99,6 @@ export const AnalyticsScreen: React.FC = () => {
   const period = useMemo(() => getPeriod(timeRange), [timeRange]);
   const [trend, setTrend] = useState<{ current: number[]; previous: number[] }>({ current: [], previous: [] });
 
-  // Fetch Real-time Analytics from SQLite
   const loadAnalyticsData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -103,7 +106,6 @@ export const AnalyticsScreen: React.FC = () => {
       const { currentStart, priorStart, priorEnd } = period;
       setTrend(await loadSalesTrend(db, period));
 
-      // 1. Current Period Sales Revenue & Transaction Count
       const revRow = await db.getFirstAsync<{ rev: number; tx_count: number }>(
         `SELECT 
            COALESCE(SUM(total_amount), 0) AS rev, 
@@ -118,7 +120,6 @@ export const AnalyticsScreen: React.FC = () => {
       const revenuePaise = revRow?.rev || 0;
       const txCount = revRow?.tx_count || 0;
 
-      // 2. Prior Baseline Revenue for Growth Comparison
       const priorRevRow = await db.getFirstAsync<{ prior_rev: number }>(
         `SELECT COALESCE(SUM(total_amount), 0) AS prior_rev 
          FROM transactions 
@@ -130,7 +131,6 @@ export const AnalyticsScreen: React.FC = () => {
       );
       const priorRevenuePaise = priorRevRow?.prior_rev || 0;
 
-      // 3. COGS & Volume Sold
       const cogsRow = await db.getFirstAsync<{ cogs: number; total_units: number }>(
         `SELECT 
            COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cogs,
@@ -146,7 +146,6 @@ export const AnalyticsScreen: React.FC = () => {
       const cogsPaise = cogsRow?.cogs || 0;
       const totalUnitsSold = cogsRow?.total_units || 0;
 
-      // 4. Operating Overhead & Wages
       const expRow = await db.getFirstAsync<{ total_exp: number }>(
         `SELECT COALESCE(SUM(amount), 0) AS total_exp 
          FROM ledger_entries 
@@ -157,14 +156,13 @@ export const AnalyticsScreen: React.FC = () => {
       );
       const overheadPaise = expRow?.total_exp || 0;
 
-      // 5. Derived Financial Indicators
       const grossProfitPaise = revenuePaise - cogsPaise;
       const netProfitPaise = grossProfitPaise - overheadPaise;
       const grossMarginPct = revenuePaise > 0 ? ((grossProfitPaise / revenuePaise) * 100).toFixed(1) : '0.0';
       const netMarginPct = revenuePaise > 0 ? ((netProfitPaise / revenuePaise) * 100).toFixed(1) : '0.0';
       const aovPaise = txCount > 0 ? Math.round(revenuePaise / txCount) : 0;
 
-      let growthPct = '0.0';
+      let growthPct = '0.0%';
       let isPositiveGrowth = true;
       if (priorRevenuePaise > 0) {
         const diff = ((revenuePaise - priorRevenuePaise) / priorRevenuePaise) * 100;
@@ -175,7 +173,6 @@ export const AnalyticsScreen: React.FC = () => {
         isPositiveGrowth = true;
       }
 
-      // 6. Tender Channels Distribution (Cash, UPI, Khata)
       const tenderRow = await db.getFirstAsync<{
         total_cash: number;
         total_upi: number;
@@ -206,7 +203,7 @@ export const AnalyticsScreen: React.FC = () => {
       if (totalTendered > 0) {
         cashPct = Math.round((cashPaise / totalTendered) * 100);
         upiPct = Math.round((upiPaise / totalTendered) * 100);
-        khataPct = Math.max(0, 100 - cashPct - upiPct); // Exact 100% sum
+        khataPct = Math.max(0, 100 - cashPct - upiPct);
       }
 
       setTenders({
@@ -219,7 +216,6 @@ export const AnalyticsScreen: React.FC = () => {
         khataPct,
       });
 
-      // 7. Top 5 Revenue Generating SKUs
       const topRows = await db.getAllAsync<TopProductRow>(
         `SELECT 
            ti.item_id,
@@ -308,49 +304,46 @@ export const AnalyticsScreen: React.FC = () => {
       })
     );
 
-  // Quick Action Dialog Handlers with Live SQLite Numbers
-  const handleShowSalesAnalytics = () => {
-    Alert.alert(
-      'Sales Volume & Order Analytics',
-      `• Total Settled Invoices: ${metrics.transactionCount}\n• Sales Revenue (excl. GST): ${formatRupees(
-        metrics.revenuePaise
-      )}\n• Average Order Value (excl. GST): ${formatRupees(
-        metrics.aovPaise
-      )}\n• Comparative Growth: ${metrics.growthPct}`
-    );
-  };
+  const cogsShare = metrics.revenuePaise > 0 ? Math.min(100, Math.max(0, Math.round((metrics.cogsPaise / metrics.revenuePaise) * 100))) : 0;
+  const overheadShare = metrics.revenuePaise > 0 ? Math.min(100 - cogsShare, Math.max(0, Math.round((metrics.overheadPaise / metrics.revenuePaise) * 100))) : 0;
+  const profitShare = Math.max(0, 100 - cogsShare - overheadShare);
 
-  const handleShowInventoryAnalytics = () => {
-    Alert.alert(
-      'Inventory Movement Analytics',
-      `• Total Items Sold: ${pluralize(metrics.totalUnitsSold, 'unit')}\n• Fastest Mover SKU: ${metrics.topMoverName}\n• Total Product Lines Active: ${topProducts.length}\n• Cost of goods sold: ${formatRupees(
-        metrics.cogsPaise
-      )}`
-    );
-  };
-
-  const handleShowProfitabilityBreakdown = () => {
-    Alert.alert(
-      'Profitability & Operating Ratios',
-      `• Gross Operating Profit: ${formatRupees(
-        metrics.grossProfitPaise
-      )} (${metrics.grossMarginPct}%)\n• Operating Overhead & Wages: ${formatRupees(
-        metrics.overheadPaise
-      )}\n• Net Profit: ${formatRupees(
-        metrics.netProfitPaise
-      )} (${metrics.netMarginPct}%)\n• Health: ${metrics.netProfitPaise >= 0 ? 'Profitable' : 'Deficit'}`
-    );
-  };
-
-  const handleShowTenderAnalytics = () => {
-    Alert.alert(
-      'Payment Channels Distribution',
-      `• Digital UPI: ${formatRupees(tenders.upiPaise)} (${tenders.upiPct}%)\n• Physical Cash: ${formatRupees(
-        tenders.cashPaise
-      )} (${tenders.cashPct}%)\n• Customer Khata Credit: ${formatRupees(
-        tenders.khataPaise
-      )} (${tenders.khataPct}%)\n• Total Settlement: ${formatRupees(tenders.totalPaise)}`
-    );
+  const detailData: Record<Exclude<BreakdownKind, null>, { title: string; rows: [string, string][] }> = {
+    sales: {
+      title: 'Sales Breakdown',
+      rows: [
+        ['Sales Revenue (excl. GST)', formatRupees(metrics.revenuePaise)],
+        ['Period Growth', metrics.growthPct],
+        ['Settled Bills', String(metrics.transactionCount)],
+        ['Average Order Value', formatRupees(metrics.aovPaise)],
+      ],
+    },
+    profit: {
+      title: 'Profitability Breakdown',
+      rows: [
+        ['Gross Profit', `${formatRupees(metrics.grossProfitPaise)} (${metrics.grossMarginPct}%)`],
+        ['Cost of Goods Sold', `-${formatRupees(metrics.cogsPaise)}`],
+        ['Operating Overhead & Wages', `-${formatRupees(metrics.overheadPaise)}`],
+        ['Net Profit', `${formatRupees(metrics.netProfitPaise)} (${metrics.netMarginPct}%)`],
+      ],
+    },
+    orders: {
+      title: 'Bills & Basket Size',
+      rows: [
+        ['Total Settled Bills', String(metrics.transactionCount)],
+        ['Average Bill (excl. GST)', formatRupees(metrics.aovPaise)],
+        ['Total Sales', formatRupees(metrics.revenuePaise)],
+      ],
+    },
+    inventory: {
+      title: 'Inventory Velocity',
+      rows: [
+        ['Total Units Sold', pluralize(metrics.totalUnitsSold, 'unit')],
+        ['Fastest Mover', metrics.topMoverName],
+        ['Active Top SKUs', String(topProducts.length)],
+        ['Stock Cost (COGS)', formatRupees(metrics.cogsPaise)],
+      ],
+    },
   };
 
   return (
@@ -359,13 +352,26 @@ export const AnalyticsScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Module Title Header */}
+      {/* Header Row with Quick Share Button */}
       <View style={styles.headerRow}>
-        <View>
-          <Text style={[styles.headerTitle, s.text]}>Store Intelligence</Text>
-          <Text style={[styles.headerSub, s.textMuted]}>
-            Based on your completed sales
-          </Text>
+        <View style={[s.row, s.gap8]}>
+          <View style={s.fill}>
+            <Text style={[styles.headerTitle, s.text]}>Store Intelligence</Text>
+            <Text style={[styles.headerSub, s.textMuted]}>
+              Based on your completed sales
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[s.pill, s.fillElevated, s.row, s.gap6]}
+            hitSlop={HIT_SLOP}
+            disabled={isLoading}
+            onPress={handleShareSummary}
+            accessibilityRole="button"
+            accessibilityLabel="Share summary with CA or partner"
+          >
+            <IconifyIcon name="lucide:share-2" size={15} color={colors.primary} />
+            <Text style={[s.pillText, s.textPrimary]}>Share</Text>
+          </TouchableOpacity>
         </View>
 
         <Tabs
@@ -378,198 +384,243 @@ export const AnalyticsScreen: React.FC = () => {
           value={timeRange}
           onChange={setTimeRange}
         />
+
+        <Tabs
+          options={[
+            { value: 'overview', label: 'Overview', icon: 'lucide:trending-up' },
+            { value: 'payments', label: 'Payments', icon: 'lucide:wallet' },
+            { value: 'products', label: 'Products', icon: 'lucide:box' },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
       </View>
 
-      {isLoading && (
-        <ActivityIndicator size="small" color={colors.text} style={s.mv4} />
+      {isLoading && <ActivityIndicator size="small" color={colors.primary} style={s.mv4} />}
+
+      {metrics.revenuePaise === 0 && !isLoading ? (
+        <Card>
+          <EmptyState
+            icon="lucide:bar-chart-2"
+            illustration="analytics"
+            title="No sales in this period"
+            description="Complete a bill in POS or switch the date filter above to see revenue, profit margins, and top sellers."
+          />
+        </Card>
+      ) : (
+        <>
+          {activeTab === 'overview' && (
+            <>
+              {/* 2x2 Visual KPI Grid (Tap any tile for structured breakdown) */}
+              <View style={s.kpiGrid}>
+                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('sales')}>
+                  <View style={s.kpiTileTop}>
+                    <Text style={s.kpiTileLabel}>SALES</Text>
+                    <View style={[s.iconCircleSm, s.softPrimary]}>
+                      <IconifyIcon name="lucide:trending-up" size={15} color={colors.primary} />
+                    </View>
+                  </View>
+                  <Text style={s.kpiTileVal}>{formatRupeesShort(metrics.revenuePaise)}</Text>
+                  <Badge label={metrics.growthPct} variant={metrics.isPositiveGrowth ? 'success' : 'danger'} />
+                </TouchableOpacity>
+
+                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('profit')}>
+                  <View style={s.kpiTileTop}>
+                    <Text style={s.kpiTileLabel}>NET PROFIT</Text>
+                    <View style={[s.iconCircleSm, metrics.netProfitPaise >= 0 ? s.softSuccess : s.softDanger]}>
+                      <IconifyIcon
+                        name={metrics.netProfitPaise >= 0 ? 'lucide:indian-rupee' : 'lucide:trending-down'}
+                        size={15}
+                        color={metrics.netProfitPaise >= 0 ? colors.success : colors.danger}
+                      />
+                    </View>
+                  </View>
+                  <Text style={[s.kpiTileVal, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
+                    {formatRupeesShort(metrics.netProfitPaise)}
+                  </Text>
+                  <Text style={s.kpiTileSub}>{metrics.netMarginPct}% net margin</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('orders')}>
+                  <View style={s.kpiTileTop}>
+                    <Text style={s.kpiTileLabel}>BILLS</Text>
+                    <View style={s.iconCircleSm}>
+                      <IconifyIcon name="lucide:receipt" size={15} color={colors.textSecondary} />
+                    </View>
+                  </View>
+                  <Text style={s.kpiTileVal}>{metrics.transactionCount}</Text>
+                  <Text style={s.kpiTileSub}>{formatRupeesShort(metrics.aovPaise)} avg bill</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('inventory')}>
+                  <View style={s.kpiTileTop}>
+                    <Text style={s.kpiTileLabel}>UNITS SOLD</Text>
+                    <View style={s.iconCircleSm}>
+                      <IconifyIcon name="lucide:box" size={15} color={colors.textSecondary} />
+                    </View>
+                  </View>
+                  <Text style={s.kpiTileVal}>{metrics.totalUnitsSold}</Text>
+                  <Text style={s.kpiTileSub} numberOfLines={1}>Top: {metrics.topMoverName}</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Profit Breakdown with Proportional Stacked Bar */}
+              <Card style={[styles.dashCard, s.fillCard]}>
+                <View style={styles.dashCardHeader}>
+                  <Text style={[styles.dashCardTitle, s.textMuted]}>WHERE EVERY ₹100 WENT</Text>
+                  <Text style={[s.size12, s.textMuted]}>Tap any tile above for details</Text>
+                </View>
+
+                <View style={[s.stackedBar, s.mb12]}>
+                  <View style={[s.stackedSegment, s.fillControl, computed.widthPercent(cogsShare)]} />
+                  <View style={[s.stackedSegment, s.fillWarning, computed.widthPercent(overheadShare)]} />
+                  {metrics.netProfitPaise > 0 && (
+                    <View style={[s.stackedSegment, s.fillSuccess, computed.widthPercent(profitShare)]} />
+                  )}
+                </View>
+
+                <View style={s.metricRowClean}>
+                  <View style={s.metricRowLeft}>
+                    <View style={s.iconCircleSm}>
+                      <IconifyIcon name="lucide:box" size={14} color={colors.textSecondary} />
+                    </View>
+                    <Text style={s.metricRowLabel}>Stock Cost (COGS)</Text>
+                  </View>
+                  <Text style={s.metricRowVal}>{formatRupees(metrics.cogsPaise)}</Text>
+                </View>
+
+                <View style={s.metricRowClean}>
+                  <View style={s.metricRowLeft}>
+                    <View style={[s.iconCircleSm, s.softWarning]}>
+                      <IconifyIcon name="lucide:receipt" size={14} color={colors.warning} />
+                    </View>
+                    <Text style={s.metricRowLabel}>Expenses &amp; Wages</Text>
+                  </View>
+                  <Text style={s.metricRowVal}>{formatRupees(metrics.overheadPaise)}</Text>
+                </View>
+
+                <View style={[styles.dashDivider, s.fillBorder]} />
+
+                <View style={s.metricRowClean}>
+                  <Text style={s.metricRowLabelStrong}>Net Profit ({metrics.netMarginPct}%)</Text>
+                  <Text style={[s.metricRowVal, s.weight800, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
+                    {formatRupees(metrics.netProfitPaise)}
+                  </Text>
+                </View>
+              </Card>
+
+              <SeriesChart
+                key={timeRange}
+                title="Sales trend (excl. GST)"
+                kind="line"
+                labels={period.labels}
+                titles={period.titles}
+                series={[
+                  { name: 'This period', color: colors.chart1, values: period.labels.map((_, i) => trend.current[i] ?? 0) },
+                  {
+                    name: timeRange === 'YTD' ? 'Last year' : 'Period before',
+                    color: colors.chartPast,
+                    values: period.labels.map((_, i) => trend.previous[i] ?? 0),
+                  },
+                ]}
+                summary={{ '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days, by week', YTD: `${fyLabel} so far, by month` }[timeRange]}
+                emptyText="No sales in this period yet."
+              />
+            </>
+          )}
+
+          {activeTab === 'payments' && (
+            <>
+              <RingChart
+                title="Payments (incl. GST)"
+                totalLabel="Total"
+                slices={[
+                  { label: 'UPI', value: tenders.upiPaise, color: colors.chart1 },
+                  { label: 'Cash', value: tenders.cashPaise, color: colors.chart2 },
+                  { label: 'On udhar', value: tenders.khataPaise, color: colors.chart3 },
+                ]}
+                emptyText="No payments in this period yet."
+              />
+
+              <Card style={[styles.dashCard, s.fillCard, s.gap10]}>
+                <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>PAYMENT CHANNELS</Text>
+                {[
+                  { label: 'Digital UPI', icon: 'lucide:qr-code' as const, amt: tenders.upiPaise, pct: tenders.upiPct, fill: s.fillPrimary },
+                  { label: 'Cash Counter', icon: 'lucide:banknote' as const, amt: tenders.cashPaise, pct: tenders.cashPct, fill: s.fillWarning },
+                  { label: 'Customer Khata', icon: 'lucide:users' as const, amt: tenders.khataPaise, pct: tenders.khataPct, fill: s.fillSuccess },
+                ].map((ch) => (
+                  <View key={ch.label} style={s.gap4}>
+                    <View style={s.metricRowClean}>
+                      <View style={s.metricRowLeft}>
+                        <View style={s.iconCircleSm}>
+                          <IconifyIcon name={ch.icon} size={14} color={colors.text} />
+                        </View>
+                        <Text style={s.metricRowLabel}>{ch.label} ({ch.pct}%)</Text>
+                      </View>
+                      <Text style={s.metricRowVal}>{formatRupees(ch.amt)}</Text>
+                    </View>
+                    <View style={s.progressTrack}>
+                      <View style={[s.progressFill, ch.fill, computed.widthPercent(ch.pct)]} />
+                    </View>
+                  </View>
+                ))}
+              </Card>
+            </>
+          )}
+
+          {activeTab === 'products' && (
+            <>
+              {topProducts.length > 0 && (
+                <Card style={[styles.dashCard, s.fillCard]}>
+                  <View style={[s.row, s.gap12]}>
+                    <View style={[s.iconCircle, s.softSuccess]}>
+                      <IconifyIcon name="lucide:award" size={20} color={colors.success} />
+                    </View>
+                    <View style={s.fill}>
+                      <Text style={[styles.dashCardTitle, s.textMuted, s.mb2]}>BEST SELLER</Text>
+                      <Text style={[s.size16, s.weight800, s.text]} numberOfLines={2}>
+                        {topProducts[0].name}
+                      </Text>
+                      <Text style={[s.size12, s.textMuted, s.mt2]}>
+                        {topProducts[0].total_qty_sold} sold • {formatRupees(topProducts[0].total_revenue_paise)}
+                      </Text>
+                    </View>
+                  </View>
+                </Card>
+              )}
+
+              <RankChart
+                title="Top products (incl. GST)"
+                items={topProducts.map((p) => ({
+                  id: p.item_id,
+                  label: p.name,
+                  value: p.total_revenue_paise,
+                  detail: `${p.total_qty_sold} sold, HSN ${p.hsn || '0000'}`,
+                }))}
+                emptyText="No products sold in this period yet."
+              />
+            </>
+          )}
+        </>
       )}
 
-      <SeriesChart
-        key={timeRange}
-        title="Sales (excl. GST)"
-        kind="line"
-        labels={period.labels}
-        titles={period.titles}
-        series={[
-          { name: 'This period', color: colors.chart1, values: period.labels.map((_, i) => trend.current[i] ?? 0) },
-          {
-            name: timeRange === 'YTD' ? 'Last year' : 'Period before',
-            color: colors.chartPast,
-            values: period.labels.map((_, i) => trend.previous[i] ?? 0),
-          },
-        ]}
-        summary={{ '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days, by week', YTD: `${fyLabel} so far, by month` }[timeRange]}
-        emptyText="No sales in this period yet."
-      />
-
-      {/* 2. BUSINESS DASHBOARD CARD - High Contrast & Monochromatic */}
-      <Card
-        style={[
-          styles.dashCard,
-          s.fillCard,
-        ]}
+      {/* Structured KPI Detail Sheet */}
+      <Modal
+        visible={detailKind !== null}
+        title={detailKind ? detailData[detailKind].title : ''}
+        onClose={() => setDetailKind(null)}
       >
-        <View style={styles.dashCardHeader}>
-          <Text style={[styles.dashCardTitle, s.textMuted]}>
-            BUSINESS PERFORMANCE ({timeRange})
-          </Text>
-          <Badge
-            label={
-              timeRange === '7D'
-                ? 'Past 7 Days'
-                : timeRange === '30D'
-                ? 'Past 30 Days'
-                : timeRange === '90D'
-                ? 'Past Quarter'
-                : fyLabel
-            }
-            variant="neutral"
-          />
-        </View>
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.textMuted]}>├─ Sales Revenue (excl. GST):</Text>
-          <Text style={[styles.dashVal, s.text]}>{formatRupees(metrics.revenuePaise)}</Text>
-        </View>
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.textMuted]}>├─ Cost of Goods:</Text>
-          <Text style={[styles.dashVal, s.textMuted]}>-{formatRupees(metrics.cogsPaise)}</Text>
-        </View>
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.textMuted]}>├─ Operating Overhead & Wages:</Text>
-          <Text style={[styles.dashVal, s.textMuted]}>-{formatRupees(metrics.overheadPaise)}</Text>
-        </View>
-
-        <View style={[styles.dashDivider, s.fillBorder]} />
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.text, s.weight800]}>├─ Net Profit:</Text>
-          <Text
-            style={[
-              styles.dashVal,
-              metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger, s.weight800,
-            ]}
-          >
-            {formatRupees(metrics.netProfitPaise)}
-          </Text>
-        </View>
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.textMuted]}>├─ Net Profit Margin:</Text>
-          <Text style={[styles.dashVal, s.text]}>{metrics.netMarginPct}%</Text>
-        </View>
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.textMuted]}>├─ Period Growth:</Text>
-          <Text
-            style={[
-              styles.dashVal,
-              metrics.isPositiveGrowth ? s.textSuccess : s.textDanger, s.weight800,
-            ]}
-          >
-            {metrics.growthPct}
-          </Text>
-        </View>
-
-        <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, s.textMuted]}>└─ Invoices Settled:</Text>
-          <Text style={[styles.dashVal, s.text]}>
-            {pluralize(metrics.transactionCount, 'bill')} ({formatRupeesShort(metrics.aovPaise)} average)
-          </Text>
-        </View>
-      </Card>
-
-      {/* 3. OPERATIONAL QUICK ACTIONS - Live SQLite Audits */}
-      <Text style={[styles.sectionHeading, s.textMuted]}>STORE AUDIT TOOLS</Text>
-      <View style={styles.quickActionsGrid}>
-        <TouchableOpacity
-          style={[styles.actionCard, s.fillCard]}
-          activeOpacity={0.75}
-          onPress={handleShowSalesAnalytics}
-        >
-          <View style={[styles.actionIconWrap, s.fillElevated]}>
-            <IconifyIcon name="lucide:trending-up" size={18} color={colors.text} />
+        {detailKind && (
+          <View style={s.gap6}>
+            {detailData[detailKind].rows.map(([label, val]) => (
+              <View key={label} style={[s.metricRowClean, s.lineBottom, s.border1, s.fillElevated, s.rounded, s.p14]}>
+                <Text style={s.metricRowLabel}>{label}</Text>
+                <Text style={[s.metricRowVal, s.weight800]}>{val}</Text>
+              </View>
+            ))}
           </View>
-          <Text style={[styles.actionTitle, s.text]}>Sales Velocity</Text>
-          <Text style={[styles.actionSub, s.textMuted]}>
-            {pluralize(metrics.transactionCount, 'bill')} • {formatRupeesShort(metrics.aovPaise)} average
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, s.fillCard]}
-          activeOpacity={0.75}
-          onPress={handleShowInventoryAnalytics}
-        >
-          <View style={[styles.actionIconWrap, s.fillElevated]}>
-            <IconifyIcon name="lucide:box" size={18} color={colors.text} />
-          </View>
-          <Text style={[styles.actionTitle, s.text]}>Inventory Flow</Text>
-          <Text style={[styles.actionSub, s.textMuted]}>
-            {pluralize(metrics.totalUnitsSold, 'unit')} sold
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, s.fillCard]}
-          activeOpacity={0.75}
-          onPress={handleShowProfitabilityBreakdown}
-        >
-          <View style={[styles.actionIconWrap, s.fillElevated]}>
-            <IconifyIcon name="lucide:calculator" size={18} color={colors.text} />
-          </View>
-          <Text style={[styles.actionTitle, s.text]}>Profitability</Text>
-          <Text style={[styles.actionSub, s.textMuted]}>
-            {metrics.netMarginPct}% net margin
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, s.fillCard]}
-          activeOpacity={0.75}
-          onPress={handleShowTenderAnalytics}
-        >
-          <View style={[styles.actionIconWrap, s.fillElevated]}>
-            <IconifyIcon name="lucide:wallet" size={18} color={colors.text} />
-          </View>
-          <Text style={[styles.actionTitle, s.text]}>Payment Modes</Text>
-          <Text style={[styles.actionSub, s.textMuted]}>
-            {tenders.upiPct}% UPI • {tenders.cashPct}% Cash
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <RingChart
-        title="Payments (incl. GST)"
-        totalLabel="Total"
-        slices={[
-          { label: 'UPI', value: tenders.upiPaise, color: colors.chart1 },
-          { label: 'Cash', value: tenders.cashPaise, color: colors.chart2 },
-          { label: 'On udhar', value: tenders.khataPaise, color: colors.chart3 },
-        ]}
-        emptyText="No payments in this period yet."
-      />
-
-      <RankChart
-        title="Top products (incl. GST)"
-        items={topProducts.map((p) => ({
-          id: p.item_id,
-          label: p.name,
-          value: p.total_revenue_paise,
-          detail: `${p.total_qty_sold} sold, HSN ${p.hsn || '0000'}`,
-        }))}
-        emptyText="No products sold in this period yet."
-      />
-
-      <Button
-        title="Share Summary with CA / Partner"
-        icon={<IconifyIcon name="lucide:arrow-up-right" size={16} color={colors.text} />}
-        variant="outline"
-        disabled={isLoading}
-        onPress={handleShareSummary}
-      />
+        )}
+      </Modal>
     </ScrollView>
   );
 };

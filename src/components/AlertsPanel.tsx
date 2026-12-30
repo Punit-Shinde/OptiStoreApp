@@ -9,6 +9,7 @@ import { sendReorderRequest } from '../lib/messaging';
 import type { BackupHealthResult } from '../lib/watchdog';
 import { ActionPill } from './ui/ActionPill';
 import { QtyStepper } from './ui/QtyStepper';
+import { EmptyState } from './ui/EmptyState';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { alertsPanelStyles as styles } from '../styles/screens';
 import { useStyles } from '../styles/useStyles';
@@ -70,11 +71,12 @@ export const AlertsPanel: React.FC<Props> = ({
 
   if (!showBackup && !lowStockItems.length && !pendingInvoices.length) {
     return (
-      <View style={styles.empty}>
-        <IconifyIcon name="lucide:check-circle" size={32} color={colors.success} />
-        <Text style={[styles.itemTitle, s.text]}>All caught up</Text>
-        <Text style={[styles.itemSub, s.textMuted]}>No alerts need your attention.</Text>
-      </View>
+      <EmptyState
+        icon="lucide:check-circle"
+        illustration="alerts"
+        title="All caught up"
+        description="No overdue backups, low stock items, or pending UPI bills need your attention."
+      />
     );
   }
 

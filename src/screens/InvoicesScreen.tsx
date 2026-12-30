@@ -7,7 +7,8 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
-import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
+import { HIT_SLOP } from '../styles/global';
 import { sendInvoiceWhatsApp } from '../lib/messaging';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
@@ -182,28 +183,36 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     }
   };
 
+  const getModeIcon = (mode: string): IconifyName => {
+    const m = mode.toLowerCase();
+    if (m.includes('upi')) return 'lucide:qr-code';
+    if (m.includes('cash')) return 'lucide:banknote';
+    if (m.includes('split')) return 'lucide:layers';
+    return 'lucide:users';
+  };
+
   return (
     <View style={[styles.container, s.fillCanvas]}>
-      {/* 1. Quick Stats Metric Cards */}
+      {/* 1. Quick Stats Summary Strip (2-up for scannability) */}
       <View style={styles.metricsRow}>
         <Card style={[styles.metricCard, s.fillSurface]}>
-          <Text style={[styles.metricLabel, s.textMuted]}>TOTAL INVOICES</Text>
-          <Text style={[styles.metricVal, s.text]}>{totalCount}</Text>
-          <Text style={[styles.metricSub, s.textMuted]}>All-time generated</Text>
-        </Card>
-
-        <Card style={[styles.metricCard, s.fillSurface]}>
-          <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
+          <View style={[s.row, s.gap6]}>
+            <IconifyIcon name="lucide:receipt" size={14} color={colors.primary} />
+            <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
+          </View>
           <Text style={[styles.metricVal, s.text]}>
             ₹{Math.round(totalRevenue).toLocaleString('en-IN')}
           </Text>
           <Text style={[styles.metricSub, s.textSuccess]}>
-            {paidCount} settled {paidCount === 1 ? 'bill' : 'bills'}
+            {totalCount} {totalCount === 1 ? 'bill' : 'bills'} • {paidCount} settled
           </Text>
         </Card>
 
         <Card style={[styles.metricCard, s.fillSurface]}>
-          <Text style={[styles.metricLabel, s.textMuted]}>KHATA / PENDING</Text>
+          <View style={[s.row, s.gap6]}>
+            <IconifyIcon name="lucide:clock" size={14} color={pendingAmount > 0 ? colors.danger : colors.textSecondary} />
+            <Text style={[styles.metricLabel, s.textMuted]}>PENDING / KHATA</Text>
+          </View>
           <Text style={[styles.metricVal, pendingAmount > 0 ? s.textDanger : s.textMuted]}>
             ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
           </Text>
@@ -320,6 +329,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
         {filteredInvoices.length === 0 ? (
           <EmptyState
             icon="lucide:receipt"
+            illustration="invoices"
             title={searchQuery ? 'No Matching Invoices' : 'No Invoices Yet'}
             description={
               searchQuery
@@ -386,9 +396,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                 {/* Bottom Row: Amount & Action Buttons */}
                 <View style={[styles.cardBottomRow, s.lineTop]}>
                   <View>
-                    <Text style={[styles.totalLabel, s.textMuted]}>
-                      MODE: {inv.paymentMethod.toUpperCase()}
-                    </Text>
+                    <View style={[s.row, s.gap4]}>
+                      <IconifyIcon name={getModeIcon(inv.paymentMethod)} size={12} color={colors.textSecondary} />
+                      <Text style={[styles.totalLabel, s.textMuted]}>
+                        {inv.paymentMethod.toUpperCase()}
+                      </Text>
+                    </View>
                     <Text style={[styles.totalAmount, s.text]}>
                       ₹{inv.totalAmount.toFixed(2)}
                     </Text>
@@ -401,7 +414,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                         style={[styles.miniActionBtn, s.softSuccess]}
                         activeOpacity={0.7}
                         onPress={() => handleWhatsApp(inv)}
-                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        hitSlop={HIT_SLOP}
+                        accessibilityLabel="Share on WhatsApp"
                       >
                         <IconifyIcon name="lucide:message-circle" size={16} color={colors.success} />
                       </TouchableOpacity>
@@ -411,7 +425,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                       style={[styles.miniActionBtn, s.fillInput]}
                       activeOpacity={0.7}
                       onPress={() => handlePrint(inv)}
-                      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                      hitSlop={HIT_SLOP}
+                      accessibilityLabel="Print invoice"
                     >
                       <IconifyIcon name="lucide:printer" size={16} color={colors.text} />
                     </TouchableOpacity>
@@ -506,7 +521,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
               {selectedInvoice.items.map((item, idx) => (
                 <View key={idx} style={[styles.tableRow, s.lineBottom]}>
                   <View style={s.flex2}>
-                    <Text style={[styles.tableItemName, s.text]} numberOfLines={1}>
+                    <Text style={[styles.tableItemName, s.text]} numberOfLines={2}>
                       {item.name}
                     </Text>
                     <Text style={[styles.tableItemSku, s.textMuted]}>

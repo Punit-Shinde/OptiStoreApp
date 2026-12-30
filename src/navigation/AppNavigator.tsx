@@ -2,15 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   BackHandler,
-  Platform,
+  Modal as RNModal,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useAppStore, type PrimaryTab } from '../lib/store';
+import { computed, HIT_SLOP } from '../styles/global';
 import { HomeScreen, type HomeAction } from '../screens/HomeScreen';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/InventoryScreen';
@@ -63,6 +64,7 @@ export const AppNavigator: React.FC = () => {
     t,
   } = useAppStore();
   const { s } = useStyles();
+  const insets = useSafeAreaInsets();
 
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
@@ -259,7 +261,7 @@ export const AppNavigator: React.FC = () => {
 
   if (!isLoaded) {
     return (
-      <SafeAreaView style={[styles.loadingContainer, s.fillCanvas]}>
+      <SafeAreaView style={[styles.loadingContainer, s.fillCanvas]} edges={['top', 'bottom', 'left', 'right']}>
         <Skeleton page />
       </SafeAreaView>
     );
@@ -360,6 +362,7 @@ export const AppNavigator: React.FC = () => {
         style={[styles.backArrowBtn, s.fillInput, s.line]}
         onPress={onBack}
         activeOpacity={0.7}
+        hitSlop={HIT_SLOP}
         accessibilityRole="button"
         accessibilityLabel="Back"
       >
@@ -485,14 +488,16 @@ export const AppNavigator: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, s.fillCanvas]}>
+    <SafeAreaView style={[styles.container, s.fillCanvas]} edges={['left', 'right']}>
       <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* 1. Header Bar Reorganization */}
       <View
         style={[
           styles.headerWrapper,
-          s.fillSurface, s.lineBottom,
+          s.fillSurface,
+          s.lineBottom,
+          computed.padTop(insets.top),
         ]}
       >
         <View style={styles.topNavbar}>
@@ -509,7 +514,7 @@ export const AppNavigator: React.FC = () => {
               {businessProfile.tradeName || 'Choudhary Enterprises'}
             </Text>
             <View style={[styles.verticalBadge, s.fillBorder]}>
-              <Text style={[styles.verticalBadgeText, s.text]}>
+              <Text style={[styles.verticalBadgeText, s.textMuted]}>
                 {verticalLabel}
               </Text>
             </View>
@@ -522,6 +527,8 @@ export const AppNavigator: React.FC = () => {
               style={[styles.headerIconBtn, s.fillInput]}
               activeOpacity={0.8}
               onPress={() => setHubSearchActive(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Search app"
             >
               <IconifyIcon
                 name="lucide:search"
@@ -535,6 +542,8 @@ export const AppNavigator: React.FC = () => {
               style={[styles.headerIconBtn, s.fillInput]}
               activeOpacity={0.8}
               onPress={() => setAlertsVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={alertsCount ? `Alerts, ${alertsCount} items` : 'Alerts'}
             >
               <IconifyIcon
                 name="bitcoin-icons:notification-outline"
@@ -549,6 +558,8 @@ export const AppNavigator: React.FC = () => {
               style={[styles.headerAvatarBtn, s.fillPrimary]}
               activeOpacity={0.8}
               onPress={() => setAccountVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Account and security"
             >
               <Text style={[styles.headerAvatarText, s.textOnPrimary]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
@@ -564,7 +575,7 @@ export const AppNavigator: React.FC = () => {
       {/* 3. Fixed Bottom-Anchored 5-Tab Bar */}
       <View
         onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
-        style={s.navBar}
+        style={[s.navBar, computed.padBottom(Math.max(insets.bottom, 10))]}
       >
         {tabs.map(({ tab, label, icon }) => {
           const active = tab === highlighted;
@@ -613,7 +624,7 @@ export const AppNavigator: React.FC = () => {
       {/* User Avatar Sheet (Profile, Subscriptions, PIN Settings, Logout) */}
       <Modal
         visible={accountVisible}
-        title="USER ACCOUNT & SECURITY"
+        title="Account & Security"
         onClose={() => setAccountVisible(false)}
       >
         <View style={s.pb8}>
@@ -729,9 +740,9 @@ export const AppNavigator: React.FC = () => {
       />
 
       {billToReview && (
-        <Modal visible title="Supplier Bill" onClose={() => setBillToReview(null)}>
+        <RNModal visible animationType="slide" onRequestClose={() => setBillToReview(null)}>
           <ScanReviewScreen scanResult={billToReview} onClose={() => setBillToReview(null)} onSaved={() => setBillToReview(null)} />
-        </Modal>
+        </RNModal>
       )}
 
       {/* User Profile View Modal */}

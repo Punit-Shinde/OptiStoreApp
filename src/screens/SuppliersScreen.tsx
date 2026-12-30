@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Platform, Modal as RNModal } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { HIT_SLOP } from '../styles/global';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
@@ -206,7 +207,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
     <View style={[styles.container, s.fillCanvas]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Text style={[styles.title, s.text]}>Suppliers & Procurement ({suppliers.length})</Text>
+          <Text style={[styles.title, s.text]}>Suppliers ({suppliers.length})</Text>
           <View style={[s.horizontal, s.gap8]}>
             <Button
               title="Scan Slip"
@@ -216,7 +217,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
               onPress={handleScanVendorSlip}
             />
             <Button
-              title="+ Add"
+              title="+ Add Supplier"
               icon={<IconifyIcon name="lucide:plus" size={15} color={colors.onPrimary} />}
               variant="primary"
               size="sm"
@@ -228,6 +229,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         {suppliers.length === 0 ? (
           <EmptyState
             icon="lucide:truck"
+            illustration="suppliers"
             title="No suppliers registered"
             description="Add vendor profiles to link inventory items to suppliers and scan procurement slips."
             actionLabel="+ Add Supplier"
@@ -243,21 +245,15 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
             return (
               <Card key={supplier.id} style={styles.card}>
                 <View style={styles.cardHeader}>
+                  <View style={[s.avatarCircle, s.mr10]}>
+                    <Text style={s.avatarText}>{(supplier.name || 'S').slice(0, 1).toUpperCase()}</Text>
+                  </View>
                   <View style={[s.fill, s.mr8]}>
                     <Text style={[styles.name, s.text]}>{supplier.name}</Text>
-                    <Text style={[styles.company, s.textMuted]}>{supplier.company}</Text>
+                    <Text style={[styles.company, s.textMuted]} numberOfLines={1}>{supplier.company} • {supplier.category}</Text>
                   </View>
-                  <Badge label={supplier.category} variant="neutral" />
-                </View>
-
-                {/* Metrics Row: Linked SKUs & Outstanding Payable */}
-                <View style={[styles.statsRow, s.fillElevated]}>
-                  <View>
-                    <Text style={[styles.statLabel, s.textMuted]}>Linked SKUs</Text>
-                    <Text style={[styles.statVal, s.text]}>{suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}</Text>
-                  </View>
-                  <View>
-                    <Text style={[styles.statLabel, s.textMuted]}>Outstanding Payable</Text>
+                  <View style={s.alignEnd}>
+                    <Text style={[styles.statLabel, s.textMuted]}>Payable</Text>
                     <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
                       ₹{payableRupees.toFixed(2)}
                     </Text>
@@ -291,26 +287,18 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
                   </TouchableOpacity>
                 </View>
 
-                <View style={styles.metaRow}>
-                  <View style={[s.row, s.gap4]}>
-                    <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
-                    <Text style={[styles.metaText, s.textMuted]}>{supplier.phone || 'No phone'}</Text>
-                  </View>
-                  <View style={[s.row, s.gap4]}>
-                    <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
-                    <Text style={[styles.metaText, s.textMuted]}>{supplier.email || 'No email'}</Text>
-                  </View>
-                </View>
-
                 <View style={[styles.cardFooter, s.lineTop]}>
-                  <Text style={[styles.itemCount, s.textMuted]}>
-                    {supplier.address || 'Standard vendor'}
+                  <Text style={[styles.itemCount, s.textMuted, s.fill]} numberOfLines={1}>
+                    {suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}
+                    {supplier.phone ? ` • ${supplier.phone}` : ''}
                   </Text>
-                  <View style={s.horizontal}>
-                    <TouchableOpacity onPress={() => openEditModal(supplier)}>
-                      <Text style={[s.textPrimary, s.weight700, s.size13]}>Edit</Text>
-                    </TouchableOpacity>
-                  </View>
+                  <TouchableOpacity
+                    style={[s.pill, s.fillElevated]}
+                    hitSlop={HIT_SLOP}
+                    onPress={() => openEditModal(supplier)}
+                  >
+                    <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
+                  </TouchableOpacity>
                 </View>
               </Card>
             );
@@ -401,67 +389,60 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         {statementLoading ? (
           <Skeleton cards={3} />
         ) : statementEntries.length === 0 ? (
-          <View style={[s.p20, s.alignCenter]}>
-            <IconifyIcon name="lucide:file-text" size={36} color={colors.textTertiary} />
-            <Text style={[s.textMuted, s.mt8, s.size13, s.weight600]}>
-              No ledger entries recorded for this vendor.
-            </Text>
-          </View>
+          <EmptyState icon="lucide:file-text" title="No entries yet" description="Bills and payments for this vendor will show here." />
         ) : (
-          <ScrollView style={s.maxH380} showsVerticalScrollIndicator={false}>
-            <View style={[s.gap8, s.pv6]}>
-              {statementEntries.map((entry) => {
-                const isCredit = entry.entry_type === 'CREDIT';
-                const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
+          <View style={[s.gap8, s.pv6]}>
+            {statementEntries.map((entry) => {
+              const isCredit = entry.entry_type === 'CREDIT';
+              const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
 
-                return (
-                  <View
-                    key={entry.id}
-                    style={[
-                      styles.statementRow,
-                      s.fillElevated, s.line,
-                    ]}
-                  >
-                    <View style={s.fill}>
-                      <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
-                      <Text style={[styles.statementNotes, s.text]}>
-                        {entry.notes || (isCredit ? 'Inward Vendor Bill' : 'Payment made')}
-                      </Text>
-                    </View>
-                    <View style={s.alignEnd}>
-                      <Text
-                        style={[
-                          styles.statementAmount,
-                          isCredit ? s.textWarning : s.textSuccess,
-                        ]}
-                      >
-                        {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
-                      </Text>
-                      <Badge
-                        label={isCredit ? 'BILL DUE' : 'SETTLED'}
-                        variant={isCredit ? 'warning' : 'success'}
-                      />
-                    </View>
+              return (
+                <View
+                  key={entry.id}
+                  style={[
+                    styles.statementRow,
+                    s.fillElevated, s.line,
+                  ]}
+                >
+                  <View style={s.fill}>
+                    <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
+                    <Text style={[styles.statementNotes, s.text]}>
+                      {entry.notes || (isCredit ? 'Inward Vendor Bill' : 'Payment made')}
+                    </Text>
                   </View>
-                );
-              })}
-            </View>
-          </ScrollView>
+                  <View style={s.alignEnd}>
+                    <Text
+                      style={[
+                        styles.statementAmount,
+                        isCredit ? s.textWarning : s.textSuccess,
+                      ]}
+                    >
+                      {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
+                    </Text>
+                    <Badge
+                      label={isCredit ? 'BILL DUE' : 'SETTLED'}
+                      variant={isCredit ? 'warning' : 'success'}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         )}
       </Modal>
 
-      {/* Scan Review Staging Modal */}
+      {/* Scan Review Staging Fullscreen Modal */}
       {scanResult && (
-        <Modal
+        <RNModal
           visible={reviewModalVisible}
-          title="Document Scanner"
-          onClose={() => setReviewModalVisible(false)}
+          animationType="slide"
+          onRequestClose={() => setReviewModalVisible(false)}
         >
           <ScanReviewScreen
             scanResult={scanResult}
@@ -473,7 +454,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
               await loadDynamicBalances();
             }}
           />
-        </Modal>
+        </RNModal>
       )}
     </View>
   );

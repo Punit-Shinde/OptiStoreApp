@@ -10,8 +10,10 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { DateField } from '../components/ui/DateField';
+import { Tabs } from '../components/ui/Tabs';
 import { AttendanceMonth } from '../components/AttendanceMonth';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { HIT_SLOP } from '../styles/global';
 import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
@@ -34,6 +36,7 @@ export const PayrollScreen: React.FC = () => {
 
   const todayIso = useMemo(() => localDateString(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
+  const [activeView, setActiveView] = useState<'attendance' | 'payroll'>('attendance');
 
   const [staffList, setStaffList] = useState<StaffWithAttendance[]>([]);
   const [selectedStaff, setSelectedStaff] = useState<StaffWithAttendance | null>(null);
@@ -480,7 +483,7 @@ export const PayrollScreen: React.FC = () => {
       <View style={styles.headerRow}>
         <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:user" size={24} color={colors.text} />
-          <Text style={[styles.title, s.text]}>Staff & Payroll</Text>
+          <Text style={[styles.title, s.text]}>Staff &amp; Payroll</Text>
         </View>
         <Button
           title="+ Add Staff"
@@ -490,160 +493,99 @@ export const PayrollScreen: React.FC = () => {
         />
       </View>
 
-      {/* 1. Interactive Attendance Date Stepper */}
-      <Card
-        style={[
-          styles.dateStepperCard,
-          s.fillCard,
+      <Tabs
+        options={[
+          { value: 'attendance', label: 'Daily Attendance', icon: 'lucide:check-square' },
+          { value: 'payroll', label: 'Wages & Calendar', icon: 'lucide:wallet' },
         ]}
-      >
-        <View style={styles.stepperTopRow}>
-          <View style={[s.row, s.gap6]}>
-            <IconifyIcon name="lucide:calendar" size={18} color={colors.text} />
-            <Text style={[styles.stepperTitle, s.text]}>
-              Roster for {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </Text>
-          </View>
-          {selectedDate !== todayIso && (
-            <TouchableOpacity style={styles.snapTodayBtn} onPress={handleSnapToToday}>
-              <Text style={[styles.snapTodayText, s.textPrimary]}>Snap to Today</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        value={activeView}
+        onChange={setActiveView}
+      />
 
-        <View style={s.dayStepper}>
-          <TouchableOpacity style={s.dayStepperButton} onPress={handlePrevDate} accessibilityRole="button" accessibilityLabel="Previous day">
-            <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
-          </TouchableOpacity>
+      {activeView === 'attendance' && (
+        /* 1. Interactive Attendance Date Stepper */
+        <Card style={[styles.dateStepperCard, s.fillCard]}>
+          <View style={styles.stepperTopRow}>
+            <View style={[s.row, s.gap6, s.fill]}>
+              <TouchableOpacity style={s.dayStepperButton} onPress={handlePrevDate} accessibilityRole="button" accessibilityLabel="Previous day">
+                <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
+              </TouchableOpacity>
+              <Text style={[styles.stepperTitle, s.text, s.weight700, s.fill, s.textCentre]} numberOfLines={1}>
+                {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+              </Text>
+              <TouchableOpacity
+                style={[s.dayStepperButton, selectedDate === todayIso && s.dimmed]}
+                disabled={selectedDate === todayIso}
+                onPress={handleNextDate}
+                accessibilityRole="button"
+                accessibilityLabel="Next day"
+              >
+                <IconifyIcon name="lucide:arrow-right" size={18} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
           <DateField
-            label="Date"
+            label="Pick Date"
             value={selectedDate}
             max={todayIso}
-            // Keeps the last good date while a new one is being typed
             onChangeText={(iso) => iso && setSelectedDate(iso)}
-            containerStyle={s.dayStepperField}
+            containerStyle={s.mb0}
           />
-          <TouchableOpacity
-            style={[s.dayStepperButton, selectedDate === todayIso && s.dimmed]}
-            disabled={selectedDate === todayIso}
-            onPress={handleNextDate}
-            accessibilityRole="button"
-            accessibilityLabel="Next day"
-          >
-            <IconifyIcon name="lucide:arrow-right" size={18} color={colors.text} />
-          </TouchableOpacity>
-        </View>
-      </Card>
+          {selectedDate !== todayIso && (
+            <TouchableOpacity style={styles.snapTodayBtn} hitSlop={HIT_SLOP} onPress={handleSnapToToday}>
+              <Text style={[styles.snapTodayText, s.textPrimary, s.textCentre]}>Jump to Today</Text>
+            </TouchableOpacity>
+          )}
+        </Card>
+      )}
 
-      {/* 2. Staff Roster Cards with Pro-Rated Wages */}
+      {/* 2. Staff Roster Cards */}
       <View style={styles.rosterList}>
         {staffList.length === 0 ? (
           <Card style={styles.emptyCard}>
             <Text style={[styles.emptyText, s.textMuted]}>
-              No staff yet. Tap "+ Add Staff" to add the first one.
+              No staff yet. Tap &quot;+ Add Staff&quot; to add the first one.
             </Text>
           </Card>
         ) : (
-          staffList.map((member) => {
-            return (
-              <Card
-                key={member.id}
-                style={[
-                  styles.staffCard,
-                  s.fillCard,
-                ]}
-              >
-                {/* Staff Header with Role & Edit Action */}
-                <View style={styles.staffCardTop}>
-                  <View style={[s.fill, s.gap2]}>
-                    <Text style={[styles.staffName, s.text]}>{member.name}</Text>
-                    <Text style={[styles.staffRole, s.textMuted]}>
-                      {member.role} • {member.phone}
-                    </Text>
-                  </View>
-
-                  <View style={[s.row, s.gap6]}>
-                    <Badge
-                      label={
-                        member.salary_type === 'MONTHLY'
-                          ? `₹${(member.base_salary / 100).toLocaleString('en-IN')}/mo`
-                          : `₹${(member.base_salary / 100).toLocaleString('en-IN')}/day`
-                      }
-                      variant="neutral"
-                    />
-                    <TouchableOpacity
-                      style={[styles.editIconBtn, s.line]}
-                      onPress={() => handleOpenEditStaffModal(member)}
-                    >
-                      <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                  </View>
+          staffList.map((member) => (
+            <Card key={member.id} style={[styles.staffCard, s.fillCard]}>
+              <View style={styles.staffCardTop}>
+                <View style={[s.avatarCircle, s.mr10]}>
+                  <Text style={s.avatarText}>{(member.name || 'S').slice(0, 1).toUpperCase()}</Text>
                 </View>
-
-                {/* Statutory Pro-Rated Wage Breakdown Metrics */}
-                <View style={[styles.statsBox, s.fillElevated]}>
-                  <View style={styles.statsRow}>
-                    <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, s.textMuted]}>
-                        {monthName.slice(0, 3).toUpperCase()} ATTENDANCE
-                      </Text>
-                      <Text style={[styles.statColVal, s.text]}>
-                        {member.effectiveDays.toFixed(1)}d{' '}
-                        <Text style={[s.size11, s.textFaint]}>
-                          (P:{member.fullDays} H:{member.halfDays} A:{member.absentDays})
-                        </Text>
-                      </Text>
-                    </View>
-
-                    <View style={[styles.statDivider, s.fillBorder]} />
-
-                    <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, s.textMuted]}>ACCRUED WAGES</Text>
-                      <Text style={[styles.statColVal, s.text]}>
-                        {formatRupees(member.accruedWagesPaise)}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.statsDividerHorizontal, s.fillBorder]} />
-
-                  <View style={styles.statsRow}>
-                    <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, s.textMuted]}>MONTH ADVANCES</Text>
-                      <Text
-                        style={[
-                          styles.statColVal,
-                          member.totalAdvancesPaise > 0 ? s.text : s.textMuted,
-                        ]}
-                      >
-                        -{formatRupees(member.totalAdvancesPaise)}
-                      </Text>
-                    </View>
-
-                    <View style={[styles.statDivider, s.fillBorder]} />
-
-                    <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, s.textMuted]}>NET BALANCE DUE</Text>
-                      <Text
-                        style={[
-                          styles.statColVal,
-                          member.netPayablePaise > 0 ? s.textSuccess : s.text, s.weight800,
-                        ]}
-                      >
-                        {formatRupees(Math.max(0, member.netPayablePaise))}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Attendance Marking Buttons (High-Contrast Monochromatic) */}
-                <View style={styles.actionSection}>
-                  <Text style={[styles.attendanceSectionLabel, s.textMuted]}>
-                    Status for {selectedDate}:
+                <View style={[s.fill, s.gap2]}>
+                  <Text style={[styles.staffName, s.text]}>{member.name}</Text>
+                  <Text style={[styles.staffRole, s.textMuted]}>
+                    {member.role} • {member.phone}
                   </Text>
+                </View>
 
+                <View style={[s.row, s.gap6]}>
+                  <Badge
+                    label={
+                      member.salary_type === 'MONTHLY'
+                        ? `₹${(member.base_salary / 100).toLocaleString('en-IN')}/mo`
+                        : `₹${(member.base_salary / 100).toLocaleString('en-IN')}/day`
+                    }
+                    variant="neutral"
+                  />
+                  <TouchableOpacity
+                    style={[styles.editIconBtn, s.line]}
+                    hitSlop={HIT_SLOP}
+                    onPress={() => handleOpenEditStaffModal(member)}
+                    accessibilityLabel={`Edit ${member.name}`}
+                  >
+                    <IconifyIcon name="lucide:edit-3" size={15} color={colors.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {activeView === 'attendance' ? (
+                /* Daily Attendance Marking (Clean, fast check-in) */
+                <View style={styles.actionSection}>
                   <View style={styles.attendanceButtons}>
-                    {/* PRESENT BUTTON */}
                     <TouchableOpacity
                       style={[
                         styles.attBtn,
@@ -655,9 +597,11 @@ export const PayrollScreen: React.FC = () => {
                       onPress={() => handleMarkAttendance(member.id, 'PRESENT')}
                     >
                       <View style={[s.row, s.gap4]}>
-                        {member.selectedDateStatus === 'PRESENT' && (
-                          <View style={[styles.attDot, s.fillSuccess]} />
-                        )}
+                        <IconifyIcon
+                          name="lucide:check"
+                          size={14}
+                          color={member.selectedDateStatus === 'PRESENT' ? colors.success : colors.textSecondary}
+                        />
                         <Text
                           style={[
                             styles.attBtnText,
@@ -669,7 +613,6 @@ export const PayrollScreen: React.FC = () => {
                       </View>
                     </TouchableOpacity>
 
-                    {/* HALF DAY BUTTON */}
                     <TouchableOpacity
                       style={[
                         styles.attBtn,
@@ -681,9 +624,11 @@ export const PayrollScreen: React.FC = () => {
                       onPress={() => handleMarkAttendance(member.id, 'HALF_DAY')}
                     >
                       <View style={[s.row, s.gap4]}>
-                        {member.selectedDateStatus === 'HALF_DAY' && (
-                          <View style={[styles.attDot, s.fillWarning]} />
-                        )}
+                        <IconifyIcon
+                          name="lucide:clock"
+                          size={14}
+                          color={member.selectedDateStatus === 'HALF_DAY' ? colors.warning : colors.textSecondary}
+                        />
                         <Text
                           style={[
                             styles.attBtnText,
@@ -695,7 +640,6 @@ export const PayrollScreen: React.FC = () => {
                       </View>
                     </TouchableOpacity>
 
-                    {/* ABSENT BUTTON */}
                     <TouchableOpacity
                       style={[
                         styles.attBtn,
@@ -707,9 +651,11 @@ export const PayrollScreen: React.FC = () => {
                       onPress={() => handleMarkAttendance(member.id, 'ABSENT')}
                     >
                       <View style={[s.row, s.gap4]}>
-                        {member.selectedDateStatus === 'ABSENT' && (
-                          <View style={[styles.attDot, s.fillDanger]} />
-                        )}
+                        <IconifyIcon
+                          name="lucide:x"
+                          size={14}
+                          color={member.selectedDateStatus === 'ABSENT' ? colors.danger : colors.textSecondary}
+                        />
                         <Text
                           style={[
                             styles.attBtnText,
@@ -722,46 +668,89 @@ export const PayrollScreen: React.FC = () => {
                     </TouchableOpacity>
                   </View>
                 </View>
+              ) : (
+                /* Monthly Wages & Financial Settlement View */
+                <>
+                  <View style={[styles.statsBox, s.fillElevated]}>
+                    <View style={styles.statsRow}>
+                      <View style={styles.statCol}>
+                        <Text style={[styles.statColLabel, s.textMuted]}>
+                          {monthName.slice(0, 3).toUpperCase()} DAYS
+                        </Text>
+                        <Text style={[styles.statColVal, s.text]}>
+                          {member.effectiveDays.toFixed(1)}d{' '}
+                          <Text style={[s.size12, s.textFaint]}>
+                            (P:{member.fullDays} H:{member.halfDays} A:{member.absentDays})
+                          </Text>
+                        </Text>
+                      </View>
 
-                {/* Financial Action Buttons (Pay Advance & Settle Salary) */}
-                <View style={[styles.cardActionRow, s.lineTop]}>
-                  <TouchableOpacity
-                    style={[styles.outlineBtn, s.line, s.fillSurface]}
-                    onPress={() => handleOpenAdvanceModal(member)}
-                  >
-                    <IconifyIcon name="lucide:arrow-up-circle" size={14} color={colors.text} />
-                    <Text style={[styles.outlineBtnText, s.text]}>{t.payroll?.payAdvance || "Advance Kharcha"}</Text>
-                  </TouchableOpacity>
+                      <View style={[styles.statDivider, s.fillBorder]} />
 
-                  <TouchableOpacity
-                    style={[
-                      styles.settleBtn,
-                      s.fillPrimary, s.linePrimary,
-                    ]}
-                    onPress={() => handleOpenSettleModal(member)}
-                  >
-                    <IconifyIcon
-                      name="lucide:check-circle"
-                      size={14}
-                      color={colors.onPrimary}
-                    />
-                    <Text
-                      style={[
-                        styles.settleBtnText,
-                        s.textOnPrimary,
-                      ]}
+                      <View style={styles.statCol}>
+                        <Text style={[styles.statColLabel, s.textMuted]}>ACCRUED WAGES</Text>
+                        <Text style={[styles.statColVal, s.text]}>
+                          {formatRupees(member.accruedWagesPaise)}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.statsDividerHorizontal, s.fillBorder]} />
+
+                    <View style={styles.statsRow}>
+                      <View style={styles.statCol}>
+                        <Text style={[styles.statColLabel, s.textMuted]}>ADVANCES</Text>
+                        <Text style={[styles.statColVal, member.totalAdvancesPaise > 0 ? s.text : s.textMuted]}>
+                          -{formatRupees(member.totalAdvancesPaise)}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.statDivider, s.fillBorder]} />
+
+                      <View style={styles.statCol}>
+                        <Text style={[styles.statColLabel, s.textMuted]}>NET DUE</Text>
+                        <Text style={[styles.statColVal, member.netPayablePaise > 0 ? s.textSuccess : s.text, s.weight800]}>
+                          {formatRupees(Math.max(0, member.netPayablePaise))}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={[styles.cardActionRow, s.lineTop]}>
+                    <TouchableOpacity
+                      style={[styles.outlineBtn, s.line, s.fillSurface]}
+                      onPress={() => handleOpenAdvanceModal(member)}
                     >
-                      {t.payroll?.settleSalary || "Tankhwah Hisab"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </Card>
-            );
-          })
+                      <IconifyIcon name="lucide:arrow-up-circle" size={14} color={colors.text} />
+                      <Text style={[styles.outlineBtnText, s.text]}>{t.payroll.payAdvance}</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.settleBtn, s.fillPrimary, s.linePrimary]}
+                      onPress={() => handleOpenSettleModal(member)}
+                    >
+                      <IconifyIcon name="lucide:check-circle" size={14} color={colors.onPrimary} />
+                      <Text style={[styles.settleBtnText, s.textOnPrimary]}>{t.payroll.settleSalary}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+            </Card>
+          ))
         )}
       </View>
 
-      <AttendanceMonth staff={staffList} selectedDate={selectedDate} onSelectDate={setSelectedDate} refreshKey={staffList} />
+      {activeView === 'payroll' && (
+        <AttendanceMonth
+          staff={staffList}
+          selectedDate={selectedDate}
+          onSelectDate={(iso) => {
+            setSelectedDate(iso);
+            setActiveView('attendance');
+          }}
+          refreshKey={staffList}
+        />
+      )}
 
       {/* Add Staff Modal */}
       <Modal

@@ -4,11 +4,10 @@ import {
   TouchableOpacity,
   ScrollView,
   Animated,
-  Platform,
-  StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
-import { type ThemeColors } from '../styles/global';
+import { animated, computed, HIT_SLOP, type ThemeColors } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Badge } from './ui/Badge';
 import { type PrimaryTab, type HubSubRoute } from '../navigation/AppNavigator';
@@ -54,6 +53,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 }) => {
   const { t } = useAppStore();
   const { s } = useStyles();
+  const insets = useSafeAreaInsets();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -478,10 +478,10 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 
         <View style={styles.searchTriggerTextWrap}>
           <Text style={[styles.searchTriggerTitle, s.text]}>
-            Quick Search & Action Command
+            Jump to any screen or setting
           </Text>
           <Text style={[styles.searchTriggerSub, s.textMuted]} numberOfLines={1}>
-            Search any option e.g. Add Staff, GST, Inward Stock, Backup...
+            Try &quot;Add staff&quot;, &quot;GST&quot;, &quot;Scan bill&quot;, or &quot;Backup&quot;
           </Text>
         </View>
 
@@ -497,9 +497,9 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
    * 2. ACTIVE SEARCH STATE: Full Hub Search Panel with Top Search Bar
    * ========================================================================== */
   return (
-    <Animated.View style={[styles.activePanelContainer, s.fillCanvas, s.dimmed]}>
+    <Animated.View style={[styles.activePanelContainer, s.fillCanvas, animated.fade(fadeAnim)]}>
       {/* Top Search Header Bar */}
-      <View style={[styles.topSearchBar, s.fillSurface, s.lineBottom]}>
+      <View style={[styles.topSearchBar, s.fillSurface, s.lineBottom, computed.padTop(insets.top + 8)]}>
         <View style={[styles.topSearchInputWrapper, s.fillInput, s.line]}>
           <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
           <TextInput
@@ -514,13 +514,13 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
             autoCorrect={false}
           />
           {!!searchQuery && (
-            <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn}>
+            <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn} hitSlop={HIT_SLOP} accessibilityLabel="Clear search">
               <IconifyIcon name="lucide:x" size={14} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
 
-        <TouchableOpacity onPress={handleCloseSearch} style={styles.cancelSearchBtn}>
+        <TouchableOpacity onPress={handleCloseSearch} style={styles.cancelSearchBtn} hitSlop={HIT_SLOP}>
           <Text style={[styles.cancelSearchText, s.textPrimary]}>Cancel</Text>
         </TouchableOpacity>
       </View>
@@ -574,7 +574,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       {/* Results List */}
       <ScrollView
         style={styles.resultsScrollView}
-        contentContainerStyle={styles.resultsContentContainer}
+        contentContainerStyle={[styles.resultsContentContainer, computed.padBottom(Math.max(insets.bottom + 16, 28))]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
