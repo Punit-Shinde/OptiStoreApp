@@ -1,21 +1,16 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { eyebrow } from '../styles/global';
 import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase } from '../lib/db';
+import { useStyles } from '../styles/useStyles';
 
 type TimeHorizon = '7D' | '30D' | '90D' | 'YTD';
 
@@ -55,7 +50,7 @@ interface AnalyticsMetrics {
 
 export const AnalyticsScreen: React.FC = () => {
   const { colors, businessProfile } = useAppStore();
-  const isDarkMode = colors.statusBarStyle === 'light-content';
+  const { s } = useStyles();
 
   const [timeRange, setTimeRange] = useState<TimeHorizon>('30D');
   const [isLoading, setIsLoading] = useState(false);
@@ -419,7 +414,7 @@ export const AnalyticsScreen: React.FC = () => {
                   style={[
                     styles.rangePillText,
                     {
-                      color: isActive ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.textSecondary,
+                      color: isActive ? colors.onPrimary : colors.textSecondary,
                       fontWeight: isActive ? '900' : '600',
                     },
                   ]}
@@ -487,7 +482,7 @@ export const AnalyticsScreen: React.FC = () => {
             style={[
               styles.dashVal,
               {
-                color: metrics.netProfitPaise >= 0 ? '#10B981' : '#EF4444',
+                color: metrics.netProfitPaise >= 0 ? colors.success : colors.danger,
                 fontWeight: '900',
               },
             ]}
@@ -507,7 +502,7 @@ export const AnalyticsScreen: React.FC = () => {
             style={[
               styles.dashVal,
               {
-                color: metrics.isPositiveGrowth ? '#10B981' : '#EF4444',
+                color: metrics.isPositiveGrowth ? colors.success : colors.danger,
                 fontWeight: '800',
               },
             ]}
@@ -591,7 +586,7 @@ export const AnalyticsScreen: React.FC = () => {
         <View style={styles.modeRow}>
           <View style={styles.modeTextRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={[styles.tenderDot, { backgroundColor: '#10B981' }]} />
+              <View style={[styles.tenderDot, s.fillSuccess]} />
               <Text style={[styles.modeName, { color: colors.text }]}>UPI & QR Code</Text>
             </View>
             <Text style={[styles.modeAmount, { color: colors.text }]}>
@@ -600,7 +595,7 @@ export const AnalyticsScreen: React.FC = () => {
             </Text>
           </View>
           <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
-            <View style={[styles.barFill, { width: `${tenders.upiPct}%` as any, backgroundColor: '#10B981' }]} />
+            <View style={[styles.barFill, { width: `${tenders.upiPct}%` as any, backgroundColor: colors.success }]} />
           </View>
         </View>
 
@@ -630,7 +625,7 @@ export const AnalyticsScreen: React.FC = () => {
         <View style={[styles.modeRow, { marginBottom: 0 }]}>
           <View style={styles.modeTextRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={[styles.tenderDot, { backgroundColor: '#F59E0B' }]} />
+              <View style={[styles.tenderDot, s.fillWarning]} />
               <Text style={[styles.modeName, { color: colors.text }]}>Customer Khata (Credit)</Text>
             </View>
             <Text style={[styles.modeAmount, { color: colors.text }]}>
@@ -639,7 +634,7 @@ export const AnalyticsScreen: React.FC = () => {
             </Text>
           </View>
           <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
-            <View style={[styles.barFill, { width: `${tenders.khataPct}%` as any, backgroundColor: '#F59E0B' }]} />
+            <View style={[styles.barFill, { width: `${tenders.khataPct}%` as any, backgroundColor: colors.warning }]} />
           </View>
         </View>
       </Card>

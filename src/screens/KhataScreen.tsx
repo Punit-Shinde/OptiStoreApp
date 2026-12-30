@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, PanResponder, ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, PanResponder, ScrollView } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { eyebrow } from '../styles/global';
 import { CustomersScreen } from './CustomersScreen';
 import { SuppliersScreen } from './SuppliersScreen';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -40,8 +41,7 @@ export const KhataScreen: React.FC = () => {
   const totalReceivablesRupees = totalReceivablesPaise / 100;
   const totalPayablesRupees = totalPayablesPaise / 100;
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryActiveText = colors.onPrimary;
 
   // Swipe Left / Right to switch between Customers and Suppliers subpages
   const panResponder = useMemo(
@@ -111,9 +111,7 @@ export const KhataScreen: React.FC = () => {
                     {
                       backgroundColor:
                         activeSegment === 'customers'
-                          ? isDarkMode
-                            ? 'rgba(0,0,0,0.18)'
-                            : 'rgba(255,255,255,0.25)'
+                          ? colors.onPrimaryTint
                           : colors.dangerLight,
                     },
                   ]}
@@ -160,9 +158,7 @@ export const KhataScreen: React.FC = () => {
                     {
                       backgroundColor:
                         activeSegment === 'suppliers'
-                          ? isDarkMode
-                            ? 'rgba(0,0,0,0.18)'
-                            : 'rgba(255,255,255,0.25)'
+                          ? colors.onPrimaryTint
                           : colors.warningLight,
                     },
                   ]}

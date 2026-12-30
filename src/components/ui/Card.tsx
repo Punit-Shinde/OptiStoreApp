@@ -1,6 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
+import { View, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
+import { Text } from './Text';
 import { useAppStore } from '../../lib/store';
+import { RADII } from '../../styles/global';
+import { useStyles } from '../../styles/useStyles';
 
 export interface CardProps {
   children: React.ReactNode;
@@ -10,6 +13,7 @@ export interface CardProps {
 
 export const Card: React.FC<CardProps> = ({ children, style, elevated = false }: CardProps) => {
   const { colors } = useAppStore();
+  const { s } = useStyles();
 
   return (
     <View
@@ -19,7 +23,7 @@ export const Card: React.FC<CardProps> = ({ children, style, elevated = false }:
           backgroundColor: elevated ? colors.surfaceElevated : colors.card,
           borderColor: colors.cardBorder,
         },
-        elevated && styles.shadow,
+        elevated ? s.shadowDropdown : s.shadowCard,
         style,
       ]}
     >
@@ -77,15 +81,8 @@ export const CardFooter: React.FC<CardFooterProps> = ({ children, style }: CardF
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
+    borderRadius: RADII.card,
     padding: 16,
-  },
-  shadow: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
   },
   header: {
     marginBottom: 12,

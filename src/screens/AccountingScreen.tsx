@@ -1,16 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { eyebrow } from '../styles/global';
 import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -21,6 +14,7 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
+import { useStyles } from '../styles/useStyles';
 
 type PeriodOption = 'today' | 'mtd' | 'ytd' | 'all';
 
@@ -43,7 +37,7 @@ interface ExpenseRow {
 
 export const AccountingScreen: React.FC = () => {
   const { featureFlags, businessProfile, colors, themeMode, t, language } = useAppStore();
-  const isDarkMode = colors.statusBarStyle === 'light-content';
+  const { s } = useStyles();
 
   // Period Horizon State
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>('mtd');
@@ -393,7 +387,7 @@ export const AccountingScreen: React.FC = () => {
                   styles.periodTabText,
                   {
                     color: isActive
-                      ? isDarkMode ? '#09090B' : '#FAFAFA'
+                      ? colors.onPrimary
                       : colors.textSecondary,
                     fontWeight: isActive ? '800' : '600',
                   },
@@ -517,14 +511,14 @@ export const AccountingScreen: React.FC = () => {
               style={[
                 styles.netPill,
                 netProfitPaise >= 0
-                  ? { backgroundColor: isDarkMode ? '#14291E' : '#ECFDF5', borderColor: '#10B981' }
-                  : { backgroundColor: isDarkMode ? '#2D1418' : '#FEF2F2', borderColor: '#EF4444' },
+                  ? s.noticeSuccess
+                  : s.noticeDanger,
               ]}
             >
               <Text
                 style={[
                   styles.netPillText,
-                  { color: netProfitPaise >= 0 ? '#10B981' : '#EF4444' },
+                  { color: netProfitPaise >= 0 ? colors.success : colors.danger },
                 ]}
               >
                 {netProfitPaise >= 0 ? '✓ Net Profitable' : '⚠️ Net Deficit'}
@@ -659,7 +653,7 @@ export const AccountingScreen: React.FC = () => {
                   style={{
                     fontSize: 11.5,
                     fontWeight: '700',
-                    color: expCategory === cat ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                    color: expCategory === cat ? colors.onPrimary : colors.text,
                   }}
                 >
                   {cat}
@@ -685,7 +679,7 @@ export const AccountingScreen: React.FC = () => {
                   style={{
                     fontSize: 11.5,
                     fontWeight: '700',
-                    color: expPaymentMode === mode ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                    color: expPaymentMode === mode ? colors.onPrimary : colors.text,
                   }}
                 >
                   {mode === 'CASH' ? 'Cash Till Drawer' : mode === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
@@ -710,7 +704,7 @@ export const AccountingScreen: React.FC = () => {
                   <Text style={[styles.receiptAttachTitle, { color: colors.text }]}>Receipt Photo Attached</Text>
                   <Text style={[styles.receiptAttachSub, { color: colors.textSecondary }]}>Tap to retake or change</Text>
                 </View>
-                <IconifyIcon name="lucide:check-circle" size={18} color="#10B981" />
+                <IconifyIcon name="lucide:check-circle" size={18} color={colors.success} />
               </View>
             ) : (
               <View style={styles.receiptPromptContainer}>

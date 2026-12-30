@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './ui/Text';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { Button } from './ui/Button';
+import { FIXED } from '../styles/global';
 
 interface Props {
   /** Visible bottom tabs, in order, used to place the spotlight. */
@@ -16,7 +18,7 @@ const STEPS: { tab: PrimaryTab; title: string; text: string }[] = [
   { tab: 'POS', title: 'Make your first bill', text: 'In POS, tap an item to add it to the cart, then tap Charge.' },
 ];
 
-const DIM = 'rgba(0, 0, 0, 0.72)';
+const DIM = FIXED.scrim;
 const SIDE_PADDING = 8; // same as the tab bar
 
 export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, onDone }) => {

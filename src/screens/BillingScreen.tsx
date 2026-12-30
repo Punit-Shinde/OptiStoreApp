@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Share,
   Vibration,
   Platform,
   Image,
   Modal as RNModal,
 } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert, showAlert } from '../lib/customAlert';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import {
@@ -22,7 +21,7 @@ import {
   type SalesChannel,
   type InvoiceItem,
 } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { FIXED, eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -43,6 +42,7 @@ import { resolveAtomicBOM } from '../lib/bomEngine';
 import { getContactBalances } from '../lib/khataEngine';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
+import { useStyles } from '../styles/useStyles';
 
 export type TenderMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
 
@@ -61,28 +61,27 @@ export const BillingScreen: React.FC = () => {
     t,
     language,
   } = useAppStore();
+  const { s } = useStyles();
 
-  // Reliable dark mode detection matching active theme tokens
-  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Strict Monochromatic Tokens for high-contrast POS UI
   const mono = {
-    canvas: colors.background, // #FFFFFF (light) / #121212 (dark)
-    surface: colors.surface, // #F4F4F5 (light) / #1E1E1E (dark)
-    cardBg: isDarkMode ? '#262626' : '#FFFFFF',
-    innerCardBg: isDarkMode ? '#333333' : '#FFFFFF',
-    stepperBg: isDarkMode ? '#333333' : '#E4E4E7',
-    border: colors.border, // #E4E4E7 (light) / #333333 (dark)
-    textPrimary: colors.text, // #09090B (light) / #F4F4F5 (dark)
-    textSecondary: colors.textSecondary, // #71717A (light) / #A1A1AA (dark)
-    textMuted: isDarkMode ? '#85858F' : '#A1A1AA',
+    canvas: colors.background,
+    surface: colors.surface,
+    cardBg: colors.raised,
+    innerCardBg: colors.raisedStrong,
+    stepperBg: colors.control,
+    border: colors.border,
+    textPrimary: colors.text,
+    textSecondary: colors.textSecondary,
+    textMuted: colors.textTertiary,
     primaryFill: colors.primary,
-    primaryText: isDarkMode ? '#09090B' : '#FFFFFF',
+    primaryText: colors.onPrimary,
     // Strictly Functional Semantics
-    success: colors.success, // #16A34A / #22C55E
-    warning: colors.warning, // #D97706 / #F59E0B
-    danger: colors.danger, // #DC2626 / #EF4444
-    info: colors.info, // #475569 / #94A3B8
+    success: colors.success,
+    warning: colors.warning,
+    danger: colors.danger,
+    info: colors.info,
   };
 
   const [cart, setCart] = useState<InvoiceItem[]>([]);
@@ -1091,14 +1090,14 @@ export const BillingScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={() => setCameraVisible(false)}
       >
-        <View style={[styles.cameraModalContainer, { backgroundColor: '#000000' }]}>
+        <View style={[styles.cameraModalContainer, s.fillCamera]}>
           <View style={styles.cameraHeader}>
             <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
             <TouchableOpacity
               style={styles.cameraCloseBtn}
               onPress={() => setCameraVisible(false)}
             >
-              <IconifyIcon name="lucide:x" size={22} color="#FFFFFF" />
+              <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
             </TouchableOpacity>
           </View>
 
@@ -1217,11 +1216,11 @@ export const BillingScreen: React.FC = () => {
                 </Text>
                 {remainingUnallocatedPaise === 0 ? (
                   <View style={[styles.balancedBadge, { backgroundColor: mono.success }]}>
-                    <Text style={styles.balancedBadgeText}>✓ BALANCED</Text>
+                    <Text style={[styles.balancedBadgeText, s.textOnPrimary]}>✓ BALANCED</Text>
                   </View>
                 ) : (
                   <View style={[styles.unbalancedBadge, { backgroundColor: mono.danger }]}>
-                    <Text style={styles.unbalancedBadgeText}>
+                    <Text style={[styles.unbalancedBadgeText, s.textOnPrimary]}>
                       Remaining: ₹{(remainingUnallocatedPaise / 100).toFixed(2)}
                     </Text>
                   </View>
@@ -1822,14 +1821,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cameraTitle: {
-    color: '#FFFFFF',
+    color: FIXED.white,
     fontSize: 17,
     fontWeight: '800',
   },
   cameraCloseBtn: {
     padding: 8,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: FIXED.photoLabel,
   },
   scannerOverlay: {
     ...StyleSheet.absoluteFill,
@@ -1845,7 +1844,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 28,
     height: 28,
-    borderColor: '#FFFFFF',
+    borderColor: FIXED.white,
   },
   targetTopLeft: {
     top: 0,
@@ -1872,11 +1871,11 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
   },
   scannerInstructionText: {
-    color: '#FFFFFF',
+    color: FIXED.white,
     fontSize: 13,
     fontWeight: '700',
     marginTop: 20,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: FIXED.photoLabel,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
@@ -1936,7 +1935,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   balancedBadgeText: {
-    color: '#FFFFFF',
     fontSize: 10.5,
     fontWeight: '900',
   },
@@ -1946,7 +1944,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   unbalancedBadgeText: {
-    color: '#FFFFFF',
     fontSize: 10.5,
     fontWeight: '900',
   },

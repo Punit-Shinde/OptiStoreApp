@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   Image,
   SafeAreaView,
-  TextInput,
   Platform,
   StatusBar,
 } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -23,6 +22,8 @@ import { getAbsoluteMediaPath } from '../lib/mediaEngine';
 import type { ScanResult, ParsedBillItem } from '../lib/scannerEngine';
 import { getDatabase, getCurrentFinancialYear } from '../lib/db';
 import * as Crypto from 'expo-crypto';
+import { FIXED } from '../styles/global';
+import { useStyles } from '../styles/useStyles';
 
 export interface ScanReviewScreenProps {
   scanResult: ScanResult;
@@ -36,6 +37,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   onSaved,
 }) => {
   const { colors, products, suppliers, reloadFromDatabase } = useAppStore();
+  const { s } = useStyles();
 
   const isAutoParsed = scanResult.mode === 'AUTO_PARSED';
   const relativeImagePath = isAutoParsed ? scanResult.data.relativeImagePath : scanResult.relativeImagePath;
@@ -67,8 +69,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [itemizedQty, setItemizedQty] = useState('10');
   const [itemizedRate, setItemizedRate] = useState('100');
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryActiveText = colors.onPrimary;
 
   // Auto match SKU candidates on initial load
   useEffect(() => {
@@ -467,7 +468,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
           {/* Mismatch Warning & Confirm Action */}
           {hasTotalMismatch && (
-            <View style={[styles.warningBox, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}>
+            <View style={[styles.warningBox, s.softDanger]}>
               <IconifyIcon name="lucide:alert-triangle" size={18} color={colors.danger} />
               <Text style={[styles.warningText, { color: colors.danger }]}>
                 Sum of items ({formatRupees(itemsTotalPaise)}) does not equal OCR grand total (
@@ -491,7 +492,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           <View style={styles.pinnedViewer}>
             <Image source={{ uri: absoluteImageUri }} style={styles.pinnedImage} resizeMode="contain" />
             <TouchableOpacity style={styles.pinchHint} onPress={() => setZoomModalVisible(true)}>
-              <IconifyIcon name="lucide:maximize" size={14} color="#FFF" />
+              <IconifyIcon name="lucide:maximize" size={14} color={FIXED.white} />
               <Text style={styles.pinchHintText}>Tap for Full Zoom</Text>
             </TouchableOpacity>
           </View>
@@ -569,7 +570,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                         style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: voucherPaymentStatus === 'UNPAID' ? (colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF') : colors.text,
+                          color: voucherPaymentStatus === 'UNPAID' ? colors.onPrimary : colors.text,
                         }}
                       >
                         Unpaid / Due (Payable)
@@ -588,7 +589,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                         style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: voucherPaymentStatus === 'PAID_CASH' ? (colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF') : colors.text,
+                          color: voucherPaymentStatus === 'PAID_CASH' ? colors.onPrimary : colors.text,
                         }}
                       >
                         Paid from Till Cash
@@ -622,7 +623,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                           setItemizedRate(String(p.costPrice));
                         }}
                       >
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: selectedProductId === p.id ? (colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF') : colors.text }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: selectedProductId === p.id ? colors.onPrimary : colors.text }}>
                           {p.name}
                         </Text>
                       </TouchableOpacity>
@@ -658,7 +659,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
       {/* Full-Screen Pinch-to-Zoom Modal */}
       <Modal visible={zoomModalVisible} title="Document Inspector" onClose={() => setZoomModalVisible(false)}>
-        <View style={{ height: 440, backgroundColor: '#000', borderRadius: 12, overflow: 'hidden' }}>
+        <View style={{ height: 440, backgroundColor: FIXED.black, borderRadius: 12, overflow: 'hidden' }}>
           <Image source={{ uri: absoluteImageUri }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
         </View>
       </Modal>
@@ -702,7 +703,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 65,
     borderRadius: 6,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: FIXED.photoBackdrop,
   },
   previewNotice: {
     fontSize: 13,
@@ -781,7 +782,7 @@ const styles = StyleSheet.create({
   },
   pinnedViewer: {
     height: '40%',
-    backgroundColor: '#0F172A',
+    backgroundColor: FIXED.photoBackdrop,
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
@@ -797,13 +798,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: FIXED.photoLabel,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
   },
   pinchHintText: {
-    color: '#FFF',
+    color: FIXED.white,
     fontSize: 11,
     fontWeight: '700',
   },

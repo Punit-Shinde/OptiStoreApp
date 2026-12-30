@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Switch,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { KeyboardAwareContainer } from '../components/common/KeyboardAwareContainer';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
@@ -19,7 +12,7 @@ import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
-import type { ThemeMode } from '../lib/theme';
+import type { ThemeMode } from '../styles/global';
 import { getDatabase } from '../lib/db';
 import {
   executeSafeCloudBackup,
@@ -38,6 +31,8 @@ import {
   generateTestReceipt,
   executePrintOrSpool,
 } from '../lib/printerEngine';
+import { FIXED } from '../styles/global';
+import { useStyles } from '../styles/useStyles';
 
 type SettingSectionKey =
   | 'theme'
@@ -68,9 +63,9 @@ export const SettingsScreen: React.FC = () => {
     t,
     colors,
   } = useAppStore();
+  const { s } = useStyles();
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryContrast = colors.onPrimary;
 
   // Accordion State
   const [expandedSection, setExpandedSection] = useState<SettingSectionKey | null>(null);
@@ -1088,7 +1083,7 @@ export const SettingsScreen: React.FC = () => {
         onClose={() => setIsPreviewModalOpen(false)}
       >
         <ScrollView style={styles.previewScroll} showsVerticalScrollIndicator={true}>
-          <View style={[styles.receiptPaper, { backgroundColor: '#FFFFFF', borderColor: '#E4E4E7' }]}>
+          <View style={[styles.receiptPaper, s.receiptPaper]}>
             <Text style={styles.receiptMonoText}>{receiptPreviewText}</Text>
           </View>
         </ScrollView>
@@ -1334,7 +1329,7 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
     fontSize: 11,
     lineHeight: 15,
-    color: '#09090B',
+    color: FIXED.ink,
   },
   moduleToggleRow: {
     flexDirection: 'row' as const,

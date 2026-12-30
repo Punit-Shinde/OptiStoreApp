@@ -1,5 +1,6 @@
 import React from 'react';
 import Svg, { Path, Circle, Rect, G } from 'react-native-svg';
+import { FIXED } from '../../styles/global';
 
 export type IconifyName = string;
 
@@ -13,7 +14,7 @@ export interface IconifyIconProps {
 export const IconifyIcon: React.FC<IconifyIconProps> = ({
   name,
   size = 24,
-  color = '#FFFFFF',
+  color = FIXED.white,
   strokeWidth = 1.8,
 }: IconifyIconProps) => {
   switch (name) {

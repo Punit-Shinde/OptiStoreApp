@@ -2,28 +2,30 @@ import React, { useState, useEffect } from 'react';
 import {
   Modal,
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   Animated,
   Dimensions,
   TouchableWithoutFeedback,
 } from 'react-native';
+import { Text } from './Text';
 import { useAppStore } from '../../lib/store';
 import { customAlert, type AlertOptions, type AlertButton } from '../../lib/customAlert';
 import { IconifyIcon, type IconifyName } from './IconifyIcon';
+import { FIXED, RADII } from '../../styles/global';
+import { useStyles } from '../../styles/useStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const CustomAlertModal: React.FC = () => {
   const { colors, themeMode } = useAppStore();
+  const { s } = useStyles();
   const [alertConfig, setAlertConfig] = useState<AlertOptions | null>(null);
   const [fadeAnim] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(0.92));
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
 
-  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryContrast = colors.onPrimary;
 
   useEffect(() => {
     const unsubscribe = customAlert.subscribe((config) => {
@@ -85,16 +87,16 @@ export const CustomAlertModal: React.FC = () => {
 
   if (type === 'danger') {
     iconName = lowerTitle.includes('delete') || lowerTitle.includes('remove') ? 'lucide:trash-2' : 'lucide:alert-circle';
-    iconColor = '#EF4444';
-    iconBg = 'rgba(239, 68, 68, 0.12)';
+    iconColor = colors.danger;
+    iconBg = colors.dangerLight;
   } else if (type === 'warning') {
     iconName = 'lucide:alert-triangle';
-    iconColor = '#F59E0B';
-    iconBg = 'rgba(245, 158, 11, 0.12)';
+    iconColor = colors.warning;
+    iconBg = colors.warningLight;
   } else if (type === 'success') {
     iconName = 'lucide:check-circle-2';
-    iconColor = '#22C55E';
-    iconBg = 'rgba(34, 197, 94, 0.12)';
+    iconColor = colors.success;
+    iconBg = colors.successLight;
   } else if (type === 'image') {
     iconName = 'lucide:camera';
     iconColor = colors.primary;
@@ -126,6 +128,7 @@ export const CustomAlertModal: React.FC = () => {
             <Animated.View
               style={[
                 styles.dialogCard,
+            s.shadowDialog,
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.cardBorder,
@@ -168,9 +171,9 @@ export const CustomAlertModal: React.FC = () => {
                           styles.actionListItem,
                           {
                             backgroundColor: isDestructive
-                              ? 'rgba(239, 68, 68, 0.08)'
+                              ? colors.dangerLight
                               : colors.inputBg,
-                            borderColor: isDestructive ? 'rgba(239, 68, 68, 0.3)' : colors.border,
+                            borderColor: isDestructive ? colors.danger : colors.border,
                           },
                         ]}
                         activeOpacity={0.7}
@@ -181,7 +184,7 @@ export const CustomAlertModal: React.FC = () => {
                             styles.actionListIconWrap,
                             {
                               backgroundColor: isDestructive
-                                ? 'rgba(239, 68, 68, 0.15)'
+                                ? colors.dangerLight
                                 : colors.surfaceElevated,
                             },
                           ]}
@@ -189,14 +192,14 @@ export const CustomAlertModal: React.FC = () => {
                           <IconifyIcon
                             name={btnIcon}
                             size={18}
-                            color={isDestructive ? '#EF4444' : colors.primary}
+                            color={isDestructive ? colors.danger : colors.primary}
                           />
                         </View>
                         <Text
                           style={[
                             styles.actionListText,
                             {
-                              color: isDestructive ? '#EF4444' : colors.text,
+                              color: isDestructive ? colors.danger : colors.text,
                               fontWeight: isDestructive ? '700' : '600',
                             },
                           ]}
@@ -206,7 +209,7 @@ export const CustomAlertModal: React.FC = () => {
                         <IconifyIcon
                           name="lucide:chevron-right"
                           size={16}
-                          color={isDestructive ? '#EF4444' : colors.textTertiary}
+                          color={isDestructive ? colors.danger : colors.textTertiary}
                         />
                       </TouchableOpacity>
                     );
@@ -267,7 +270,7 @@ export const CustomAlertModal: React.FC = () => {
                                 styles.dialogBtn,
                                 styles.confirmBtn,
                                 {
-                                  backgroundColor: isDestructive ? '#EF4444' : colors.primary,
+                                  backgroundColor: isDestructive ? colors.danger : colors.primary,
                                 },
                               ]}
                               activeOpacity={0.8}
@@ -276,7 +279,7 @@ export const CustomAlertModal: React.FC = () => {
                               <Text
                                 style={[
                                   styles.confirmBtnText,
-                                  { color: isDestructive ? '#FFFFFF' : primaryContrast },
+                                  { color: primaryContrast },
                                 ]}
                               >
                                 {confirmItem.text}
@@ -294,7 +297,7 @@ export const CustomAlertModal: React.FC = () => {
                         styles.fullBtn,
                         {
                           backgroundColor:
-                            type === 'danger' ? '#EF4444' : colors.primary,
+                            type === 'danger' ? colors.danger : colors.primary,
                         },
                       ]}
                       activeOpacity={0.8}
@@ -305,7 +308,7 @@ export const CustomAlertModal: React.FC = () => {
                           styles.confirmBtnText,
                           {
                             color:
-                              type === 'danger' ? '#FFFFFF' : primaryContrast,
+                              primaryContrast,
                           },
                         ]}
                       >
@@ -326,24 +329,19 @@ export const CustomAlertModal: React.FC = () => {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    backgroundColor: FIXED.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
   },
   dialogCard: {
     width: Math.min(SCREEN_WIDTH - 40, 380),
-    borderRadius: 24,
+    borderRadius: RADII.card,
     borderWidth: 1,
     paddingHorizontal: 22,
     paddingTop: 26,
     paddingBottom: 22,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.4,
-    shadowRadius: 24,
-    elevation: 16,
   },
   iconCircle: {
     width: 54,

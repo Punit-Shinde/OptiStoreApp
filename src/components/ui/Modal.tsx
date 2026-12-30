@@ -2,14 +2,15 @@ import React from 'react';
 import {
   Modal as RNModal,
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { Text } from './Text';
 import { useAppStore } from '../../lib/store';
+import { FIXED, RADII } from '../../styles/global';
 
 export interface ModalProps {
   visible: boolean;
@@ -84,7 +85,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: FIXED.scrim,
     ...Platform.select({
       web: {
         position: 'fixed' as any,
@@ -101,18 +102,13 @@ const styles = StyleSheet.create({
   },
   content: {
     width: '100%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: RADII.card,
+    borderTopRightRadius: RADII.card,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     maxHeight: '88%',
     minHeight: '35%',
     paddingBottom: Platform.OS === 'ios' ? 28 : (Platform.OS === 'android' ? 32 : 8),
-    elevation: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
   },
   header: {
     flexDirection: 'row',

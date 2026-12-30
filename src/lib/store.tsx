@@ -10,7 +10,7 @@ import {
 } from './businessConfig';
 import { SAMPLE_DATA_BY_MODEL } from './modelSampleData';
 import { getStorageItem, clearAllStorage, STORAGE_KEYS } from './storage';
-import { getThemeColors, type ThemeMode, type ThemeColors } from './theme';
+import { getThemeColors, type ThemeMode, type ThemeColors } from '../styles/global';
 import {
   checkPassword,
   checkRecoveryCode,

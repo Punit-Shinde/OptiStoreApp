@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
@@ -10,6 +9,7 @@ import {
   BackHandler,
   Platform,
 } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { useAppStore } from '../lib/store';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/InventoryScreen';
@@ -32,6 +32,8 @@ import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
 import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
+import { FIXED } from '../styles/global';
+import { useStyles } from '../styles/useStyles';
 
 export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
 
@@ -60,6 +62,7 @@ export const AppNavigator: React.FC = () => {
     featureFlags,
     t,
   } = useAppStore();
+  const { s } = useStyles();
 
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
@@ -475,7 +478,7 @@ export const AppNavigator: React.FC = () => {
                 size={20}
                 color={colors.text}
               />
-              {alertsCount > 0 && <View style={styles.alertIndicatorDot} />}
+              {alertsCount > 0 && <View style={[styles.alertIndicatorDot, s.fillDanger]} />}
             </TouchableOpacity>
 
             {/* User Avatar Badge */}
@@ -484,7 +487,7 @@ export const AppNavigator: React.FC = () => {
               activeOpacity={0.8}
               onPress={() => setAccountVisible(true)}
             >
-              <Text style={[styles.headerAvatarText, { color: colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF' }]}>
+              <Text style={[styles.headerAvatarText, { color: colors.onPrimary }]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
             </TouchableOpacity>
@@ -674,10 +677,10 @@ export const AppNavigator: React.FC = () => {
           {/* User Profile Card */}
           <View style={styles.drawerUserSection}>
             <View style={[styles.drawerAvatarCircle, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.drawerAvatarText, { color: colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF' }]}>
+              <Text style={[styles.drawerAvatarText, { color: colors.onPrimary }]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
-              <View style={styles.drawerOnlineDot} />
+              <View style={[styles.drawerOnlineDot, s.fillSuccess]} />
             </View>
             <Text style={[styles.drawerUserName, { color: colors.text }]}>
               {userSession?.name || businessProfile.tradeName || 'Store Manager'}
@@ -718,8 +721,8 @@ export const AppNavigator: React.FC = () => {
                 setPinModalVisible(true);
               }}
             >
-              <View style={[styles.actionIconWrap, { backgroundColor: 'rgba(234, 179, 8, 0.15)' }]}>
-                <IconifyIcon name="lucide:lock" size={18} color="#EAB308" />
+              <View style={[styles.actionIconWrap, s.softWarning]}>
+                <IconifyIcon name="lucide:lock" size={18} color={colors.warning} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.drawerNavText, { color: colors.text }]}>Password & Security</Text>
@@ -733,15 +736,15 @@ export const AppNavigator: React.FC = () => {
 
           {/* Logout Button */}
           <TouchableOpacity
-            style={styles.logoutBtn}
+            style={[styles.logoutBtn, s.softDanger]}
             activeOpacity={0.8}
             onPress={() => {
               setAccountVisible(false);
               logout();
             }}
           >
-            <IconifyIcon name="lucide:log-out" size={18} color="#EF4444" />
-            <Text style={styles.logoutBtnText}>Log Out from Device</Text>
+            <IconifyIcon name="lucide:log-out" size={18} color={colors.danger} />
+            <Text style={[styles.logoutBtnText, s.textDanger]}>Log Out from Device</Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -883,7 +886,6 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EF4444',
   },
   headerAvatarBtn: {
     width: 36,
@@ -1026,9 +1028,8 @@ const styles = StyleSheet.create({
     width: 13,
     height: 13,
     borderRadius: 6.5,
-    backgroundColor: '#10B981',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: FIXED.white,
   },
   drawerUserName: {
     fontSize: 16,
@@ -1073,11 +1074,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
     gap: 8,
   },
   logoutBtnText: {
-    color: '#EF4444',
     fontSize: 13,
     fontWeight: '800',
   },

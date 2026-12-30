@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
   Dimensions,
-  TextInput,
   ScrollView,
 } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
@@ -140,7 +139,7 @@ export const LoginScreen: React.FC = () => {
   const isLightMode = colors.statusBarStyle === 'dark-content';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isLightMode ? '#FFFFFF' : colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -151,7 +150,7 @@ export const LoginScreen: React.FC = () => {
 
         {/* Centered Descriptive Slide Content */}
         <View style={styles.textContainer}>
-          <Text style={[styles.slideDescription, { color: isLightMode ? '#525252' : '#A3A3A3' }]}>
+          <Text style={[styles.slideDescription, { color: colors.textSecondary }]}>
             {SLIDES[activeSlide].description}
           </Text>
 
@@ -166,7 +165,7 @@ export const LoginScreen: React.FC = () => {
                   style={[
                     styles.dot,
                     {
-                      backgroundColor: isActive ? colors.primary : isLightMode ? '#D4D4D4' : '#404040',
+                      backgroundColor: isActive ? colors.primary : colors.control,
                       width: isActive ? 6 : 5,
                       height: isActive ? 6 : 5,
                     },
@@ -185,7 +184,7 @@ export const LoginScreen: React.FC = () => {
             activeOpacity={0.88}
             onPress={() => openForm('signup')}
           >
-            <Text style={[styles.primaryBtnText, { color: isLightMode ? '#FFFFFF' : '#09090B' }]}>Sign Up</Text>
+            <Text style={[styles.primaryBtnText, { color: colors.onPrimary }]}>Sign Up</Text>
           </TouchableOpacity>
 
           {/* 2. Secondary White/Dark Pill Button: Log In */}
@@ -193,14 +192,14 @@ export const LoginScreen: React.FC = () => {
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: isLightMode ? '#FFFFFF' : colors.surface,
-                borderColor: isLightMode ? '#E4E4E7' : colors.border,
+                backgroundColor: colors.raised,
+                borderColor: colors.border,
               },
             ]}
             activeOpacity={0.85}
             onPress={() => openForm('login')}
           >
-            <Text style={[styles.secondaryBtnText, { color: isLightMode ? '#09090B' : colors.text }]}>
+            <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
               Log In
             </Text>
           </TouchableOpacity>
@@ -408,14 +407,8 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    elevation: 3,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.2,

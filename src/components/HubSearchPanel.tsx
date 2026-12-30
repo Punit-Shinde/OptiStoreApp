@@ -1,8 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -11,11 +9,13 @@ import {
   Platform,
   StatusBar,
 } from 'react-native';
-import { type ThemeColors } from '../lib/theme';
+import { Text, TextInput } from './ui/Text';
+import { type ThemeColors } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Badge } from './ui/Badge';
 import { type PrimaryTab, type HubSubRoute } from '../navigation/AppNavigator';
 import { useAppStore } from '../lib/store';
+import { useStyles } from '../styles/useStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -55,11 +55,12 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   isDarkMode,
 }) => {
   const { t } = useAppStore();
+  const { s } = useStyles();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryContrast = colors.onPrimary;
 
   // Animation when activating search
   useEffect(() => {
@@ -469,10 +470,10 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       <TouchableOpacity
         style={[
           styles.bottomSearchTrigger,
+          s.shadowDropdown,
           {
             backgroundColor: colors.surface,
             borderColor: colors.cardBorder,
-            shadowColor: '#000',
           },
         ]}
         activeOpacity={0.85}

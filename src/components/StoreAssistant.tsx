@@ -1,8 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+  Image,
+  Keyboard,
+  Linking,
+  type ScrollView,
+} from 'react-native';
+import { Text, TextInput } from './ui/Text';
 import { useAppStore } from '../lib/store';
 import { generateUUID, getDatabase, logAuditEvent } from '../lib/db';
-import { eyebrow } from '../lib/theme';
+import { eyebrow } from '../styles/global';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 import { shareText } from '../lib/shareSummary';
 import type { PendingChange } from '../lib/assistantCommands';
@@ -31,7 +41,7 @@ interface Props {
 export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, onReviewBill }) => {
   const store = useAppStore();
   const { colors, businessProfile, featureFlags } = store;
-  const onPrimary = colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF';
+  const onPrimary = colors.onPrimary;
   const [input, setInput] = useState('');
   const [example, setExample] = useState('');
   const [busy, setBusy] = useState(false);

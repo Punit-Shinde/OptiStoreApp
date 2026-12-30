@@ -1,18 +1,11 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-  SafeAreaView,
-  ScrollView,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, SafeAreaView, ScrollView } from 'react-native';
+import { Text, TextInput } from './ui/Text';
 import QRCode from 'react-native-qrcode-svg';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { FIXED, RADII, eyebrow } from '../styles/global';
 import { IconifyIcon } from './ui/IconifyIcon';
+import { useStyles } from '../styles/useStyles';
 
 export interface DynamicUpiModalProps {
   visible: boolean;
@@ -36,6 +29,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
   onMarkPending,
 }) => {
   const { colors } = useAppStore();
+  const { s } = useStyles();
   const [utrNumber, setUtrNumber] = useState('');
 
   const amountRupees = (amountPaise / 100).toFixed(2);
@@ -58,7 +52,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
         <SafeAreaView style={styles.modalWrapper}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, s.divided]}>
               <View style={styles.headerLeft}>
                 <View style={[styles.upiIconBadge, { backgroundColor: colors.primaryLight }]}>
                   <IconifyIcon name="lucide:qr-code" size={20} color={colors.primary} />
@@ -89,12 +83,12 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
               {/* 240x240 SVG QR Code with white padding */}
               <View style={styles.qrContainer}>
                 {safeVpa ? (
-                  <View style={[styles.qrWrapper, { borderColor: colors.border, borderWidth: 1 }]}>
+                  <View style={[styles.qrWrapper, s.shadowCard]}>
                     <QRCode
                       value={upiPayload}
                       size={220}
-                      color="#09090B"
-                      backgroundColor="#FFFFFF"
+                      color={FIXED.ink}
+                      backgroundColor={FIXED.white}
                       quietZone={10}
                     />
                   </View>
@@ -140,8 +134,8 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   activeOpacity={0.85}
                   onPress={handleConfirm}
                 >
-                  <IconifyIcon name="lucide:check-circle-2" size={18} color="#FFFFFF" />
-                  <Text style={styles.ctaButtonText}>✓ Payment Received</Text>
+                  <IconifyIcon name="lucide:check-circle-2" size={18} color={colors.onPrimary} />
+                  <Text style={[styles.ctaButtonText, s.textOnPrimary]}>✓ Payment Received</Text>
                 </TouchableOpacity>
 
                 {/* 2. Network Lag: Mark Pending (Amber Outline) */}
@@ -167,7 +161,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: FIXED.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
@@ -189,7 +183,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(150, 150, 150, 0.15)',
   },
   headerLeft: {
     flexDirection: 'row',
@@ -247,12 +240,8 @@ const styles = StyleSheet.create({
   },
   qrWrapper: {
     padding: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 4,
+    backgroundColor: FIXED.white,
+    borderRadius: RADII.notice,
   },
   invoiceNotice: {
     fontSize: 12,
@@ -293,7 +282,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ctaButtonText: {
-    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
   },

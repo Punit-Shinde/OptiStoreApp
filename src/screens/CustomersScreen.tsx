@@ -1,13 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Customer, type CustomerTier } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -26,6 +19,8 @@ import {
   type LedgerEntryItem,
 } from '../lib/khataEngine';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
+import { FIXED } from '../styles/global';
+import { useStyles } from '../styles/useStyles';
 
 export interface CustomersScreenProps {
   onKhataUpdated?: () => void;
@@ -33,8 +28,8 @@ export interface CustomersScreenProps {
 
 export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
   const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode, t } = useAppStore();
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+  const { s } = useStyles();
+  const primaryContrast = colors.onPrimary;
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
 
@@ -313,12 +308,12 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
                   {hasDue && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: '#25D366', borderColor: '#25D366' }]}
+                      style={[styles.actionBtn, s.fillWhatsapp]}
                       activeOpacity={0.8}
                       onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
                     >
-                      <IconifyIcon name="lucide:message-circle" size={14} color="#FFFFFF" />
-                      <Text style={[styles.actionBtnText, { color: '#FFFFFF' }]}>{t.khata.sendReminder}</Text>
+                      <IconifyIcon name="lucide:message-circle" size={14} color={FIXED.ink} />
+                      <Text style={[styles.actionBtnText, s.textOnWhatsapp]}>{t.khata.sendReminder}</Text>
                     </TouchableOpacity>
                   )}
 

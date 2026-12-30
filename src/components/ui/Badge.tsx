@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
+import { View, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
+import { Text } from './Text';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useAppStore } from '../../lib/store';
 

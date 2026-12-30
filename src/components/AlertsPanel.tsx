@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Invoice, type Product } from '../lib/store';
 import { getDatabase } from '../lib/db';

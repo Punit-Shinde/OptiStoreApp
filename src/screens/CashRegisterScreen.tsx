@@ -1,15 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -19,6 +13,7 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
 import { executeSafeCloudBackup } from '../lib/backupEngine';
+import { useStyles } from '../styles/useStyles';
 
 interface CashMovement {
   id: string;
@@ -51,7 +46,7 @@ const initialDenominations: DenominationState = {
 
 export const CashRegisterScreen: React.FC = () => {
   const { colors, themeMode, t, language } = useAppStore();
-  const isDarkMode = colors.statusBarStyle === 'light-content';
+  const { s } = useStyles();
 
   const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);
   const [movements, setMovements] = useState<CashMovement[]>([]);
@@ -466,7 +461,7 @@ export const CashRegisterScreen: React.FC = () => {
               onPress={() => setCashInModalVisible(true)}
             >
               <View style={styles.actionBtnHeader}>
-                <View style={[styles.actionDot, { backgroundColor: '#10B981' }]} />
+                <View style={[styles.actionDot, s.fillSuccess]} />
                 <IconifyIcon name="lucide:arrow-down-circle" size={18} color={colors.text} />
               </View>
               <Text style={[styles.actionBtnText, { color: colors.text }]}>Cash In</Text>
@@ -484,7 +479,7 @@ export const CashRegisterScreen: React.FC = () => {
               onPress={() => setCashOutModalVisible(true)}
             >
               <View style={styles.actionBtnHeader}>
-                <View style={[styles.actionDot, { backgroundColor: '#EF4444' }]} />
+                <View style={[styles.actionDot, s.fillDanger]} />
                 <IconifyIcon name="lucide:arrow-up-circle" size={18} color={colors.text} />
               </View>
               <Text style={[styles.actionBtnText, { color: colors.text }]}>Cash Out</Text>
@@ -527,7 +522,7 @@ export const CashRegisterScreen: React.FC = () => {
                     <IconifyIcon
                       name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
                       size={16}
-                      color={txn.type === 'in' ? '#10B981' : '#EF4444'}
+                      color={txn.type === 'in' ? colors.success : colors.danger}
                     />
                   </View>
 
@@ -635,7 +630,7 @@ export const CashRegisterScreen: React.FC = () => {
               style={{
                 fontSize: 12,
                 fontWeight: '700',
-                color: cashOutCategory === 'EXPENSE' ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                color: cashOutCategory === 'EXPENSE' ? colors.onPrimary : colors.text,
               }}
             >
               Store Expense (Tea/Fuel/Supplies) → P&L Expense
@@ -654,7 +649,7 @@ export const CashRegisterScreen: React.FC = () => {
               style={{
                 fontSize: 12,
                 fontWeight: '700',
-                color: cashOutCategory === 'CASH_FLOAT' ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                color: cashOutCategory === 'CASH_FLOAT' ? colors.onPrimary : colors.text,
               }}
             >
               Owner Drawing / Bank Deposit → Balance Sheet Equity
@@ -707,10 +702,10 @@ export const CashRegisterScreen: React.FC = () => {
             style={[
               styles.varianceBadge,
               liveVariancePaise === 0
-                ? { backgroundColor: isDarkMode ? '#14291E' : '#ECFDF5', borderColor: '#10B981' }
+                ? s.noticeSuccess
                 : liveVariancePaise < 0
-                ? { backgroundColor: isDarkMode ? '#2D1418' : '#FEF2F2', borderColor: '#EF4444' }
-                : { backgroundColor: isDarkMode ? '#2D2314' : '#FFFBEB', borderColor: '#F59E0B' },
+                ? s.noticeDanger
+                : s.noticeWarning,
             ]}
           >
             <IconifyIcon
@@ -724,10 +719,10 @@ export const CashRegisterScreen: React.FC = () => {
               size={18}
               color={
                 liveVariancePaise === 0
-                  ? '#10B981'
+                  ? colors.success
                   : liveVariancePaise < 0
-                  ? '#EF4444'
-                  : '#F59E0B'
+                  ? colors.danger
+                  : colors.warning
               }
             />
             <Text
@@ -736,10 +731,10 @@ export const CashRegisterScreen: React.FC = () => {
                 {
                   color:
                     liveVariancePaise === 0
-                      ? '#10B981'
+                      ? colors.success
                       : liveVariancePaise < 0
-                      ? '#EF4444'
-                      : '#F59E0B',
+                      ? colors.danger
+                      : colors.warning,
                 },
               ]}
             >

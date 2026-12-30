@@ -1,16 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Image,
   PanResponder,
   Modal as RNModal,
   Platform,
 } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
@@ -27,6 +26,8 @@ import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
+import { FIXED } from '../styles/global';
+import { useStyles } from '../styles/useStyles';
 
 export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
 
@@ -50,6 +51,7 @@ export const InventoryScreen: React.FC = () => {
     reloadFromDatabase,
     t,
   } = useAppStore();
+  const { s } = useStyles();
 
   const [activeSegment, setActiveSegment] = useState<InventorySegment>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -437,8 +439,7 @@ export const InventoryScreen: React.FC = () => {
     ]
   );
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryActiveText = colors.onPrimary;
 
   return (
     <View
@@ -1008,7 +1009,7 @@ export const InventoryScreen: React.FC = () => {
 
             {/* Component Picker & Adder */}
             {availableBomCandidates.length > 0 ? (
-              <View style={styles.bomAddSection}>
+              <View style={[styles.bomAddSection, s.divided]}>
                 <Text style={[styles.bomAddLabel, { color: colors.text }]}>Add Component to Recipe:</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bomCandidateScroll}>
                   {availableBomCandidates.map((c) => (
@@ -1171,14 +1172,14 @@ export const InventoryScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={() => setCameraVisible(false)}
       >
-        <View style={[styles.cameraModalContainer, { backgroundColor: '#000000' }]}>
+        <View style={[styles.cameraModalContainer, s.fillCamera]}>
           <View style={styles.cameraHeader}>
             <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
             <TouchableOpacity
               style={styles.cameraCloseBtn}
               onPress={() => setCameraVisible(false)}
             >
-              <IconifyIcon name="lucide:x" size={22} color="#FFFFFF" />
+              <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
             </TouchableOpacity>
           </View>
 
@@ -1482,7 +1483,6 @@ const styles = StyleSheet.create({
   bomAddSection: {
     marginTop: 4,
     borderTopWidth: 1,
-    borderTopColor: '#E4E4E733',
     paddingTop: 8,
   },
   bomAddLabel: {
@@ -1519,7 +1519,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cameraTitle: {
-    color: '#FFFFFF',
+    color: FIXED.white,
     fontSize: 18,
     fontWeight: '700',
   },
@@ -1540,7 +1540,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 24,
     height: 24,
-    borderColor: '#FFFFFF',
+    borderColor: FIXED.white,
   },
   targetTopLeft: {
     top: 0,
@@ -1567,11 +1567,11 @@ const styles = StyleSheet.create({
     borderRightWidth: 3,
   },
   scannerInstructionText: {
-    color: '#FFFFFF',
+    color: FIXED.white,
     fontSize: 13,
     fontWeight: '600',
     marginTop: 24,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: FIXED.photoLabel,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,

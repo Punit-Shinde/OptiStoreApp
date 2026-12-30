@@ -1,17 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Share,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Invoice, type InvoiceStatus } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { FIXED, eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -21,6 +13,7 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { sendInvoiceWhatsApp } from '../lib/messaging';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
+import { useStyles } from '../styles/useStyles';
 
 export interface InvoicesScreenProps {
   onNewBill?: () => void;
@@ -42,8 +35,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     themeMode,
     reloadFromDatabase,
   } = useAppStore();
+  const { s } = useStyles();
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<InvoiceFilter>('ALL');
@@ -257,7 +250,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'ALL' ? (isDarkMode ? '#09090B' : '#FFFFFF') : colors.text },
+                { color: statusFilter === 'ALL' ? colors.onPrimary : colors.text },
               ]}
             >
               All Bills ({totalCount})
@@ -275,7 +268,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'TODAY' ? (isDarkMode ? '#09090B' : '#FFFFFF') : colors.text },
+                { color: statusFilter === 'TODAY' ? colors.onPrimary : colors.text },
               ]}
             >
               Today ({todayCount})
@@ -293,7 +286,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'PAID' ? '#FFFFFF' : colors.text },
+                { color: statusFilter === 'PAID' ? colors.onPrimary : colors.text },
               ]}
             >
               Paid ({paidCount})
@@ -311,7 +304,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'PENDING' ? '#FFFFFF' : colors.text },
+                { color: statusFilter === 'PENDING' ? colors.onPrimary : colors.text },
               ]}
             >
               Pending / Khata ({pendingCount})
@@ -405,12 +398,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                   <View style={styles.actionButtonsRow}>
                     {inv.customerPhone && (
                       <TouchableOpacity
-                        style={[styles.miniActionBtn, { backgroundColor: 'rgba(34, 197, 94, 0.1)' }]}
+                        style={[styles.miniActionBtn, s.softSuccess]}
                         activeOpacity={0.7}
                         onPress={() => handleWhatsApp(inv)}
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                       >
-                        <IconifyIcon name="lucide:message-circle" size={16} color="#22C55E" />
+                        <IconifyIcon name="lucide:message-circle" size={16} color={colors.success} />
                       </TouchableOpacity>
                     )}
 
@@ -434,7 +427,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                       <Text
                         style={[
                           styles.viewReceiptText,
-                          { color: isDarkMode ? '#09090B' : '#FFFFFF' },
+                          { color: colors.onPrimary },
                         ]}
                       >
                         Receipt
@@ -442,7 +435,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                       <IconifyIcon
                         name="lucide:chevron-right"
                         size={14}
-                        color={isDarkMode ? '#09090B' : '#FFFFFF'}
+                        color={colors.onPrimary}
                       />
                     </TouchableOpacity>
                   </View>
@@ -575,12 +568,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
               {/* WhatsApp Share Button */}
               {selectedInvoice.customerPhone && (
                 <TouchableOpacity
-                  style={[styles.modalBtn, { backgroundColor: '#22C55E' }]}
+                  style={[styles.modalBtn, s.fillWhatsapp]}
                   activeOpacity={0.85}
                   onPress={() => handleWhatsApp(selectedInvoice)}
                 >
-                  <IconifyIcon name="lucide:message-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.modalBtnText}>Share on WhatsApp</Text>
+                  <IconifyIcon name="lucide:message-circle" size={18} color={FIXED.ink} />
+                  <Text style={[styles.modalBtnText, s.textOnWhatsapp]}>Share on WhatsApp</Text>
                 </TouchableOpacity>
               )}
 
@@ -611,8 +604,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                   activeOpacity={0.85}
                   onPress={() => handleMarkAsPaid(selectedInvoice)}
                 >
-                  <IconifyIcon name="lucide:check-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.modalBtnText}>Mark as PAID (UPI Received)</Text>
+                  <IconifyIcon name="lucide:check-circle" size={18} color={colors.onPrimary} />
+                  <Text style={[styles.modalBtnText, s.textOnPrimary]}>Mark as PAID (UPI Received)</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -904,7 +897,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalBtnText: {
-    color: '#FFFFFF',
     fontSize: 13.5,
     fontWeight: '800',
   },

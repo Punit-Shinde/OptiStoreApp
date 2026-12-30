@@ -1,14 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../lib/theme';
+import { eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -17,6 +12,7 @@ import { Input } from '../components/ui/Input';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
+import { useStyles } from '../styles/useStyles';
 
 interface StaffWithAttendance extends StaffRow {
   selectedDateStatus: 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'UNMARKED';
@@ -31,7 +27,7 @@ interface StaffWithAttendance extends StaffRow {
 
 export const PayrollScreen: React.FC = () => {
   const { colors, featureFlags, t } = useAppStore();
-  const isDarkMode = colors.statusBarStyle === 'light-content';
+  const { s } = useStyles();
 
   const todayIso = useMemo(() => localDateString(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
@@ -641,7 +637,7 @@ export const PayrollScreen: React.FC = () => {
                         style={[
                           styles.statColVal,
                           {
-                            color: member.netPayablePaise > 0 ? '#10B981' : colors.text,
+                            color: member.netPayablePaise > 0 ? colors.success : colors.text,
                             fontWeight: '900',
                           },
                         ]}
@@ -665,8 +661,8 @@ export const PayrollScreen: React.FC = () => {
                         styles.attBtn,
                         member.selectedDateStatus === 'PRESENT'
                           ? {
-                              backgroundColor: isDarkMode ? '#14291E' : '#ECFDF5',
-                              borderColor: '#10B981',
+                              backgroundColor: colors.successLight,
+                              borderColor: colors.success,
                               borderWidth: 1.5,
                             }
                           : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
@@ -676,13 +672,13 @@ export const PayrollScreen: React.FC = () => {
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         {member.selectedDateStatus === 'PRESENT' && (
-                          <View style={[styles.attDot, { backgroundColor: '#10B981' }]} />
+                          <View style={[styles.attDot, s.fillSuccess]} />
                         )}
                         <Text
                           style={[
                             styles.attBtnText,
                             {
-                              color: member.selectedDateStatus === 'PRESENT' ? '#10B981' : colors.text,
+                              color: member.selectedDateStatus === 'PRESENT' ? colors.success : colors.text,
                               fontWeight: member.selectedDateStatus === 'PRESENT' ? '900' : '600',
                             },
                           ]}
@@ -698,8 +694,8 @@ export const PayrollScreen: React.FC = () => {
                         styles.attBtn,
                         member.selectedDateStatus === 'HALF_DAY'
                           ? {
-                              backgroundColor: isDarkMode ? '#2D2314' : '#FFFBEB',
-                              borderColor: '#F59E0B',
+                              backgroundColor: colors.warningLight,
+                              borderColor: colors.warning,
                               borderWidth: 1.5,
                             }
                           : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
@@ -709,13 +705,13 @@ export const PayrollScreen: React.FC = () => {
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         {member.selectedDateStatus === 'HALF_DAY' && (
-                          <View style={[styles.attDot, { backgroundColor: '#F59E0B' }]} />
+                          <View style={[styles.attDot, s.fillWarning]} />
                         )}
                         <Text
                           style={[
                             styles.attBtnText,
                             {
-                              color: member.selectedDateStatus === 'HALF_DAY' ? '#F59E0B' : colors.text,
+                              color: member.selectedDateStatus === 'HALF_DAY' ? colors.warning : colors.text,
                               fontWeight: member.selectedDateStatus === 'HALF_DAY' ? '900' : '600',
                             },
                           ]}
@@ -731,8 +727,8 @@ export const PayrollScreen: React.FC = () => {
                         styles.attBtn,
                         member.selectedDateStatus === 'ABSENT'
                           ? {
-                              backgroundColor: isDarkMode ? '#2D1418' : '#FEF2F2',
-                              borderColor: '#EF4444',
+                              backgroundColor: colors.dangerLight,
+                              borderColor: colors.danger,
                               borderWidth: 1.5,
                             }
                           : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
@@ -742,13 +738,13 @@ export const PayrollScreen: React.FC = () => {
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         {member.selectedDateStatus === 'ABSENT' && (
-                          <View style={[styles.attDot, { backgroundColor: '#EF4444' }]} />
+                          <View style={[styles.attDot, s.fillDanger]} />
                         )}
                         <Text
                           style={[
                             styles.attBtnText,
                             {
-                              color: member.selectedDateStatus === 'ABSENT' ? '#EF4444' : colors.text,
+                              color: member.selectedDateStatus === 'ABSENT' ? colors.danger : colors.text,
                               fontWeight: member.selectedDateStatus === 'ABSENT' ? '900' : '600',
                             },
                           ]}
@@ -783,12 +779,12 @@ export const PayrollScreen: React.FC = () => {
                     <IconifyIcon
                       name="lucide:check-circle"
                       size={14}
-                      color={isDarkMode ? '#09090B' : '#FAFAFA'}
+                      color={colors.onPrimary}
                     />
                     <Text
                       style={[
                         styles.settleBtnText,
-                        { color: isDarkMode ? '#09090B' : '#FAFAFA' },
+                        { color: colors.onPrimary },
                       ]}
                     >
                       {t.payroll?.settleSalary || "Tankhwah Hisab"}
@@ -843,7 +839,7 @@ export const PayrollScreen: React.FC = () => {
                 style={{
                   fontSize: 12,
                   fontWeight: '700',
-                  color: salaryType === t ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                  color: salaryType === t ? colors.onPrimary : colors.text,
                 }}
               >
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
@@ -910,7 +906,7 @@ export const PayrollScreen: React.FC = () => {
                 style={{
                   fontSize: 12,
                   fontWeight: '700',
-                  color: salaryType === t ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                  color: salaryType === t ? colors.onPrimary : colors.text,
                 }}
               >
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
@@ -1018,7 +1014,7 @@ export const PayrollScreen: React.FC = () => {
             <Text style={[styles.settleSummaryLabel, { color: colors.text, fontWeight: '800' }]}>
               Net Balance Due:
             </Text>
-            <Text style={[styles.settleSummaryVal, { color: '#10B981', fontWeight: '900', fontSize: 16 }]}>
+            <Text style={[styles.settleSummaryVal, { color: colors.success, fontWeight: '900', fontSize: 16 }]}>
               {selectedStaff ? formatRupees(Math.max(0, selectedStaff.netPayablePaise)) : '₹0.00'}
             </Text>
           </View>
@@ -1048,7 +1044,7 @@ export const PayrollScreen: React.FC = () => {
                 style={{
                   fontSize: 11.5,
                   fontWeight: '700',
-                  color: settlePaymentMode === m ? (isDarkMode ? '#09090B' : '#FAFAFA') : colors.text,
+                  color: settlePaymentMode === m ? colors.onPrimary : colors.text,
                 }}
               >
                 {m === 'CASH' ? 'Cash Till' : m === 'UPI' ? 'Store UPI' : 'Bank Transfer'}

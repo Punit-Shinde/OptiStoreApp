@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import { View, StyleSheet, type TextInputProps } from 'react-native';
+import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { getLocalAccount, MIN_PASSWORD_LENGTH } from '../lib/localAccount';

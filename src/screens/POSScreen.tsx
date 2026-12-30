@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, PanResponder } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, PanResponder } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { useAppStore } from '../lib/store';
 import { BillingScreen } from './BillingScreen';
 import { InvoicesScreen } from './InvoicesScreen';
@@ -11,9 +12,8 @@ export const POSScreen: React.FC = () => {
   const { colors, invoices, themeMode } = useAppStore();
   const [activeSegment, setActiveSegment] = useState<POSSegment>('billing');
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
 
-  const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryActiveText = colors.onPrimary;
 
   // Counts for badges
   const totalInvoicesCount = invoices.length;
@@ -118,9 +118,7 @@ export const POSScreen: React.FC = () => {
                   {
                     backgroundColor:
                       activeSegment === 'invoices'
-                        ? isDarkMode
-                          ? 'rgba(0,0,0,0.18)'
-                          : 'rgba(255,255,255,0.25)'
+                        ? colors.onPrimaryTint
                         : pendingInvoicesCount > 0
                         ? colors.dangerLight
                         : colors.inputBg,

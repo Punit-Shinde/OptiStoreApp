@@ -1,13 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
+import { Text } from './src/components/ui/Text';
 import { AppProvider } from './src/lib/store';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { CustomAlertModal } from './src/components/ui/CustomAlertModal';
 import { initDatabaseSchema } from './src/lib/db';
+import { darkColors } from './src/styles/global';
+import { useFonts } from 'expo-font';
+import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular';
+import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
+import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
+import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 
 export default function App() {
   const [isDbReady, setIsDbReady] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fontsLoaded, fontError] = useFonts({
+    PublicSans_400Regular,
+    PublicSans_600SemiBold,
+    PublicSans_700Bold,
+    PublicSans_800ExtraBold,
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -26,6 +39,9 @@ export default function App() {
     };
   }, []);
 
+  // If the font cannot load, carry on with the phone's own font
+  if (!fontsLoaded && !fontError) return <View style={styles.center} />;
+
   if (errorMsg) {
     return (
       <SafeAreaView style={styles.center}>
@@ -40,7 +56,7 @@ export default function App() {
     return (
       <SafeAreaView style={styles.center}>
         <StatusBar barStyle="light-content" />
-        <ActivityIndicator size="large" color="#156DFF" />
+        <ActivityIndicator size="large" color={darkColors.primary} />
         <Text style={styles.loadingText}>Opening your store...</Text>
         <Text style={styles.loadingSub}>This only takes a moment</Text>
       </SafeAreaView>
@@ -58,7 +74,7 @@ export default function App() {
 const styles = StyleSheet.create({
   center: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: darkColors.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -67,22 +83,22 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontSize: 16,
     fontWeight: '700',
-    color: '#F8FAFC',
+    color: darkColors.text,
   },
   loadingSub: {
     marginTop: 6,
     fontSize: 12,
-    color: '#94A3B8',
+    color: darkColors.textSecondary,
   },
   errorTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#EF4444',
+    color: darkColors.danger,
     marginBottom: 8,
   },
   errorSub: {
     fontSize: 13,
-    color: '#CBD5E1',
+    color: darkColors.textSecondary,
     textAlign: 'center',
   },
 });

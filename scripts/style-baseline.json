@@ -1,0 +1,167 @@
+{
+  "src/components/AlertsPanel.tsx": {
+    "inline": 14,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/Coachmarks.tsx": {
+    "inline": 9,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/common/KeyboardAwareContainer.tsx": {
+    "inline": 0,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/DynamicUpiModal.tsx": {
+    "inline": 20,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/HubSearchPanel.tsx": {
+    "inline": 24,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/StoreAssistant.tsx": {
+    "inline": 54,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/ActionPill.tsx": {
+    "inline": 2,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/Badge.tsx": {
+    "inline": 2,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/Button.tsx": {
+    "inline": 3,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/Card.tsx": {
+    "inline": 3,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/CustomAlertModal.tsx": {
+    "inline": 16,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/EmptyState.tsx": {
+    "inline": 2,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/Input.tsx": {
+    "inline": 4,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/Modal.tsx": {
+    "inline": 5,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/QtyStepper.tsx": {
+    "inline": 5,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/components/ui/StatCard.tsx": {
+    "inline": 3,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/navigation/AppNavigator.tsx": {
+    "inline": 51,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/AccountingScreen.tsx": {
+    "inline": 81,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/AccountScreen.tsx": {
+    "inline": 5,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/AnalyticsScreen.tsx": {
+    "inline": 71,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/BillingScreen.tsx": {
+    "inline": 122,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/CashRegisterScreen.tsx": {
+    "inline": 73,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/CustomersScreen.tsx": {
+    "inline": 47,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/InventoryScreen.tsx": {
+    "inline": 88,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/InvoicesScreen.tsx": {
+    "inline": 80,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/KhataScreen.tsx": {
+    "inline": 16,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/LoginScreen.tsx": {
+    "inline": 35,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/PayrollScreen.tsx": {
+    "inline": 82,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/POSScreen.tsx": {
+    "inline": 9,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/ScanReviewScreen.tsx": {
+    "inline": 53,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/SettingsScreen.tsx": {
+    "inline": 129,
+    "sheets": 1,
+    "colours": 0
+  },
+  "src/screens/SuppliersScreen.tsx": {
+    "inline": 42,
+    "sheets": 1,
+    "colours": 0
+  },
+  "App.tsx": {
+    "inline": 0,
+    "sheets": 1,
+    "colours": 0
+  }
+}

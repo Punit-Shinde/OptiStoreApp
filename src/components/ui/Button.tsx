@@ -1,13 +1,13 @@
 import React from 'react';
 import {
   TouchableOpacity,
-  Text,
   StyleSheet,
   ActivityIndicator,
   type StyleProp,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useAppStore } from '../../lib/store';
 
@@ -66,7 +66,6 @@ export const Button: React.FC<ButtonProps> = ({
 }: ButtonProps) => {
   const { colors } = useAppStore();
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const getVariantStyles = () => {
     switch (variant) {
@@ -75,7 +74,7 @@ export const Button: React.FC<ButtonProps> = ({
       case 'outline':
         return { bg: 'transparent', border: colors.border, text: colors.text };
       case 'destructive':
-        return { bg: colors.danger, border: colors.danger, text: '#FFFFFF' };
+        return { bg: colors.danger, border: colors.danger, text: colors.onPrimary };
       case 'ghost':
         return { bg: 'transparent', border: 'transparent', text: colors.text };
       case 'primary':
@@ -83,7 +82,7 @@ export const Button: React.FC<ButtonProps> = ({
         return {
           bg: colors.primary,
           border: colors.primary,
-          text: isDarkMode ? '#09090B' : '#FFFFFF',
+          text: colors.onPrimary,
         };
     }
   };

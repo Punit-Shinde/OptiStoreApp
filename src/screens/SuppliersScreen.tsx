@@ -1,13 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { Text } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -33,8 +26,7 @@ export interface SuppliersScreenProps {
 
 export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated }) => {
   const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, reloadFromDatabase } = useAppStore();
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-  const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
+  const primaryContrast = colors.onPrimary;
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
