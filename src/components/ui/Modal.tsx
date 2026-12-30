@@ -16,9 +16,27 @@ export interface ModalProps {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** Buttons shown before the close button */
+  headerActions?: React.ReactNode;
+  /** Stays below the scrolling content, such as a message box */
+  footer?: React.ReactNode;
+  /** Fills most of the screen whatever the content height */
+  tall?: boolean;
+  scrollRef?: React.RefObject<ScrollView | null>;
+  onContentSizeChange?: () => void;
 }
 
-export const Modal: React.FC<ModalProps> = ({ visible, title, onClose, children }: ModalProps) => {
+export const Modal: React.FC<ModalProps> = ({
+  visible,
+  title,
+  onClose,
+  children,
+  headerActions,
+  footer,
+  tall = false,
+  scrollRef,
+  onContentSizeChange,
+}: ModalProps) => {
   const { colors } = useAppStore();
 
   return (
@@ -36,22 +54,26 @@ export const Modal: React.FC<ModalProps> = ({ visible, title, onClose, children 
       >
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
         
-        <View style={[styles.content, { backgroundColor: colors.surface }]}>
+        <View style={[styles.content, tall && styles.tall, { backgroundColor: colors.surface }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+            {headerActions && <View style={styles.headerActions}>{headerActions}</View>}
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Text style={[styles.closeText, { color: colors.textSecondary }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView
-            style={styles.body}
+            ref={scrollRef}
+            onContentSizeChange={onContentSizeChange}
+            style={[styles.body, tall && { flex: 1 }]}
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
             {children}
           </ScrollView>
+          {footer}
         </View>
       </KeyboardAvoidingView>
     </RNModal>
@@ -103,6 +125,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
+  },
+  tall: {
+    height: '92%',
+    maxHeight: '92%',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 4,
+    marginLeft: 'auto',
+    marginRight: 14,
   },
   closeText: {
     fontSize: 20,

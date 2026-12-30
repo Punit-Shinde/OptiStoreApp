@@ -16,6 +16,7 @@ const TABLES = [
   'sync_outbox',
   'staff',
   'staff_attendance',
+  'assistant_chats',
 ];
 
 // These belong to this phone, not to the backup

@@ -134,10 +134,16 @@ export async function scanAndParseDocument(): Promise<ScanResult | null> {
     return null;
   }
 
-  if (!scannedUri) {
-    return null;
-  }
+  return scannedUri ? parseDocumentImage(scannedUri) : null;
+}
 
+/** All the text ML Kit can find in a photo, read on the phone */
+export async function readTextInPhoto(uri: string): Promise<string> {
+  return (await TextRecognition.recognize(uri)).text || '';
+}
+
+/** Stores a photo of a bill and reads its details, ready for the owner to review */
+export async function parseDocumentImage(scannedUri: string): Promise<ScanResult> {
   // 1. Filesystem Sandboxing: compress and store as WebP
   const relativeImagePath = await compressAndStoreMedia(scannedUri, 'RECEIPT');
   const absolutePath = getAbsoluteMediaPath(relativeImagePath);

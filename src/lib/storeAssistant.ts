@@ -2,18 +2,27 @@ import * as SQLite from 'expo-sqlite';
 import { getContactBalances } from './khataEngine';
 import { checkBackupHealth } from './watchdog';
 import { rupees } from './shareSummary';
+import { localDateString } from './utils';
+import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
 import type { PrimaryTab, Product } from './store';
 
 export type AssistantAction =
   | { label: string; type: 'tab'; tab: PrimaryTab; subRoute?: 'Accounting' | 'Analytics' | 'Settings' }
   | { label: string; type: 'remind'; name: string; phone: string; amountRupees: number }
-  | { label: string; type: 'share'; text: string };
+  | { label: string; type: 'share'; text: string }
+  /** Asks again with this text, for example after picking one of two matching names */
+  | { label: string; type: 'ask'; question: string }
+  /** Opens the browser. The words leave the phone, so it only runs when tapped. */
+  | { label: string; type: 'web'; query: string }
+  | { label: string; type: 'supplierBill' | 'productPhoto'; uri: string };
 
 export interface AssistantAnswer {
   text: string;
   /** Which records the answer was read from, shown under it. */
   source?: string;
   actions?: AssistantAction[];
+  /** A change to save, only after the owner confirms it */
+  confirm?: PendingChange;
 }
 
 export const SUGGESTED_QUESTIONS = [
@@ -21,10 +30,12 @@ export const SUGGESTED_QUESTIONS = [
   'How much did we collect yesterday?',
   'Who has udhar pending?',
   'What sold the most this month?',
+  'What is my profit this month?',
+  'What can you change?',
 ];
 
 const HELP: AssistantAnswer = {
-  text: 'I can answer questions about low stock, stock of an item, sales and collections, pending udhar, supplier dues, top sellers and backups. Try one of the suggestions below.',
+  text: 'I can answer questions about stock, prices, sales, bills, profit, expenses, GST, udhar, supplier dues, staff, the cash drawer and backups. I can also make changes. Ask "What can you change?" to see how.',
 };
 
 type Period = { label: string; start: number; end: number };
@@ -41,7 +52,18 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
   };
   if (/\b(yesterday|kal)\b/.test(q)) return { label: 'yesterday', start: day(-1), end: day(0) };
   if (/\b(today|aaj)\b/.test(q)) return { label: 'today', start: day(0), end: tomorrow };
-  if (/\bthis week\b/.test(q)) return { label: 'this week', start: day(-((now.getDay() + 6) % 7)), end: tomorrow };
+  const sinceMonday = (now.getDay() + 6) % 7;
+  if (/\bthis week\b/.test(q)) return { label: 'this week', start: day(-sinceMonday), end: tomorrow };
+  if (/\b(last|pichle) (week|hafte)\b/.test(q)) return { label: 'last week', start: day(-sinceMonday - 7), end: day(-sinceMonday) };
+  if (/\b(last|pichle) (month|mahine)\b/.test(q)) {
+    return { label: 'last month', start: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(), end: month.start };
+  }
+  const lastDays = parseInt(q.match(/\blast (\d{1,3}) days?\b/)?.[1] || '0', 10);
+  if (lastDays) return { label: `in the last ${lastDays} days`, start: day(1 - lastDays), end: tomorrow };
+  if (/\b(this year|is saal)\b/.test(q)) {
+    const startYear = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
+    return { label: 'this financial year', start: new Date(startYear, 3, 1).getTime(), end: tomorrow };
+  }
   if (/\b(this month|is mahine)\b/.test(q)) return month;
   if (
     /\b(last|previous|pichl\w*|year|saal|week|month|quarter|days?|\d+ (din|weeks?|months?|years?|saal|mahine)|20\d\d|\d{1,2} \d{1,2}|jan\w*|feb\w*|march|april|may|june|july|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/.test(q)
@@ -52,7 +74,7 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
 }
 
 const UNSUPPORTED_PERIOD: AssistantAnswer = {
-  text: 'I can only look up today, yesterday, this week or this month. For other dates, open Business Analytics.',
+  text: 'I can only look up today, yesterday, this or last week, this or last month, the last few days (such as "last 7 days") or this year. For other dates, open Business Analytics.',
   actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Hub', subRoute: 'Analytics' }],
 };
 
@@ -61,13 +83,145 @@ const list = (rows: string[], max = 5) =>
 
 const SALE_FILTER = "transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0";
 
+/** What is on record for a customer, supplier, staff member or product, when the message is only their name. */
+async function describeByName(
+  text: string,
+  db: SQLite.SQLiteDatabase,
+  store: AssistantStore,
+  exact: boolean
+): Promise<AssistantAnswer | null> {
+  const staff = await db.getAllAsync<{ id: string; name: string; role: string; salary_type: string; base_salary: number }>(
+    'SELECT id, name, role, salary_type, base_salary FROM staff WHERE is_active = 1'
+  );
+  const name = text.trim().toLowerCase();
+  const pick = <T extends { name: string }>(rows: T[], code?: (row: T) => string) =>
+    exact ? rows.filter((r) => r.name.trim().toLowerCase() === name) : matching(rows, text, code);
+  const people = [
+    ...pick(store.customers).map((c) => ({ ...c, isCustomer: true })),
+    ...pick(store.suppliers).map((s) => ({ ...s, isCustomer: false })),
+  ];
+  const workers = pick(staff);
+  const items = pick(store.products, (p) => p.sku);
+  const names = [...new Set([...people, ...workers, ...items].map((r) => r.name))];
+  if (!names.length) return null;
+  if (names.length > 1) {
+    return {
+      text: `Which one do you mean?${names.length > 6 ? ' Here are the first 6.' : ''}`,
+      actions: names.slice(0, 6).map((n) => ({ label: n, type: 'ask', question: n })),
+    };
+  }
+
+  const parts: string[] = [];
+  for (const person of people) {
+    const type = person.isCustomer ? 'CUSTOMER' : 'SUPPLIER';
+    const due = (await getContactBalances(db, type)).find((b) => b.id === person.id)?.calculatedBalance || 0;
+    const entries = await db.getAllAsync<{ entry_type: string; amount: number; created_at: number }>(
+      'SELECT entry_type, amount, created_at FROM ledger_entries WHERE contact_id = ? AND is_deleted = 0 ORDER BY created_at DESC LIMIT 3',
+      [person.id]
+    );
+    const owed = person.isCustomer ? 'Owes you' : 'You owe';
+    const rows = [
+      due < 0 ? `Advance paid: ${rupees(-due)}` : `${owed}: ${rupees(due)}`,
+      `Phone: ${person.phone || 'not given'}`,
+      ...entries.map((e) => {
+        const isPayment = e.entry_type === (person.isCustomer ? 'CREDIT' : 'DEBIT');
+        const date = new Date(e.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        return `${date}: ${isPayment ? 'paid' : person.isCustomer ? 'took credit of' : 'billed you'} ${rupees(e.amount)}`;
+      }),
+    ];
+    parts.push(`${person.name}, ${person.isCustomer ? 'customer' : 'supplier'}\n${list(rows)}`);
+  }
+  for (const s of workers) {
+    const today = localDateString();
+    const row = await db.getFirstAsync<{ status: string | null; paid: number }>(
+      `SELECT (SELECT status FROM staff_attendance WHERE staff_id = ? AND date = ?) AS status,
+         (SELECT COALESCE(SUM(amount), 0) FROM ledger_entries
+          WHERE staff_id = ? AND account_category = 'SALARY' AND is_deleted = 0 AND created_at >= ?) AS paid`,
+      [s.id, today, s.id, new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime()]
+    );
+    const rows = [
+      `Today: ${row?.status ? row.status.replace('_', ' ').toLowerCase() : 'not marked'}`,
+      `Pay: ${rupees(s.base_salary)} per ${s.salary_type === 'DAILY' ? 'day' : 'month'}`,
+      `Paid this month: ${rupees(row?.paid || 0)}`,
+    ];
+    parts.push(`${s.name}, ${s.role || 'staff'}\n${list(rows)}`);
+  }
+  for (const p of items) {
+    const inRupees = (value: number) => rupees(Math.round(value * 100));
+    const rows = [
+      `Stock: ${p.stockQuantity} ${p.unit || 'pcs'} (reorder at ${p.reorderLevel})`,
+      `Price before GST: ${inRupees(p.sellingPrice)}`,
+      `Cost: ${inRupees(p.costPrice)}`,
+    ];
+    parts.push(`${p.name}, product\n${list(rows)}`);
+  }
+  const sources = [people.length && 'Khata', workers.length && 'staff records', items.length && 'products'].filter(Boolean);
+  return {
+    text: parts.join('\n\n'),
+    source: sources.join(', '),
+    actions: people.length
+      ? [{ label: 'Open Khata', type: 'tab', tab: 'Khata' }]
+      : items.length
+      ? [{ label: 'View Stock', type: 'tab', tab: 'Inventory' }]
+      : undefined,
+  };
+}
+
 /** Answers a plain-language question from this phone's own records. Nothing is sent anywhere. */
 export async function answerQuestion(
   question: string,
   db: SQLite.SQLiteDatabase,
-  products: Product[]
+  store: AssistantStore
 ): Promise<AssistantAnswer> {
+  const command = await parseCommand(question, db, store);
+  if (command) return command;
+  const webQuery = question.trim().match(/^(?:google|(?:web )?search)(?: (?:on )?(?:the )?(?:web|internet|google|online))?(?: for)? (.+)$/i)?.[1];
+  if (webQuery) {
+    return {
+      text: `Search the web for "${webQuery}"? This opens your browser and sends these words to Google.`,
+      actions: [{ label: 'Search the Web', type: 'web', query: webQuery }],
+    };
+  }
+  const record = await describeByName(question, db, store, true);
+  if (record) return record;
+  const { products } = store;
   const q = question.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+  if (/\bcan (you|i|u)\b.*\b(change|edit|delete|do)\b/.test(q) || /^(help|commands?)$/.test(q)) return { text: COMMAND_HELP };
+
+  // A single bill, by its number
+  const billNo = q.match(/\b(?:bill|invoice) (?:no |number )?(\d+)$/)?.[1];
+  if (billNo) {
+    const bill = store.invoices.find((inv) => parseInt(inv.invoiceNumber.split(/[/-]/).pop() || '', 10) === parseInt(billNo, 10));
+    if (!bill) return { text: `I could not find bill ${billNo}.`, source: 'bills' };
+    return {
+      text:
+        `Bill ${bill.invoiceNumber}, ${bill.date}\nCustomer: ${bill.customerName}\n` +
+        `${list(bill.items.map((i) => `${i.name}: ${i.quantity}`), 10)}\nTotal: ${rupees(Math.round(bill.totalAmount * 100))}\n` +
+        `Status: ${bill.khataAmount ? 'Udhar' : bill.status}`,
+      source: 'bills',
+    };
+  }
+
+  // Price of a named item
+  const priced = q.match(/\b(?:price|rate|cost) (?:of|for) (.+)$/)?.[1] || q.match(/^(.+?) (?:ka |ki )?(?:price|rate|cost)\b/)?.[1];
+  if (priced) {
+    const words = priced.split(' ').filter((w) => !['what', 'is', 'the', 'my', 'selling'].includes(w));
+    const found = words.length
+      ? products.filter((p) => {
+          const parts = `${p.name} ${p.sku}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+          return words.every((w) => parts.some((part) => part.startsWith(w)));
+        })
+      : [];
+    if (!found.length) return { text: `I could not find an item matching "${priced}".`, source: 'products' };
+    const inRupees = (value: number) => rupees(Math.round(value * 100));
+    return {
+      text: list(
+        found.map((p) => `${p.name}: ${inRupees(p.sellingPrice)}, wholesale ${inRupees(p.wholesalePrice ?? p.sellingPrice)}, cost ${inRupees(p.costPrice)}`)
+      ),
+      source: 'products (prices before GST)',
+    };
+  }
 
   // Stock of a named item: every word left after the filler words must appear in the name or SKU.
   // Checked first because item names can contain words like "top".
@@ -115,8 +269,26 @@ export async function answerQuestion(
     };
   }
 
-  if (/\b(udhar|udhaar|khata|owes?|dues?|overdue|lena|credit)\b/.test(q)) {
-    const due = (await getContactBalances(db, 'CUSTOMER')).filter((b) => b.calculatedBalance > 0);
+  if (/\b(udhar|udhaar|khata|owes?|dues?|overdue|lena|credit|balance)\b/.test(q)) {
+    const balances = await getContactBalances(db, 'CUSTOMER');
+    const asked = q.split(' ');
+    const named = balances.filter((b) => b.name.toLowerCase().split(/\s+/).some((part) => part.length > 2 && asked.includes(part)));
+    if (named.length) {
+      return {
+        text: list(
+          named.map((b) =>
+            b.calculatedBalance > 0
+              ? `${b.name} owes ${rupees(b.calculatedBalance)}`
+              : b.calculatedBalance < 0
+              ? `${b.name} has paid ${rupees(-b.calculatedBalance)} in advance`
+              : `${b.name} owes nothing`
+          )
+        ),
+        source: 'Khata, customers',
+        actions: [{ label: 'Open Khata', type: 'tab', tab: 'Khata' }],
+      };
+    }
+    const due = balances.filter((b) => b.calculatedBalance > 0);
     if (!due.length) return { text: 'No customer has udhar pending.', source: 'Khata, customers' };
     const top = due[0];
     return {
@@ -134,9 +306,101 @@ export async function answerQuestion(
   }
 
   if (/\b(drawer|till|galla)\b/.test(q)) {
+    const shift = await db.getFirstAsync<{ opened_at: number; opening_float: number }>(
+      "SELECT opened_at, opening_float FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+    );
+    const actions: AssistantAction[] = [{ label: 'Open Register', type: 'tab', tab: 'Register' }];
+    if (!shift) return { text: 'The cash drawer is not open right now.', source: 'cash register', actions };
+    // Same rules as the Register screen
+    const row = await db.getFirstAsync<{ sales: number; moved: number }>(
+      `SELECT
+         (SELECT COALESCE(SUM(cash_paid), 0) FROM transactions
+          WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid', 'PENDING_UPI') AND is_deleted = 0 AND created_at >= ?) AS sales,
+         (SELECT COALESCE(SUM(CASE
+            WHEN account_category = 'RECEIVABLE' OR (account_category = 'CASH_FLOAT' AND entry_type = 'CREDIT') THEN amount ELSE -amount END), 0)
+          FROM ledger_entries
+          WHERE created_at >= ? AND is_deleted = 0 AND (account_category = 'CASH_FLOAT' OR payment_mode = 'CASH')) AS moved`,
+      [shift.opened_at, shift.opened_at]
+    );
     return {
-      text: 'The Register screen shows the live cash expected in your drawer.',
-      actions: [{ label: 'Open Register', type: 'tab', tab: 'Register' }],
+      text: `The drawer should have ${rupees(shift.opening_float + (row?.sales || 0) + (row?.moved || 0))} in cash.`,
+      source: 'cash register',
+      actions,
+    };
+  }
+
+  if (/\b(staff|labou?rs?|employees?|workers?|attendance|present|absent|salary|salaries|wages?)\b/.test(q)) {
+    const today = localDateString();
+    const staff = await db.getAllAsync<{ name: string; status: string | null; advance: number }>(
+      `SELECT s.name, a.status,
+         (SELECT COALESCE(SUM(amount), 0) FROM ledger_entries
+          WHERE staff_id = s.id AND account_category = 'SALARY' AND is_deleted = 0 AND created_at >= ?) AS advance
+       FROM staff s LEFT JOIN staff_attendance a ON a.staff_id = s.id AND a.date = ?
+       WHERE s.is_active = 1 ORDER BY s.created_at`,
+      [new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime(), today]
+    );
+    if (!staff.length) return { text: 'You have not added any staff yet.', source: 'staff records' };
+    const label: Record<string, string> = { PRESENT: 'present', HALF_DAY: 'half day', ABSENT: 'absent' };
+    return {
+      text: `Staff today:\n${list(
+        staff.map((s) => `${s.name}: ${label[s.status || ''] || 'not marked'}${s.advance ? `, paid ${rupees(s.advance)} this month` : ''}`),
+        20
+      )}`,
+      source: 'staff records',
+    };
+  }
+
+  if (/\b(profit|loss|munafa|accounts?|accounting|hisab|expenses?|kharcha|spent|spend|gst|tax)\b/.test(q)) {
+    const period = parsePeriod(q, 'month');
+    if (!period) return UNSUPPORTED_PERIOD;
+    const range = [period.start, period.end];
+    const actions: AssistantAction[] = [{ label: 'Open Accounting', type: 'tab', tab: 'Hub', subRoute: 'Accounting' }];
+    const spent = await db.getFirstAsync<{ expenses: number; salaries: number }>(
+      `SELECT COALESCE(SUM(CASE WHEN account_category = 'EXPENSE' THEN amount END), 0) AS expenses,
+              COALESCE(SUM(CASE WHEN account_category = 'SALARY' THEN amount END), 0) AS salaries
+       FROM ledger_entries WHERE is_deleted = 0 AND created_at >= ? AND created_at < ?`,
+      range
+    );
+    const expenses = spent?.expenses || 0;
+    const salaries = spent?.salaries || 0;
+    if (/\b(expenses?|kharcha|spent|spend)\b/.test(q)) {
+      return {
+        text: `You spent ${rupees(expenses + salaries)} ${period.label}:\n• Expenses: ${rupees(expenses)}\n• Staff: ${rupees(salaries)}`,
+        source: 'expenses and salaries',
+        actions,
+      };
+    }
+    const totals = await db.getFirstAsync<{ sales: number; tax: number; input: number }>(
+      `SELECT COALESCE(SUM(CASE WHEN ${SALE_FILTER} THEN total_amount END), 0) AS sales,
+              COALESCE(SUM(CASE WHEN ${SALE_FILTER} THEN tax_amount END), 0) AS tax,
+              COALESCE(SUM(CASE WHEN transaction_type = 'PURCHASE' AND status = 'COMPLETED' AND is_deleted = 0 THEN tax_amount END), 0) AS input
+       FROM transactions WHERE created_at >= ? AND created_at < ?`,
+      range
+    );
+    if (/\b(gst|tax)\b/.test(q)) {
+      const net = (totals?.tax || 0) - (totals?.input || 0);
+      return {
+        text:
+          `GST ${period.label}:\n• On sales: ${rupees(totals?.tax || 0)}\n• Paid on purchases: ${rupees(totals?.input || 0)}\n` +
+          `• ${net >= 0 ? 'To pay' : 'Carried forward'}: ${rupees(Math.abs(net))}\n\nCheck with your CA before filing.`,
+        source: 'bills and purchases',
+        actions,
+      };
+    }
+    const cost = await db.getFirstAsync<{ cost: number }>(
+      `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cost
+       FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
+       WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
+         AND t.created_at >= ? AND t.created_at < ?`,
+      range
+    );
+    const net = (totals?.sales || 0) - (cost?.cost || 0) - expenses - salaries;
+    return {
+      text:
+        `${net >= 0 ? 'Profit' : 'Loss'} ${period.label}: ${rupees(Math.abs(net))}\n• Sales before GST: ${rupees(totals?.sales || 0)}\n` +
+        `• Cost of items sold: ${rupees(cost?.cost || 0)}\n• Expenses: ${rupees(expenses)}\n• Staff: ${rupees(salaries)}`,
+      source: 'bills, expenses and salaries',
+      actions,
     };
   }
 
@@ -175,8 +439,8 @@ export async function answerQuestion(
     };
   }
 
-  if (/\b(sales?|sold|sell|collect\w*|cash|upi|earn\w*|bikri|kamai|revenue|bills?)\b/.test(q)) {
-    const period = parsePeriod(q, 'today');
+  if (/\b(analytics|sales?|sold|sell|collect\w*|cash|upi|earn\w*|bikri|kamai|revenue|bills?)\b/.test(q)) {
+    const period = parsePeriod(q, /\banalytics\b/.test(q) ? 'month' : 'today');
     if (!period) return UNSUPPORTED_PERIOD;
     const row = await db.getFirstAsync<{ bills: number; total: number; cash: number; upi: number; khata: number }>(
       `SELECT COUNT(*) AS bills, COALESCE(SUM(net_payable), 0) AS total, COALESCE(SUM(cash_paid), 0) AS cash,
@@ -199,5 +463,10 @@ export async function answerQuestion(
     return { text: `I could not find an item matching "${unknownItem}".`, source: 'stock levels' };
   }
 
-  return HELP;
+  return (
+    (await describeByName(question, db, store, false)) || {
+      ...HELP,
+      actions: [{ label: 'Search the Web', type: 'web', query: question.trim() }],
+    }
+  );
 }

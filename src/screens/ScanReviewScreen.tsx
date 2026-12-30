@@ -48,7 +48,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [gstin, setGstin] = useState(isAutoParsed ? scanResult.data.gstin || '' : '');
   const [invoiceDate, setInvoiceDate] = useState(isAutoParsed ? scanResult.data.invoiceDate || '' : '');
   const [invoiceNumber, setInvoiceNumber] = useState(isAutoParsed ? scanResult.data.invoiceNumber || '' : '');
-  const [selectedSupplierId, setSelectedSupplierId] = useState(suppliers[0]?.id || '');
+  const [selectedSupplierId, setSelectedSupplierId] = useState(
+    // Never guess between suppliers, as the due would go to the wrong one
+    suppliers.length === 1 ? suppliers[0].id : ''
+  );
   const [reviewItems, setReviewItems] = useState<ParsedBillItem[]>(
     isAutoParsed ? scanResult.data.items : []
   );
@@ -95,12 +98,45 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   // Format currency helpers
   const formatRupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 
+  const hasSupplier = () => {
+    if (selectedSupplierId) return true;
+    Alert.alert(
+      'Supplier Needed',
+      suppliers.length ? 'Choose which supplier this bill is from.' : 'Add a supplier in Khata first, so this due has a name.'
+    );
+    return false;
+  };
+
+  const renderSupplierPicker = () => (
+    <View style={{ marginBottom: 10 }}>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary, marginBottom: 6 }]}>Supplier *</Text>
+      {!suppliers.length && <Text style={{ fontSize: 12.5, color: colors.warning }}>Add a supplier in Khata first.</Text>}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {suppliers.map((s) => {
+          const isSelected = s.id === selectedSupplierId;
+          return (
+            <TouchableOpacity
+              key={s.id}
+              style={[styles.skuSelectChip, { borderColor: colors.border }, isSelected && { backgroundColor: colors.primary }]}
+              onPress={() => setSelectedSupplierId(s.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isSelected ? primaryActiveText : colors.text }}>{s.name}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+
   // Mode A: Confirm and Save Inward Stock
   const handleConfirmInwardStock = async () => {
     if (reviewItems.length === 0) {
       Alert.alert('No Items', 'Please add at least one line item before saving inward stock.');
       return;
     }
+    if (!hasSupplier()) return;
 
     try {
       const db = await getDatabase();
@@ -133,7 +169,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
             txId,
             billNumber,
             fy,
-            selectedSupplierId || 'supp-vendor',
+            selectedSupplierId,
             itemsTotalPaise,
             itemsTotalPaise,
             itemsTotalPaise,
@@ -230,10 +266,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
       Alert.alert('Invalid Amount', 'Please enter a valid voucher amount.');
       return;
     }
-    if (voucherPaymentStatus === 'UNPAID' && !selectedSupplierId) {
-      Alert.alert('Supplier Needed', 'Add a supplier in Khata first, so this due has a name.');
-      return;
-    }
+    if (voucherPaymentStatus === 'UNPAID' && !hasSupplier()) return;
 
     try {
       const db = await getDatabase();
@@ -362,6 +395,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           {/* Supplier & Invoice Metadata Block */}
           <Card style={styles.metaCard}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Vendor & Document Details</Text>
+            {renderSupplierPicker()}
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
@@ -561,6 +595,8 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                       </Text>
                     </TouchableOpacity>
                   </View>
+
+                  {voucherPaymentStatus === 'UNPAID' && renderSupplierPicker()}
 
                   <Button
                     title="Save Voucher in 10s"

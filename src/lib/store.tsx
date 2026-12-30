@@ -840,6 +840,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await db.withTransactionAsync(async () => {
       // Clear rows that point at contacts or items first, or the database refuses to delete them
       await db.runAsync('DELETE FROM ledger_entries WHERE contact_id IS NOT NULL OR transaction_id IS NOT NULL');
+      await db.runAsync('DELETE FROM assistant_chats');
       await db.runAsync('DELETE FROM transaction_items');
       await db.runAsync('DELETE FROM transactions');
       await db.runAsync('DELETE FROM bill_of_materials');
@@ -922,6 +923,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Children before parents, or the database refuses to delete them
       await db.runAsync('DELETE FROM ledger_entries');
       await db.runAsync('DELETE FROM bill_of_materials');
+      await db.runAsync('DELETE FROM assistant_chats');
       await db.runAsync('DELETE FROM transaction_items');
       await db.runAsync('DELETE FROM transactions');
       await db.runAsync('DELETE FROM items');

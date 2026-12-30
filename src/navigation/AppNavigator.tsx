@@ -27,6 +27,8 @@ import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { AlertsPanel } from '../components/AlertsPanel';
 import { Coachmarks } from '../components/Coachmarks';
 import { StoreAssistant } from '../components/StoreAssistant';
+import { ScanReviewScreen } from '../screens/ScanReviewScreen';
+import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
 import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
@@ -67,6 +69,7 @@ export const AppNavigator: React.FC = () => {
   const [accountVisible, setAccountVisible] = useState<boolean>(false);
 
   const [assistantVisible, setAssistantVisible] = useState<boolean>(false);
+  const [billToReview, setBillToReview] = useState<ScanResult | null>(null);
 
   // Alerts hidden by the user: a low stock item stays hidden until its stock changes
   const [snoozed, setSnoozed] = useState<{ backupUntil: number; items: Record<string, number> }>({ backupUntil: 0, items: {} });
@@ -359,7 +362,7 @@ export const AppNavigator: React.FC = () => {
             <IconifyIcon name="lucide:message-circle" size={22} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.hubCardTitle, { color: colors.text, marginBottom: 2 }]}>Store Assistant</Text>
-              <Text style={{ fontSize: 12, color: colors.textSecondary }}>Ask about stock, sales or udhar</Text>
+              <Text style={{ fontSize: 12, color: colors.textSecondary }}>Ask a question or make a change by typing</Text>
             </View>
             <IconifyIcon name="lucide:chevron-right" size={18} color={colors.primary} />
           </TouchableOpacity>
@@ -765,14 +768,25 @@ export const AppNavigator: React.FC = () => {
       </Modal>
 
       {/* Store Assistant */}
-      <Modal visible={assistantVisible} title="Store Assistant" onClose={() => setAssistantVisible(false)}>
-        <StoreAssistant
-          onNavigate={(action) => {
-            setAssistantVisible(false);
-            handleNavigateTab(action.tab, action.subRoute ?? null);
-          }}
-        />
-      </Modal>
+      <StoreAssistant
+        visible={assistantVisible}
+        onClose={() => setAssistantVisible(false)}
+        onNavigate={(action) => {
+          setAssistantVisible(false);
+          handleNavigateTab(action.tab, action.subRoute ?? null);
+        }}
+        onReviewBill={(bill) => {
+          setAssistantVisible(false);
+          // iOS cannot open one modal while another is still closing
+          setTimeout(() => setBillToReview(bill), 400);
+        }}
+      />
+
+      {billToReview && (
+        <Modal visible title="Supplier Bill" onClose={() => setBillToReview(null)}>
+          <ScanReviewScreen scanResult={billToReview} onClose={() => setBillToReview(null)} onSaved={() => setBillToReview(null)} />
+        </Modal>
+      )}
 
       {/* User Profile View Modal */}
       <Modal

@@ -412,6 +412,16 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_attendance_date ON staff_attendance(date);
     `);
 
+    // 13b. Store Assistant chats
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS assistant_chats (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        entries TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+
     // Seed default invoice sequence for FY 2026-2027 if absent
     const currentFY = getCurrentFinancialYear();
     const existingSeq = await db.getFirstAsync<InvoiceSequenceRow>(
