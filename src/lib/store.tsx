@@ -95,6 +95,7 @@ export interface InvoiceItem {
   productId: string;
   name: string;
   sku: string;
+  hsnCode?: string;
   price: number;
   originalPrice?: number;
   quantity: number;
@@ -429,7 +430,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .map((ti) => ({
           productId: ti.item_id,
           name: ti.item_name_snapshot,
-          sku: ti.hsn_code_snapshot || '',
+          sku: itemRows.find((row) => row.id === ti.item_id)?.sku || '',
+          hsnCode: ti.hsn_code_snapshot || '0000',
           price: ti.unit_sold_snapshot / 100,
           originalPrice: ti.unit_cost_snapshot / 100,
           quantity: ti.quantity,
@@ -666,7 +668,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                           taxable_amount, tax_total, line_total
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                         [
-                          generateUUID(), inv.id, it.productId, it.name, it.sku || prodMatch?.hsnCode || '0000',
+                          generateUUID(), inv.id, it.productId, it.name, prodMatch?.hsnCode || '0000',
                           Math.round(((it.originalPrice || it.price) || 0) * 100),
                           Math.round(((it.price || 0)) * 100),
                           cgst, sgst, igst, it.quantity,
@@ -1444,7 +1446,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             newId,
             item.productId,
             item.name,
-            prod?.hsnCode || item.sku || '0000',
+            prod?.hsnCode || '0000',
             Math.round(((item.originalPrice || prod?.costPrice || item.price) || 0) * 100),
             Math.round(((item.price || 0)) * 100),
             isInterState ? 0 : cgstRate,

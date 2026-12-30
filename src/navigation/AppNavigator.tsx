@@ -25,8 +25,11 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
+import { AlertsPanel } from '../components/AlertsPanel';
+import { Coachmarks } from '../components/Coachmarks';
+import { StoreAssistant } from '../components/StoreAssistant';
 import { HubSearchPanel } from '../components/HubSearchPanel';
-import { getDatabase } from '../lib/db';
+import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 
 export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
@@ -63,6 +66,41 @@ export const AppNavigator: React.FC = () => {
   const [activeHubSubRoute, setActiveHubSubRoute] = useState<HubSubRoute | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountVisible, setAccountVisible] = useState<boolean>(false);
+
+  const [assistantVisible, setAssistantVisible] = useState<boolean>(false);
+
+  // Alerts hidden by the user: a low stock item stays hidden until its stock changes
+  const [snoozed, setSnoozed] = useState<{ backupUntil: number; items: Record<string, number> }>({ backupUntil: 0, items: {} });
+  const updateSnoozed = (next: typeof snoozed) => {
+    setSnoozed(next);
+    setConfigValue('snoozed_alerts', JSON.stringify(next)).catch((err) =>
+      console.warn('[AppNavigator] Could not save snoozed alerts:', err)
+    );
+  };
+
+  // First-time guide, shown once and only to stores without any bills
+  const [guideVisible, setGuideVisible] = useState<boolean>(false);
+  const [tabBarHeight, setTabBarHeight] = useState<number>(0);
+  const finishGuide = () => {
+    setGuideVisible(false);
+    setActiveTab('POS');
+    setConfigValue('first_time_guide_done', '1').catch((err) =>
+      console.warn('[AppNavigator] Could not save guide status:', err)
+    );
+  };
+
+  useEffect(() => {
+    if (!isLoaded || !isAuthenticated) return;
+    (async () => {
+      try {
+        const saved = await getConfigValue('snoozed_alerts');
+        if (saved) setSnoozed(JSON.parse(saved));
+        if (invoices.length === 0 && !(await getConfigValue('first_time_guide_done'))) setGuideVisible(true);
+      } catch (err) {
+        console.warn('[AppNavigator] Could not load alert and guide settings:', err);
+      }
+    })();
+  }, [isLoaded, isAuthenticated]);
 
   // Hub Universal Search State
   const [hubSearchActive, setHubSearchActive] = useState<boolean>(false);
@@ -110,11 +148,14 @@ export const AppNavigator: React.FC = () => {
   }, [featureFlags.enableCashRegister, featureFlags.enableKhataCRM, activeTab]);
 
   // Alerts Calculation (low-stock, pending invoices & backup watchdog)
-  const lowStockItems = products.filter((p) => p.stockQuantity <= p.reorderLevel);
+  const lowStockItems = products.filter(
+    (p) => p.stockQuantity <= p.reorderLevel && snoozed.items[p.id] !== p.stockQuantity
+  );
+  const showBackupAlert = !backupHealth.isHealthy && Date.now() >= snoozed.backupUntil;
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
   const overdueCustomers = customers.filter((c) => (c.currentBalance || 0) > 0);
   const alertsCount =
-    lowStockItems.length + pendingInvoices.length + (backupHealth.isHealthy ? 0 : 1);
+    lowStockItems.length + pendingInvoices.length + (showBackupAlert ? 1 : 0);
 
   // Search Navigation Handlers
   const handleNavigateTab = (tab: PrimaryTab, subRoute?: HubSubRoute | null) => {
@@ -137,6 +178,14 @@ export const AppNavigator: React.FC = () => {
   // Hardware Android Back Button Handler
   useEffect(() => {
     const onBackPress = () => {
+      if (guideVisible) {
+        finishGuide();
+        return true;
+      }
+      if (assistantVisible) {
+        setAssistantVisible(false);
+        return true;
+      }
       if (hubSearchActive) {
         setHubSearchActive(false);
         setHubSearchQuery('');
@@ -176,6 +225,8 @@ export const AppNavigator: React.FC = () => {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
   }, [
+    guideVisible,
+    assistantVisible,
     hubSearchActive,
     profileModalVisible,
     plansModalVisible,
@@ -295,6 +346,20 @@ export const AppNavigator: React.FC = () => {
               Access administrative modules, cash shifts, accounting, and compliance.
             </Text>
           </View>
+
+          <TouchableOpacity
+            style={[styles.assistantCard, { backgroundColor: colors.primaryLight }]}
+            activeOpacity={0.8}
+            onPress={() => setAssistantVisible(true)}
+            accessibilityRole="button"
+          >
+            <IconifyIcon name="lucide:message-circle" size={22} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.hubCardTitle, { color: colors.text, marginBottom: 2 }]}>Store Assistant</Text>
+              <Text style={{ fontSize: 12, color: colors.textSecondary }}>Ask about stock, sales or udhar</Text>
+            </View>
+            <IconifyIcon name="lucide:chevron-right" size={18} color={colors.primary} />
+          </TouchableOpacity>
 
           {/* 2-Column Action Grid */}
           <View style={styles.hubGrid}>
@@ -426,6 +491,7 @@ export const AppNavigator: React.FC = () => {
 
       {/* 3. Fixed Bottom-Anchored 5-Tab Bar */}
       <View
+        onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
         style={[
           styles.bottomTabBar,
           {
@@ -564,6 +630,17 @@ export const AppNavigator: React.FC = () => {
         </TouchableOpacity>
       </View>
 
+      {guideVisible && tabBarHeight > 0 && (
+        <Coachmarks
+          tabs={(['POS', 'Inventory', 'Register', 'Khata', 'Hub'] as PrimaryTab[]).filter(
+            (tab) =>
+              (tab !== 'Register' || featureFlags.enableCashRegister) && (tab !== 'Khata' || featureFlags.enableKhataCRM)
+          )}
+          tabBarHeight={tabBarHeight}
+          onDone={finishGuide}
+        />
+      )}
+
       {/* 4. Global Quick Search Overlay */}
       {hubSearchActive && (
         <View style={[styles.globalSearchOverlay, { backgroundColor: colors.background }]}>
@@ -684,115 +761,32 @@ export const AppNavigator: React.FC = () => {
       {/* System Notifications & Alerts Modal */}
       <Modal
         visible={alertsVisible}
-        title={`Operational Alerts (${alertsCount})`}
+        title={alertsCount ? `Alerts (${alertsCount})` : 'Alerts'}
         onClose={() => setAlertsVisible(false)}
       >
-        <View style={{ paddingBottom: 8 }}>
-          {alertsCount === 0 ? (
-            <View style={{ alignItems: 'center', padding: 24 }}>
-              <IconifyIcon name="lucide:sparkles" size={32} color={colors.success} />
-              <Text style={[styles.notifTitle, { color: colors.text, marginTop: 8 }]}>All Systems Normal</Text>
-              <Text style={[styles.notifSub, { color: colors.textSecondary, textAlign: 'center', marginTop: 4 }]}>
-                No low stock alerts or pending payments requiring attention.
-              </Text>
-            </View>
-          ) : (
-            <View style={{ gap: 12 }}>
-              {!backupHealth.isHealthy && (
-                <View>
-                  <View style={styles.alertHeaderRow}>
-                    <IconifyIcon name="lucide:cloud-off" size={16} color="#EF4444" />
-                    <Text style={[styles.alertHeaderTitle, { color: '#EF4444' }]}>
-                      Cloud Protection Alert
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={[styles.notifCard, { backgroundColor: 'rgba(239, 68, 68, 0.08)', borderColor: '#EF4444', borderWidth: 1 }]}
-                    onPress={() => {
-                      setAlertsVisible(false);
-                      setActiveTab('Hub');
-                      setActiveHubSubRoute('Settings');
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <IconifyIcon name="lucide:alert-triangle" size={14} color={colors.danger} />
-                        <Text style={[styles.notifItemTitle, { color: colors.danger, fontWeight: '800' }]}>
-                          Cloud Backup Overdue
-                        </Text>
-                      </View>
-                      <Text style={[styles.notifItemSub, { color: colors.text, marginTop: 3 }]}>
-                        {backupHealth.hoursElapsed === Infinity
-                          ? 'No backup recorded yet.'
-                          : `Last backup was ${backupHealth.hoursElapsed} hours ago.`}{' '}
-                        Connect to the internet or back up now from Store Settings.
-                      </Text>
-                    </View>
-                    <Badge label="BACKUP NOW" variant="danger" />
-                  </TouchableOpacity>
-                </View>
-              )}
+        <AlertsPanel
+          backupHealth={backupHealth}
+          showBackup={showBackupAlert}
+          lowStockItems={lowStockItems}
+          pendingInvoices={pendingInvoices}
+          onBackupDone={async () => setBackupHealth(await checkBackupHealth(await getDatabase()))}
+          onRemindLater={() => updateSnoozed({ ...snoozed, backupUntil: Date.now() + 24 * 60 * 60 * 1000 })}
+          onDismissItem={(p) => updateSnoozed({ ...snoozed, items: { ...snoozed.items, [p.id]: p.stockQuantity } })}
+          onOpenInvoices={() => {
+            setAlertsVisible(false);
+            setActiveTab('POS');
+          }}
+        />
+      </Modal>
 
-              {lowStockItems.length > 0 && (
-                <View>
-                  <View style={styles.alertHeaderRow}>
-                    <IconifyIcon name="lucide:alert-triangle" size={16} color="#EF4444" />
-                    <Text style={[styles.alertHeaderTitle, { color: '#EF4444' }]}>
-                      Low Stock Items ({lowStockItems.length})
-                    </Text>
-                  </View>
-                  {lowStockItems.map((p) => (
-                    <TouchableOpacity
-                      key={p.id}
-                      style={[styles.notifCard, { backgroundColor: colors.inputBg }]}
-                      onPress={() => {
-                        setAlertsVisible(false);
-                        setActiveTab('Inventory');
-                      }}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.notifItemTitle, { color: colors.text }]}>{p.name}</Text>
-                        <Text style={[styles.notifItemSub, { color: colors.textSecondary }]}>
-                          Stock: {p.stockQuantity} {p.unit} (Reorder: {p.reorderLevel})
-                        </Text>
-                      </View>
-                      <Badge label={p.stockQuantity === 0 ? 'OUT OF STOCK' : 'LOW STOCK'} variant="danger" />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              {pendingInvoices.length > 0 && (
-                <View style={{ marginTop: 8 }}>
-                  <View style={styles.alertHeaderRow}>
-                    <IconifyIcon name="lucide:receipt" size={16} color="#F59E0B" />
-                    <Text style={[styles.alertHeaderTitle, { color: '#F59E0B' }]}>
-                      Pending Invoices ({pendingInvoices.length})
-                    </Text>
-                  </View>
-                  {pendingInvoices.map((inv) => (
-                    <TouchableOpacity
-                      key={inv.id}
-                      style={[styles.notifCard, { backgroundColor: colors.inputBg }]}
-                      onPress={() => {
-                        setAlertsVisible(false);
-                        setActiveTab('POS');
-                      }}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.notifItemTitle, { color: colors.text }]}>{inv.invoiceNumber}</Text>
-                        <Text style={[styles.notifItemSub, { color: colors.textSecondary }]}>
-                          {inv.customerName} • {inv.date}
-                        </Text>
-                      </View>
-                      <Text style={[styles.notifPrice, { color: '#F59E0B' }]}>₹{inv.totalAmount.toFixed(2)}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-        </View>
+      {/* Store Assistant */}
+      <Modal visible={assistantVisible} title="Store Assistant" onClose={() => setAssistantVisible(false)}>
+        <StoreAssistant
+          onNavigate={(action) => {
+            setAssistantVisible(false);
+            handleNavigateTab(action.tab, action.subRoute ?? null);
+          }}
+        />
       </Modal>
 
       {/* User Profile View Modal */}
@@ -954,6 +948,14 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     marginTop: 4,
   },
+  assistantCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+  },
   hubGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1087,42 +1089,6 @@ const styles = StyleSheet.create({
   logoutBtnText: {
     color: '#EF4444',
     fontSize: 13,
-    fontWeight: '800',
-  },
-  alertHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  alertHeaderTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  notifCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 8,
-  },
-  notifTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  notifSub: {
-    fontSize: 12,
-  },
-  notifItemTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  notifItemSub: {
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  notifPrice: {
-    fontSize: 13.5,
     fontWeight: '800',
   },
 });

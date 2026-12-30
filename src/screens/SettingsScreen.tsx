@@ -245,7 +245,7 @@ export const SettingsScreen: React.FC = () => {
       await loadBackupStatus();
       Alert.alert(
         'Cloud Backup Successful',
-        `Safely uploaded ${result.fileName} (${Math.round(result.sizeBytes / 1024)} KB) to Google Drive appDataFolder.`
+        `Safely uploaded ${result.fileName} (${Math.round(result.sizeBytes / 1024)} KB) to Google Drive.`
       );
     } catch (err: any) {
       console.error('[SettingsScreen] Backup failed:', err);

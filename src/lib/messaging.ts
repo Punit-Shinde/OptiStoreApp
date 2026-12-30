@@ -1,4 +1,5 @@
 import { Linking, Alert } from 'react-native';
+import { shareText } from './shareSummary';
 
 export interface KhataReminderParams {
   customerName: string;
@@ -87,6 +88,34 @@ export async function sendKhataReminderWhatsApp(params: {
       return false;
     }
   }
+}
+
+/**
+ * Opens WhatsApp with a reorder message for the supplier, or the share sheet if no usable number is saved
+ */
+export async function sendReorderRequest(params: {
+  productName: string;
+  sku: string;
+  tradeName: string;
+  supplier?: { name: string; phone: string };
+}): Promise<void> {
+  const { productName, sku, tradeName, supplier } = params;
+  const message =
+    `*Reorder request from ${tradeName}*\n\n` +
+    `${supplier ? `Namaste ${supplier.name},\n` : ''}` +
+    `We need more of: ${productName} (SKU: ${sku}).\n` +
+    'Please share the price and delivery date.';
+
+  const phone = cleanIndianPhoneNumber(supplier?.phone || '');
+  if (phone.length === 10) {
+    try {
+      await Linking.openURL(`https://wa.me/91${phone}?text=${encodeURIComponent(message)}`);
+      return;
+    } catch (err) {
+      console.warn('[Messaging] Could not open WhatsApp for reorder:', err);
+    }
+  }
+  await shareText(message);
 }
 
 /**

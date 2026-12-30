@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Image,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
@@ -15,6 +14,7 @@ import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
+import { StoreHero } from '../components/StoreHero';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 const { width } = Dimensions.get('window');
@@ -83,15 +83,9 @@ export const LoginScreen: React.FC = () => {
       <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} backgroundColor={isLightMode ? '#FFFFFF' : colors.background} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* Top Circular 3D Illustration */}
+        {/* Shopfront illustration */}
         <View style={styles.heroContainer}>
-          <View style={[styles.circleMask, { backgroundColor: isLightMode ? '#F8FAFC' : colors.surface, borderColor: colors.border }]}>
-            <Image
-              source={require('../../assets/onboarding-hero.jpg')}
-              style={styles.heroImage}
-              resizeMode="cover"
-            />
-          </View>
+          <StoreHero size={Math.min(width * 0.72, 280)} />
         </View>
 
         {/* Centered Descriptive Slide Content */}
@@ -149,6 +143,10 @@ export const LoginScreen: React.FC = () => {
               Log In
             </Text>
           </TouchableOpacity>
+
+          <Text style={[styles.trustText, { color: colors.textSecondary }]}>
+            Works without internet • Your data is saved on this phone
+          </Text>
 
           {/* 3. Text Link: Subscription and Privacy Info */}
           <TouchableOpacity
@@ -307,26 +305,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 10,
   },
-  circleMask: {
-    width: width * 0.72,
-    height: width * 0.72,
-    maxWidth: 280,
-    maxHeight: 280,
-    borderRadius: (width * 0.72) / 2,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  heroImage: {
-    width: '100%',
-    height: '100%',
-  },
   textContainer: {
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -381,6 +359,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     letterSpacing: 0.2,
+  },
+  trustText: {
+    fontSize: 12,
+    textAlign: 'center',
   },
   infoLinkBtn: {
     alignItems: 'center',

@@ -11,6 +11,7 @@ import {
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../lib/theme';
+import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -41,7 +42,7 @@ interface ExpenseRow {
 }
 
 export const AccountingScreen: React.FC = () => {
-  const { colors, themeMode, t, language } = useAppStore();
+  const { businessProfile, colors, themeMode, t, language } = useAppStore();
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Period Horizon State
@@ -212,6 +213,57 @@ export const AccountingScreen: React.FC = () => {
 
   const formatRupees = (paise: number) =>
     `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const handleShareSummary = () => {
+    const now = new Date();
+    const period = {
+      today: 'Today',
+      mtd: now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
+      ytd: `${fyLabel} to date`,
+      all: 'All time',
+    }[selectedPeriod];
+    shareText(
+      buildSummary({
+        title: 'Accounts Summary',
+        tradeName: businessProfile.tradeName,
+        gstin: businessProfile.gstin,
+        period,
+        sections: [
+          {
+            heading: 'Profit & Loss',
+            rows: [
+              ['Sales (excl. GST)', formatRupees(grossRevenuePaise)],
+              ['Purchase cost', formatRupees(cogsPaise)],
+              ['Gross profit', formatRupees(grossProfitPaise)],
+              ['Operating expenses', formatRupees(generalExpensesPaise)],
+              ['Staff wages', formatRupees(salaryExpensesPaise)],
+              [`Net profit (${netMargin}%)`, formatRupees(netProfitPaise)],
+            ],
+          },
+          {
+            heading: 'GST',
+            rows: [
+              ['CGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.cgst_total, 0))],
+              ['SGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.sgst_total, 0))],
+              ['IGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.igst_total, 0))],
+              ['Total output tax', formatRupees(totalOutputGstPaise)],
+              ['Input tax credit', formatRupees(itcPaise)],
+              [netGstLiabilityPaise >= 0 ? 'Net GST to pay' : 'Credit carried forward', formatRupees(Math.abs(netGstLiabilityPaise))],
+            ],
+          },
+          ...(gstSummary.length
+            ? [{
+                heading: 'HSN-wise sales',
+                rows: gstSummary.map((h): [string, string] => [
+                  `HSN ${h.hsn_code}`,
+                  `${formatRupees(h.taxable_amount)} + tax ${formatRupees(h.tax_total)}`,
+                ]),
+              }]
+            : []),
+        ],
+      })
+    );
+  };
 
   const handlePromptReceiptOptions = () => {
     promptProductImageOptions(
@@ -753,6 +805,14 @@ export const AccountingScreen: React.FC = () => {
           </View>
         )}
       </Modal>
+
+      <Button
+        title="Share Summary with CA / Partner"
+        icon={<IconifyIcon name="lucide:arrow-up-right" size={16} color={colors.text} />}
+        variant="outline"
+        disabled={isLoading}
+        onPress={handleShareSummary}
+      />
     </ScrollView>
   );
 };

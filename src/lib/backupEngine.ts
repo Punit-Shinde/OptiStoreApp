@@ -87,7 +87,7 @@ export async function executeSafeCloudBackup(
   db: SQLite.SQLiteDatabase
 ): Promise<{ fileName: string; sizeBytes: number }> {
   if (!isGoogleSignInAvailable()) {
-    throw new Error('Google Drive cloud backup requires a standalone APK build (eas:build). In Expo Go, please use the "Export / Share .db File" button below to export your complete database.');
+    throw new Error('Google Drive backup is not available in this version of the app. Use "Export / Share Backup File" in Store Settings instead.');
   }
 
   configureGoogleSignIn();

@@ -18,6 +18,7 @@ import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { QtyStepper } from '../components/ui/QtyStepper';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -722,13 +723,7 @@ export const InventoryScreen: React.FC = () => {
         <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
           Current Stock: {selectedProduct?.stockQuantity} {selectedProduct?.unit || 'PCS'}
         </Text>
-        <Input
-          label="Adjustment Quantity"
-          value={adjustDelta}
-          onChangeText={setAdjustDelta}
-          keyboardType="numeric"
-          placeholder="10"
-        />
+        <QtyStepper value={adjustDelta} onChange={setAdjustDelta} quickAdds={[10, 50, 100]} />
         <View style={styles.modalBtnRow}>
           <Button
             title="➖ Reduce Stock"

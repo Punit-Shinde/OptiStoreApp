@@ -150,7 +150,7 @@ export function generateReceiptText(
         it.price,
         it.total,
         config,
-        it.sku
+        it.hsnCode
       )
     );
   }

@@ -10,8 +10,10 @@ import {
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../lib/theme';
+import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase } from '../lib/db';
 
@@ -52,7 +54,7 @@ interface AnalyticsMetrics {
 }
 
 export const AnalyticsScreen: React.FC = () => {
-  const { colors, themeMode } = useAppStore();
+  const { colors, businessProfile } = useAppStore();
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const [timeRange, setTimeRange] = useState<TimeHorizon>('30D');
@@ -295,6 +297,40 @@ export const AnalyticsScreen: React.FC = () => {
 
   const formatRupeesShort = (paise: number) =>
     `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+
+  const handleShareSummary = () =>
+    shareText(
+      buildSummary({
+        title: 'Business Summary',
+        tradeName: businessProfile.tradeName,
+        period: { '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days', YTD: `${fyLabel} to date` }[timeRange],
+        sections: [
+          {
+            heading: 'Performance',
+            rows: [
+              ['Sales (excl. GST)', formatRupees(metrics.revenuePaise)],
+              ['Bills', String(metrics.transactionCount)],
+              ['Units sold', String(metrics.totalUnitsSold)],
+              [`Net profit (${metrics.netMarginPct}%)`, formatRupees(metrics.netProfitPaise)],
+            ],
+          },
+          {
+            heading: 'Payments (incl. GST)',
+            rows: [
+              ['UPI', formatRupees(tenders.upiPaise)],
+              ['Cash', formatRupees(tenders.cashPaise)],
+              ['On udhar', formatRupees(tenders.khataPaise)],
+            ],
+          },
+          ...(topProducts.length
+            ? [{
+                heading: 'Top products',
+                rows: topProducts.map((p): [string, string] => [p.name, `${p.total_qty_sold} sold, ${formatRupees(p.total_revenue_paise)} incl. GST`]),
+              }]
+            : []),
+        ],
+      })
+    );
 
   // Quick Action Dialog Handlers with Live SQLite Numbers
   const handleShowSalesAnalytics = () => {
@@ -644,6 +680,14 @@ export const AnalyticsScreen: React.FC = () => {
           ))
         )}
       </Card>
+
+      <Button
+        title="Share Summary with CA / Partner"
+        icon={<IconifyIcon name="lucide:arrow-up-right" size={16} color={colors.text} />}
+        variant="outline"
+        disabled={isLoading}
+        onPress={handleShareSummary}
+      />
     </ScrollView>
   );
 };
