@@ -540,7 +540,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                 key={cat}
                 style={[
                   styles.categoryChip,
-                  isActive ? [s.fillPrimary, s.linePrimary] : [s.fillSurface, s.line],
+                  isActive ? s.fillSelected : [s.fillSurface, s.line],
                 ]}
                 activeOpacity={0.7}
                 onPress={() => setSelectedCategory(cat)}
@@ -548,7 +548,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                 <Text
                   style={[
                     styles.categoryChipText,
-                    isActive ? [s.textOnPrimary, s.weight800] : [s.textMuted, s.weight600],
+                    isActive ? [s.textSelected, s.weight800] : [s.textMuted, s.weight600],
                   ]}
                 >
                   {cat}

@@ -44,7 +44,7 @@ export function Tabs<T extends string>({ options, value, onChange, bar = false }
                 <IconifyIcon
                   name={o.icon}
                   size={15}
-                  color={active ? colors.onPrimary : o.iconTone ? colors[o.iconTone] : colors.textSecondary}
+                  color={active ? colors.primary : o.iconTone ? colors[o.iconTone] : colors.textSecondary}
                 />
               ) : null}
               <Text style={[s.tabText, active && s.tabTextActive]} numberOfLines={1}>
@@ -62,7 +62,7 @@ export function Tabs<T extends string>({ options, value, onChange, bar = false }
                   <Text
                     style={[
                       s.tabBadgeText,
-                      active && s.textOnPrimary,
+                      active && s.textSelected,
                       tone === 'danger' && s.textDanger,
                       tone === 'warning' && s.textWarning,
                     ]}

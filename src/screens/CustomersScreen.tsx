@@ -22,7 +22,6 @@ import {
   type LedgerEntryItem,
 } from '../lib/khataEngine';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
-import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
 import { customersStyles as styles } from '../styles/screens';
 
@@ -334,7 +333,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                       activeOpacity={0.8}
                       onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
                     >
-                      <IconifyIcon name="lucide:message-circle" size={14} color={FIXED.ink} />
+                      <IconifyIcon name="lucide:message-circle" size={14} color={colors.success} />
                       <Text style={[styles.actionBtnText, s.textOnWhatsapp]}>{t.khata.sendReminder}</Text>
                     </TouchableOpacity>
                   )}
@@ -411,11 +410,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
               key={t.id}
               style={[
                 styles.tierChip,
-                tier === t.id ? s.fillPrimary : s.fillInput,
+                tier === t.id ? s.fillSelected : s.fillInput,
               ]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
-              <Text style={[tier === t.id ? s.textOnPrimary : s.text, s.size11, s.weight700]}>
+              <Text style={[tier === t.id ? s.textSelected : s.text, s.size11, s.weight700]}>
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -459,11 +458,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   key={m}
                   style={[
                     styles.tierChip,
-                    paymentMode === m ? s.fillPrimary : s.fillInput,
+                    paymentMode === m ? s.fillSelected : s.fillInput,
                   ]}
                   onPress={() => setPaymentMode(m)}
                 >
-                  <Text style={[paymentMode === m ? s.textOnPrimary : s.text, s.size12, s.weight700]}>
+                  <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
                     {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
                   </Text>
                 </TouchableOpacity>

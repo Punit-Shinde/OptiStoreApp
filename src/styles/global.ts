@@ -21,7 +21,6 @@ export const FIXED = {
   white: '#FFFFFF',
   black: '#000000',
   ink: '#09090B',
-  whatsapp: '#25D366',
   /** Behind popups */
   scrim: 'rgba(0, 0, 0, 0.6)',
   /** Labels on top of a photo or the camera */
@@ -46,12 +45,14 @@ export interface ThemeColors {
   textSecondary: string;
   textTertiary: string;
   primary: string;
+  /** Fill of solid buttons. In dark mode `primary` is a paler shade made for text and icons */
+  primaryFill: string;
   primaryLight: string;
   primaryDark: string;
-  /** Text and icons on a solid primary or status colour */
+  /** Text and icons on primaryFill */
   onPrimary: string;
-  /** Count badge inside a solid primary button */
-  onPrimaryTint: string;
+  /** Text and icons on a solid status colour */
+  onStatus: string;
   accent: string;
   success: string;
   successLight: string;
@@ -79,23 +80,24 @@ export interface ThemeColors {
 }
 
 export const lightColors: ThemeColors = {
-  background: '#FFFFFF',
-  surface: '#F4F4F5',
-  surfaceElevated: '#FFFFFF',
-  raised: '#FFFFFF',
-  raisedStrong: '#FFFFFF',
-  control: '#E4E4E7',
-  card: '#F4F4F5',
-  cardBorder: '#E4E4E7',
-  text: '#09090B',
-  textSecondary: '#71717A',
-  textTertiary: '#A1A1AA',
-  primary: '#4F46E5',
-  primaryLight: '#EEF2FF',
-  primaryDark: '#4338CA',
+  background: '#F1F2F5',
+  surface: '#FFFFFF',
+  surfaceElevated: '#F4F5F7',
+  raised: '#F4F5F7',
+  raisedStrong: '#E9EBEF',
+  control: '#E4E6EB',
+  card: '#FFFFFF',
+  cardBorder: '#E4E6EB',
+  text: '#14161A',
+  textSecondary: '#525966',
+  textTertiary: '#646C7B',
+  primary: '#4338CA',
+  primaryFill: '#4338CA',
+  primaryLight: '#EAEBFD',
+  primaryDark: '#3730A3',
   onPrimary: '#FFFFFF',
-  onPrimaryTint: 'rgba(255, 255, 255, 0.25)',
-  accent: '#E4E4E7',
+  onStatus: '#FFFFFF',
+  accent: '#E4E6EB',
   // The darker shades: `dark` is too pale for small text on our greys (below 4.5:1), except red
   success: PALETTE.success.darker,
   successLight: PALETTE.success.lighter,
@@ -105,57 +107,58 @@ export const lightColors: ThemeColors = {
   dangerLight: PALETTE.error.lighter,
   info: PALETTE.info.darker,
   infoLight: PALETTE.info.lighter,
-  border: '#E4E4E7',
-  divider: '#E4E4E7',
-  inputBg: '#F4F4F5',
-  inputBorder: '#E4E4E7',
-  fieldOutline: '#B4B4BB',
+  border: '#DFE2E8',
+  divider: '#E9EBEF',
+  inputBg: '#F4F5F7',
+  inputBorder: '#D5D9E0',
+  fieldOutline: '#868D9A',
   chart1: '#4F46E5',
   chart2: '#C77700',
   chart3: '#00938F',
   chartPast: '#8E8E98',
-  tabBarBg: '#09090B',
-  tabBarBorder: '#27272A',
+  tabBarBg: '#FFFFFF',
+  tabBarBorder: '#DFE2E8',
   statusBarStyle: 'dark-content',
 };
 
 export const darkColors: ThemeColors = {
-  background: '#121212',
-  surface: '#1E1E1E',
-  surfaceElevated: '#262626',
-  raised: '#262626',
-  raisedStrong: '#333333',
-  control: '#333333',
-  card: '#1E1E1E',
-  cardBorder: '#333333',
-  text: '#F4F4F5',
-  textSecondary: '#A1A1AA',
-  textTertiary: '#85858F',
-  primary: '#818CF8',
-  primaryLight: '#2A2B45',
-  primaryDark: '#6366F1',
-  onPrimary: FIXED.ink,
-  onPrimaryTint: 'rgba(0, 0, 0, 0.18)',
-  accent: '#2E2E2E',
+  background: '#0D0E11',
+  surface: '#191B20',
+  surfaceElevated: '#24272E',
+  raised: '#24272E',
+  raisedStrong: '#30343D',
+  control: '#30343D',
+  card: '#191B20',
+  cardBorder: '#2A2D35',
+  text: '#F1F2F5',
+  textSecondary: '#A9AFBB',
+  textTertiary: '#8B92A0',
+  primary: '#A5ABFF',
+  primaryFill: '#5753DB',
+  primaryLight: '#292B4D',
+  primaryDark: '#4338CA',
+  onPrimary: '#FFFFFF',
+  onStatus: FIXED.ink,
+  accent: '#24272E',
   success: PALETTE.success.main,
-  successLight: '#1E3226',
+  successLight: '#16301F',
   warning: PALETTE.warning.main,
-  warningLight: '#392F1A',
+  warningLight: '#352A12',
   danger: PALETTE.error.main,
-  dangerLight: '#352420',
+  dangerLight: '#3A201B',
   info: PALETTE.info.main,
-  infoLight: '#1D3031',
-  border: '#333333',
-  divider: '#333333',
-  inputBg: '#262626',
-  inputBorder: '#3D3D3D',
-  fieldOutline: '#5A5A5A',
+  infoLight: '#14302F',
+  border: '#30343D',
+  divider: '#2A2D35',
+  inputBg: '#24272E',
+  inputBorder: '#3B404A',
+  fieldOutline: '#6B7280',
   chart1: '#818CF8',
   chart2: '#C77700',
   chart3: '#00A09B',
   chartPast: '#85858F',
-  tabBarBg: '#161616',
-  tabBarBorder: '#2A2A2A',
+  tabBarBg: '#191B20',
+  tabBarBorder: '#2A2D35',
   statusBarStyle: 'light-content',
 };
 
@@ -216,7 +219,7 @@ const shadow = (isDark: boolean, y: number, opacity: number, radius: number, ele
 function createStyles(c: ThemeColors) {
   const isDark = c.statusBarStyle === 'light-content';
   return StyleSheet.create({
-    shadowCard: isDark ? {} : shadow(false, 6, 0.14, 14, 3),
+    shadowCard: isDark ? {} : shadow(false, 2, 0.12, 8, 1),
     shadowDropdown: shadow(isDark, 12, 0.2, 22, 8),
     shadowDialog: shadow(isDark, 20, 0.24, 36, 12),
 
@@ -224,6 +227,7 @@ function createStyles(c: ThemeColors) {
     textWarning: { color: c.warning },
     textDanger: { color: c.danger },
     textOnPrimary: { color: c.onPrimary },
+    textOnStatus: { color: c.onStatus },
 
     fillSuccess: { backgroundColor: c.success },
     fillWarning: { backgroundColor: c.warning },
@@ -258,7 +262,10 @@ function createStyles(c: ThemeColors) {
     fillElevated: { backgroundColor: c.surfaceElevated },
     fillInput: { backgroundColor: c.inputBg },
     fillNone: { backgroundColor: 'transparent' },
-    fillPrimary: { backgroundColor: c.primary },
+    fillPrimary: { backgroundColor: c.primaryFill },
+    // The chosen option in a row of choices. Solid primary is only for the main action
+    fillSelected: { backgroundColor: c.primaryLight, borderColor: c.primary },
+    textSelected: { color: c.primary },
     fillRaised: { backgroundColor: c.raised },
     fillRaisedStrong: { backgroundColor: c.raisedStrong },
     fillScrim: { backgroundColor: FIXED.scrim },
@@ -359,8 +366,8 @@ function createStyles(c: ThemeColors) {
     wrap: { flexWrap: 'wrap' },
 
     // Card
-    card: { backgroundColor: c.card, borderColor: c.cardBorder, borderRadius: RADII.card, padding: 16 },
-    cardElevated: { backgroundColor: c.surfaceElevated },
+    card: { backgroundColor: c.card, borderWidth: 1, borderColor: c.cardBorder, borderRadius: RADII.card, padding: 16 },
+    cardElevated: { backgroundColor: isDark ? c.surfaceElevated : c.card },
 
     // Stat card
     stat: { flex: 1, minWidth: 140, margin: 4 },
@@ -388,7 +395,7 @@ function createStyles(c: ThemeColors) {
     buttonSm: { minHeight: 36, paddingVertical: 7, paddingHorizontal: 12 },
     buttonMd: { minHeight: 46, paddingVertical: 10, paddingHorizontal: 16 },
     buttonLg: { minHeight: 52, paddingVertical: 13, paddingHorizontal: 20 },
-    buttonPrimary: { backgroundColor: c.primary, borderColor: c.primary },
+    buttonPrimary: { backgroundColor: c.primaryFill, borderColor: c.primaryFill },
     buttonSecondary: { backgroundColor: c.surfaceElevated, borderColor: c.border },
     buttonOutline: { backgroundColor: 'transparent', borderColor: c.fieldOutline },
     buttonDestructive: { backgroundColor: c.danger, borderColor: c.danger },
@@ -410,7 +417,7 @@ function createStyles(c: ThemeColors) {
       justifyContent: 'center',
       backgroundColor: c.border,
     },
-    pillPrimary: { backgroundColor: c.primary },
+    pillPrimary: { backgroundColor: c.primaryFill },
     pillText: { fontSize: 12.5, fontWeight: '700', color: c.text },
     dimmed: { opacity: 0.5 },
 
@@ -427,7 +434,7 @@ function createStyles(c: ThemeColors) {
 
     // Tabs
     tabsBar: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.border, backgroundColor: c.surface },
-    tabsTrack: { padding: 4, borderRadius: RADII.pill, overflow: 'hidden', backgroundColor: isDark ? c.surfaceElevated : c.control },
+    tabsTrack: { padding: 4, borderRadius: RADII.pill, overflow: 'hidden', backgroundColor: isDark ? c.background : c.raisedStrong },
     tabsInner: { flexGrow: 1, flexDirection: 'row', gap: 4 },
     tab: {
       flexGrow: 1,
@@ -439,11 +446,11 @@ function createStyles(c: ThemeColors) {
       paddingHorizontal: 12,
       borderRadius: RADII.pill,
     },
-    tabActive: { backgroundColor: c.primary },
+    tabActive: { backgroundColor: isDark ? c.raisedStrong : c.card },
     tabText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
-    tabTextActive: { fontWeight: '700', color: c.onPrimary },
+    tabTextActive: { fontWeight: '700', color: c.primary },
     tabBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADII.pill, backgroundColor: c.border },
-    tabBadgeActive: { backgroundColor: c.onPrimaryTint },
+    tabBadgeActive: { backgroundColor: c.primaryLight },
     tabBadgeText: { fontSize: 11, fontWeight: '800', color: c.textSecondary },
 
     // Quantity stepper
@@ -574,7 +581,7 @@ function createStyles(c: ThemeColors) {
     calendarCell: { width: '14.28%', height: 44, alignItems: 'center', justifyContent: 'center' },
     calendarDay: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
     calendarToday: { borderColor: c.primary },
-    calendarSelected: { backgroundColor: c.primary },
+    calendarSelected: { backgroundColor: c.primaryFill },
     calendarDayText: { fontSize: 14, fontWeight: '600', color: c.text },
     calendarBlocked: { opacity: 0.35 },
 
@@ -644,8 +651,8 @@ function createStyles(c: ThemeColors) {
     dayStepperField: { flex: 1, marginBottom: 0 },
     dayStepperButton: { width: 44, height: 50, marginTop: 6, alignItems: 'center', justifyContent: 'center', borderRadius: RADII.field, backgroundColor: c.raisedStrong },
 
-    fillWhatsapp: { backgroundColor: FIXED.whatsapp, borderColor: FIXED.whatsapp },
-    textOnWhatsapp: { color: FIXED.ink },
+    fillWhatsapp: { backgroundColor: c.successLight, borderColor: c.successLight },
+    textOnWhatsapp: { color: c.success },
   });
 }
 

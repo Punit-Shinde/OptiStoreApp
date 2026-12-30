@@ -356,14 +356,14 @@ export const SettingsScreen: React.FC = () => {
                     key={p.id}
                     style={[
                       styles.pillBtn,
-                      isSelected ? [s.fillPrimary, s.linePrimary] : [s.fillElevated, s.line],
+                      isSelected ? s.fillSelected : [s.fillElevated, s.line],
                     ]}
                     onPress={() => setPaperWidth(p.id)}
                   >
-                    <Text style={[styles.pillBtnText, isSelected ? s.textOnPrimary : s.text]}>
+                    <Text style={[styles.pillBtnText, isSelected ? s.textSelected : s.text]}>
                       {p.label}
                     </Text>
-                    <Text style={[s.size11, isSelected ? s.textOnPrimary : s.textMuted, s.mt2]}>
+                    <Text style={[s.size11, isSelected ? s.textSelected : s.textMuted, s.mt2]}>
                       {p.desc}
                     </Text>
                   </TouchableOpacity>
@@ -385,12 +385,12 @@ export const SettingsScreen: React.FC = () => {
                     key={iface.id}
                     style={[
                       styles.pillBtn,
-                      isSelected ? [s.fillPrimary, s.linePrimary] : [s.fillElevated, s.line],
+                      isSelected ? s.fillSelected : [s.fillElevated, s.line],
                     ]}
                     onPress={() => setPrinterInterface(iface.id)}
                   >
-                    <IconifyIcon name={iface.icon} size={14} color={isSelected ? colors.onPrimary : colors.text} />
-                    <Text style={[styles.pillBtnText, isSelected ? s.textOnPrimary : s.text, s.mt3]}>
+                    <IconifyIcon name={iface.icon} size={14} color={isSelected ? colors.primary : colors.text} />
+                    <Text style={[styles.pillBtnText, isSelected ? s.textSelected : s.text, s.mt3]}>
                       {iface.label}
                     </Text>
                   </TouchableOpacity>
@@ -430,14 +430,14 @@ export const SettingsScreen: React.FC = () => {
                     key={rm.id}
                     style={[
                       styles.pillBtn,
-                      isSelected ? [s.fillPrimary, s.linePrimary] : [s.fillElevated, s.line],
+                      isSelected ? s.fillSelected : [s.fillElevated, s.line],
                     ]}
                     onPress={() => setRupeeMode(rm.id)}
                   >
-                    <Text style={[styles.pillBtnText, isSelected ? s.textOnPrimary : s.text]}>
+                    <Text style={[styles.pillBtnText, isSelected ? s.textSelected : s.text]}>
                       {rm.label}
                     </Text>
-                    <Text style={[s.size11, isSelected ? s.textOnPrimary : s.textMuted, s.mt2]}>
+                    <Text style={[s.size11, isSelected ? s.textSelected : s.textMuted, s.mt2]}>
                       {rm.desc}
                     </Text>
                   </TouchableOpacity>
@@ -642,21 +642,21 @@ export const SettingsScreen: React.FC = () => {
 
         <View style={[styles.segmentedRow, s.line]}>
           <TouchableOpacity
-            style={[styles.segmentBtn, language === 'en_simple' && s.fillPrimary]}
+            style={[styles.segmentBtn, language === 'en_simple' && s.fillSelected]}
             onPress={() => setLanguage('en_simple')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.segmentText, language === 'en_simple' ? s.textOnPrimary : s.textMuted]}>
+            <Text style={[styles.segmentText, language === 'en_simple' ? s.textSelected : s.textMuted]}>
               {t.settings.englishSimple}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.segmentBtn, language === 'hinglish' && s.fillPrimary]}
+            style={[styles.segmentBtn, language === 'hinglish' && s.fillSelected]}
             onPress={() => setLanguage('hinglish')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.segmentText, language === 'hinglish' ? s.textOnPrimary : s.textMuted]}>
+            <Text style={[styles.segmentText, language === 'hinglish' ? s.textSelected : s.textMuted]}>
               {t.settings.hinglish}
             </Text>
           </TouchableOpacity>
@@ -759,7 +759,7 @@ export const SettingsScreen: React.FC = () => {
                     key={t.id}
                     style={[
                       styles.themeBtn,
-                      isActive ? [s.fillPrimary, s.linePrimary] : [s.fillElevated, s.line],
+                      isActive ? s.fillSelected : [s.fillElevated, s.line],
                     ]}
                     onPress={() => setThemeMode(t.id)}
                   >
@@ -767,10 +767,10 @@ export const SettingsScreen: React.FC = () => {
                       <IconifyIcon
                         name={t.icon}
                         size={14}
-                        color={isActive ? colors.onPrimary : colors.text}
+                        color={isActive ? colors.primary : colors.text}
                       />
                       <Text
-                        style={[isActive ? s.textOnPrimary : s.text, s.weight700, s.size12]}
+                        style={[isActive ? s.textSelected : s.text, s.weight700, s.size12]}
                       >
                         {t.label}
                       </Text>

@@ -538,7 +538,7 @@ export const PayrollScreen: React.FC = () => {
       {/* 2. Staff Roster Cards with Pro-Rated Wages */}
       <View style={styles.rosterList}>
         {staffList.length === 0 ? (
-          <Card style={[styles.emptyCard, s.fillElevated]}>
+          <Card style={styles.emptyCard}>
             <Text style={[styles.emptyText, s.textMuted]}>
               No staff yet. Tap "+ Add Staff" to add the first one.
             </Text>
@@ -796,13 +796,13 @@ export const PayrollScreen: React.FC = () => {
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && s.fillPrimary,
+                salaryType === t && s.fillSelected,
                 s.line,
               ]}
               onPress={() => setSalaryType(t)}
             >
               <Text
-                style={[s.size12, s.weight700, salaryType === t ? s.textOnPrimary : s.text]}
+                style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}
               >
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
@@ -859,13 +859,13 @@ export const PayrollScreen: React.FC = () => {
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && s.fillPrimary,
+                salaryType === t && s.fillSelected,
                 s.line,
               ]}
               onPress={() => setSalaryType(t)}
             >
               <Text
-                style={[s.size12, s.weight700, salaryType === t ? s.textOnPrimary : s.text]}
+                style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}
               >
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
@@ -993,13 +993,13 @@ export const PayrollScreen: React.FC = () => {
               key={m}
               style={[
                 styles.typeChip,
-                settlePaymentMode === m && s.fillPrimary,
+                settlePaymentMode === m && s.fillSelected,
                 s.line,
               ]}
               onPress={() => setSettlePaymentMode(m)}
             >
               <Text
-                style={[s.size12, s.weight700, settlePaymentMode === m ? s.textOnPrimary : s.text]}
+                style={[s.size12, s.weight700, settlePaymentMode === m ? s.textSelected : s.text]}
               >
                 {m === 'CASH' ? 'Cash Till' : m === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
               </Text>

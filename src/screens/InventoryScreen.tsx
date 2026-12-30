@@ -503,7 +503,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
 
         {/* Action Header & Contextual Search */}
         <View style={styles.actionHeader}>
-          <View style={[styles.searchBar, s.fillInput, s.lineInput]}>
+          <View style={[styles.searchBar, s.fillCard, s.lineInput]}>
             <IconifyIcon name="lucide:search" size={17} color={colors.textTertiary} />
             <TextInput
               placeholder="Search product, SKU, barcode, HSN..."
@@ -858,12 +858,12 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                   key={slab}
                   style={[
                     styles.slabBtn,
-                    taxSlab === slab ? [s.fillPrimary, s.linePrimary] : [s.fillInput, s.lineInput],
+                    taxSlab === slab ? s.fillSelected : [s.fillInput, s.lineInput],
                   ]}
                   onPress={() => setTaxSlab(slab)}
                 >
                   <Text
-                    style={[s.size11, s.weight700, taxSlab === slab ? s.textOnPrimary : s.text]}
+                    style={[s.size11, s.weight700, taxSlab === slab ? s.textSelected : s.text]}
                   >
                     {slab}
                   </Text>
@@ -881,12 +881,12 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               key={u}
               style={[
                 styles.slabBtn,
-                unit.toUpperCase() === u ? [s.fillPrimary, s.linePrimary] : [s.fillInput, s.lineInput],
+                unit.toUpperCase() === u ? s.fillSelected : [s.fillInput, s.lineInput],
               ]}
               onPress={() => setUnit(u)}
             >
               <Text
-                style={[s.size11, s.weight700, unit.toUpperCase() === u ? s.textOnPrimary : s.text]}
+                style={[s.size11, s.weight700, unit.toUpperCase() === u ? s.textSelected : s.text]}
               >
                 {u}
               </Text>
@@ -909,11 +909,11 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               key={t}
               style={[
                 styles.typeBtn,
-                itemType === t ? [s.fillPrimary, s.linePrimary] : [s.fillInput, s.lineInput],
+                itemType === t ? s.fillSelected : [s.fillInput, s.lineInput],
               ]}
               onPress={() => setItemType(t)}
             >
-              <Text style={[s.size12, s.weight700, itemType === t ? s.textOnPrimary : s.text]}>
+              <Text style={[s.size12, s.weight700, itemType === t ? s.textSelected : s.text]}>
                 {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
               </Text>
             </TouchableOpacity>

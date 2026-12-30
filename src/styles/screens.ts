@@ -1459,6 +1459,7 @@ export const billingStyles = StyleSheet.create({
   tenderModesRow: {
     flexDirection: 'row',
     gap: 8,
+    marginBottom: 14,
   },
   tenderChip: {
     flex: 1,
@@ -1469,6 +1470,7 @@ export const billingStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   tenderChipText: {
+    textAlign: 'center',
     fontSize: 12,
     fontWeight: '800',
   },

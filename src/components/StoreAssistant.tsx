@@ -486,7 +486,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       onPress={onPress}
       accessibilityRole="button"
     >
-      <Text style={[styles.confirmText, s.textOnPrimary]}>{label}</Text>
+      <Text style={[styles.confirmText, isDelete ? s.textOnStatus : s.textOnPrimary]}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -606,7 +606,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             </Text>
           )}
           {plusOpen && (
-            <View style={[styles.plusMenu, s.fillElevated]}>
+            <View style={[styles.plusMenu, s.fillElevated, s.shadowDropdown]}>
               {plusOptions.map((option) => (
                 <TouchableOpacity key={option.label} style={styles.plusOption} onPress={option.onPress} accessibilityRole="button">
                   <IconifyIcon name={option.icon} size={19} color={colors.textSecondary} />
@@ -686,7 +686,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak'}
                 accessibilityState={{ selected: voice.listening }}
               >
-                <IconifyIcon name="lucide:mic" size={20} color={voice.listening ? colors.onPrimary : colors.textSecondary} />
+                <IconifyIcon name="lucide:mic" size={20} color={voice.listening ? colors.onStatus : colors.textSecondary} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.roundBtn, canSend ? s.fillPrimary : s.fillBorder]}

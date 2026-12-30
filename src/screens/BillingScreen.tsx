@@ -664,7 +664,7 @@ export const BillingScreen: React.FC = () => {
               style={[
                 styles.channelBtn,
                 channel === 'retail'
-                  ? s.fillPrimary
+                  ? s.fillSelected
                   : [s.fillNone, s.line, s.border1],
               ]}
               onPress={() => setChannel('retail')}
@@ -672,7 +672,7 @@ export const BillingScreen: React.FC = () => {
               <Text
                 style={[
                   styles.channelBtnText,
-                  channel === 'retail' ? s.textOnPrimary : s.text,
+                  channel === 'retail' ? s.textSelected : s.text,
                 ]}
               >
                 Retail
@@ -682,7 +682,7 @@ export const BillingScreen: React.FC = () => {
               style={[
                 styles.channelBtn,
                 channel === 'wholesale'
-                  ? s.fillPrimary
+                  ? s.fillSelected
                   : [s.fillNone, s.line, s.border1],
               ]}
               onPress={() => setChannel('wholesale')}
@@ -690,7 +690,7 @@ export const BillingScreen: React.FC = () => {
               <Text
                 style={[
                   styles.channelBtnText,
-                  channel === 'wholesale' ? s.textOnPrimary : s.text,
+                  channel === 'wholesale' ? s.textSelected : s.text,
                 ]}
               >
                 Wholesale
@@ -748,7 +748,7 @@ export const BillingScreen: React.FC = () => {
               style={[
                 styles.customerSegmentBtn,
                 !selectedCustomer
-                  ? [s.fillPrimary, s.linePrimary]
+                  ? s.fillSelected
                   : [s.fillNone, s.line],
               ]}
               onPress={() => setSelectedCustomer(null)}
@@ -756,7 +756,7 @@ export const BillingScreen: React.FC = () => {
               <Text
                 style={[
                   styles.customerSegmentText,
-                  !selectedCustomer ? s.textOnPrimary : s.text,
+                  !selectedCustomer ? s.textSelected : s.text,
                 ]}
               >
                 Walk-in
@@ -768,7 +768,7 @@ export const BillingScreen: React.FC = () => {
               style={[
                 styles.customerSegmentBtn,
                 selectedCustomer
-                  ? [s.fillPrimary, s.linePrimary]
+                  ? s.fillSelected
                   : [s.fillNone, s.line],
               ]}
               onPress={() => setCustomerModalVisible(true)}
@@ -776,7 +776,7 @@ export const BillingScreen: React.FC = () => {
               <Text
                 style={[
                   styles.customerSegmentText,
-                  selectedCustomer ? s.textOnPrimary : s.text,
+                  selectedCustomer ? s.textSelected : s.text,
                 ]}
               >
                 {selectedCustomer ? selectedCustomer.name : 'Select Account / Khata'}
@@ -1139,7 +1139,7 @@ export const BillingScreen: React.FC = () => {
                   style={[
                     styles.tenderChip,
                     isSelected
-                      ? [s.fillPrimary, s.linePrimary]
+                      ? s.fillSelected
                       : [s.fillSurface, s.line],
                   ]}
                   onPress={() => setTenderMode(m.id)}
@@ -1147,7 +1147,7 @@ export const BillingScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.tenderChipText,
-                      isSelected ? s.textOnPrimary : s.text,
+                      isSelected ? s.textSelected : s.text,
                     ]}
                   >
                     {m.label}
@@ -1203,11 +1203,11 @@ export const BillingScreen: React.FC = () => {
                 </Text>
                 {remainingUnallocatedPaise === 0 ? (
                   <View style={[styles.balancedBadge, s.fillSuccess]}>
-                    <Text style={[styles.balancedBadgeText, s.textOnPrimary]}>✓ BALANCED</Text>
+                    <Text style={[styles.balancedBadgeText, s.textOnStatus]}>✓ BALANCED</Text>
                   </View>
                 ) : (
                   <View style={[styles.unbalancedBadge, s.fillDanger]}>
-                    <Text style={[styles.unbalancedBadgeText, s.textOnPrimary]}>
+                    <Text style={[styles.unbalancedBadgeText, s.textOnStatus]}>
                       Remaining: ₹{(remainingUnallocatedPaise / 100).toFixed(2)}
                     </Text>
                   </View>

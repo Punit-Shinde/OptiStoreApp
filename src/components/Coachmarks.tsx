@@ -45,7 +45,7 @@ export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, 
   return (
     <View style={styles.overlay} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.main}>
-        <View style={[styles.card, s.fillElevated]}>
+        <View style={[styles.card, s.fillCard]}>
           <View style={styles.dots}>
             {steps.map((x, i) => (
               <View key={x.tab} style={[styles.dot, i === index ? s.fillPrimary : s.fillBorder]} />

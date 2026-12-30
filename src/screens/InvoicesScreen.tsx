@@ -3,7 +3,6 @@ import { View, ScrollView, TouchableOpacity, Share, Platform } from 'react-nativ
 import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Invoice, type InvoiceStatus } from '../lib/store';
-import { FIXED } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -242,7 +241,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'ALL' && s.fillPrimary,
+              statusFilter === 'ALL' && s.fillSelected,
             ]}
             onPress={() => setStatusFilter('ALL')}
             activeOpacity={0.8}
@@ -250,7 +249,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                statusFilter === 'ALL' ? s.textOnPrimary : s.text,
+                statusFilter === 'ALL' ? s.textSelected : s.text,
               ]}
             >
               All Bills ({totalCount})
@@ -260,7 +259,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'TODAY' && s.fillPrimary,
+              statusFilter === 'TODAY' && s.fillSelected,
             ]}
             onPress={() => setStatusFilter('TODAY')}
             activeOpacity={0.8}
@@ -268,7 +267,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                statusFilter === 'TODAY' ? s.textOnPrimary : s.text,
+                statusFilter === 'TODAY' ? s.textSelected : s.text,
               ]}
             >
               Today ({todayCount})
@@ -278,7 +277,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'PAID' && s.fillSuccess,
+              statusFilter === 'PAID' && s.noticeSuccess,
             ]}
             onPress={() => setStatusFilter('PAID')}
             activeOpacity={0.8}
@@ -286,7 +285,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                statusFilter === 'PAID' ? s.textOnPrimary : s.text,
+                statusFilter === 'PAID' ? s.textSuccess : s.text,
               ]}
             >
               Paid ({paidCount})
@@ -296,7 +295,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'PENDING' && s.fillDanger,
+              statusFilter === 'PENDING' && s.noticeDanger,
             ]}
             onPress={() => setStatusFilter('PENDING')}
             activeOpacity={0.8}
@@ -304,7 +303,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                statusFilter === 'PENDING' ? s.textOnPrimary : s.text,
+                statusFilter === 'PENDING' ? s.textDanger : s.text,
               ]}
             >
               Pending / Khata ({pendingCount})
@@ -573,7 +572,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                   activeOpacity={0.85}
                   onPress={() => handleWhatsApp(selectedInvoice)}
                 >
-                  <IconifyIcon name="lucide:message-circle" size={18} color={FIXED.ink} />
+                  <IconifyIcon name="lucide:message-circle" size={18} color={colors.success} />
                   <Text style={[styles.modalBtnText, s.textOnWhatsapp]}>Share on WhatsApp</Text>
                 </TouchableOpacity>
               )}
@@ -605,8 +604,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                   activeOpacity={0.85}
                   onPress={() => handleMarkAsPaid(selectedInvoice)}
                 >
-                  <IconifyIcon name="lucide:check-circle" size={18} color={colors.onPrimary} />
-                  <Text style={[styles.modalBtnText, s.textOnPrimary]}>Mark as PAID (UPI Received)</Text>
+                  <IconifyIcon name="lucide:check-circle" size={18} color={colors.onStatus} />
+                  <Text style={[styles.modalBtnText, s.textOnStatus]}>Mark as PAID (UPI Received)</Text>
                 </TouchableOpacity>
               )}
             </View>

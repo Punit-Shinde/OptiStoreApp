@@ -135,8 +135,8 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   activeOpacity={0.85}
                   onPress={handleConfirm}
                 >
-                  <IconifyIcon name="lucide:check-circle-2" size={18} color={colors.onPrimary} />
-                  <Text style={[styles.ctaButtonText, s.textOnPrimary]}>✓ Payment Received</Text>
+                  <IconifyIcon name="lucide:check-circle-2" size={18} color={colors.onStatus} />
+                  <Text style={[styles.ctaButtonText, s.textOnStatus]}>✓ Payment Received</Text>
                 </TouchableOpacity>
 
                 {/* 2. Network Lag: Mark Pending (Amber Outline) */}

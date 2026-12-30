@@ -615,13 +615,13 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'EXPENSE' && s.fillPrimary,
+              cashOutCategory === 'EXPENSE' && s.fillSelected,
               s.line,
             ]}
             onPress={() => setCashOutCategory('EXPENSE')}
           >
             <Text
-              style={[s.size12, s.weight700, cashOutCategory === 'EXPENSE' ? s.textOnPrimary : s.text]}
+              style={[s.size12, s.weight700, cashOutCategory === 'EXPENSE' ? s.textSelected : s.text]}
             >
               Store Expense (Tea/Fuel/Supplies) → P&L Expense
             </Text>
@@ -630,13 +630,13 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'CASH_FLOAT' && s.fillPrimary,
+              cashOutCategory === 'CASH_FLOAT' && s.fillSelected,
               s.line,
             ]}
             onPress={() => setCashOutCategory('CASH_FLOAT')}
           >
             <Text
-              style={[s.size12, s.weight700, cashOutCategory === 'CASH_FLOAT' ? s.textOnPrimary : s.text]}
+              style={[s.size12, s.weight700, cashOutCategory === 'CASH_FLOAT' ? s.textSelected : s.text]}
             >
               Owner Drawing / Bank Deposit → Balance Sheet Equity
             </Text>

@@ -78,12 +78,12 @@ export const Button: React.FC<ButtonProps> = ({
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={solid ? colors.onPrimary : colors.text} size="small" /> : icon}
+      {busy ? <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : solid ? colors.onStatus : colors.text} size="small" /> : icon}
       <Text
         style={[
           s.buttonText,
           sizeText,
-          solid && s.textOnPrimary,
+          solid && (variant === 'primary' ? s.textOnPrimary : s.textOnStatus),
           disabled && !busy && s.buttonTextDisabled,
           textStyle,
         ]}

@@ -366,11 +366,11 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
               key={m}
               style={[
                 styles.tierChip,
-                paymentMode === m ? s.fillPrimary : s.fillInput,
+                paymentMode === m ? s.fillSelected : s.fillInput,
               ]}
               onPress={() => setPaymentMode(m)}
             >
-              <Text style={[paymentMode === m ? s.textOnPrimary : s.text, s.size12, s.weight700]}>
+              <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
                 {m === 'BANK' ? 'Bank RTGS/NEFT' : m === 'UPI' ? 'Vendor UPI' : 'Cash Drawer'}
               </Text>
             </TouchableOpacity>

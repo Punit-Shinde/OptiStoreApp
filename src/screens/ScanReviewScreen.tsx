@@ -527,13 +527,13 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                     <TouchableOpacity
                       style={[
                         styles.payChoiceBtn,
-                        voucherPaymentStatus === 'UNPAID' && s.fillPrimary,
+                        voucherPaymentStatus === 'UNPAID' && s.fillSelected,
                         s.line,
                       ]}
                       onPress={() => setVoucherPaymentStatus('UNPAID')}
                     >
                       <Text
-                        style={[s.size12, s.weight700, voucherPaymentStatus === 'UNPAID' ? s.textOnPrimary : s.text]}
+                        style={[s.size12, s.weight700, voucherPaymentStatus === 'UNPAID' ? s.textSelected : s.text]}
                       >
                         Unpaid / Due (Payable)
                       </Text>
@@ -542,13 +542,13 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                     <TouchableOpacity
                       style={[
                         styles.payChoiceBtn,
-                        voucherPaymentStatus === 'PAID_CASH' && s.fillPrimary,
+                        voucherPaymentStatus === 'PAID_CASH' && s.fillSelected,
                         s.line,
                       ]}
                       onPress={() => setVoucherPaymentStatus('PAID_CASH')}
                     >
                       <Text
-                        style={[s.size12, s.weight700, voucherPaymentStatus === 'PAID_CASH' ? s.textOnPrimary : s.text]}
+                        style={[s.size12, s.weight700, voucherPaymentStatus === 'PAID_CASH' ? s.textSelected : s.text]}
                       >
                         Paid from Till Cash
                       </Text>
