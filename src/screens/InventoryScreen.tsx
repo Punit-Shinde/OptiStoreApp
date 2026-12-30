@@ -9,6 +9,7 @@ import {
   Image,
   PanResponder,
   Modal as RNModal,
+  Platform,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../lib/customAlert';
@@ -295,7 +296,7 @@ export const InventoryScreen: React.FC = () => {
       wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
       wholesaleMinQty: wholesaleMinQty ? parseInt(wholesaleMinQty, 10) : 1,
       stockQuantity: parseInt(stockQuantity, 10) || 0,
-      reorderLevel: parseInt(reorderLevel, 10) || 5,
+      reorderLevel: Math.max(0, parseInt(reorderLevel, 10) || 0),
       unit: unit.toUpperCase(),
       itemType,
       supplierId,
@@ -304,17 +305,22 @@ export const InventoryScreen: React.FC = () => {
       imageUrl: imageUrl || undefined,
     };
 
-    if (editingId) {
-      await updateProduct(editingId, productPayload);
-    } else {
-      await addProduct(productPayload);
+    try {
+      if (editingId) {
+        await updateProduct(editingId, productPayload);
+      } else {
+        await addProduct(productPayload);
+      }
+      setProductModalVisible(false);
+    } catch (err: any) {
+      Alert.alert('Product Not Saved', err?.message || 'Could not save this product. Please try again.');
     }
-
-    setProductModalVisible(false);
   };
 
   const handleDeleteProduct = (id: string, prodName: string) => {
-    Alert.alert(
+    setProductModalVisible(false);
+    // iOS cannot show the confirmation while the edit sheet is still closing
+    setTimeout(() => Alert.alert(
       'Delete Product',
       `Are you sure you want to delete ${prodName}?`,
       [
@@ -324,11 +330,10 @@ export const InventoryScreen: React.FC = () => {
           style: 'destructive',
           onPress: async () => {
             await deleteProduct(id);
-            setProductModalVisible(false);
           },
         },
       ]
-    );
+    ), Platform.OS === 'ios' ? 400 : 0);
   };
 
   const handleExecuteAdjust = async (isAdd: boolean) => {

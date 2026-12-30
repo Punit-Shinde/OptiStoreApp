@@ -44,7 +44,7 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
   if (/\bthis week\b/.test(q)) return { label: 'this week', start: day(-((now.getDay() + 6) % 7)), end: tomorrow };
   if (/\b(this month|is mahine)\b/.test(q)) return month;
   if (
-    /\b(last|previous|pichl\w*|year|saal|week|month|quarter|days?|\d+|jan\w*|feb\w*|march|april|may|june|july|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/.test(q)
+    /\b(last|previous|pichl\w*|year|saal|week|month|quarter|days?|\d+ (din|weeks?|months?|years?|saal|mahine)|20\d\d|\d{1,2} \d{1,2}|jan\w*|feb\w*|march|april|may|june|july|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/.test(q)
   ) {
     return null;
   }
@@ -73,11 +73,13 @@ export async function answerQuestion(
   // Checked first because item names can contain words like "top".
   let unknownItem = '';
   if (/\b(stock|left|available|kitna|kitne|how many)\b/.test(q)) {
-    const filler = new Set('how many much what is are the of in on for do we have stock left available kitna kitne hai ka ki ke our my pcs units'.split(' '));
+    const filler = new Set('how many much what which show is are the of in on for do we have stock left available kitna kitne hai ka ki ke our my pcs units items item low kam khatam out reorder restock'.split(' '));
     const words = q.split(' ').filter((w) => !filler.has(w));
-    const found = words.length
-      ? products.filter((p) => words.every((w) => `${p.name} ${p.sku}`.toLowerCase().includes(w)))
-      : [];
+    const matches = (p: Product) => {
+      const parts = `${p.name} ${p.sku}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+      return words.every((w) => parts.some((part) => part.startsWith(w)));
+    };
+    const found = words.length ? products.filter(matches) : [];
     if (found.length) {
       return {
         text: list(found.map((p) => `${p.name}: ${p.stockQuantity} ${p.unit || 'pcs'}`)),
@@ -141,17 +143,18 @@ export async function answerQuestion(
   if (/\b(top|best|most|fastest|zyada)\b/.test(q)) {
     const period = parsePeriod(q, 'month');
     if (!period) return UNSUPPORTED_PERIOD;
+    const limit = Math.min(20, Math.max(1, parseInt(q.match(/\b(?:top|best) (\d+)\b/)?.[1] || '5', 10)));
     const rows = await db.getAllAsync<{ name: string; qty: number }>(
       `SELECT ti.item_name_snapshot AS name, SUM(ti.quantity) AS qty
        FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
        WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?
-       GROUP BY ti.item_id ORDER BY qty DESC LIMIT 5`,
-      [period.start, period.end]
+       GROUP BY ti.item_id ORDER BY qty DESC LIMIT ?`,
+      [period.start, period.end, limit]
     );
     return {
       text: rows.length
-        ? `Top sellers ${period.label}:\n${list(rows.map((r) => `${r.name}: ${r.qty} sold`))}`
+        ? `Top sellers ${period.label}:\n${list(rows.map((r) => `${r.name}: ${r.qty} sold`), limit)}`
         : `No sales recorded ${period.label}.`,
       source: 'completed bills',
       actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Hub', subRoute: 'Analytics' }],

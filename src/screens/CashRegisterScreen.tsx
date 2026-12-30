@@ -94,7 +94,8 @@ export const CashRegisterScreen: React.FC = () => {
       const salesRow = await db.getFirstAsync<{ total_cash_sales: number }>(
         `SELECT COALESCE(SUM(cash_paid), 0) AS total_cash_sales 
          FROM transactions 
-         WHERE status = 'COMPLETED' AND is_deleted = 0 AND created_at >= ?`,
+         WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid', 'PENDING_UPI')
+           AND is_deleted = 0 AND created_at >= ?`,
         [shift.opened_at]
       );
       const salesTotal = salesRow?.total_cash_sales || 0;
@@ -112,11 +113,7 @@ export const CashRegisterScreen: React.FC = () => {
         `SELECT id, account_category, entry_type, amount, notes, created_at 
          FROM ledger_entries 
          WHERE created_at >= ? AND is_deleted = 0 
-           AND (
-             (account_category = 'CASH_FLOAT')
-             OR (account_category IN ('EXPENSE', 'SALARY', 'RECEIVABLE', 'PAYABLE') 
-                 AND (notes LIKE '%Cash%' OR notes LIKE '%CASH%' OR notes LIKE '%till%'))
-           )
+           AND (account_category = 'CASH_FLOAT' OR payment_mode = 'CASH')
          ORDER BY created_at DESC`,
         [shift.opened_at]
       );
@@ -226,8 +223,8 @@ export const CashRegisterScreen: React.FC = () => {
       await db.runAsync(
         `INSERT INTO ledger_entries (
           id, contact_id, transaction_id, account_category, entry_type,
-          amount, notes, is_deleted, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+          amount, notes, is_deleted, created_at, payment_mode
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 'CASH')`,
         [ledgerId, null, null, 'CASH_FLOAT', 'CREDIT', amtPaise, cashInNotes || 'Petty cash float added', now]
       );
 
@@ -257,8 +254,8 @@ export const CashRegisterScreen: React.FC = () => {
       await db.runAsync(
         `INSERT INTO ledger_entries (
           id, contact_id, transaction_id, account_category, entry_type,
-          amount, notes, is_deleted, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+          amount, notes, is_deleted, created_at, payment_mode
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 'CASH')`,
         [
           ledgerId,
           null,

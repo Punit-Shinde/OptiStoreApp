@@ -11,6 +11,14 @@ import {
 import { SAMPLE_DATA_BY_MODEL } from './modelSampleData';
 import { getStorageItem, clearAllStorage, STORAGE_KEYS } from './storage';
 import { getThemeColors, type ThemeMode, type ThemeColors } from './theme';
+import {
+  checkPassword,
+  checkRecoveryCode,
+  getLocalAccount,
+  saveLocalAccount,
+  updateLocalAccountDetails,
+} from './localAccount';
+import { localDateString } from './utils';
 import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
 import { type AppLanguage, type Translations, TRANSLATIONS } from './i18n';
 import {
@@ -131,6 +139,8 @@ export interface Invoice {
   discountValue?: number;
   totalAmount: number;
   status: InvoiceStatus;
+  /** Part of the bill put on udhar, in rupees */
+  khataAmount?: number;
   paymentMethod: 'Cash' | 'Credit Card' | 'Bank Transfer' | 'UPI' | 'Split Payment';
   channel?: SalesChannel;
   invoiceType?: 'tax-invoice' | 'standard-bill';
@@ -172,7 +182,7 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   legalName: 'Retail Merchant Store',
   tagline: 'Inventory & Billing Management',
   logoUrl: '',
-  address: 'Store Counter Location',
+  address: '',
   phone: '',
   email: '',
   website: '',
@@ -215,9 +225,13 @@ interface AppContextType {
   // Auth State & Handlers
   isAuthenticated: boolean;
   userSession: { name: string; email: string; role: string } | null;
-  login: (email: string, name?: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  /** These three return the recovery code to show the owner once */
+  resetPassword: (email: string, recoveryCode: string, newPassword: string) => Promise<string>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<string>;
   logout: () => Promise<void>;
-  signup: (email: string, name: string, storeName?: string) => Promise<void>;
+  signup: (email: string, name: string, storeName: string, password: string) => Promise<string>;
+  updateUserDetails: (details: { name: string; role: string }) => Promise<void>;
   
   // Theme & Model
   setThemeMode: (mode: ThemeMode) => Promise<void>;
@@ -401,7 +415,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           totalOrders: meta.totalOrders || 0,
           tier: meta.tier || 'Standard',
           gstin: c.gstin || '',
-          stateCode: meta.stateCode || '27',
+          stateCode: meta.stateCode || undefined,
           creditLimit: c.credit_limit / 100,
           currentBalance: meta.currentBalance || 0,
         });
@@ -410,7 +424,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 3. Load Transactions & Scoped Items (Fixes query leak)
     const txRows = await db.getAllAsync<TransactionRow>(
-      'SELECT * FROM transactions WHERE is_deleted = 0 ORDER BY created_at DESC'
+      "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type = 'SALE' ORDER BY created_at DESC"
     );
 
     let txItemRows: TransactionItemRow[] = [];
@@ -423,6 +437,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const txMetaRaw = await getConfigValue('transactions_metadata');
     const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+
+    // Includes deleted customers, so their old bills keep the name
+    const contactNames = new Map(
+      (await db.getAllAsync<{ id: string; name: string; phone: string }>('SELECT id, name, phone FROM contacts')).map((c) => [c.id, c])
+    );
 
     const mappedInvoices: Invoice[] = txRows.map((tx) => {
       const items: InvoiceItem[] = txItemRows
@@ -440,22 +459,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }));
 
       const meta = txMeta[tx.id] || {};
+      // Older bills did not save the customer's name
+      const contact = contactNames.get(tx.contact_id || '');
 
       return {
         id: tx.id,
         invoiceNumber: tx.invoice_number,
         customerId: tx.contact_id || 'cust-walkin',
-        customerName: meta.customerName || 'Customer',
-        customerPhone: meta.customerPhone || '',
+        customerName: meta.customerName || contact?.name || 'Walk-in Cashier Sale',
+        customerPhone: meta.customerPhone || contact?.phone || '',
         customerEmail: meta.customerEmail || '',
         customerAddress: meta.customerAddress || '',
-        date: new Date(tx.created_at).toISOString().split('T')[0],
+        date: localDateString(tx.created_at),
         items,
-        subtotal: tx.total_amount / 100,
+        subtotal: tx.total_amount / 100 + (meta.discountBeforeTax ? meta.discount || 0 : 0),
         tax: tx.tax_amount / 100,
         discount: meta.discount || 0,
         totalAmount: tx.net_payable / 100,
-        status: (tx.status as InvoiceStatus) || 'Paid',
+        status:
+          tx.status === 'PENDING_UPI' ? 'Pending' : tx.status === 'COMPLETED' ? 'Paid' : (tx.status as InvoiceStatus) || 'Paid',
+        khataAmount: (tx.khata_added || 0) / 100,
         paymentMethod: (tx.payment_mode as any) || 'UPI',
         channel: meta.channel || 'retail',
         invoiceType: meta.invoiceType || 'tax-invoice',
@@ -712,13 +735,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           console.log('[Store] Legacy migration completed and legacy keys cleared.');
         }
 
-        // If SQLite is completely empty on fresh install, seed sample data for retail-wholesale
-        const existingCountRow = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) as count FROM items WHERE is_deleted = 0');
-        if (!existingCountRow || existingCountRow.count === 0) {
-          console.log('[Store] Fresh database detected. Seeding sample dataset...');
-          await seedDefaultSampleData();
-        }
-
         // Hydrate React state from SQLite
         await reloadFromDatabase();
       } catch (err) {
@@ -731,75 +747,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     initializeAndMigrate();
   }, []);
 
-  const seedDefaultSampleData = async () => {
-    const dataset = SAMPLE_DATA_BY_MODEL['retail-wholesale'];
-    if (!dataset) return;
-    const db = await getDatabase();
-
-    await db.withTransactionAsync(async () => {
-      const now = Date.now();
-      for (const p of dataset.products) {
-        // Check 1: Guaranteed Math.round((val || 0) * 100)
-        const costPaise = Math.round(((p.costPrice || 0)) * 100);
-        const sellPaise = Math.round(((p.sellingPrice || 0)) * 100);
-        const packedMeta = packItemMetadata(p);
-
-        await db.runAsync(
-          `INSERT OR REPLACE INTO items (
-            id, name, sku, barcode, hsn_code, item_type, unit,
-            cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
-            current_stock, reorder_level, image_path, is_active, is_deleted,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            p.id, p.name, p.sku, p.barcode || null, '0000',
-            p.itemType || 'trading_good', p.unit || 'pcs',
-            costPaise, sellPaise, 900, 900, 1800,
-            p.stockQuantity, p.reorderLevel, packedMeta, 1, 0,
-            now, now
-          ]
-        );
-      }
-
-      const contactMeta: Record<string, any> = {};
-      for (const s of dataset.suppliers) {
-        await db.runAsync(
-          'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now]
-        );
-        contactMeta[s.id] = { company: s.company, email: s.email, address: s.address, category: s.category, totalOrders: s.totalOrders };
-      }
-
-      for (const c of dataset.customers) {
-        await db.runAsync(
-          'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round(((c.creditLimit || 0)) * 100), 1, 0, now, now]
-        );
-        contactMeta[c.id] = { email: c.email, address: c.address, status: c.status, totalSpent: c.totalSpent, totalOrders: c.totalOrders, tier: c.tier, stateCode: c.stateCode, currentBalance: c.currentBalance };
-      }
-
-      await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-      await setConfigValue('business_profile', JSON.stringify(dataset.businessProfile));
-      await setConfigValue('business_type', 'retail-wholesale');
-      await setConfigValue('theme_mode', 'system');
-      await setConfigValue('legacy_migrated', '1');
-    });
-  };
-
   const businessConfig = getBusinessConfig(businessType);
   const colors = getThemeColors(themeMode);
 
   // Authentication Handlers
-  const login = async (email: string, name?: string) => {
-    const session = {
-      name: name || email.split('@')[0] || 'Store Manager',
-      email: email.trim(),
-      role: 'Store Owner & Administrator',
-    };
+  const startSession = async (session: { name: string; email: string; role: string }) => {
     await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
-    await logAuditEvent('USER_LOGIN', { email });
     setUserSession(session);
     setIsAuthenticated(true);
+  };
+
+  const login = async (email: string, password: string) => {
+    const account = await getLocalAccount();
+    if (!account) {
+      throw new Error('There is no account on this phone yet. Please use Sign Up.');
+    }
+    if (!(await checkPassword(account, email, password))) {
+      throw new Error('The email or password is not correct.');
+    }
+    await logAuditEvent('USER_LOGIN', { email });
+    await startSession({ name: account.name, email: account.email, role: account.role });
+  };
+
+  const resetPassword = async (email: string, recoveryCode: string, newPassword: string) => {
+    const account = await getLocalAccount();
+    if (!account || !(await checkRecoveryCode(account, email, recoveryCode))) {
+      throw new Error('The email or recovery code is not correct.');
+    }
+    const newCode = await saveLocalAccount(account, newPassword);
+    await logAuditEvent('PASSWORD_RESET', { email });
+    await startSession({ name: account.name, email: account.email, role: account.role });
+    return newCode;
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    if (!userSession) throw new Error('Please log in first.');
+    const account = await getLocalAccount();
+    if (account && !(await checkPassword(account, account.email, currentPassword))) {
+      throw new Error('Your current password is not correct.');
+    }
+    const newCode = await saveLocalAccount(account || userSession, newPassword);
+    await logAuditEvent('PASSWORD_CHANGED', {});
+    return newCode;
+  };
+
+  const updateUserDetails = async (details: { name: string; role: string }) => {
+    if (!userSession) return;
+    const session = { ...userSession, ...details };
+    await updateLocalAccountDetails(details);
+    await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
+    setUserSession(session);
   };
 
   const logout = async () => {
@@ -809,19 +806,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUserSession(null);
   };
 
-  const signup = async (email: string, name: string, storeName?: string) => {
+  const signup = async (email: string, name: string, storeName: string, password: string) => {
+    if (await getLocalAccount()) {
+      throw new Error('This phone already has an account. Please log in, or use Forgot Password.');
+    }
     const session = {
       name: name.trim(),
       email: email.trim(),
       role: 'Store Owner & Administrator',
     };
-    await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
-    if (storeName) {
-      await updateBusinessProfile({ tradeName: storeName });
-    }
+    const recoveryCode = await saveLocalAccount(session, password);
+    await updateBusinessProfile({ tradeName: storeName.trim() });
     await logAuditEvent('USER_SIGNUP', { email, storeName });
-    setUserSession(session);
-    setIsAuthenticated(true);
+    await startSession(session);
+    return recoveryCode;
   };
 
   const setThemeMode = async (mode: ThemeMode) => {
@@ -840,12 +838,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const db = await getDatabase();
 
     await db.withTransactionAsync(async () => {
-      // Clear previous active items & contacts
-      await db.runAsync('DELETE FROM items');
-      await db.runAsync('DELETE FROM bill_of_materials');
-      await db.runAsync('DELETE FROM contacts');
-      await db.runAsync('DELETE FROM transactions');
+      // Clear rows that point at contacts or items first, or the database refuses to delete them
+      await db.runAsync('DELETE FROM ledger_entries WHERE contact_id IS NOT NULL OR transaction_id IS NOT NULL');
       await db.runAsync('DELETE FROM transaction_items');
+      await db.runAsync('DELETE FROM transactions');
+      await db.runAsync('DELETE FROM bill_of_materials');
+      await db.runAsync('DELETE FROM items');
+      await db.runAsync('DELETE FROM contacts');
 
       const now = Date.now();
       for (const p of dataset.products) {
@@ -869,6 +868,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             now, now
           ]
         );
+      }
+
+      for (const p of dataset.products) {
+        for (const b of p.bom || []) {
+          await db.runAsync(
+            'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+            [generateUUID(), p.id, b.componentProductId, b.quantity, now]
+          );
+        }
       }
 
       const contactMeta: Record<string, any> = {};
@@ -899,7 +907,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-      await setConfigValue('business_profile', JSON.stringify(dataset.businessProfile));
+      // The store's own name, GSTIN and UPI ID are never replaced by sample details
+      await setConfigValue('transactions_metadata', '{}');
       await setConfigValue('business_type', modelId);
       await logAuditEvent('SAMPLE_DATA_LOADED', { modelId });
     });
@@ -910,16 +919,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const clearAllData = async () => {
     const db = await getDatabase();
     await db.withTransactionAsync(async () => {
-      await db.runAsync('DELETE FROM items');
-      await db.runAsync('DELETE FROM bill_of_materials');
-      await db.runAsync('DELETE FROM contacts');
-      await db.runAsync('DELETE FROM transactions');
-      await db.runAsync('DELETE FROM transaction_items');
+      // Children before parents, or the database refuses to delete them
       await db.runAsync('DELETE FROM ledger_entries');
+      await db.runAsync('DELETE FROM bill_of_materials');
+      await db.runAsync('DELETE FROM transaction_items');
+      await db.runAsync('DELETE FROM transactions');
+      await db.runAsync('DELETE FROM items');
+      await db.runAsync('DELETE FROM contacts');
       // Plugged leaks: wipe cash shifts, staff rosters, attendance, and reset invoice sequences
       await db.runAsync('DELETE FROM cash_shifts');
-      await db.runAsync('DELETE FROM staff');
       await db.runAsync('DELETE FROM staff_attendance');
+      await db.runAsync('DELETE FROM staff');
       await db.runAsync('DELETE FROM invoice_sequences');
 
       await setConfigValue('contacts_metadata', '{}');
@@ -979,6 +989,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setBusinessProfile(updated);
   };
 
+  // Deleted products stay in the table for old bills, so give up their SKU when it is needed again
+  const claimSku = async (skuCode: string, productId: string) => {
+    const db = await getDatabase();
+    const owner = await db.getFirstAsync<{ id: string; name: string; is_deleted: number }>(
+      'SELECT id, name, is_deleted FROM items WHERE sku = ? AND id != ?',
+      [skuCode, productId]
+    );
+    if (!owner) return;
+    if (!owner.is_deleted) {
+      throw new Error(`SKU ${skuCode} is already used by ${owner.name}. Please enter a different SKU.`);
+    }
+    await db.runAsync('UPDATE items SET sku = ? WHERE id = ?', [`${skuCode}#${owner.id}`, owner.id]);
+  };
+
   // Product Mutators (Check 2: Pessimistic Write Ordering)
   const addProduct = async (productData: Omit<Product, 'id'>): Promise<Product> => {
     const newId = generateUUID();
@@ -1001,6 +1025,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const costPaise = Math.round(((newProduct.costPrice || 0)) * 100);
     const sellPaise = Math.round(((newProduct.sellingPrice || 0)) * 100);
     const packedMeta = packItemMetadata(newProduct);
+    await claimSku(newProduct.sku, newProduct.id);
 
     // 1. DISK WRITE FIRST
     await db.withTransactionAsync(async () => {
@@ -1049,6 +1074,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const costPaise = Math.round(((merged.costPrice || 0)) * 100);
     const sellPaise = Math.round(((merged.sellingPrice || 0)) * 100);
     const packedMeta = packItemMetadata(merged);
+    await claimSku(merged.sku, id);
 
     // 1. DISK WRITE FIRST
     await db.withTransactionAsync(async () => {
@@ -1273,7 +1299,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: newId,
       tier: customerData.tier || (customerData.status === 'VIP' ? 'VIP' : 'Standard'),
       gstin: customerData.gstin || '',
-      stateCode: customerData.stateCode || '27',
+      stateCode: customerData.stateCode || businessProfile.stateCode,
       creditLimit: customerData.creditLimit || (customerData.status === 'VIP' ? 50000 : 20000),
       currentBalance: customerData.currentBalance || 0,
       totalSpent: 0,
@@ -1359,7 +1385,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }
   ): Promise<Invoice> => {
     const db = await getDatabase();
-    const dateStr = invoiceData.date || new Date().toISOString().split('T')[0];
+    const dateStr = invoiceData.date || localDateString();
     const newId = generateUUID();
     const now = Date.now();
     const fy = getCurrentFinancialYear();
@@ -1556,7 +1582,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<void> => {
     const db = await getDatabase();
     // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [status, Date.now(), id]);
+    await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [status === 'Paid' ? 'COMPLETED' : status, Date.now(), id]);
     await logAuditEvent('INVOICE_STATUS_UPDATED', { id, status });
 
     // 2. STATE UPDATE AFTER DISK WRITE
@@ -1643,6 +1669,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isAuthenticated,
         userSession,
         login,
+        resetPassword,
+        changePassword,
+        updateUserDetails,
         logout,
         signup,
         setThemeMode,

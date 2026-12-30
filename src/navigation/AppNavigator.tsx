@@ -20,7 +20,6 @@ import { PayrollScreen } from '../screens/PayrollScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AccountScreen } from '../screens/AccountScreen';
-import { PlansScreen } from '../screens/PlansScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
 import { Badge } from '../components/ui/Badge';
@@ -115,7 +114,6 @@ export const AppNavigator: React.FC = () => {
 
   // Secondary sub-modals for Avatar Sheet actions
   const [profileModalVisible, setProfileModalVisible] = useState<boolean>(false);
-  const [plansModalVisible, setPlansModalVisible] = useState<boolean>(false);
   const [pinModalVisible, setPinModalVisible] = useState<boolean>(false);
 
   // Run Watchdog on mount and tab/subroute change
@@ -151,6 +149,17 @@ export const AppNavigator: React.FC = () => {
   const lowStockItems = products.filter(
     (p) => p.stockQuantity <= p.reorderLevel && snoozed.items[p.id] !== p.stockQuantity
   );
+  // Forget a dismissed alert once the stock moves, so the item can warn again
+  useEffect(() => {
+    const kept = Object.entries(snoozed.items).filter(([id, qty]) => {
+      const product = products.find((p) => p.id === id);
+      return !product || product.stockQuantity === qty;
+    });
+    if (kept.length < Object.keys(snoozed.items).length) {
+      updateSnoozed({ ...snoozed, items: Object.fromEntries(kept) });
+    }
+  }, [products, snoozed]);
+
   const showBackupAlert = !backupHealth.isHealthy && Date.now() >= snoozed.backupUntil;
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
   const overdueCustomers = customers.filter((c) => (c.currentBalance || 0) > 0);
@@ -167,11 +176,10 @@ export const AppNavigator: React.FC = () => {
     }
   };
 
-  const handleOpenModal = (modal: 'profile' | 'plans' | 'pin') => {
+  const handleOpenModal = (modal: 'profile' | 'pin') => {
     setHubSearchActive(false);
     setHubSearchQuery('');
     if (modal === 'profile') setProfileModalVisible(true);
-    if (modal === 'plans') setPlansModalVisible(true);
     if (modal === 'pin') setPinModalVisible(true);
   };
 
@@ -193,10 +201,6 @@ export const AppNavigator: React.FC = () => {
       }
       if (profileModalVisible) {
         setProfileModalVisible(false);
-        return true;
-      }
-      if (plansModalVisible) {
-        setPlansModalVisible(false);
         return true;
       }
       if (pinModalVisible) {
@@ -229,7 +233,6 @@ export const AppNavigator: React.FC = () => {
     assistantVisible,
     hubSearchActive,
     profileModalVisible,
-    plansModalVisible,
     pinModalVisible,
     alertsVisible,
     accountVisible,
@@ -704,25 +707,7 @@ export const AppNavigator: React.FC = () => {
               <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
             </TouchableOpacity>
 
-            {/* 2. Subscription Plan */}
-            <TouchableOpacity
-              style={[styles.drawerNavRow, { backgroundColor: colors.inputBg }]}
-              onPress={() => {
-                setAccountVisible(false);
-                setPlansModalVisible(true);
-              }}
-            >
-              <View style={[styles.actionIconWrap, { backgroundColor: colors.successLight }]}>
-                <IconifyIcon name="lucide:credit-card" size={18} color={colors.success} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.drawerNavText, { color: colors.text }]}>Subscription Plan</Text>
-                <Text style={[styles.drawerNavSub, { color: colors.textSecondary }]}>Pro Enterprise • Renews 2027</Text>
-              </View>
-              <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
-
-            {/* 3. Master PIN Settings */}
+            {/* 2. Password */}
             <TouchableOpacity
               style={[styles.drawerNavRow, { backgroundColor: colors.inputBg }]}
               onPress={() => {
@@ -734,8 +719,8 @@ export const AppNavigator: React.FC = () => {
                 <IconifyIcon name="lucide:lock" size={18} color="#EAB308" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.drawerNavText, { color: colors.text }]}>Master PIN & Security</Text>
-                <Text style={[styles.drawerNavSub, { color: colors.textSecondary }]}>Terminal lock & 2FA controls</Text>
+                <Text style={[styles.drawerNavText, { color: colors.text }]}>Password & Security</Text>
+                <Text style={[styles.drawerNavSub, { color: colors.textSecondary }]}>Set or change your password</Text>
               </View>
               <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -795,25 +780,16 @@ export const AppNavigator: React.FC = () => {
         title="User Profile & Credentials"
         onClose={() => setProfileModalVisible(false)}
       >
-        <AccountScreen />
+        <AccountScreen section="profile" />
       </Modal>
 
-      {/* Subscription Plans Modal */}
-      <Modal
-        visible={plansModalVisible}
-        title="Plans & Subscriptions"
-        onClose={() => setPlansModalVisible(false)}
-      >
-        <PlansScreen />
-      </Modal>
-
-      {/* Master PIN & Security Modal */}
+      {/* Password Modal */}
       <Modal
         visible={pinModalVisible}
-        title="Master PIN & Terminal Security"
+        title="Password & Security"
         onClose={() => setPinModalVisible(false)}
       >
-        <AccountScreen />
+        <AccountScreen section="security" />
       </Modal>
     </SafeAreaView>
   );

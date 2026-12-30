@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 import type { AppFeatureFlags } from './businessConfig';
+import { calculateCartTotals } from './cartTotals';
 
 export interface CheckoutLineItem {
   itemId: string;
@@ -24,6 +25,11 @@ export interface CheckoutPayload {
   khataAdded: number; // In Paise
   upiRef?: string;
   items: CheckoutLineItem[];
+  discount?: number;  // In Paise, taken off before GST
+  /** Ingredients to take out of stock, for shops that make items to order */
+  rawMaterials?: { itemId: string; qty: number }[];
+  /** Bill details that have no column of their own */
+  meta?: Record<string, unknown>;
   sellerSnapshot?: {
     tradeName: string;
     gstin?: string;
@@ -71,44 +77,17 @@ export async function executeBulletproofCheckout(
   }
 
   // 1. Line item calculation in integer paise
-  let totalTaxablePaise = 0;
-  let totalTaxPaise = 0;
-
-  const calculatedLines = payload.items.map((item) => {
-    const taxableAmount = Math.round(item.sellingPrice * item.qty);
-    let taxTotal = 0;
-
-    let cgstRate = 0;
-    let sgstRate = 0;
-    let igstRate = 0;
-
-    if (payload.isInterState) {
-      igstRate = item.igstRate ?? 1800;
-      taxTotal = Math.round((taxableAmount * igstRate) / 10000);
-    } else {
-      cgstRate = item.cgstRate ?? 900;
-      sgstRate = item.sgstRate ?? 900;
-      const cgstAmt = Math.round((taxableAmount * cgstRate) / 10000);
-      const sgstAmt = Math.round((taxableAmount * sgstRate) / 10000);
-      taxTotal = cgstAmt + sgstAmt;
-    }
-
-    const lineTotal = taxableAmount + taxTotal;
-    totalTaxablePaise += taxableAmount;
-    totalTaxPaise += taxTotal;
-
-    return {
-      ...item,
-      taxableAmount,
-      taxTotal,
-      lineTotal,
-      cgstRate,
-      sgstRate,
-      igstRate,
-    };
-  });
-
-  const netPayable = totalTaxablePaise + totalTaxPaise;
+  const totals = calculateCartTotals(payload.items, payload.discount || 0, payload.isInterState);
+  const totalTaxablePaise = totals.taxable;
+  const totalTaxPaise = totals.tax;
+  const netPayable = totals.netPayable;
+  const calculatedLines = payload.items.map((item, i) => ({
+    ...item,
+    ...totals.lines[i],
+    cgstRate: payload.isInterState ? 0 : item.cgstRate,
+    sgstRate: payload.isInterState ? 0 : item.sgstRate,
+    igstRate: payload.isInterState ? item.igstRate : 0,
+  }));
 
   // 2. Mathematical Validation: Verify exact paise balance
   const tenderSum = payload.cashPaid + payload.upiPaid + payload.khataAdded;
@@ -183,7 +162,7 @@ export async function executeBulletproofCheckout(
 
     // 5.2. Master row into transactions (stamping point-in-time seller snapshots)
     const txStatus =
-      payload.mode === 'UPI' && payload.upiRef === 'PENDING'
+      payload.upiPaid > 0 && payload.upiRef === 'PENDING'
         ? 'PENDING_UPI'
         : 'COMPLETED';
 
@@ -256,6 +235,24 @@ export async function executeBulletproofCheckout(
         'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
         [line.qty, timestamp, line.itemId]
       );
+    }
+
+    for (const raw of payload.rawMaterials || []) {
+      await db.runAsync(
+        'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
+        [raw.qty, timestamp, raw.itemId]
+      );
+    }
+
+    if (payload.meta) {
+      const metaRow = await db.getFirstAsync<{ value: string }>(
+        "SELECT value FROM app_config WHERE key = 'transactions_metadata'"
+      );
+      const allMeta = metaRow?.value ? JSON.parse(metaRow.value) : {};
+      allMeta[transactionId] = payload.meta;
+      await db.runAsync("INSERT OR REPLACE INTO app_config (key, value) VALUES ('transactions_metadata', ?)", [
+        JSON.stringify(allMeta),
+      ]);
     }
 
     // 4.4. Ledger debit if Khata credit extended

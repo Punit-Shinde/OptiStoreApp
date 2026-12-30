@@ -100,6 +100,11 @@ export async function purgeOrphanMediaFiles(
     [...itemRows, ...ledgerRows, ...txRows].forEach((r) => {
       if (r.path && !r.path.startsWith('meta:')) {
         activePaths.add(r.path.trim());
+      } else if (r.path) {
+        // Product photos are stored inside the packed product details
+        const { imageUrl } = JSON.parse(r.path.slice('meta:'.length));
+        const relative = imageUrl?.match(/media\/(?:products|receipts)\/[^/]+$/)?.[0];
+        if (relative) activePaths.add(relative);
       }
     });
 

@@ -37,7 +37,7 @@ interface HubSearchPanelProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   onNavigateTab: (tab: PrimaryTab, subRoute?: HubSubRoute | null) => void;
-  onOpenModal: (modal: 'profile' | 'plans' | 'pin') => void;
+  onOpenModal: (modal: 'profile' | 'pin') => void;
   onLogout: () => void;
   colors: ThemeColors;
   isDarkMode: boolean;
@@ -388,24 +388,13 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       {
         id: 'sec-master-pin',
         category: 'Security',
-        title: 'Master PIN & Terminal Lock',
-        breadcrumb: 'User Security > Master PIN',
-        desc: 'Set 4-digit security PIN for manager overrides and screen lock',
+        title: 'Password & Security',
+        breadcrumb: 'User Security > Password',
+        desc: 'Set or change the password for this phone',
         icon: 'lucide:lock',
-        keywords: ['master pin', 'pin', 'terminal lock', 'security passcode', 'manager pin', 'screen lock'],
+        keywords: ['password', 'change password', 'security', 'login', 'recovery code'],
         isPopular: true,
         action: () => onOpenModal('pin'),
-      },
-      {
-        id: 'sec-plans',
-        category: 'Security',
-        title: 'Subscription Plans & Licenses',
-        breadcrumb: 'User Account > Subscription Plan',
-        desc: 'Manage Pro Enterprise subscriptions and multi-store license',
-        icon: 'lucide:sparkles',
-        keywords: ['subscription', 'plans', 'pro plan', 'upgrade', 'enterprise', 'license', 'pricing'],
-        isPopular: true,
-        action: () => onOpenModal('plans'),
       },
       {
         id: 'sec-profile',

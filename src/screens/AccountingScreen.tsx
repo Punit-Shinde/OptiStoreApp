@@ -42,7 +42,7 @@ interface ExpenseRow {
 }
 
 export const AccountingScreen: React.FC = () => {
-  const { businessProfile, colors, themeMode, t, language } = useAppStore();
+  const { featureFlags, businessProfile, colors, themeMode, t, language } = useAppStore();
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Period Horizon State
@@ -286,7 +286,7 @@ export const AccountingScreen: React.FC = () => {
       let activeShiftId: string | null = null;
 
       // Cash Register Guard for Till Payouts
-      if (expPaymentMode === 'CASH') {
+      if (expPaymentMode === 'CASH' && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
           "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
         );
@@ -318,9 +318,9 @@ export const AccountingScreen: React.FC = () => {
         await db.runAsync(
           `INSERT INTO ledger_entries (
             id, contact_id, transaction_id, account_category, entry_type,
-            amount, receipt_image_path, notes, is_deleted, created_at
-          ) VALUES (?, null, null, 'EXPENSE', 'DEBIT', ?, ?, ?, 0, ?)`,
-          [ledgerId, amtPaise, storedReceiptPath, finalNotes, now]
+            amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
+          ) VALUES (?, null, null, 'EXPENSE', 'DEBIT', ?, ?, ?, 0, ?, ?)`,
+          [ledgerId, amtPaise, storedReceiptPath, finalNotes, now, expPaymentMode]
         );
 
         // 2. If paid from till cash, decrement active shift expected cash

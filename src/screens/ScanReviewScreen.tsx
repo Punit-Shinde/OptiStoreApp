@@ -107,6 +107,17 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
       const now = Date.now();
       const txId = Crypto.randomUUID();
       const fy = getCurrentFinancialYear();
+      let billNumber = invoiceNumber.trim() || `PUR-${txId.slice(0, 8)}`;
+      const sameNumber = await db.getFirstAsync<{ contact_id: string; transaction_type: string }>(
+        'SELECT contact_id, transaction_type FROM transactions WHERE invoice_number = ?',
+        [billNumber]
+      );
+      if (sameNumber?.transaction_type === 'PURCHASE' && sameNumber.contact_id === selectedSupplierId) {
+        Alert.alert('Already Saved', `Bill ${billNumber} from this supplier was saved before.`);
+        return;
+      }
+      // Two suppliers can use the same bill number
+      if (sameNumber) billNumber += ` (${txId.slice(0, 4)})`;
 
       await db.withTransactionAsync(async () => {
         // 1. Insert master PURCHASE transaction
@@ -120,7 +131,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           ) VALUES (?, ?, ?, ?, 'PURCHASE', ?, 0, ?, 'CREDIT', 0, 0, ?, null, 'COMPLETED', 'COMPLETED', ?, 0, ?, ?)`,
           [
             txId,
-            invoiceNumber || `PUR-${Date.now().toString().slice(-4)}`,
+            billNumber,
             fy,
             selectedSupplierId || 'supp-vendor',
             itemsTotalPaise,
@@ -146,7 +157,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
               [
                 targetItemId,
                 item.description,
-                `SKU-${Date.now().toString().slice(-4)}`,
+                `SKU-${targetItemId.slice(0, 8).toUpperCase()}`,
                 item.rate,
                 Math.round(item.rate * 1.3),
                 item.qty,
@@ -219,6 +230,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
       Alert.alert('Invalid Amount', 'Please enter a valid voucher amount.');
       return;
     }
+    if (voucherPaymentStatus === 'UNPAID' && !selectedSupplierId) {
+      Alert.alert('Supplier Needed', 'Add a supplier in Khata first, so this due has a name.');
+      return;
+    }
 
     try {
       const db = await getDatabase();
@@ -231,16 +246,18 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
         // If unpaid, mark PAYABLE under supplier
         const isPaidCash = voucherPaymentStatus === 'PAID_CASH';
         const accountCategory = isPaidCash ? 'EXPENSE' : 'PAYABLE';
-        const entryType = 'DEBIT';
+        // Unpaid means we owe the supplier more
+        const entryType = isPaidCash ? 'DEBIT' : 'CREDIT';
 
         await db.runAsync(
           `INSERT INTO ledger_entries (
             id, contact_id, transaction_id, account_category, entry_type,
-            amount, receipt_image_path, notes, is_deleted, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+            amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
           [
             ledgerId,
-            selectedSupplierId || null,
+            // A slip paid on the spot does not change what we owe
+            isPaidCash ? null : selectedSupplierId,
             null,
             accountCategory,
             entryType,
@@ -248,6 +265,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
             relativeImagePath,
             `Kaccha Slip Memo #${voucherMemoNo || 'N/A'}${isPaidCash ? ' (Paid from Till Cash)' : ' (Unpaid/Due)'}`,
             now,
+            isPaidCash ? 'CASH' : 'CREDIT',
           ]
         );
 

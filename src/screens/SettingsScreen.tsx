@@ -26,6 +26,8 @@ import {
   exportDatabaseFile,
   configureGoogleSignIn,
   getGoogleConnectedEmail,
+  restoreFromPickedFile,
+  restoreLatestCloudBackup,
 } from '../lib/backupEngine';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 import {
@@ -58,6 +60,7 @@ export const SettingsScreen: React.FC = () => {
     setThemeMode,
     printerConfig,
     updatePrinterConfig,
+    reloadFromDatabase,
     featureFlags,
     toggleFeatureFlag,
     language,
@@ -85,6 +88,7 @@ export const SettingsScreen: React.FC = () => {
   const [googleEmail, setGoogleEmail] = useState<string | null>(null);
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
 
   // Printer Local State
   const [paperWidth, setPaperWidth] = useState<PaperWidth>(printerConfig.paperWidth || '58mm');
@@ -204,14 +208,19 @@ export const SettingsScreen: React.FC = () => {
   const handleLoadSampleData = () => {
     Alert.alert(
       'Load Sample Data',
-      `This will populate sample products, suppliers, customers, and invoices tailored for ${BUSINESS_CONFIGS[businessType].title}. Continue?`,
+      `This replaces your current products, customers, suppliers, bills and Khata with sample data for ${BUSINESS_CONFIGS[businessType].title}. This cannot be undone. Continue?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Load Sample Data',
-          onPress: () => {
-            loadSampleDataForModel(businessType);
-            Alert.alert('Data Loaded', `Sample dataset for ${BUSINESS_CONFIGS[businessType].title} loaded successfully.`);
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await loadSampleDataForModel(businessType);
+              Alert.alert('Data Loaded', `Sample data for ${BUSINESS_CONFIGS[businessType].title} is ready.`);
+            } catch (err: any) {
+              Alert.alert('Sample Data Not Loaded', err?.message || 'Nothing was changed. Please try again.');
+            }
           },
         },
       ]
@@ -228,9 +237,13 @@ export const SettingsScreen: React.FC = () => {
           text: 'Clear Data',
           style: 'destructive',
           onPress: async () => {
-            await clearAllData();
-            await loadBackupStatus();
-            Alert.alert('Storage Cleared', 'All local records, shifts, and sequences have been cleanly cleared.');
+            try {
+              await clearAllData();
+              await loadBackupStatus();
+              Alert.alert('Storage Cleared', 'All store records on this phone have been removed.');
+            } catch (err: any) {
+              Alert.alert('Data Not Cleared', err?.message || 'Nothing was removed. Please try again.');
+            }
           },
         },
       ]
@@ -253,6 +266,39 @@ export const SettingsScreen: React.FC = () => {
     } finally {
       setIsBackingUp(false);
     }
+  };
+
+  const handleRestore = (source: 'drive' | 'file') => {
+    Alert.alert(
+      'Restore Backup',
+      'This replaces everything in the app now with the data in the backup. Product and receipt photos are not part of backups. Continue?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restore',
+          style: 'destructive',
+          onPress: async () => {
+            setIsRestoring(true);
+            try {
+              const db = await getDatabase();
+              let when = '';
+              if (source === 'drive') {
+                when = ` from ${(await restoreLatestCloudBackup(db)).toLocaleString('en-IN')}`;
+              } else if (!(await restoreFromPickedFile(db))) {
+                return;
+              }
+              await reloadFromDatabase();
+              Alert.alert('Backup Restored', `Your store data${when} is back.`);
+            } catch (err: any) {
+              console.error('[SettingsScreen] Restore failed:', err);
+              Alert.alert('Backup Not Restored', err?.message || 'Your current data was not changed.');
+            } finally {
+              setIsRestoring(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleExportDb = async () => {
@@ -301,7 +347,7 @@ export const SettingsScreen: React.FC = () => {
         {expandedSection === 'hardware_printer' && (
           <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-              Configure counter receipt printers. Layout formatting adapts dynamically to eliminate jagged line-wrapping on 58mm mobile heads.
+              OptiStore formats the receipt, then hands it to a printer app on your phone, which does the printing. Choose your paper width here.
             </Text>
 
             {/* Paper Width & Column Pitch */}
@@ -918,6 +964,20 @@ export const SettingsScreen: React.FC = () => {
                 disabled={isExporting}
                 onPress={handleExportDb}
               />
+
+              <Button
+                title={isRestoring ? 'Restoring...' : 'Restore Latest from Google Drive'}
+                variant="outline"
+                disabled={isRestoring}
+                onPress={() => handleRestore('drive')}
+              />
+
+              <Button
+                title="Restore from Backup File"
+                variant="outline"
+                disabled={isRestoring}
+                onPress={() => handleRestore('file')}
+              />
             </View>
 
             <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} />
@@ -969,7 +1029,7 @@ export const SettingsScreen: React.FC = () => {
         {expandedSection === 'integrations' && (
           <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary, marginBottom: 10 }]}>
-              Connect third-party services to automate payments, messaging, and accounting exports.
+              UPI QR works once you add your UPI ID in the GST profile above. The others are planned.
             </Text>
 
             {[
@@ -1009,7 +1069,7 @@ export const SettingsScreen: React.FC = () => {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <Text style={[styles.integrationTitle, { color: colors.text }]}>{integration.title}</Text>
                     <Badge
-                      label={integration.connected ? 'Connected' : 'Not Connected'}
+                      label={integration.connected ? 'Connected' : i === 0 ? 'Add UPI ID' : 'Not Available Yet'}
                       variant={integration.connected ? 'success' : 'neutral'}
                     />
                   </View>
@@ -1040,7 +1100,7 @@ export const SettingsScreen: React.FC = () => {
             style={{ flex: 1 }}
           />
           <Button
-            title="Dispatch Print"
+            title="Send to Printer App"
             icon={<IconifyIcon name="lucide:printer" size={15} color={primaryContrast} />}
             variant="primary"
             onPress={handleDispatchPrint}

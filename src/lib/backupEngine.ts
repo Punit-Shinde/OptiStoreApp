@@ -1,6 +1,9 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as SQLite from 'expo-sqlite';
+import { File } from 'expo-file-system';
+import { restoreFromDatabaseFile } from './restoreEngine';
+import { localDateString } from './utils';
 // Safe dynamic loader for GoogleSignin native module
 let GoogleSignin: any = null;
 try {
@@ -79,6 +82,19 @@ export async function createLocalSnapshot(db: SQLite.SQLiteDatabase): Promise<st
   return snapshotUri;
 }
 
+async function getDriveAccessToken(): Promise<string> {
+  await GoogleSignin.hasPlayServices();
+  const currentUser = await GoogleSignin.getCurrentUser();
+  if (!currentUser) {
+    await GoogleSignin.signIn();
+  }
+  const { accessToken } = await GoogleSignin.getTokens();
+  if (!accessToken) {
+    throw new Error('Could not connect to Google Drive. Please try signing in again.');
+  }
+  return accessToken;
+}
+
 /**
  * Uploads an atomic database snapshot to Google Drive appDataFolder
  * under a 7-day rolling retention schedule (e.g. OptiStore_Backup_Mon.db).
@@ -97,17 +113,7 @@ export async function executeSafeCloudBackup(
 
   try {
     // 2. Obtain Google Drive OAuth2 Access Token
-    await GoogleSignin.hasPlayServices();
-    let currentUser = await GoogleSignin.getCurrentUser();
-    if (!currentUser) {
-      await GoogleSignin.signIn();
-    }
-
-    const tokens = await GoogleSignin.getTokens();
-    const accessToken = tokens.accessToken;
-    if (!accessToken) {
-      throw new Error('Failed to retrieve valid Google Drive OAuth2 token.');
-    }
+    const accessToken = await getDriveAccessToken();
 
     // 3. Formulate 7-Day Rolling Retention Name
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -140,6 +146,9 @@ export async function executeSafeCloudBackup(
         }),
       });
       const metaJson = await createMetaRes.json();
+      if (!metaJson.id) {
+        throw new Error('Google Drive did not accept the backup. Please try again.');
+      }
       targetFileId = metaJson.id;
     }
 
@@ -187,7 +196,7 @@ export async function exportDatabaseFile(db: SQLite.SQLiteDatabase): Promise<voi
     throw new Error('FileSystem.documentDirectory is unavailable.');
   }
 
-  const exportFilename = `OptiStore_Export_${new Date().toISOString().slice(0, 10)}.db`;
+  const exportFilename = `OptiStore_Export_${localDateString()}.db`;
   const exportPath = `${docDir}${exportFilename}`;
 
   try {
@@ -214,4 +223,70 @@ export async function exportDatabaseFile(db: SQLite.SQLiteDatabase): Promise<voi
       await FileSystem.deleteAsync(exportPath, { idempotent: true });
     } catch {}
   }
+}
+
+/**
+ * Replaces the store data with the newest Google Drive backup. Returns when that backup was made.
+ */
+export async function restoreLatestCloudBackup(db: SQLite.SQLiteDatabase): Promise<Date> {
+  if (!isGoogleSignInAvailable()) {
+    throw new Error('Google Drive is not available in this version of the app. Use "Restore from Backup File" instead.');
+  }
+  configureGoogleSignIn();
+  const headers = { Authorization: `Bearer ${await getDriveAccessToken()}` };
+
+  const listRes = await fetch(
+    'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)',
+    { headers }
+  );
+  if (!listRes.ok) {
+    throw new Error('Could not read your Google Drive backups. Please try again.');
+  }
+  const latest = (await listRes.json()).files?.[0];
+  if (!latest) {
+    throw new Error('No backup was found in this Google account.');
+  }
+
+  const target = `${FileSystem.cacheDirectory}restore_candidate.db`;
+  try {
+    const download = await FileSystem.downloadAsync(
+      `https://www.googleapis.com/drive/v3/files/${latest.id}?alt=media`,
+      target,
+      { headers }
+    );
+    if (download.status !== 200) {
+      throw new Error('The backup could not be downloaded. Please try again.');
+    }
+    await restoreFromDatabaseFile(db, target);
+  } finally {
+    await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => {});
+  }
+  return new Date(latest.modifiedTime);
+}
+
+/**
+ * Lets the user pick an exported backup file and restores it. Returns false if they cancelled.
+ */
+export async function restoreFromPickedFile(db: SQLite.SQLiteDatabase): Promise<boolean> {
+  if (!FileSystem.cacheDirectory) {
+    throw new Error('Restoring a backup file only works in the phone app.');
+  }
+  let picked: Awaited<ReturnType<typeof File.pickFileAsync>>;
+  try {
+    picked = await File.pickFileAsync();
+  } catch (err: any) {
+    if (/cancel/i.test(`${err?.code} ${err?.message}`)) return false;
+    throw err;
+  }
+  const source = Array.isArray(picked) ? picked[0] : picked;
+  if (!source) return false;
+
+  const target = `${FileSystem.cacheDirectory}restore_candidate.db`;
+  try {
+    await FileSystem.copyAsync({ from: source.uri, to: target });
+    await restoreFromDatabaseFile(db, target);
+  } finally {
+    await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => {});
+  }
+  return true;
 }

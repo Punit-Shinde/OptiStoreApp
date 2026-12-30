@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
 
 interface StaffWithAttendance extends StaffRow {
@@ -29,10 +30,10 @@ interface StaffWithAttendance extends StaffRow {
 }
 
 export const PayrollScreen: React.FC = () => {
-  const { colors, themeMode, t, language } = useAppStore();
+  const { colors, featureFlags, t } = useAppStore();
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
-  const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayIso = useMemo(() => localDateString(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
 
   const [staffList, setStaffList] = useState<StaffWithAttendance[]>([]);
@@ -63,15 +64,15 @@ export const PayrollScreen: React.FC = () => {
 
   // Date Stepper Handlers
   const handlePrevDate = () => {
-    const d = new Date(selectedDate);
+    const d = new Date(`${selectedDate}T00:00:00`);
     d.setDate(d.getDate() - 1);
-    setSelectedDate(d.toISOString().split('T')[0]);
+    setSelectedDate(localDateString(d));
   };
 
   const handleNextDate = () => {
-    const d = new Date(selectedDate);
+    const d = new Date(`${selectedDate}T00:00:00`);
     d.setDate(d.getDate() + 1);
-    const nextIso = d.toISOString().split('T')[0];
+    const nextIso = localDateString(d);
     if (nextIso <= todayIso) {
       setSelectedDate(nextIso);
     }
@@ -139,11 +140,10 @@ export const PayrollScreen: React.FC = () => {
 
       // 4. Fetch current month salary advances & disbursements from ledger_entries
       const salaryDisbursements = await db.getAllAsync<{
-        contact_id: string | null;
-        notes: string | null;
+        staff_id: string | null;
         amount: number;
       }>(
-        `SELECT contact_id, notes, amount 
+        `SELECT staff_id, amount 
          FROM ledger_entries 
          WHERE account_category = 'SALARY' 
            AND is_deleted = 0 
@@ -172,7 +172,7 @@ export const PayrollScreen: React.FC = () => {
 
         // Sum advances and disbursements for this staff member in this calendar month
         const staffAdvances = salaryDisbursements
-          .filter((a) => a.contact_id === s.id || a.notes?.includes(s.id) || a.notes?.includes(s.name))
+          .filter((a) => a.staff_id === s.id)
           .reduce((sum, a) => sum + a.amount, 0);
 
         const netPayablePaise = accruedPaise - staffAdvances;
@@ -333,7 +333,7 @@ export const PayrollScreen: React.FC = () => {
       let activeShiftId: string | null = null;
 
       // Cash Drawer Shift Guard
-      if (deductFromTill) {
+      if (deductFromTill && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
           "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
         );
@@ -351,18 +351,19 @@ export const PayrollScreen: React.FC = () => {
       const payoutTag = deductFromTill ? '[Cash Till Payout]' : '[Bank Transfer]';
 
       await db.withTransactionAsync(async () => {
-        // 1. Insert salary advance into ledger_entries with contact_id = staff.id
+        // 1. Insert salary advance into ledger_entries
         await db.runAsync(
           `INSERT INTO ledger_entries (
-            id, contact_id, transaction_id, account_category, entry_type,
-            amount, receipt_image_path, notes, is_deleted, created_at
-          ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?)`,
+            id, staff_id, transaction_id, account_category, entry_type,
+            amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
+          ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?)`,
           [
             ledgerId,
             selectedStaff.id,
             advancePaise,
-            `Salary Advance to ${selectedStaff.name} (ID: ${selectedStaff.id}) ${payoutTag}${advanceReason ? ` - ${advanceReason}` : ''}`,
+            `Salary Advance to ${selectedStaff.name} ${payoutTag}${advanceReason ? ` - ${advanceReason}` : ''}`,
             now,
+            deductFromTill ? 'CASH' : 'BANK',
           ]
         );
 
@@ -414,7 +415,7 @@ export const PayrollScreen: React.FC = () => {
       let activeShiftId: string | null = null;
 
       // Cash Drawer Shift Guard
-      if (settlePaymentMode === 'CASH') {
+      if (settlePaymentMode === 'CASH' && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
           "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
         );
@@ -436,10 +437,10 @@ export const PayrollScreen: React.FC = () => {
         // 1. Insert settlement entry into ledger_entries
         await db.runAsync(
           `INSERT INTO ledger_entries (
-            id, contact_id, transaction_id, account_category, entry_type,
-            amount, receipt_image_path, notes, is_deleted, created_at
-          ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?)`,
-          [ledgerId, selectedStaff.id, settlePaise, notes, now]
+            id, staff_id, transaction_id, account_category, entry_type,
+            amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
+          ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?)`,
+          [ledgerId, selectedStaff.id, settlePaise, notes, now, settlePaymentMode]
         );
 
         // 2. Decrement cash register shift if cash was disbursed

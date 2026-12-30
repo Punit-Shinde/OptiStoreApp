@@ -19,6 +19,7 @@ import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { sendInvoiceWhatsApp } from '../lib/messaging';
+import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 
 export interface InvoicesScreenProps {
@@ -26,6 +27,10 @@ export interface InvoicesScreenProps {
 }
 
 export type InvoiceFilter = 'ALL' | 'PAID' | 'PENDING' | 'TODAY';
+
+// Udhar bills are settled in Khata, not one by one, so they stay listed as given on credit
+const isUnpaid = (inv: Invoice) => inv.status === 'Pending' || (inv.status === 'Paid' && !!inv.khataAmount);
+const isPaid = (inv: Invoice) => inv.status === 'Paid' && !inv.khataAmount;
 
 export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => {
   const {
@@ -46,7 +51,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
   // Today's date string matching standard YYYY-MM-DD format
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => localDateString(), []);
 
   // Summary Metrics
   const totalCount = invoices.length;
@@ -54,12 +59,14 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     .filter((inv) => inv.status !== 'Cancelled')
     .reduce((sum, inv) => sum + (inv.totalAmount || 0), 0);
 
-  const pendingAmount = invoices
-    .filter((inv) => inv.status === 'Pending')
-    .reduce((sum, inv) => sum + (inv.totalAmount || 0), 0);
+  const pendingInvoices = invoices.filter(isUnpaid);
+  const pendingAmount = pendingInvoices.reduce(
+    (sum, inv) => sum + (inv.status === 'Pending' ? inv.totalAmount : inv.khataAmount || 0),
+    0
+  );
 
-  const paidCount = invoices.filter((inv) => inv.status === 'Paid').length;
-  const pendingCount = invoices.filter((inv) => inv.status === 'Pending').length;
+  const paidCount = invoices.filter(isPaid).length;
+  const pendingCount = pendingInvoices.length;
   const todayCount = invoices.filter((inv) => (inv.date || '').startsWith(todayStr)).length;
 
   // Filtered & Searched Invoices (Sorted newest first)
@@ -72,8 +79,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
       })
       .filter((inv) => {
         // Status filter
-        if (statusFilter === 'PAID' && inv.status !== 'Paid') return false;
-        if (statusFilter === 'PENDING' && inv.status !== 'Pending') return false;
+        if (statusFilter === 'PAID' && !isPaid(inv)) return false;
+        if (statusFilter === 'PENDING' && !isUnpaid(inv)) return false;
         if (statusFilter === 'TODAY' && !(inv.date || '').startsWith(todayStr)) return false;
 
         // Search filter
@@ -166,7 +173,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
   };
 
   // Status Badge Helper
-  const getStatusBadge = (status: InvoiceStatus) => {
+  const getStatusBadge = ({ status, khataAmount }: Invoice) => {
+    if (status === 'Paid' && khataAmount) return <Badge label="UDHAR" variant="warning" />;
     switch (status) {
       case 'Paid':
         return <Badge label="PAID" variant="success" />;
@@ -208,7 +216,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
           </Text>
           <Text style={[styles.metricSub, { color: pendingCount > 0 ? colors.danger : colors.textSecondary }]}>
-            {pendingCount} credit {pendingCount === 1 ? 'bill' : 'bills'}
+            {pendingCount} unpaid {pendingCount === 1 ? 'bill' : 'bills'}
           </Text>
         </Card>
       </View>
@@ -354,7 +362,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                     )}
                   </View>
 
-                  {getStatusBadge(inv.status)}
+                  {getStatusBadge(inv)}
                 </View>
 
                 {/* Middle Row: Customer info, Date & Payment Mode */}
@@ -489,7 +497,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
               </View>
               <View style={styles.gridCol}>
                 <Text style={[styles.gridLabel, { color: colors.textSecondary }]}>PAYMENT STATUS</Text>
-                <View style={{ marginTop: 2 }}>{getStatusBadge(selectedInvoice.status)}</View>
+                <View style={{ marginTop: 2 }}>{getStatusBadge(selectedInvoice)}</View>
               </View>
             </View>
 
@@ -583,7 +591,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                 onPress={() => handlePrint(selectedInvoice)}
               >
                 <IconifyIcon name="lucide:printer" size={18} color={colors.text} />
-                <Text style={[styles.modalBtnText, { color: colors.text }]}>Print Thermal Slip</Text>
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>Send to Printer App</Text>
               </TouchableOpacity>
 
               {/* Share Text */}
@@ -604,7 +612,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                   onPress={() => handleMarkAsPaid(selectedInvoice)}
                 >
                   <IconifyIcon name="lucide:check-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.modalBtnText}>Mark as PAID (Clear Due)</Text>
+                  <Text style={styles.modalBtnText}>Mark as PAID (UPI Received)</Text>
                 </TouchableOpacity>
               )}
             </View>

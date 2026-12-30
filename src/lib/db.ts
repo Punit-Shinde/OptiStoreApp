@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import { runDataFixes } from './dataFixes';
 import * as Crypto from 'expo-crypto';
 
 /**
@@ -444,7 +445,18 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
     } catch (migErr) {
       console.warn('[SQLite] Seller snapshot column migration notice:', migErr);
     }
+
+    // 15. How an entry was paid, and which staff member it was for (staff are not in contacts)
+    const ledgerColumns = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(ledger_entries);')).map((c) => c.name);
+    if (!ledgerColumns.includes('payment_mode')) {
+      await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT;');
+    }
+    if (!ledgerColumns.includes('staff_id')) {
+      await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT;');
+    }
   });
+
+    await runDataFixes(db);
 
     return db;
   })();

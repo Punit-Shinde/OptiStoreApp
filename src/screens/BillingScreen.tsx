@@ -38,6 +38,10 @@ import {
   getIndianFinancialYear,
 } from '../lib/checkoutEngine';
 import { getDatabase } from '../lib/db';
+import { calculateCartTotals } from '../lib/cartTotals';
+import { resolveAtomicBOM } from '../lib/bomEngine';
+import { getContactBalances } from '../lib/khataEngine';
+import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 
 export type TenderMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
@@ -208,6 +212,18 @@ export const BillingScreen: React.FC = () => {
     });
   };
 
+  // Prices depend on Retail / Wholesale and the customer, so refresh the cart when either changes
+  useEffect(() => {
+    setCart((prevCart) =>
+      prevCart.map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        if (!product) return item;
+        const price = resolveItemPrice({ product, quantity: item.quantity, channel, customerTier: selectedCustomer?.tier });
+        return { ...item, price: price.unitPrice, total: price.lineTotal, isWholesaleApplied: price.isWholesaleApplied };
+      })
+    );
+  }, [channel, selectedCustomer?.tier]);
+
   const updateQuantity = (productId: string, delta: number) => {
     const product = products.find((p) => p.id === productId);
     if (!product) return;
@@ -297,62 +313,47 @@ export const BillingScreen: React.FC = () => {
   // Tax & Financial Calculations
   const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
   const totalItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const numericDiscount = parseFloat(discountAmount) || 0;
-  const taxableAmount = Math.max(0, subtotal - numericDiscount);
+  const numericDiscount = Math.min(subtotal, Math.max(0, parseFloat(discountAmount) || 0));
 
   const buyerStateCode = selectedCustomer?.stateCode || businessProfile.stateCode || '27';
   const isInterState = Boolean(
     businessProfile.stateCode && buyerStateCode && businessProfile.stateCode.trim() !== buyerStateCode.trim()
   );
 
-  // Compute item-by-item GST to cleanly isolate 0% exempt lines from taxable lines
-  const itemTaxBreakdown = useMemo(() => {
-    let totalCgst = 0;
-    let totalSgst = 0;
-    let totalIgst = 0;
-
-    cart.forEach((item) => {
-      const prod = products.find((p) => p.id === item.productId);
-      const cgstRate = prod?.cgstRate ?? 900;
-      const sgstRate = prod?.sgstRate ?? 900;
-      const igstRate = prod?.igstRate ?? 1800;
-      const lineTaxable = item.total;
-
-      if (isInterState) {
-        totalIgst += (lineTaxable * igstRate) / 10000;
-      } else {
-        totalCgst += (lineTaxable * cgstRate) / 10000;
-        totalSgst += (lineTaxable * sgstRate) / 10000;
-      }
-    });
-
-    const totalTax = totalCgst + totalSgst + totalIgst;
+  const checkoutItems: CheckoutLineItem[] = cart.map((c) => {
+    const prod = products.find((p) => p.id === c.productId);
     return {
-      isInterState,
-      totalTax,
-      cgstAmount: totalCgst,
-      sgstAmount: totalSgst,
-      igstAmount: totalIgst,
-      totalWithTax: taxableAmount + totalTax,
+      itemId: c.productId,
+      name: c.name,
+      hsn: prod?.hsnCode || '0000',
+      costPrice: Math.round((prod?.costPrice || c.price || 0) * 100),
+      sellingPrice: Math.round((c.price || 0) * 100),
+      cgstRate: prod?.cgstRate ?? 900,
+      sgstRate: prod?.sgstRate ?? 900,
+      igstRate: prod?.igstRate ?? 1800,
+      qty: c.quantity,
     };
-  }, [cart, products, isInterState, taxableAmount]);
+  });
+  const discountPaise = Math.round(numericDiscount * 100);
+  const totals = calculateCartTotals(checkoutItems, discountPaise, isInterState);
+  const taxableAmount = totals.taxable / 100;
 
   const taxSplit = {
     taxableAmount,
     rate: businessProfile.defaultGstRate || 18,
     isInterState,
     cgstRate: isInterState ? 0 : 9,
-    cgstAmount: itemTaxBreakdown.cgstAmount,
+    cgstAmount: totals.cgst / 100,
     sgstRate: isInterState ? 0 : 9,
-    sgstAmount: itemTaxBreakdown.sgstAmount,
+    sgstAmount: totals.sgst / 100,
     igstRate: isInterState ? 18 : 0,
-    igstAmount: itemTaxBreakdown.igstAmount,
-    totalTax: itemTaxBreakdown.totalTax,
-    totalWithTax: itemTaxBreakdown.totalWithTax,
+    igstAmount: totals.igst / 100,
+    totalTax: totals.tax / 100,
+    totalWithTax: totals.netPayable / 100,
   };
 
   const totalAmount = taxSplit.totalWithTax;
-  const totalPaise = Math.round(totalAmount * 100);
+  const totalPaise = totals.netPayable;
 
   // Split-Tender Allocation
   let cashPaise = 0;
@@ -387,7 +388,7 @@ export const BillingScreen: React.FC = () => {
     setTenderSheetVisible(true);
   };
 
-  const handleInitiateCheckout = async () => {
+  const handleInitiateCheckout = async (limitAccepted = false) => {
     if (tenderMode === 'KHATA' && (!selectedCustomer || selectedCustomer.id === 'cust-walkin')) {
       Alert.alert('Customer Required for Khata', 'Please select a registered customer to extend Khata credit.');
       return;
@@ -409,8 +410,25 @@ export const BillingScreen: React.FC = () => {
       }
     }
 
+    if (khataPaise > 0 && selectedCustomer && !limitAccepted) {
+      const balances = await getContactBalances(await getDatabase(), 'CUSTOMER');
+      const owedPaise = balances.find((b) => b.id === selectedCustomer.id)?.calculatedBalance || 0;
+      const limitPaise = Math.round((selectedCustomer.creditLimit || 20000) * 100);
+      if (owedPaise + khataPaise > limitPaise) {
+        Alert.alert(
+          'Over Credit Limit',
+          `${selectedCustomer.name} will owe ₹${((owedPaise + khataPaise) / 100).toFixed(2)}. The limit is ₹${(limitPaise / 100).toFixed(2)}.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Give Credit Anyway', onPress: () => handleInitiateCheckout(true) },
+          ]
+        );
+        return;
+      }
+    }
+
     // POS Cash Guard: Verify that a cash register shift is open before taking cash
-    if (cashPaise > 0) {
+    if (cashPaise > 0 && featureFlags.enableCashRegister) {
       const db = await getDatabase();
       const activeShift = await db.getFirstAsync<{ id: string }>(
         "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
@@ -468,7 +486,7 @@ export const BillingScreen: React.FC = () => {
     try {
       const db = await getDatabase();
 
-      if (params.cashPaise > 0) {
+      if (params.cashPaise > 0 && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string }>(
           "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
         );
@@ -488,33 +506,42 @@ export const BillingScreen: React.FC = () => {
         }
       }
 
-      const isInter = Boolean(taxSplit.isInterState);
-
-      const checkoutItems: CheckoutLineItem[] = cart.map((c) => {
-        const prod = products.find((p) => p.id === c.productId);
-        const cgstRate = prod?.cgstRate ?? 900;
-        const sgstRate = prod?.sgstRate ?? 900;
-        const igstRate = prod?.igstRate ?? 1800;
-        return {
-          itemId: c.productId,
-          name: c.name,
-          hsn: prod?.hsnCode || '0000',
-          costPrice: Math.round((prod?.costPrice || c.price || 0) * 100),
-          sellingPrice: Math.round((c.price || 0) * 100),
-          cgstRate: isInter ? 0 : cgstRate,
-          sgstRate: isInter ? 0 : sgstRate,
-          igstRate: isInter ? igstRate : 0,
-          qty: c.quantity,
-        };
-      });
-
       const customerId = selectedCustomer ? selectedCustomer.id : 'cust-walkin';
       const customerName = selectedCustomer ? selectedCustomer.name : 'Walk-in Cashier Sale';
+
+      const b2bDetails = {
+        buyerGstin: selectedCustomer?.gstin || '',
+        stateCode: buyerStateCode,
+        companyName: selectedCustomer?.name || '',
+      };
+      // Cafes make items to order, so each sale also uses up the recipe's ingredients
+      const rawMaterials = businessConfig.deductRawMaterialsOnSale
+        ? cart.flatMap((c) =>
+            resolveAtomicBOM(products, c.productId, c.quantity).map((need) => ({
+              itemId: need.componentProductId,
+              qty: need.requiredQty,
+            }))
+          )
+        : [];
 
       const checkoutResult = await executeBulletproofCheckout(db, {
         customerId,
         customerName,
-        isInterState: isInter,
+        isInterState,
+        discount: discountPaise,
+        rawMaterials,
+        meta: {
+          customerName,
+          customerPhone: selectedCustomer?.phone,
+          customerEmail: selectedCustomer?.email,
+          customerAddress: selectedCustomer?.address,
+          discount: numericDiscount,
+          discountBeforeTax: true,
+          channel,
+          invoiceType: 'tax-invoice',
+          b2bDetails,
+          taxSplit,
+        },
         mode: tenderMode,
         cashPaid: params.cashPaise,
         upiPaid: params.upiPaise,
@@ -537,13 +564,13 @@ export const BillingScreen: React.FC = () => {
         customerPhone: selectedCustomer?.phone || '',
         customerEmail: selectedCustomer?.email || '',
         customerAddress: selectedCustomer?.address || '',
-        date: new Date().toISOString().split('T')[0],
+        date: localDateString(),
         items: cart.map((c, i) => ({ ...c, hsnCode: checkoutItems[i].hsn })),
         subtotal,
         discount: numericDiscount,
         tax: taxSplit.totalTax,
         totalAmount: checkoutResult.netPayable / 100,
-        status: tenderMode === 'UPI' && params.upiRef === 'PENDING' ? 'Pending' : 'Paid',
+        status: params.upiPaise > 0 && params.upiRef === 'PENDING' ? 'Pending' : 'Paid',
         paymentMethod:
           tenderMode === 'CASH'
             ? 'Cash'
@@ -554,11 +581,7 @@ export const BillingScreen: React.FC = () => {
             : 'Split Payment',
         channel,
         invoiceType: 'tax-invoice',
-        b2bDetails: {
-          buyerGstin: selectedCustomer?.gstin || '',
-          stateCode: buyerStateCode,
-          companyName: selectedCustomer?.name || '',
-        },
+        b2bDetails,
         taxSplit,
         sellerTradeName: businessProfile.tradeName || 'OptiStore Flagship',
         sellerGstin: businessProfile.gstin || '',
@@ -588,7 +611,8 @@ export const BillingScreen: React.FC = () => {
     if (!receiptInvoice) return;
     try {
       const text = generateReceiptText(receiptInvoice, businessProfile, printerConfig);
-      await executePrintOrSpool(text, printerConfig);
+      const result = await executePrintOrSpool(text, printerConfig);
+      if (!result.success) return;
       const db = await getDatabase();
       await db.runAsync(
         'UPDATE transactions SET print_status = ?, updated_at = ? WHERE id = ?',
@@ -1209,7 +1233,7 @@ export const BillingScreen: React.FC = () => {
           {/* Confirm Tender Action Button */}
           <TouchableOpacity
             style={[styles.primaryChargeButton, { backgroundColor: mono.primaryFill, marginTop: 18 }]}
-            onPress={handleInitiateCheckout}
+            onPress={() => handleInitiateCheckout()}
             activeOpacity={0.85}
           >
             <Text style={[styles.primaryChargeButtonText, { color: mono.primaryText }]}>
@@ -1224,7 +1248,7 @@ export const BillingScreen: React.FC = () => {
         <DynamicUpiModal
           visible={upiModalVisible}
           onClose={() => setUpiModalVisible(false)}
-          vpa={businessProfile.upiId || 'store@upi'}
+          vpa={businessProfile.upiId || ''}
           payeeName={businessProfile.tradeName || 'Store Counter'}
           amountPaise={activeUpiTender.upiPaise}
           invoiceNumber={activeUpiTender.previewInv}
@@ -1284,7 +1308,7 @@ export const BillingScreen: React.FC = () => {
                     { color: printStatus === 'PRINTED' ? mono.success : mono.warning },
                   ]}
                 >
-                  {printStatus === 'PRINTED' ? 'PRINTED' : 'PENDING PRINT'}
+                  {printStatus === 'PRINTED' ? 'SENT' : 'NOT PRINTED'}
                 </Text>
               </View>
             </View>
@@ -1314,7 +1338,9 @@ export const BillingScreen: React.FC = () => {
             <View style={[styles.receiptDivider, { backgroundColor: mono.border }]} />
 
             <View style={styles.receiptSummaryLine}>
-              <Text style={{ color: mono.textSecondary }}>Taxable Amount:</Text>
+              <Text style={{ color: mono.textSecondary }}>
+                {receiptInvoice.discount > 0 ? `Taxable (after ₹${receiptInvoice.discount.toFixed(2)} discount):` : 'Taxable Amount:'}
+              </Text>
               <Text style={{ color: mono.textPrimary }}>
                 ₹{(receiptInvoice.subtotal - receiptInvoice.discount).toFixed(2)}
               </Text>
@@ -1337,7 +1363,7 @@ export const BillingScreen: React.FC = () => {
                 onPress={handlePrintReceipt}
               >
                 <IconifyIcon name="lucide:printer" size={15} color={mono.textPrimary} />
-                <Text style={[styles.ghostActionText, { color: mono.textPrimary }]}>Print Receipt</Text>
+                <Text style={[styles.ghostActionText, { color: mono.textPrimary }]}>Send to Printer App</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.solidActionButton, { backgroundColor: mono.primaryFill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]}

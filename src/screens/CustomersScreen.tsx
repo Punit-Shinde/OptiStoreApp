@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Customer, type CustomerTier } from '../lib/store';
@@ -92,7 +93,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     setAddress('');
     setTier('Standard');
     setGstin('');
-    setStateCode('27');
+    setStateCode(businessProfile.stateCode || '27');
     setCreditLimit('20000');
     setModalVisible(true);
   };
@@ -105,7 +106,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     setAddress(c.address);
     setTier(c.tier || 'Standard');
     setGstin(c.gstin || '');
-    setStateCode(c.stateCode || '27');
+    setStateCode(c.stateCode || businessProfile.stateCode || '27');
     setCreditLimit(c.creditLimit ? String(c.creditLimit) : '20000');
     setModalVisible(true);
   };
@@ -139,7 +140,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
       status: tier === 'VIP' ? ('VIP' as const) : ('Active' as const),
       tier,
       gstin: gstin.trim(),
-      stateCode: stateCode.trim() || '27',
+      stateCode: stateCode.trim() || businessProfile.stateCode || '27',
       creditLimit: parseFloat(creditLimit) || 0,
     };
 
@@ -154,7 +155,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
   };
 
   const handleDelete = (id: string, custName: string) => {
-    Alert.alert(
+    setModalVisible(false);
+    // iOS cannot show the confirmation while the edit sheet is still closing
+    setTimeout(() => Alert.alert(
       'Delete Customer',
       `Delete customer profile ${custName}?`,
       [
@@ -164,12 +167,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
           style: 'destructive',
           onPress: async () => {
             await deleteCustomer(id);
-            setModalVisible(false);
             await loadDynamicBalances();
           },
         },
       ]
-    );
+    ), Platform.OS === 'ios' ? 400 : 0);
   };
 
   // WhatsApp Payment Reminder
@@ -320,27 +322,44 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     </TouchableOpacity>
                   )}
 
-                  <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setSelectedContactForPay({ id: c.id, name: c.name });
-                      setKhataAction(hasDue ? 'PAYMENT' : 'CREDIT');
-                      setPaymentNotes('');
-                      setPaymentAmount(hasDue ? dynamicBalanceRupees.toFixed(2) : '');
-                      setPaymentModalVisible(true);
-                    }}
-                  >
-                    <IconifyIcon name="lucide:check-circle-2" size={14} color={primaryContrast} />
-                    <Text style={[styles.actionBtnText, { color: primaryContrast }]}>
-                      {hasDue ? t.khata.gotPaymentBtn : t.khata.giveCreditBtn}
-                    </Text>
-                  </TouchableOpacity>
+                  {(['PAYMENT', 'CREDIT'] as const).map((action) => {
+                    const isPayment = action === 'PAYMENT';
+                    const isMain = isPayment === hasDue;
+                    return (
+                      <TouchableOpacity
+                        key={action}
+                        style={[
+                          styles.actionBtn,
+                          {
+                            backgroundColor: isMain ? colors.primary : colors.surfaceElevated,
+                            borderColor: isMain ? colors.primary : colors.border,
+                          },
+                        ]}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          setSelectedContactForPay({ id: c.id, name: c.name });
+                          setKhataAction(action);
+                          setPaymentNotes('');
+                          setPaymentAmount(isPayment && hasDue ? dynamicBalanceRupees.toFixed(2) : '');
+                          setPaymentModalVisible(true);
+                        }}
+                      >
+                        <IconifyIcon
+                          name={isPayment ? 'lucide:check-circle-2' : 'lucide:arrow-up-right'}
+                          size={14}
+                          color={isMain ? primaryContrast : colors.text}
+                        />
+                        <Text style={[styles.actionBtnText, { color: isMain ? primaryContrast : colors.text }]}>
+                          {isPayment ? t.khata.gotPaymentBtn : t.khata.giveCreditBtn}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
 
                 <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
                   <Text style={[styles.gstText, { color: colors.textSecondary }]}>
-                    GSTIN: {c.gstin || 'None'} • State: {c.stateCode || '27'}
+                    GSTIN: {c.gstin || 'None'} • State: {c.stateCode || businessProfile.stateCode || '27'}
                   </Text>
                   <View style={{ flexDirection: 'row' }}>
                     <TouchableOpacity onPress={() => openEditModal(c)}>
@@ -580,11 +599,13 @@ const styles = StyleSheet.create({
   },
   quickKhataActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginVertical: 6,
   },
   actionBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '45%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

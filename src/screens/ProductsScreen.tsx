@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
+  Platform,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
@@ -133,7 +134,9 @@ export const ProductsScreen: React.FC = () => {
   };
 
   const handleDelete = (id: string, prodName: string) => {
-    Alert.alert(
+    setModalVisible(false);
+    // iOS cannot show the confirmation while the edit sheet is still closing
+    setTimeout(() => Alert.alert(
       'Delete Product',
       `Are you sure you want to delete ${prodName}?`,
       [
@@ -143,11 +146,10 @@ export const ProductsScreen: React.FC = () => {
           style: 'destructive',
           onPress: () => {
             deleteProduct(id);
-            setModalVisible(false);
           },
         },
       ]
-    );
+    ), Platform.OS === 'ios' ? 400 : 0);
   };
 
   const addBOMComponent = (compProductId: string) => {

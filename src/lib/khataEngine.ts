@@ -122,8 +122,8 @@ export async function recordKhataPayment(
     await db.runAsync(
       `INSERT INTO ledger_entries (
         id, contact_id, transaction_id, account_category, entry_type,
-        amount, receipt_image_path, notes, is_deleted, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         ledgerId,
         contactId,
@@ -135,6 +135,7 @@ export async function recordKhataPayment(
         notes || `${contactType === 'CUSTOMER' ? 'Customer Payment Received' : 'Supplier Payment Disbursed'} (${paymentMode})`,
         0,
         now,
+        paymentMode,
       ]
     );
 

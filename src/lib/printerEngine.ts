@@ -2,6 +2,7 @@ import { customAlert as Alert } from './customAlert';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { BusinessProfile, Invoice } from './store';
+import { localDateString } from './utils';
 
 export type PaperWidth = '58mm' | '80mm';
 export type PrinterInterface = 'bluetooth' | 'network' | 'usb';
@@ -126,7 +127,7 @@ export function generateReceiptText(
   lines.push(dSep);
 
   // Bill Metadata
-  lines.push(padBetween(`INV: #${invoice.invoiceNumber}`, `DATE: ${invoice.date || new Date().toISOString().split('T')[0]}`, width));
+  lines.push(padBetween(`INV: #${invoice.invoiceNumber}`, `DATE: ${invoice.date || localDateString()}`, width));
   lines.push(padBetween(`CUST: ${invoice.customerName || 'Walk-in'}`, `PAY: ${invoice.paymentMethod || 'CASH'}`, width));
   if (invoice.b2bDetails?.buyerGstin) {
     lines.push(`BUYER GSTIN: ${invoice.b2bDetails.buyerGstin}`);
@@ -202,6 +203,7 @@ export function generateTestReceipt(
         price: 245.0,
         total: 245.0,
         sku: '1101',
+        hsnCode: '1101',
         unit: 'pcs',
       },
       {
@@ -211,6 +213,7 @@ export function generateTestReceipt(
         price: 56.0,
         total: 112.0,
         sku: '0405',
+        hsnCode: '0405',
         unit: 'pcs',
       },
       {
@@ -220,6 +223,7 @@ export function generateTestReceipt(
         price: 180.0,
         total: 180.0,
         sku: '0902',
+        hsnCode: '0902',
         unit: 'pcs',
       },
     ],
@@ -239,7 +243,7 @@ export function generateTestReceipt(
 }
 
 /**
- * Executes a simulated print spool or invokes native share sheet
+ * Hands the receipt to a printer app through the share sheet. OptiStore does not talk to printers itself.
  */
 export async function executePrintOrSpool(
   receiptText: string,
@@ -253,17 +257,14 @@ export async function executePrintOrSpool(
       await FileSystem.writeAsStringAsync(filePath, receiptText);
       await Sharing.shareAsync(filePath, {
         mimeType: 'text/plain',
-        dialogTitle: `Thermal Receipt [${config.paperWidth}]`,
+        dialogTitle: 'Choose your printer app',
       });
-      return { success: true, message: `Receipt sent to spooler for ${config.interfaceType.toUpperCase()} device.` };
+      return { success: true, message: 'Receipt shared.' };
     }
 
-    Alert.alert(
-      'Print Spooler',
-      `Receipt formatted for ${config.paperWidth} (${config.columnWidth} columns) sent to ${config.interfaceType.toUpperCase()} device [${config.targetIdentifier || 'Default'}].`
-    );
-    return { success: true, message: 'Receipt dispatched to printer spooler.' };
+    Alert.alert('Cannot Print Here', 'Printing needs a printer app on your phone. You can share the receipt text instead.');
+    return { success: false, message: 'Sharing is not available on this device.' };
   } catch (err: any) {
-    return { success: false, message: err?.message || 'Failed to dispatch print job.' };
+    return { success: false, message: err?.message || 'Could not share the receipt.' };
   }
 }

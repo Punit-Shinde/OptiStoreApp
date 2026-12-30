@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
@@ -149,7 +150,9 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
   };
 
   const handleDelete = (id: string, supName: string) => {
-    Alert.alert(
+    setModalVisible(false);
+    // iOS cannot show the confirmation while the edit sheet is still closing
+    setTimeout(() => Alert.alert(
       'Delete Supplier',
       `Delete vendor ${supName}?`,
       [
@@ -159,12 +162,11 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
           style: 'destructive',
           onPress: () => {
             deleteSupplier(id);
-            setModalVisible(false);
             loadDynamicBalances();
           },
         },
       ]
-    );
+    ), Platform.OS === 'ios' ? 400 : 0);
   };
 
   const handleScanVendorSlip = async () => {

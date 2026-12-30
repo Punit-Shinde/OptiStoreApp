@@ -39,7 +39,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
   const [utrNumber, setUtrNumber] = useState('');
 
   const amountRupees = (amountPaise / 100).toFixed(2);
-  const safeVpa = vpa.trim() || 'store@upi';
+  const safeVpa = vpa.trim();
   const safePayee = payeeName.trim() || 'Store Counter';
 
   // NPCI Official UPI Intent Payload Specification
@@ -82,21 +82,27 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                 <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>TOTAL AMOUNT PAYABLE</Text>
                 <Text style={[styles.amountVal, { color: colors.text }]}>₹{amountRupees}</Text>
                 <Text style={[styles.vpaSub, { color: colors.textSecondary }]}>
-                  VPA: <Text style={{ fontWeight: '800', color: colors.text }}>{safeVpa}</Text>
+                  VPA: <Text style={{ fontWeight: '800', color: colors.text }}>{safeVpa || 'Not set'}</Text>
                 </Text>
               </View>
 
               {/* 240x240 SVG QR Code with white padding */}
               <View style={styles.qrContainer}>
-                <View style={[styles.qrWrapper, { borderColor: colors.border, borderWidth: 1 }]}>
-                  <QRCode
-                    value={upiPayload}
-                    size={220}
-                    color="#09090B"
-                    backgroundColor="#FFFFFF"
-                    quietZone={10}
-                  />
-                </View>
+                {safeVpa ? (
+                  <View style={[styles.qrWrapper, { borderColor: colors.border, borderWidth: 1 }]}>
+                    <QRCode
+                      value={upiPayload}
+                      size={220}
+                      color="#09090B"
+                      backgroundColor="#FFFFFF"
+                      quietZone={10}
+                    />
+                  </View>
+                ) : (
+                  <Text style={[styles.invoiceNotice, { color: colors.warning, textAlign: 'center' }]}>
+                    Add your UPI ID in Store Settings to show a QR code here. Until then, use your own shop QR.
+                  </Text>
+                )}
                 <Text style={[styles.invoiceNotice, { color: colors.textSecondary }]}>
                   Invoice: <Text style={{ fontWeight: '700', color: colors.text }}>{invoiceNumber}</Text>
                 </Text>
