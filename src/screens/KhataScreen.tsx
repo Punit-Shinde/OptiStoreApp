@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, PanResponder, ScrollView } from 'react-native';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { CustomersScreen } from './CustomersScreen';
 import { SuppliersScreen } from './SuppliersScreen';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -183,14 +184,14 @@ export const KhataScreen: React.FC = () => {
 
       {/* Header Aggregate Cards */}
       <View style={styles.aggregateCardsRow}>
-        <View style={[styles.aggregateCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-          <Text style={[styles.aggregateCardLabel, { color: colors.danger }]}>{t.khata.toReceive}</Text>
+        <View style={[styles.aggregateCard, { backgroundColor: colors.card }]}>
+          <Text style={[styles.aggregateCardLabel, { color: colors.textSecondary }]}>{t.khata.toReceive}</Text>
           <Text style={[styles.aggregateCardVal, { color: colors.text }]}>
             ₹{Math.round(totalReceivablesRupees).toLocaleString('en-IN')}
           </Text>
         </View>
-        <View style={[styles.aggregateCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-          <Text style={[styles.aggregateCardLabel, { color: colors.warning }]}>{t.khata.toPay}</Text>
+        <View style={[styles.aggregateCard, { backgroundColor: colors.card }]}>
+          <Text style={[styles.aggregateCardLabel, { color: colors.textSecondary }]}>{t.khata.toPay}</Text>
           <Text style={[styles.aggregateCardVal, { color: colors.text }]}>
             ₹{Math.round(totalPayablesRupees).toLocaleString('en-IN')}
           </Text>
@@ -263,12 +264,9 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 10,
     borderRadius: 12,
-    borderWidth: 1,
   },
   aggregateCardLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    ...eyebrow,
   },
   aggregateCardVal: {
     fontSize: 15,

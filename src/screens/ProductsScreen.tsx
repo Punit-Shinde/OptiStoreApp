@@ -252,7 +252,7 @@ export const ProductsScreen: React.FC = () => {
                     {p.imageUrl ? (
                       <Image source={{ uri: p.imageUrl }} style={styles.thumbImg} />
                     ) : (
-                      <IconifyIcon name="lucide:box" size={24} color={colors.primary} />
+                      <IconifyIcon name="lucide:box" size={24} color={colors.textSecondary} />
                     )}
                   </TouchableOpacity>
                   <View style={{ flex: 1, marginLeft: 12 }}>
@@ -271,7 +271,7 @@ export const ProductsScreen: React.FC = () => {
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.priceVal, { color: colors.primary }]}>₹{p.sellingPrice}</Text>
+                    <Text style={[styles.priceVal, { color: colors.text }]}>₹{p.sellingPrice}</Text>
                     <Text style={[styles.stockText, { color: colors.textSecondary }]}>
                       {p.stockQuantity} {p.unit || 'pcs'}
                     </Text>

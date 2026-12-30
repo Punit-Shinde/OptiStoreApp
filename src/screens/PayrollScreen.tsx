@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -490,7 +491,7 @@ export const PayrollScreen: React.FC = () => {
       <Card
         style={[
           styles.dateStepperCard,
-          { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 },
+          { backgroundColor: colors.card },
         ]}
       >
         <View style={styles.stepperTopRow}>
@@ -547,7 +548,7 @@ export const PayrollScreen: React.FC = () => {
       {/* 2. Staff Roster Cards with Pro-Rated Wages */}
       <View style={styles.rosterList}>
         {staffList.length === 0 ? (
-          <Card style={[styles.emptyCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+          <Card style={[styles.emptyCard, { backgroundColor: colors.surfaceElevated }]}>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               No active staff found. Tap "+ Add Staff" to enroll employees into the roster.
             </Text>
@@ -560,9 +561,7 @@ export const PayrollScreen: React.FC = () => {
                 style={[
                   styles.staffCard,
                   {
-                    backgroundColor: colors.surfaceElevated,
-                    borderColor: colors.border,
-                    borderWidth: 1.5,
+                    backgroundColor: colors.card,
                   },
                 ]}
               >
@@ -594,7 +593,7 @@ export const PayrollScreen: React.FC = () => {
                 </View>
 
                 {/* Statutory Pro-Rated Wage Breakdown Metrics */}
-                <View style={[styles.statsBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.statsBox, { backgroundColor: colors.surfaceElevated }]}>
                   <View style={styles.statsRow}>
                     <View style={styles.statCol}>
                       <Text style={[styles.statColLabel, { color: colors.textSecondary }]}>
@@ -774,8 +773,8 @@ export const PayrollScreen: React.FC = () => {
                     style={[
                       styles.settleBtn,
                       {
-                        backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B',
-                        borderColor: isDarkMode ? '#E5E7EB' : '#09090B',
+                        backgroundColor: colors.primary,
+                        borderColor: colors.primary,
                       },
                     ]}
                     onPress={() => handleOpenSettleModal(member)}
@@ -834,7 +833,7 @@ export const PayrollScreen: React.FC = () => {
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+                salaryType === t && { backgroundColor: colors.primary },
                 { borderColor: colors.border },
               ]}
               onPress={() => setSalaryType(t)}
@@ -901,7 +900,7 @@ export const PayrollScreen: React.FC = () => {
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+                salaryType === t && { backgroundColor: colors.primary },
                 { borderColor: colors.border },
               ]}
               onPress={() => setSalaryType(t)}
@@ -969,7 +968,7 @@ export const PayrollScreen: React.FC = () => {
 
         {/* Deduct from till toggle */}
         <TouchableOpacity
-          style={[styles.toggleRow, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}
+          style={[styles.toggleRow, { backgroundColor: colors.surfaceElevated }]}
           onPress={() => setDeductFromTill(!deductFromTill)}
         >
           <IconifyIcon
@@ -1039,7 +1038,7 @@ export const PayrollScreen: React.FC = () => {
               key={m}
               style={[
                 styles.typeChip,
-                settlePaymentMode === m && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+                settlePaymentMode === m && { backgroundColor: colors.primary },
                 { borderColor: colors.border },
               ]}
               onPress={() => setSettlePaymentMode(m)}
@@ -1145,7 +1144,6 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     borderRadius: 14,
-    borderWidth: 1,
   },
   emptyText: {
     fontSize: 12.5,
@@ -1175,7 +1173,6 @@ const styles = StyleSheet.create({
   },
   statsBox: {
     borderRadius: 10,
-    borderWidth: 1,
     padding: 10,
     gap: 8,
   },
@@ -1188,9 +1185,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statColLabel: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    ...eyebrow,
   },
   statColVal: {
     fontSize: 13,

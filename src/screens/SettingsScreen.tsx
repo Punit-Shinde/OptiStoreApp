@@ -282,7 +282,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('hardware_printer')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:printer" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -485,7 +485,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('legal_profile')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:receipt" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -600,7 +600,7 @@ export const SettingsScreen: React.FC = () => {
       </Card>
 
       {/* 2.5. Dedicated App Language / Bhasha Selector Card */}
-      <View style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+      <View style={[styles.card, { backgroundColor: colors.card }]}>
         <View style={styles.cardHeader}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>
             {t.settings.languageSection}
@@ -612,21 +612,21 @@ export const SettingsScreen: React.FC = () => {
 
         <View style={[styles.segmentedRow, { borderColor: colors.border }]}>
           <TouchableOpacity
-            style={[styles.segmentBtn, language === 'en_simple' && { backgroundColor: colors.text }]}
+            style={[styles.segmentBtn, language === 'en_simple' && { backgroundColor: colors.primary }]}
             onPress={() => setLanguage('en_simple')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.segmentText, { color: language === 'en_simple' ? colors.background : colors.textSecondary }]}>
+            <Text style={[styles.segmentText, { color: language === 'en_simple' ? primaryContrast : colors.textSecondary }]}>
               {t.settings.englishSimple}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.segmentBtn, language === 'hinglish' && { backgroundColor: colors.text }]}
+            style={[styles.segmentBtn, language === 'hinglish' && { backgroundColor: colors.primary }]}
             onPress={() => setLanguage('hinglish')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.segmentText, { color: language === 'hinglish' ? colors.background : colors.textSecondary }]}>
+            <Text style={[styles.segmentText, { color: language === 'hinglish' ? primaryContrast : colors.textSecondary }]}>
               {t.settings.hinglish}
             </Text>
           </TouchableOpacity>
@@ -640,7 +640,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('business_model')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:store" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -703,7 +703,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('theme')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:sun" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -771,7 +771,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('store_modules')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:toggle-right" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -832,7 +832,7 @@ export const SettingsScreen: React.FC = () => {
                   { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 ]}
               >
-                <View style={[styles.moduleToggleIcon, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.moduleToggleIcon, { backgroundColor: colors.surface }]}>
                   <IconifyIcon name={toggle.icon} size={16} color={colors.text} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
@@ -858,7 +858,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('database_cloud')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:shield" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -950,7 +950,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => toggleSection('integrations')}
           activeOpacity={0.7}
         >
-          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.accordionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:link" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -1000,7 +1000,7 @@ export const SettingsScreen: React.FC = () => {
             ].map((integration, i) => (
               <View
                 key={i}
-                style={[styles.integrationCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+                style={[styles.integrationCard, { backgroundColor: colors.surfaceElevated }]}
               >
                 <View style={[styles.integrationIcon, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
                   <IconifyIcon name={integration.icon} size={18} color={colors.text} />
@@ -1066,13 +1066,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionCard: {
+    padding: 0,
     borderRadius: 16,
     marginBottom: 12,
     overflow: 'hidden',
   },
   card: {
     borderRadius: 16,
-    borderWidth: 1,
     padding: 16,
     marginBottom: 12,
   },
@@ -1244,7 +1244,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     padding: 12,
     borderRadius: 14,
-    borderWidth: 1,
     marginBottom: 8,
   },
   integrationIcon: {
@@ -1289,7 +1288,6 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    borderWidth: 1,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },

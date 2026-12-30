@@ -517,13 +517,13 @@ export const InventoryScreen: React.FC = () => {
             title="Total Stock"
             value={`${totalStockUnits} pcs`}
             subtitle={`${products.length} SKUs`}
-            icon={<IconifyIcon name="lucide:box" size={18} color={colors.primary} />}
+            icon={<IconifyIcon name="lucide:box" size={18} color={colors.textSecondary} />}
           />
           <StatCard
             title="Cost Valuation"
             value={`₹${Math.round(totalCostValuation).toLocaleString('en-IN')}`}
             subtitle="Inventory Cost"
-            icon={<IconifyIcon name="lucide:indian-rupee" size={18} color={colors.primary} />}
+            icon={<IconifyIcon name="lucide:indian-rupee" size={18} color={colors.textSecondary} />}
           />
         </View>
 
@@ -660,7 +660,7 @@ export const InventoryScreen: React.FC = () => {
                     </View>
                     <View>
                       <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Retail Price</Text>
-                      <Text style={[styles.priceVal, { color: colors.primary }]}>₹{product.sellingPrice.toFixed(2)}</Text>
+                      <Text style={[styles.priceVal, { color: colors.text }]}>₹{product.sellingPrice.toFixed(2)}</Text>
                     </View>
                     {product.wholesalePrice !== undefined && product.wholesalePrice !== null ? (
                       <View>

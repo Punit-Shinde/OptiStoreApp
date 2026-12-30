@@ -75,13 +75,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
           title="Catalog SKUs"
           value={products.length}
           subtitle={`${outOfStockCount} Out of stock`}
-          icon={<IconifyIcon name="lucide:box" size={18} color={colors.primary} />}
+          icon={<IconifyIcon name="lucide:box" size={18} color={colors.textSecondary} />}
         />
         <StatCard
           title="Vendors"
           value={suppliers.length}
           subtitle="Registered Suppliers"
-          icon={<IconifyIcon name="lucide:truck" size={18} color={colors.primary} />}
+          icon={<IconifyIcon name="lucide:truck" size={18} color={colors.textSecondary} />}
         />
       </View>
 
@@ -90,7 +90,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
           title="CRM Customers"
           value={customers.length}
           subtitle="Active Profiles"
-          icon={<IconifyIcon name="lucide:users" size={18} color={colors.primary} />}
+          icon={<IconifyIcon name="lucide:users" size={18} color={colors.textSecondary} />}
         />
         <StatCard
           title="Low Stock"

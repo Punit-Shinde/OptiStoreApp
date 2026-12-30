@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { KeyboardAwareContainer } from '../components/common/KeyboardAwareContainer';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -180,7 +181,7 @@ export const AccountScreen: React.FC = () => {
             { label: 'Data Storage', used: 'On this device', pct: 1.0, barColor: colors.primary },
             { label: 'Catalog SKUs', used: `${products.length} / 5,000`, pct: Math.min(products.length / 5000, 1), barColor: colors.success },
           ].map((q, i) => (
-            <View key={i} style={[styles.quotaItem, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+            <View key={i} style={[styles.quotaItem, { backgroundColor: colors.surfaceElevated }]}>
               <View style={{ gap: 2, marginBottom: 4 }}>
                 <Text style={[styles.quotaLabel, { color: colors.textSecondary }]}>{q.label}</Text>
                 <Text style={[styles.quotaValue, { color: colors.text }]}>{q.used}</Text>
@@ -202,7 +203,7 @@ export const AccountScreen: React.FC = () => {
           </View>
           <Badge label="Default" variant="neutral" />
         </View>
-        <View style={[styles.paymentCard, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+        <View style={[styles.paymentCard, { backgroundColor: colors.inputBg }]}>
           <View style={[styles.visaBadge, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
             <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900' }}>VISA</Text>
           </View>
@@ -233,7 +234,7 @@ export const AccountScreen: React.FC = () => {
         </Text>
 
         {/* Referral Link */}
-        <View style={[styles.referralLinkBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+        <View style={[styles.referralLinkBox, { backgroundColor: colors.inputBg }]}>
           <Text style={[styles.referralLinkLabel, { color: colors.textSecondary }]}>YOUR LINK:</Text>
           <Text style={[styles.referralLinkUrl, { color: colors.primary }]} numberOfLines={1}>
             https://optistore.io/ref/{(businessProfile.tradeName || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-')}
@@ -255,7 +256,7 @@ export const AccountScreen: React.FC = () => {
             { label: 'Signups', value: '12 Stores', sub: 'Active paying', valueColor: colors.success },
             { label: 'Credits', value: '₹2,450', sub: 'Payout available', valueColor: colors.text },
           ].map((m, i) => (
-            <View key={i} style={[styles.metricCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+            <View key={i} style={[styles.metricCard, { backgroundColor: colors.surfaceElevated }]}>
               <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{m.label}</Text>
               <Text style={[styles.metricValue, { color: m.valueColor }]}>{m.value}</Text>
               <Text style={[styles.metricSub, { color: colors.textTertiary }]}>{m.sub}</Text>
@@ -305,7 +306,7 @@ export const AccountScreen: React.FC = () => {
       {/* Change Password */}
       <Card style={styles.sectionCard}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <IconifyIcon name="lucide:key" size={18} color={colors.primary} />
+          <IconifyIcon name="lucide:key" size={18} color={colors.textSecondary} />
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Change Password</Text>
         </View>
         <Text style={[styles.sectionSubtitle, { color: colors.textSecondary, marginBottom: 12 }]}>
@@ -491,7 +492,9 @@ const styles = StyleSheet.create({
   sectionCard: { marginBottom: 14 },
   sectionTitle: { fontSize: 15, fontWeight: '700' },
   sectionSubtitle: { fontSize: 12, lineHeight: 18 },
-  smallLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' as const },
+  smallLabel: {
+    ...eyebrow,
+  },
   avatarRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 14, marginBottom: 14, borderBottomWidth: 1 },
   avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#FFFFFF', fontWeight: '900', fontSize: 20 },
@@ -506,23 +509,25 @@ const styles = StyleSheet.create({
   planTitle: { fontSize: 20, fontWeight: '900', marginTop: 4 },
   planDesc: { fontSize: 12, marginTop: 2 },
   quotaGrid: { flexDirection: 'row', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1 },
-  quotaItem: { flex: 1, padding: 10, borderRadius: 12, borderWidth: 1 },
+  quotaItem: { flex: 1, padding: 10, borderRadius: 12 },
   quotaLabel: { fontSize: 10, fontWeight: '500' },
   quotaValue: { fontSize: 11, fontWeight: '800' },
   progressBarBg: { height: 5, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   progressBarFill: { height: '100%', borderRadius: 3 },
-  paymentCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1 },
+  paymentCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14 },
   visaBadge: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   cardNumber: { fontSize: 13, fontWeight: '700' },
   cardExpiry: { fontSize: 11, marginTop: 2 },
   giftIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  referralLinkBox: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 12, borderWidth: 1, marginTop: 12, gap: 6 },
-  referralLinkLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  referralLinkBox: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 12, marginTop: 12, gap: 6 },
+  referralLinkLabel: {
+    ...eyebrow,
+  },
   referralLinkUrl: { fontSize: 11, fontWeight: '600', flex: 1 },
   copyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 12, marginTop: 10, gap: 6 },
   copyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   metricsRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  metricCard: { flex: 1, padding: 10, borderRadius: 12, borderWidth: 1 },
+  metricCard: { flex: 1, padding: 10, borderRadius: 12 },
   metricLabel: { fontSize: 10, fontWeight: '500' },
   metricValue: { fontSize: 18, fontWeight: '900', marginTop: 2 },
   metricSub: { fontSize: 9, marginTop: 2 },

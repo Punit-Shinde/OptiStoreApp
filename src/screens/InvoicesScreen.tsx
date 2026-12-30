@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Invoice, type InvoiceStatus } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -185,15 +186,15 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* 1. Quick Stats Metric Cards */}
       <View style={styles.metricsRow}>
-        <Card style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Card style={[styles.metricCard, { backgroundColor: colors.surface }]}>
           <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>TOTAL INVOICES</Text>
           <Text style={[styles.metricVal, { color: colors.text }]}>{totalCount}</Text>
           <Text style={[styles.metricSub, { color: colors.textSecondary }]}>All-time generated</Text>
         </Card>
 
-        <Card style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Card style={[styles.metricCard, { backgroundColor: colors.surface }]}>
           <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>BILLED REVENUE</Text>
-          <Text style={[styles.metricVal, { color: colors.primary }]}>
+          <Text style={[styles.metricVal, { color: colors.text }]}>
             ₹{Math.round(totalRevenue).toLocaleString('en-IN')}
           </Text>
           <Text style={[styles.metricSub, { color: colors.success }]}>
@@ -201,7 +202,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           </Text>
         </Card>
 
-        <Card style={[styles.metricCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Card style={[styles.metricCard, { backgroundColor: colors.surface }]}>
           <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>KHATA / PENDING</Text>
           <Text style={[styles.metricVal, { color: pendingAmount > 0 ? colors.danger : colors.textSecondary }]}>
             ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
@@ -335,12 +336,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             return (
               <Card
                 key={inv.id}
-                style={[styles.invoiceCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                style={[styles.invoiceCard, { backgroundColor: colors.surface }]}
               >
                 {/* Top Row: Invoice # + Status Badge */}
                 <View style={styles.cardTopRow}>
                   <View style={styles.invNumberCluster}>
-                    <IconifyIcon name="lucide:receipt" size={18} color={colors.primary} />
+                    <IconifyIcon name="lucide:receipt" size={18} color={colors.textSecondary} />
                     <Text style={[styles.invoiceNumText, { color: colors.text }]}>
                       #{inv.invoiceNumber}
                     </Text>
@@ -551,7 +552,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
 
               <View style={[styles.grandTotalRow, { borderTopColor: colors.border }]}>
                 <Text style={[styles.grandTotalLabel, { color: colors.text }]}>GRAND TOTAL</Text>
-                <Text style={[styles.grandTotalVal, { color: colors.primary }]}>
+                <Text style={[styles.grandTotalVal, { color: colors.text }]}>
                   ₹{selectedInvoice.totalAmount.toFixed(2)}
                 </Text>
               </View>
@@ -629,13 +630,10 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 10,
     borderRadius: 12,
-    borderWidth: 1,
     alignItems: 'center',
   },
   metricLabel: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    ...eyebrow,
   },
   metricVal: {
     fontSize: 16,
@@ -687,7 +685,6 @@ const styles = StyleSheet.create({
   },
   invoiceCard: {
     borderRadius: 14,
-    borderWidth: 1,
     padding: 14,
     gap: 10,
   },
@@ -739,9 +736,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   totalLabel: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    ...eyebrow,
   },
   totalAmount: {
     fontSize: 18,
@@ -807,8 +802,7 @@ const styles = StyleSheet.create({
     width: '48%',
   },
   gridLabel: {
-    fontSize: 9.5,
-    fontWeight: '800',
+    ...eyebrow,
   },
   gridVal: {
     fontSize: 12.5,
@@ -824,8 +818,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   thText: {
-    fontSize: 10.5,
-    fontWeight: '800',
+    ...eyebrow,
   },
   tableRow: {
     flexDirection: 'row',

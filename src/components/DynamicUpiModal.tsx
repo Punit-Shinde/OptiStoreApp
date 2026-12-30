@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { IconifyIcon } from './ui/IconifyIcon';
 
 export interface DynamicUpiModalProps {
@@ -223,9 +224,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   amountLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    ...eyebrow,
   },
   amountVal: {
     fontSize: 26,

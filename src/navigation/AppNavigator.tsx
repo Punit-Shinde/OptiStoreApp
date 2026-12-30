@@ -305,15 +305,14 @@ export const AppNavigator: React.FC = () => {
                   styles.hubGridCard,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: colors.border,
                   },
                 ]}
                 activeOpacity={0.8}
                 onPress={() => setActiveHubSubRoute(action.id)}
               >
                 <View style={styles.hubCardTop}>
-                  <View style={[styles.hubIconBadge, { backgroundColor: colors.primaryLight }]}>
-                    <IconifyIcon name={action.icon} size={22} color={colors.primary} />
+                  <View style={[styles.hubIconBadge, { backgroundColor: colors.surfaceElevated }]}>
+                    <IconifyIcon name={action.icon} size={22} color={colors.text} />
                   </View>
                   {action.badge && <Badge label={action.badge} variant="neutral" />}
                 </View>
@@ -372,8 +371,8 @@ export const AppNavigator: React.FC = () => {
             <Text style={[styles.brandTitle, { color: colors.text }]} numberOfLines={1}>
               {businessProfile.tradeName || 'Choudhary Enterprises'}
             </Text>
-            <View style={[styles.verticalBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.verticalBadgeText, { color: colors.primary }]}>
+            <View style={[styles.verticalBadge, { backgroundColor: colors.border }]}>
+              <Text style={[styles.verticalBadgeText, { color: colors.text }]}>
                 {verticalLabel}
               </Text>
             </View>
@@ -963,7 +962,6 @@ const styles = StyleSheet.create({
   hubGridCard: {
     width: '48%',
     borderRadius: 14,
-    borderWidth: 1,
     padding: 14,
     justifyContent: 'space-between',
     minHeight: 148,

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -313,7 +314,7 @@ export const AccountingScreen: React.FC = () => {
       </View>
 
       {/* 1. Period Horizon Segmented Filter */}
-      <View style={[styles.periodBar, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+      <View style={[styles.periodBar, { backgroundColor: colors.card }]}>
         {(
           [
             { id: 'today', label: 'Today' },
@@ -329,7 +330,7 @@ export const AccountingScreen: React.FC = () => {
               style={[
                 styles.periodTab,
                 isActive && {
-                  backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B',
+                  backgroundColor: colors.primary,
                 },
               ]}
               activeOpacity={0.7}
@@ -363,9 +364,7 @@ export const AccountingScreen: React.FC = () => {
         style={[
           styles.summaryCard,
           {
-            backgroundColor: colors.surfaceElevated,
-            borderColor: colors.border,
-            borderWidth: 1.5,
+            backgroundColor: colors.card,
           },
         ]}
       >
@@ -484,7 +483,7 @@ export const AccountingScreen: React.FC = () => {
       </Card>
 
       {/* 3. 📑 GST COMPLIANCE & INPUT TAX CREDIT (ITC) */}
-      <Card style={[styles.sectionCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
+      <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
         <View style={styles.sectionHeader}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Statutory GST Liability</Text>
@@ -500,7 +499,7 @@ export const AccountingScreen: React.FC = () => {
           />
         </View>
 
-        <View style={[styles.gstMetricBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.gstMetricBox, { backgroundColor: colors.surfaceElevated }]}>
           <View style={styles.gstCol}>
             <Text style={[styles.gstColLabel, { color: colors.textSecondary }]}>OUTPUT TAX (SALES)</Text>
             <Text style={[styles.gstColVal, { color: colors.text }]}>{formatRupees(totalOutputGstPaise)}</Text>
@@ -527,7 +526,7 @@ export const AccountingScreen: React.FC = () => {
       </Card>
 
       {/* 4. 🧾 RECENT OPERATIONAL EXPENSES */}
-      <Card style={[styles.sectionCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
+      <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Logged Operating Expenses</Text>
           <Badge label={`${expenseList.length} records`} variant="neutral" />
@@ -599,7 +598,7 @@ export const AccountingScreen: React.FC = () => {
                 key={cat}
                 style={[
                   styles.catChip,
-                  expCategory === cat && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+                  expCategory === cat && { backgroundColor: colors.primary },
                   { borderColor: colors.border },
                 ]}
                 onPress={() => setExpCategory(cat)}
@@ -625,7 +624,7 @@ export const AccountingScreen: React.FC = () => {
                 key={mode}
                 style={[
                   styles.catChip,
-                  expPaymentMode === mode && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+                  expPaymentMode === mode && { backgroundColor: colors.primary },
                   { borderColor: colors.border },
                 ]}
                 onPress={() => setExpPaymentMode(mode)}
@@ -780,7 +779,6 @@ const styles = StyleSheet.create({
   periodBar: {
     flexDirection: 'row',
     borderRadius: 12,
-    borderWidth: 1,
     padding: 3,
     gap: 4,
   },
@@ -804,9 +802,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cardHeaderTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    ...eyebrow,
   },
   cardSubTitle: {
     fontSize: 11,
@@ -862,7 +858,6 @@ const styles = StyleSheet.create({
   gstMetricBox: {
     flexDirection: 'row',
     borderRadius: 10,
-    borderWidth: 1,
     paddingVertical: 10,
     paddingHorizontal: 8,
     marginTop: 4,
@@ -877,9 +872,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   gstColLabel: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    ...eyebrow,
     textAlign: 'center',
   },
   gstColVal: {

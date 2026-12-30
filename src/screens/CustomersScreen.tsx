@@ -286,7 +286,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   </View>
                   <View>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Lifetime Purchases</Text>
-                    <Text style={[styles.statVal, { color: colors.primary }]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
+                    <Text style={[styles.statVal, { color: colors.text }]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
                   </View>
                   <View>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -246,7 +247,10 @@ const styles = StyleSheet.create({
   pricePer: { fontSize: 13, fontWeight: '500' },
   priceBilledAnnually: { fontSize: 10, marginTop: 2 },
   featuresSection: { marginTop: 10, paddingTop: 10, borderTopWidth: 1 },
-  featuresLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginBottom: 8 },
+  featuresLabel: {
+    ...eyebrow,
+    marginBottom: 8,
+  },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   featureText: { fontSize: 12, fontWeight: '500' },
   planBtn: { marginTop: 14, paddingVertical: 12, borderRadius: 12, alignItems: 'center' },

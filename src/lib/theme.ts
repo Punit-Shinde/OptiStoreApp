@@ -1,4 +1,4 @@
-import { Appearance } from 'react-native';
+import { Appearance, type TextStyle } from 'react-native';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -42,9 +42,9 @@ export const lightColors: ThemeColors = {
   text: '#09090B',
   textSecondary: '#71717A',
   textTertiary: '#A1A1AA',
-  primary: '#09090B',
-  primaryLight: '#F4F4F5',
-  primaryDark: '#000000',
+  primary: '#4F46E5',
+  primaryLight: '#EEF2FF',
+  primaryDark: '#4338CA',
   accent: '#E4E4E7',
   success: '#16A34A',
   successLight: '#DCFCE7',
@@ -73,9 +73,9 @@ export const darkColors: ThemeColors = {
   text: '#F4F4F5',
   textSecondary: '#A1A1AA',
   textTertiary: '#85858F',
-  primary: '#E5E7EB',
-  primaryLight: '#2E2E2E',
-  primaryDark: '#F3F4F6',
+  primary: '#818CF8',
+  primaryLight: '#2A2B45',
+  primaryDark: '#6366F1',
   accent: '#2E2E2E',
   success: '#22C55E',
   successLight: '#052E16',
@@ -93,6 +93,14 @@ export const darkColors: ThemeColors = {
   tabBarBg: '#161616',
   tabBarBorder: '#2A2A2A',
   statusBarStyle: 'light-content',
+};
+
+/** The one small-caps label style. Use it for every eyebrow above a value or section. */
+export const eyebrow: TextStyle = {
+  fontSize: 11,
+  fontWeight: '700',
+  letterSpacing: 0.6,
+  textTransform: 'uppercase',
 };
 
 export function getThemeColors(mode: ThemeMode): ThemeColors {

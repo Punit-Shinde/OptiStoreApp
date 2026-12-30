@@ -22,6 +22,7 @@ import {
   type SalesChannel,
   type InvoiceItem,
 } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -71,7 +72,7 @@ export const BillingScreen: React.FC = () => {
     textPrimary: colors.text, // #09090B (light) / #F4F4F5 (dark)
     textSecondary: colors.textSecondary, // #71717A (light) / #A1A1AA (dark)
     textMuted: isDarkMode ? '#85858F' : '#A1A1AA',
-    primaryFill: isDarkMode ? '#E5E7EB' : '#09090B',
+    primaryFill: colors.primary,
     primaryText: isDarkMode ? '#09090B' : '#FFFFFF',
     // Strictly Functional Semantics
     success: colors.success, // #16A34A / #22C55E
@@ -691,7 +692,7 @@ export const BillingScreen: React.FC = () => {
         {/* Instant Search Matches Overlay Card */}
         {filteredProducts.length > 0 && (
           <View style={[styles.searchMatchesCard, { backgroundColor: mono.surface, borderColor: mono.border }]}>
-            <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>Search Results ({filteredProducts.length})</Text>
+            <Text style={[styles.sectionHeading, { color: mono.textSecondary }]}>Search Results ({filteredProducts.length})</Text>
             {filteredProducts.slice(0, 6).map((item) => (
               <TouchableOpacity
                 key={item.id}
@@ -726,8 +727,8 @@ export const BillingScreen: React.FC = () => {
         )}
 
         {/* 2. Customer Selector (Walk-in vs Khata Credit Account) */}
-        <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
-          <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>Customer Account</Text>
+        <View style={[styles.cardContainer, { backgroundColor: mono.surface }]}>
+          <Text style={[styles.sectionHeading, { color: mono.textSecondary }]}>Customer Account</Text>
 
           <View style={styles.customerSegmentWrapper}>
             {/* Option 1: Walk-in */}
@@ -809,9 +810,9 @@ export const BillingScreen: React.FC = () => {
 
         {/* 3. Fast-Moving Items Grid (When Cart is Empty) */}
         {cart.length === 0 ? (
-          <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+          <View style={[styles.cardContainer, { backgroundColor: mono.surface }]}>
             <View style={styles.fastMovingHeaderRow}>
-              <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>{t.pos.quickAdd}</Text>
+              <Text style={[styles.sectionHeading, { color: mono.textSecondary }]}>{t.pos.quickAdd}</Text>
               <Text style={[styles.fastMovingSubText, { color: mono.textSecondary }]}>{t.alerts.cartEmptyMsg}</Text>
             </View>
 
@@ -824,13 +825,13 @@ export const BillingScreen: React.FC = () => {
                     key={item.id}
                     style={[
                       styles.fastMovingCard,
-                      { backgroundColor: mono.cardBg, borderColor: mono.border },
+                      { backgroundColor: mono.cardBg },
                     ]}
                     onPress={() => addToCart(item)}
                     activeOpacity={0.7}
                   >
                     <View style={styles.fastMovingTopRow}>
-                      <View style={[styles.fastMovingImgBox, { backgroundColor: mono.innerCardBg, borderColor: mono.border }]}>
+                      <View style={[styles.fastMovingImgBox, { backgroundColor: mono.innerCardBg }]}>
                         {item.imageUrl ? (
                           <Image source={{ uri: item.imageUrl }} style={styles.fastMovingImg} />
                         ) : (
@@ -866,9 +867,9 @@ export const BillingScreen: React.FC = () => {
           </View>
         ) : (
           /* 4. Cart Item Rows & Inline Controls (When Items in Cart) */
-          <View style={[styles.cardContainer, { backgroundColor: mono.surface, borderColor: mono.border }]}>
+          <View style={[styles.cardContainer, { backgroundColor: mono.surface }]}>
             <View style={styles.cartHeaderRow}>
-              <Text style={[styles.sectionHeading, { color: mono.textPrimary }]}>
+              <Text style={[styles.sectionHeading, { color: mono.textSecondary }]}>
                 Cart ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
               </Text>
               <TouchableOpacity onPress={() => setCart([])}>
@@ -888,48 +889,54 @@ export const BillingScreen: React.FC = () => {
                     )}
                   </View>
 
-                  <View style={styles.cartRowInfo}>
-                    <Text style={[styles.cartRowName, { color: mono.textPrimary }]} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={[styles.cartRowUnitPrice, { color: mono.textSecondary }]}>
-                      ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
-                      {item.isWholesaleApplied ? ' (Wholesale)' : ''}
-                    </Text>
+                  <View style={styles.cartRowBody}>
+                    <View style={styles.cartRowLine}>
+                      <View style={styles.cartRowInfo}>
+                        <Text style={[styles.cartRowName, { color: mono.textPrimary }]}>
+                          {item.name}
+                        </Text>
+                        <Text style={[styles.cartRowUnitPrice, { color: mono.textSecondary }]}>
+                          ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
+                          {item.isWholesaleApplied ? ' (Wholesale)' : ''}
+                        </Text>
+                      </View>
+
+                      {/* Trash Delete Trigger */}
+                      <TouchableOpacity
+                        style={styles.trashBtn}
+                        onPress={() => removeFromCart(item.productId)}
+                        activeOpacity={0.6}
+                      >
+                        <IconifyIcon name="lucide:trash-2" size={16} color={mono.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
+
+                    <View style={styles.cartRowLine}>
+                      {/* Monochromatic Squared Numeric Stepper */}
+                      <View style={styles.stepperContainer}>
+                        <TouchableOpacity
+                          style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
+                          onPress={() => updateQuantity(item.productId, -1)}
+                        >
+                          <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>-</Text>
+                        </TouchableOpacity>
+
+                        <Text style={[styles.stepperQtyText, { color: mono.textPrimary }]}>{item.quantity}</Text>
+
+                        <TouchableOpacity
+                          style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
+                          onPress={() => updateQuantity(item.productId, 1)}
+                        >
+                          <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>+</Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      {/* Total Line Price */}
+                      <Text style={[styles.cartRowLineTotal, { color: mono.textPrimary }]}>
+                        ₹{item.total.toFixed(2)}
+                      </Text>
+                    </View>
                   </View>
-
-                  {/* Monochromatic Squared Numeric Stepper */}
-                  <View style={styles.stepperContainer}>
-                    <TouchableOpacity
-                      style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
-                      onPress={() => updateQuantity(item.productId, -1)}
-                    >
-                      <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>-</Text>
-                    </TouchableOpacity>
-
-                    <Text style={[styles.stepperQtyText, { color: mono.textPrimary }]}>{item.quantity}</Text>
-
-                    <TouchableOpacity
-                      style={[styles.stepperSquareBtn, { backgroundColor: mono.stepperBg, borderColor: mono.border }]}
-                      onPress={() => updateQuantity(item.productId, 1)}
-                    >
-                      <Text style={[styles.stepperBtnText, { color: mono.textPrimary }]}>+</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Total Line Price */}
-                  <Text style={[styles.cartRowLineTotal, { color: mono.textPrimary }]}>
-                    ₹{item.total.toFixed(2)}
-                  </Text>
-
-                  {/* Trash Delete Trigger */}
-                  <TouchableOpacity
-                    style={styles.trashBtn}
-                    onPress={() => removeFromCart(item.productId)}
-                    activeOpacity={0.6}
-                  >
-                    <IconifyIcon name="lucide:trash-2" size={16} color={mono.textSecondary} />
-                  </TouchableOpacity>
                 </View>
               );
             })}
@@ -1454,13 +1461,9 @@ const styles = StyleSheet.create({
   cardContainer: {
     padding: 14,
     borderRadius: 12,
-    borderWidth: 1,
   },
   sectionHeading: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...eyebrow,
     marginBottom: 10,
   },
   customerSegmentWrapper: {
@@ -1533,7 +1536,6 @@ const styles = StyleSheet.create({
     width: '48.2%',
     padding: 10,
     borderRadius: 10,
-    borderWidth: 1,
     justifyContent: 'space-between',
     minHeight: 106,
   },
@@ -1545,7 +1547,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 8,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -1602,7 +1603,7 @@ const styles = StyleSheet.create({
   },
   cartRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingVertical: 10,
     borderBottomWidth: 1,
   },
@@ -1621,6 +1622,15 @@ const styles = StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
+  cartRowBody: {
+    flex: 1,
+    gap: 8,
+  },
+  cartRowLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   cartRowInfo: {
     flex: 1,
     paddingRight: 6,
@@ -1637,7 +1647,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginHorizontal: 8,
   },
   stepperSquareBtn: {
     width: 26,

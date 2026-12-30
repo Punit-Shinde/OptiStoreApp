@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Card } from './Card';
 import { useAppStore } from '../../lib/store';
+import { eyebrow } from '../../lib/theme';
 
 export interface StatCardProps {
   title: string;
@@ -38,10 +39,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   title: {
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...eyebrow,
   },
   iconContainer: {
     opacity: 0.8,

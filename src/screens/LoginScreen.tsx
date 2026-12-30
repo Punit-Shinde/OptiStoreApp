@@ -261,7 +261,7 @@ export const LoginScreen: React.FC = () => {
       <Modal visible={infoModalVisible} title="Subscription & Privacy Terms" onClose={() => setInfoModalVisible(false)}>
         <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, marginBottom: 4 }}>
-            <IconifyIcon name="lucide:shield" size={16} color={colors.primary} />
+            <IconifyIcon name="lucide:shield" size={16} color={colors.textSecondary} />
             <Text style={[styles.infoHeading, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Data Security & Local Privacy</Text>
           </View>
           <Text style={[styles.infoParagraph, { color: colors.textSecondary }]}>
@@ -269,7 +269,7 @@ export const LoginScreen: React.FC = () => {
           </Text>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, marginBottom: 4 }}>
-            <IconifyIcon name="lucide:credit-card" size={16} color={colors.primary} />
+            <IconifyIcon name="lucide:credit-card" size={16} color={colors.textSecondary} />
             <Text style={[styles.infoHeading, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Subscription Plans</Text>
           </View>
           <Text style={[styles.infoParagraph, { color: colors.textSecondary }]}>
@@ -277,7 +277,7 @@ export const LoginScreen: React.FC = () => {
           </Text>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, marginBottom: 4 }}>
-            <IconifyIcon name="lucide:receipt" size={16} color={colors.primary} />
+            <IconifyIcon name="lucide:receipt" size={16} color={colors.textSecondary} />
             <Text style={[styles.infoHeading, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Compliance & Terms</Text>
           </View>
           <Text style={[styles.infoParagraph, { color: colors.textSecondary }]}>

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -349,14 +350,14 @@ export const AnalyticsScreen: React.FC = () => {
       {/* Module Title Header */}
       <View style={styles.headerRow}>
         <View>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>STORE INTELLIGENCE</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Store Intelligence</Text>
           <Text style={[styles.headerSub, { color: colors.textSecondary }]}>
             Based on your completed sales
           </Text>
         </View>
 
         {/* 1. Time Range Segmented Pills */}
-        <View style={[styles.rangeRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+        <View style={[styles.rangeRow, { backgroundColor: colors.card }]}>
           {(
             [
               { id: '7D', label: '7D' },
@@ -372,7 +373,7 @@ export const AnalyticsScreen: React.FC = () => {
                 style={[
                   styles.rangePill,
                   isActive && {
-                    backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B',
+                    backgroundColor: colors.primary,
                   },
                 ]}
                 activeOpacity={0.7}
@@ -405,9 +406,7 @@ export const AnalyticsScreen: React.FC = () => {
         style={[
           styles.dashCard,
           {
-            backgroundColor: colors.surfaceElevated,
-            borderColor: colors.border,
-            borderWidth: 1.5,
+            backgroundColor: colors.card,
           },
         ]}
       >
@@ -490,59 +489,59 @@ export const AnalyticsScreen: React.FC = () => {
       </Card>
 
       {/* 3. OPERATIONAL QUICK ACTIONS - Live SQLite Audits */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>STORE AUDIT TOOLS</Text>
+      <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>STORE AUDIT TOOLS</Text>
       <View style={styles.quickActionsGrid}>
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}
+          style={[styles.actionCard, { backgroundColor: colors.card }]}
           activeOpacity={0.75}
           onPress={handleShowSalesAnalytics}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:trending-up" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>SALES VELOCITY</Text>
+          <Text style={[styles.actionTitle, { color: colors.text }]}>Sales Velocity</Text>
           <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
             {pluralize(metrics.transactionCount, 'bill')} • {formatRupeesShort(metrics.aovPaise)} AOV
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}
+          style={[styles.actionCard, { backgroundColor: colors.card }]}
           activeOpacity={0.75}
           onPress={handleShowInventoryAnalytics}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:box" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>INVENTORY FLOW</Text>
+          <Text style={[styles.actionTitle, { color: colors.text }]}>Inventory Flow</Text>
           <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
             {pluralize(metrics.totalUnitsSold, 'unit')} sold
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}
+          style={[styles.actionCard, { backgroundColor: colors.card }]}
           activeOpacity={0.75}
           onPress={handleShowProfitabilityBreakdown}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:calculator" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>PROFITABILITY</Text>
+          <Text style={[styles.actionTitle, { color: colors.text }]}>Profitability</Text>
           <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
             {metrics.netMarginPct}% net margin
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}
+          style={[styles.actionCard, { backgroundColor: colors.card }]}
           activeOpacity={0.75}
           onPress={handleShowTenderAnalytics}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
             <IconifyIcon name="lucide:wallet" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>PAYMENT MODES</Text>
+          <Text style={[styles.actionTitle, { color: colors.text }]}>Payment Modes</Text>
           <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
             {tenders.upiPct}% UPI • {tenders.cashPct}% Cash
           </Text>
@@ -550,8 +549,8 @@ export const AnalyticsScreen: React.FC = () => {
       </View>
 
       {/* 4. REAL PAYMENT MODES BREAKDOWN (No fictitious Card/POS) */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>PAYMENTS COLLECTED (INCL. GST)</Text>
-      <Card style={[styles.chartCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
+      <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>PAYMENTS COLLECTED (INCL. GST)</Text>
+      <Card style={[styles.chartCard, { backgroundColor: colors.card }]}>
         {/* UPI / QR CODE */}
         <View style={styles.modeRow}>
           <View style={styles.modeTextRow}>
@@ -564,7 +563,7 @@ export const AnalyticsScreen: React.FC = () => {
               <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>({tenders.upiPct}%)</Text>
             </Text>
           </View>
-          <View style={[styles.barBg, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
             <View style={[styles.barFill, { width: `${tenders.upiPct}%` as any, backgroundColor: '#10B981' }]} />
           </View>
         </View>
@@ -581,11 +580,11 @@ export const AnalyticsScreen: React.FC = () => {
               <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>({tenders.cashPct}%)</Text>
             </Text>
           </View>
-          <View style={[styles.barBg, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
             <View
               style={[
                 styles.barFill,
-                { width: `${tenders.cashPct}%` as any, backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+                { width: `${tenders.cashPct}%` as any, backgroundColor: colors.text },
               ]}
             />
           </View>
@@ -603,17 +602,17 @@ export const AnalyticsScreen: React.FC = () => {
               <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>({tenders.khataPct}%)</Text>
             </Text>
           </View>
-          <View style={[styles.barBg, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+          <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
             <View style={[styles.barFill, { width: `${tenders.khataPct}%` as any, backgroundColor: '#F59E0B' }]} />
           </View>
         </View>
       </Card>
 
       {/* 5. 🏆 TOP MOVING PRODUCTS BY REVENUE */}
-      <Text style={[styles.sectionHeading, { color: colors.text, marginTop: 14 }]}>
+      <Text style={[styles.sectionHeading, { color: colors.textSecondary, marginTop: 14 }]}>
         TOP SELLING PRODUCTS ({timeRange}, INCL. GST)
       </Text>
-      <Card style={[styles.topCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
+      <Card style={[styles.topCard, { backgroundColor: colors.card }]}>
         {topProducts.length === 0 ? (
           <Text style={[styles.emptyTopText, { color: colors.textSecondary }]}>
             No completed sales recorded in this period.
@@ -661,7 +660,6 @@ const styles = StyleSheet.create({
   rangeRow: {
     flexDirection: 'row',
     borderRadius: 10,
-    borderWidth: 1,
     padding: 2.5,
     gap: 2,
   },
@@ -683,9 +681,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   dashCardTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    ...eyebrow,
   },
   dashRow: {
     flexDirection: 'row',
@@ -697,9 +693,7 @@ const styles = StyleSheet.create({
   dashVal: { fontSize: 13, fontWeight: '700', fontFamily: 'monospace' },
   dashDivider: { height: 1, marginVertical: 8 },
   sectionHeading: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    ...eyebrow,
     marginTop: 4,
     marginBottom: 2,
   },
@@ -722,8 +716,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 6,
   },
-  actionTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
-  actionSub: { fontSize: 10, marginTop: 2 },
+  actionTitle: { fontSize: 13, fontWeight: '700' },
+  actionSub: { fontSize: 11, marginTop: 2 },
   chartCard: { borderRadius: 16, padding: 14, gap: 12 },
   modeRow: { gap: 4 },
   modeTextRow: {

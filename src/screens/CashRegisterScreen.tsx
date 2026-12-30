@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
+import { eyebrow } from '../lib/theme';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -406,8 +407,8 @@ export const CashRegisterScreen: React.FC = () => {
       </View>
 
       {!activeShift ? (
-        <Card style={[styles.noShiftCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
-          <IconifyIcon name="lucide:lock" size={36} color={colors.primary} />
+        <Card style={[styles.noShiftCard, { backgroundColor: colors.card }]}>
+          <IconifyIcon name="lucide:lock" size={36} color={colors.textSecondary} />
           <Text style={[styles.noShiftTitle, { color: colors.text }]}>No Open Cash Register Shift</Text>
           <Text style={[styles.noShiftSub, { color: colors.textSecondary }]}>
             Open a counter session with an opening float to begin logging cash sales, petty expenses, and drawer payouts.
@@ -422,7 +423,7 @@ export const CashRegisterScreen: React.FC = () => {
       ) : (
         <>
           {/* CURRENT CASH POSITION CARD - High Contrast & Monochromatic */}
-          <Card style={[styles.cashCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
+          <Card style={[styles.cashCard, { backgroundColor: colors.card }]}>
             <View style={styles.cardHeaderRow}>
               <Text style={[styles.cashCardTitle, { color: colors.textSecondary }]}>CURRENT CASH IN DRAWER</Text>
               <Text style={[styles.cardHeaderTime, { color: colors.textTertiary }]}>
@@ -461,9 +462,7 @@ export const CashRegisterScreen: React.FC = () => {
               style={[
                 styles.actionBtn,
                 {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                  borderWidth: 1.5,
+                  backgroundColor: colors.card,
                 },
               ]}
               activeOpacity={0.7}
@@ -481,9 +480,7 @@ export const CashRegisterScreen: React.FC = () => {
               style={[
                 styles.actionBtn,
                 {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                  borderWidth: 1.5,
+                  backgroundColor: colors.card,
                 },
               ]}
               activeOpacity={0.7}
@@ -509,7 +506,7 @@ export const CashRegisterScreen: React.FC = () => {
           </TouchableOpacity>
 
           {/* CASH MOVEMENTS LOG */}
-          <Card style={[styles.txnsCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
+          <Card style={[styles.txnsCard, { backgroundColor: colors.card }]}>
             <View style={styles.txnsHeader}>
               <Text style={[styles.txnsTitle, { color: colors.text }]}>Today's Cash Movements</Text>
               <Badge label={`${movements.length} logged`} variant="neutral" />
@@ -526,9 +523,7 @@ export const CashRegisterScreen: React.FC = () => {
                     style={[
                       styles.typeIconWrap,
                       {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                        borderWidth: 1,
+                        backgroundColor: colors.surfaceElevated,
                       },
                     ]}
                   >
@@ -634,7 +629,7 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'EXPENSE' && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+              cashOutCategory === 'EXPENSE' && { backgroundColor: colors.primary },
               { borderColor: colors.border },
             ]}
             onPress={() => setCashOutCategory('EXPENSE')}
@@ -653,7 +648,7 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'CASH_FLOAT' && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
+              cashOutCategory === 'CASH_FLOAT' && { backgroundColor: colors.primary },
               { borderColor: colors.border },
             ]}
             onPress={() => setCashOutCategory('CASH_FLOAT')}
@@ -904,9 +899,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cashCardTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    ...eyebrow,
   },
   cardHeaderTime: {
     fontSize: 11,
@@ -1053,9 +1046,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   summaryLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    ...eyebrow,
   },
   summaryVal: {
     fontSize: 15,
@@ -1078,9 +1069,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   denomSectionHeader: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    ...eyebrow,
     marginBottom: 8,
     marginTop: 4,
   },

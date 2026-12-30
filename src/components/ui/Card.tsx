@@ -78,7 +78,6 @@ export const CardFooter: React.FC<CardFooterProps> = ({ children, style }: CardF
 const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
-    borderWidth: 1,
     padding: 16,
   },
   shadow: {

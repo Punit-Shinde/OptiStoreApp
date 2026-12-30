@@ -49,7 +49,7 @@ export const Badge: React.FC<BadgeProps> = ({ label, children, variant = 'primar
         return { bg: colors.border, text: colors.textSecondary };
       case 'primary':
       default:
-        return { bg: colors.primaryLight, text: colors.primary };
+        return { bg: colors.border, text: colors.text };
     }
   };
 

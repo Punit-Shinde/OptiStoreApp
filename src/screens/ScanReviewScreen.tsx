@@ -376,7 +376,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           <Card style={styles.tableCard}>
             <View style={styles.tableHeaderRow}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>Line Items ({reviewItems.length})</Text>
-              <Text style={[styles.tableTotalVal, { color: colors.primary }]}>{formatRupees(itemsTotalPaise)}</Text>
+              <Text style={[styles.tableTotalVal, { color: colors.text }]}>{formatRupees(itemsTotalPaise)}</Text>
             </View>
 
             {reviewItems.map((item, index) => {
