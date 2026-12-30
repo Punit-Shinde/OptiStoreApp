@@ -39,6 +39,7 @@
       }
     },
     "plugins": [
+      "./scripts/withLiteRT.js",
       "expo-asset",
       "expo-sqlite",
       "react-native-document-scanner-plugin",

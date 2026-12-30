@@ -3,10 +3,13 @@ node_modules/
 .expo/
 dist/
 web-build/
-android/
+/android/
 ios/
 *.app
 *.apk
 *.aab
 *.ipa
 .env*.local
+
+modules/litert-lm/android/.gradle/
+modules/litert-lm/android/build/

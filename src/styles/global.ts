@@ -711,3 +711,11 @@ const lightStyles = createStyles(lightColors);
 const darkStyles = createStyles(darkColors);
 
 export const getStyles = (colors: ThemeColors): GlobalStyles => (colors === darkColors ? darkStyles : lightStyles);
+
+export const modelManagerStyles = StyleSheet.create({
+  stack: { gap: 12, paddingBottom: 20 },
+  card: { padding: 14, borderRadius: 14, gap: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
+  title: { fontSize: 16, fontWeight: '700' },
+  action: { paddingVertical: 12, paddingHorizontal: 4 },
+});

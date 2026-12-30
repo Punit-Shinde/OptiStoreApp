@@ -1,3 +1,6 @@
+import { assistantText, localAnswer, type Model } from '../lib/localAI';
+import { isOnDeviceAiSupported } from '../lib/LiteRTLM';
+import { ModelManager } from './ModelManager';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -54,6 +57,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [plusOpen, setPlusOpen] = useState(false);
   const [photo, setPhoto] = useState('');
+  const [localMode, setLocalMode] = useState(false);
+  const [manager, setManager] = useState(false);
+  const [chosen, setChosen] = useState<Model>();
   const [webMode, setWebMode] = useState(false);
   const [staff, setStaff] = useState<{ name: string; role: string }[]>([]);
   const [problem, setProblem] = useState('');
@@ -64,14 +70,15 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const voice = useVoiceInput(setInput);
   const readAloud = useReadAloud();
 
-  const menuOpen = !webMode && input.startsWith('/');
-  const mention = webMode || menuOpen ? null : mentionSearch(input);
+  const menuOpen = !localMode && !webMode && input.startsWith('/');
+  const mention = localMode || webMode || menuOpen ? null : mentionSearch(input);
   const mentionOpen = mention !== null;
   const canSend = (!!input.trim() || !!photo) && !menuOpen && !busy;
 
   const clearExtras = () => {
     setPlusOpen(false);
     setPhoto('');
+    setLocalMode(false);
     setWebMode(false);
     setProblem('');
   };
@@ -79,7 +86,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const showChat = (id: string, entries: ChatEntry[]) => {
     hasUnsaved.current = false;
     setChatId(id);
-    setThread(entries);
+    setThread(entries.map(entry => /^(Qwen|Gemma|Local AI).*? - /i.test(entry.answer.text)
+      ? { ...entry, answer: { ...entry.answer, text: assistantText(entry.answer.text) } }
+      : entry));
     setHistory(null);
     setChatToDelete('');
     setRenaming(null);
@@ -164,8 +173,8 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     }
   };
 
-  const ask = (raw: string, photoUri?: string, onWeb = false) => {
-    const question = (onWeb ? raw : raw.replace(/(^|\s)@/g, '$1')).trim();
+  const ask = (raw: string, photoUri?: string, onWeb = false, local = false) => {
+    const question = (local || onWeb ? raw : raw.replace(/(^|\s)@/g, '$1')).trim();
     if ((!question && !photoUri) || isWorking.current) return;
     voice.cancel();
     voice.clearError();
@@ -177,17 +186,17 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     return work(async () => {
       let answer: AssistantAnswer;
       try {
-        answer = onWeb ? await searchWeb(question) : await answerFor(question, photoUri);
+        answer = local && chosen ? { text: chosen.name + ' - ' + await localAnswer(question, chosen) } : onWeb ? await searchWeb(question) : await answerFor(question, photoUri);
       } catch (err) {
         console.warn('[StoreAssistant] Could not answer:', err);
-        answer = { text: 'Something went wrong while reading your records. Please try again.' };
+        answer = local ? { text: 'Local AI could not respond. Try a shorter question or free up memory.' } : { text: 'Something went wrong while reading your records. Please try again.' };
       }
       // Only the newest change can be confirmed, so an old one is never saved by mistake
       updateThread((prev) => [...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)), { question, answer, photo: photoUri }]);
     });
   };
   const send = () => {
-    if (canSend) ask(input, photo || undefined, webMode);
+    if (canSend) ask(input, photo || undefined, webMode, localMode);
   };
 
   const confirmChange = ({ question, photo: photoUri }: ChatEntry, shown: PendingChange) =>
@@ -217,6 +226,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       const uri = await pickPhoto(from);
       if (!uri) return;
       setHistory(null);
+      setLocalMode(false);
       setWebMode(false);
       setPhoto(uri);
     } catch (err: any) {
@@ -227,6 +237,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const startMention = () => {
     setPlusOpen(false);
     setHistory(null);
+    setLocalMode(false);
     setWebMode(false);
     setInput(menuOpen || !input.trim() ? '@' : `${input.trimEnd()} @`);
     inputRef.current?.focus();
@@ -237,7 +248,27 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     inputRef.current?.focus();
   };
 
+  const startLocal = () => {
+    if (isWorking.current) return;
+    Keyboard.dismiss();
+    setPlusOpen(false);
+    setLocalMode(false);
+    setManager(true);
+  };
+
+  const activate = (model: Model) => {
+    clearExtras();
+    setHistory(null);
+    setExample('');
+    if (menuOpen) setInput('');
+    setChosen(model);
+    setLocalMode(true);
+    setManager(false);
+    inputRef.current?.focus();
+  };
+
   const startWebSearch = () => {
+    setLocalMode(false);
     setPlusOpen(false);
     setHistory(null);
     setPhoto('');
@@ -264,6 +295,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     if (action.type === 'supplierBill') reviewBill(action.uri);
     if (action.type === 'productPhoto') {
       setProblem('');
+      setLocalMode(false);
       setWebMode(false);
       setPhoto(action.uri);
       setInput(`${PRODUCT_PHOTO_PREFIX}@`);
@@ -298,7 +330,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     setProblem('');
     setPlusOpen(false);
     if (!text) setExample('');
-    if (!webMode && (text.startsWith('/') || mentionSearch(text) !== null)) setHistory(null);
+    if (!localMode && !webMode && (text.startsWith('/') || mentionSearch(text) !== null)) setHistory(null);
     setInput(text);
   };
 
@@ -476,6 +508,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     { label: 'Take a Photo', icon: 'lucide:camera', onPress: () => attachPhoto('camera') },
     { label: 'Choose a Photo', icon: 'lucide:image', onPress: () => attachPhoto('gallery') },
     { label: 'Mention a Name or Data', icon: 'lucide:at-sign', onPress: startMention },
+    ...(isOnDeviceAiSupported() ? [{ label: 'Local AI', icon: 'lucide:globe' as const, onPress: startLocal }] : []),
     { label: 'Search the Web', icon: 'lucide:globe', onPress: startWebSearch },
   ];
 
@@ -600,6 +633,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       }
       footer={
         <View style={[styles.footer, s.lineTop]}>
+          {manager && visible && <ModelManager close={() => setManager(false)} useModel={activate} />}
           {!!hint && (
             <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}
@@ -616,19 +650,19 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             </View>
           )}
           <View style={[styles.inputBox, s.fillInput, voice.listening ? s.linePrimary : s.lineInput]}>
-            {(!!photo || webMode) && (
+            {(!!photo || localMode || webMode) && (
               <View style={[styles.chip, s.fillElevated]}>
                 {photo ? (
                   <Image source={{ uri: photo }} style={styles.thumb} />
                 ) : (
                   <IconifyIcon name="lucide:globe" size={18} color={colors.primary} />
                 )}
-                <Text style={[styles.small, s.text]}>{photo ? 'Photo attached' : 'Web search'}</Text>
+                <Text style={[styles.small, s.text]}>{photo ? 'Photo attached' : localMode ? chosen?.name : 'Web search'}</Text>
                 <TouchableOpacity
                   style={styles.iconBtn}
-                  onPress={() => (photo ? setPhoto('') : setWebMode(false))}
+                  onPress={() => (photo ? setPhoto('') : clearExtras())}
                   accessibilityRole="button"
-                  accessibilityLabel={photo ? 'Remove photo' : 'Stop web search'}
+                  accessibilityLabel={photo ? 'Remove photo' : localMode ? 'Stop Local AI' : 'Stop web search'}
                 >
                   <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
                 </TouchableOpacity>
@@ -637,7 +671,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             <TextInput
               ref={inputRef}
               style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
-              placeholder={webMode ? 'What do you want to search?' : photo ? 'Add a message, or just send' : 'Ask, or type / for all options'}
+              placeholder={localMode ? 'Ask offline · no store records' : webMode ? 'What do you want to search?' : photo ? 'Add a message, or just send' : 'Ask, or type / for all options'}
               placeholderTextColor={colors.textTertiary}
               value={input}
               onChangeText={typeText}
@@ -656,7 +690,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 }}
                 disabled={busy}
                 accessibilityRole="button"
-                accessibilityLabel="Add photo, mention or web search"
+                accessibilityLabel="More options including Local AI"
                 accessibilityState={{ expanded: plusOpen }}
               >
                 <IconifyIcon name="lucide:plus" size={20} color={plusOpen ? colors.primary : colors.text} />
@@ -664,6 +698,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
               <TouchableOpacity
                 style={[styles.slashBtn, menuOpen ? s.softPrimary : s.fillElevated]}
                 onPress={() => {
+                  setLocalMode(false);
                   setWebMode(false);
                   setHistory(null);
                   typeText(menuOpen ? '' : '/');
