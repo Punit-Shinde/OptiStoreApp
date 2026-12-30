@@ -141,7 +141,7 @@ export const LoginScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: isLightMode ? '#FFFFFF' : colors.background }]}>
-      <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} backgroundColor={isLightMode ? '#FFFFFF' : colors.background} />
+      <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Shopfront illustration */}

@@ -67,7 +67,7 @@ export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, onDone }) => {
 };
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 998, elevation: 19 },
+  overlay: { ...StyleSheet.absoluteFill, zIndex: 998, elevation: 19 },
   main: { flex: 1, backgroundColor: DIM, justifyContent: 'flex-end', padding: 16 },
   card: { borderRadius: 18, padding: 18 },
   dots: { flexDirection: 'row', gap: 6, marginBottom: 12 },

@@ -22,7 +22,7 @@ export interface ModalProps {
   footer?: React.ReactNode;
   /** Fills most of the screen whatever the content height */
   tall?: boolean;
-  scrollRef?: React.RefObject<ScrollView | null>;
+  scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   onContentSizeChange?: () => void;
 }
 
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     }),
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   content: {
     width: '100%',

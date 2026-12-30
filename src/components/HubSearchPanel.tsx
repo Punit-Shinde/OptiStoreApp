@@ -56,7 +56,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 }) => {
   const { t } = useAppStore();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';

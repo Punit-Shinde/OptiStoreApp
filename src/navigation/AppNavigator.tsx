@@ -420,7 +420,7 @@ export const AppNavigator: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <StatusBar barStyle={colors.statusBarStyle} backgroundColor={colors.surface} />
+      <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* 1. Header Bar Reorganization */}
       <View

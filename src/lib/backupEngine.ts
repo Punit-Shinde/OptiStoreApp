@@ -271,15 +271,9 @@ export async function restoreFromPickedFile(db: SQLite.SQLiteDatabase): Promise<
   if (!FileSystem.cacheDirectory) {
     throw new Error('Restoring a backup file only works in the phone app.');
   }
-  let picked: Awaited<ReturnType<typeof File.pickFileAsync>>;
-  try {
-    picked = await File.pickFileAsync();
-  } catch (err: any) {
-    if (/cancel/i.test(`${err?.code} ${err?.message}`)) return false;
-    throw err;
-  }
-  const source = Array.isArray(picked) ? picked[0] : picked;
-  if (!source) return false;
+  const picked = await File.pickFileAsync();
+  if (picked.canceled) return false;
+  const source = picked.result;
 
   const target = `${FileSystem.cacheDirectory}restore_candidate.db`;
   try {

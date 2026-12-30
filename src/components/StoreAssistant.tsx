@@ -48,8 +48,8 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const [problem, setProblem] = useState('');
   const isWorking = useRef(false);
   const hasUnsaved = useRef(false);
-  const inputRef = useRef<TextInput>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const voice = useVoiceInput(setInput);
   const readAloud = useReadAloud();
 
