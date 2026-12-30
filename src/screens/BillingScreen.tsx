@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -476,12 +476,18 @@ export const BillingScreen: React.FC = () => {
     });
   };
 
+  // The cart being billed, or last billed. A second tap must not make another bill from it.
+  const billedCart = useRef<InvoiceItem[] | null>(null);
+
   const processCheckoutFinal = async (params: {
     cashPaise: number;
     upiPaise: number;
     khataPaise: number;
     upiRef?: string;
   }) => {
+    if (cart.length === 0 || billedCart.current === cart) return;
+    billedCart.current = cart;
+    let billed = false;
     try {
       const db = await getDatabase();
 
@@ -554,6 +560,7 @@ export const BillingScreen: React.FC = () => {
           phone: businessProfile.phone || '',
         },
       }, featureFlags);
+      billed = true;
 
       const createdInvoice: Invoice = {
         id: checkoutResult.transactionId,
@@ -603,6 +610,8 @@ export const BillingScreen: React.FC = () => {
     } catch (err: any) {
       console.error('[BillingScreen] Checkout error:', err);
       Alert.alert('Checkout Failed', err?.message || 'The sale could not be saved. Please try again.');
+    } finally {
+      if (!billed) billedCart.current = null;
     }
   };
 
@@ -1178,7 +1187,7 @@ export const BillingScreen: React.FC = () => {
               </Text>
 
               <View style={styles.splitInputColumns}>
-                <View style={{ flex: 1 }}>
+                <View>
                   <Input
                     label={`${t.pos.cashTendered} (₹)`}
                     value={cashSplit}
@@ -1187,7 +1196,7 @@ export const BillingScreen: React.FC = () => {
                     placeholder="0.00"
                   />
                 </View>
-                <View style={{ flex: 1 }}>
+                <View>
                   <Input
                     label={`${t.pos.upiTendered} (₹)`}
                     value={upiSplit}
@@ -1197,7 +1206,7 @@ export const BillingScreen: React.FC = () => {
                   />
                 </View>
                 {featureFlags.enableKhataCRM && (
-                  <View style={{ flex: 1 }}>
+                  <View>
                     <Input
                       label={`${t.pos.khataCredit} (₹)`}
                       value={khataSplit}
@@ -1230,15 +1239,11 @@ export const BillingScreen: React.FC = () => {
           )}
 
           {/* Confirm Tender Action Button */}
-          <TouchableOpacity
-            style={[styles.primaryChargeButton, { backgroundColor: mono.primaryFill, marginTop: 18 }]}
+          <Button
+            title={`Complete Sale • ₹${totalAmount.toFixed(2)}`}
+            size="lg"
             onPress={() => handleInitiateCheckout()}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.primaryChargeButtonText, { color: mono.primaryText }]}>
-              Complete Sale • ₹{totalAmount.toFixed(2)}
-            </Text>
-          </TouchableOpacity>
+          />
         </View>
       </Modal>
 
@@ -1914,8 +1919,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   splitInputColumns: {
-    flexDirection: 'row',
-    gap: 8,
+    marginTop: 8,
   },
   splitBalanceIndicator: {
     flexDirection: 'row',

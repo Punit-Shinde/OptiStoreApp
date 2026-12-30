@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../styles/global';
@@ -175,12 +176,13 @@ export const CashRegisterScreen: React.FC = () => {
   const totalCountedPaise = Math.round(totalCountedRupees * 100);
   const liveVariancePaise = totalCountedPaise - expectedCashPaise;
 
+  const { fail, field } = useFieldErrors(openShiftModalVisible, cashInModalVisible, cashOutModalVisible);
+
   // Open Shift
   const handleOpenShift = async () => {
     const floatRupees = parseFloat(openingFloatInput) || 0;
     if (floatRupees < 0) {
-      Alert.alert('Invalid Float', 'Opening float amount must be 0 or greater.');
-      return;
+      return fail('float', 'Enter 0 or more.');
     }
     try {
       const db = await getDatabase();
@@ -206,8 +208,7 @@ export const CashRegisterScreen: React.FC = () => {
   const handleAddCashIn = async () => {
     const amt = parseFloat(cashInAmount) || 0;
     if (amt <= 0) {
-      Alert.alert('Invalid Amount', 'Enter a positive cash amount.');
-      return;
+      return fail('cashIn', 'Enter an amount above 0.');
     }
     try {
       const db = await getDatabase();
@@ -237,8 +238,7 @@ export const CashRegisterScreen: React.FC = () => {
   const handleAddCashOut = async () => {
     const amt = parseFloat(cashOutAmount) || 0;
     if (amt <= 0) {
-      Alert.alert('Invalid Amount', 'Enter a positive cash amount.');
-      return;
+      return fail('cashOut', 'Enter an amount above 0.');
     }
     try {
       const db = await getDatabase();
@@ -563,7 +563,7 @@ export const CashRegisterScreen: React.FC = () => {
         <Input
           label="Opening Float Amount (₹) *"
           value={openingFloatInput}
-          onChangeText={setOpeningFloatInput}
+          {...field('float', setOpeningFloatInput)}
           keyboardType="numeric"
           placeholder="2000"
         />
@@ -584,7 +584,7 @@ export const CashRegisterScreen: React.FC = () => {
         <Input
           label="Amount to Add (₹) *"
           value={cashInAmount}
-          onChangeText={setCashInAmount}
+          {...field('cashIn', setCashInAmount)}
           keyboardType="numeric"
           placeholder="500.00"
         />
@@ -611,7 +611,7 @@ export const CashRegisterScreen: React.FC = () => {
         <Input
           label="Amount (₹) *"
           value={cashOutAmount}
-          onChangeText={setCashOutAmount}
+          {...field('cashOut', setCashOutAmount)}
           keyboardType="numeric"
           placeholder="200.00"
         />

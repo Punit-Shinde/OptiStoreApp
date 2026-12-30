@@ -9,8 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { Text } from './Text';
-import { useAppStore } from '../../lib/store';
-import { FIXED, RADII } from '../../styles/global';
+import { useStyles } from '../../styles/useStyles';
 
 export interface ModalProps {
   visible: boolean;
@@ -38,7 +37,7 @@ export const Modal: React.FC<ModalProps> = ({
   scrollRef,
   onContentSizeChange,
 }: ModalProps) => {
-  const { colors } = useAppStore();
+  const { s } = useStyles();
 
   return (
     <RNModal
@@ -51,24 +50,29 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.overlay}
+        style={s.sheetOverlay}
       >
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
-        
-        <View style={[styles.content, tall && styles.tall, { backgroundColor: colors.surface }]}>
-          <View style={[styles.header, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-            {headerActions && <View style={styles.headerActions}>{headerActions}</View>}
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Text style={[styles.closeText, { color: colors.textSecondary }]}>✕</Text>
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
+
+        <View style={[s.sheet, tall && s.sheetTall]}>
+          <View style={s.sheetHeader}>
+            <Text style={s.sheetTitle}>{title}</Text>
+            {headerActions && <View style={s.sheetActions}>{headerActions}</View>}
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
+              <Text style={s.sheetClose}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView
             ref={scrollRef}
             onContentSizeChange={onContentSizeChange}
-            style={[styles.body, tall && { flex: 1 }]}
-            contentContainerStyle={styles.bodyContent}
+            style={[s.sheetBody, tall && s.fill]}
+            contentContainerStyle={s.sheetBodyContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
@@ -80,68 +84,3 @@ export const Modal: React.FC<ModalProps> = ({
     </RNModal>
   );
 };
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: FIXED.scrim,
-    ...Platform.select({
-      web: {
-        position: 'fixed' as any,
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 9999,
-      },
-    }),
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-  },
-  content: {
-    width: '100%',
-    borderTopLeftRadius: RADII.card,
-    borderTopRightRadius: RADII.card,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    maxHeight: '88%',
-    minHeight: '35%',
-    paddingBottom: Platform.OS === 'ios' ? 28 : (Platform.OS === 'android' ? 32 : 8),
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  tall: {
-    height: '92%',
-    maxHeight: '92%',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 4,
-    marginLeft: 'auto',
-    marginRight: 14,
-  },
-  closeText: {
-    fontSize: 20,
-    fontWeight: '600',
-  },
-  body: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-  bodyContent: {
-    paddingBottom: 24,
-  },
-});
-

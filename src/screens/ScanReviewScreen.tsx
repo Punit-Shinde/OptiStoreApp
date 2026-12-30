@@ -9,7 +9,9 @@ import {
   Platform,
   StatusBar,
 } from 'react-native';
-import { Text, TextInput } from '../components/ui/Text';
+import { Text } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
+import { Notice } from '../components/ui/Notice';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -23,7 +25,6 @@ import type { ScanResult, ParsedBillItem } from '../lib/scannerEngine';
 import { getDatabase, getCurrentFinancialYear } from '../lib/db';
 import * as Crypto from 'expo-crypto';
 import { FIXED } from '../styles/global';
-import { useStyles } from '../styles/useStyles';
 
 export interface ScanReviewScreenProps {
   scanResult: ScanResult;
@@ -37,7 +38,6 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   onSaved,
 }) => {
   const { colors, products, suppliers, reloadFromDatabase } = useAppStore();
-  const { s } = useStyles();
 
   const isAutoParsed = scanResult.mode === 'AUTO_PARSED';
   const relativeImagePath = isAutoParsed ? scanResult.data.relativeImagePath : scanResult.relativeImagePath;
@@ -70,6 +70,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [itemizedRate, setItemizedRate] = useState('100');
 
   const primaryActiveText = colors.onPrimary;
+  const { fail, field } = useFieldErrors();
 
   // Auto match SKU candidates on initial load
   useEffect(() => {
@@ -264,8 +265,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const handleSaveQuickVoucher = async () => {
     const amtRupees = parseFloat(voucherAmount) || 0;
     if (amtRupees <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid voucher amount.');
-      return;
+      return fail('voucher', 'Enter an amount above 0.');
     }
     if (voucherPaymentStatus === 'UNPAID' && !hasSupplier()) return;
 
@@ -329,8 +329,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
     const qtyNum = parseInt(itemizedQty) || 0;
     const rateNum = parseFloat(itemizedRate) || 0;
     if (qtyNum <= 0) {
-      Alert.alert('Invalid Quantity', 'Please enter a valid stock quantity.');
-      return;
+      return fail('qty', 'Enter more than 0.');
     }
 
     try {
@@ -468,13 +467,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
           {/* Mismatch Warning & Confirm Action */}
           {hasTotalMismatch && (
-            <View style={[styles.warningBox, s.softDanger]}>
-              <IconifyIcon name="lucide:alert-triangle" size={18} color={colors.danger} />
-              <Text style={[styles.warningText, { color: colors.danger }]}>
-                Sum of items ({formatRupees(itemsTotalPaise)}) does not equal OCR grand total (
-                {formatRupees(detectedTotalPaise)}). Please verify before committing.
-              </Text>
-            </View>
+            <Notice
+              tone="danger"
+              text={`The items add up to ${formatRupees(itemsTotalPaise)}, but the bill total reads ${formatRupees(detectedTotalPaise)}. Check them before saving.`}
+            />
           )}
 
           <Button
@@ -544,7 +540,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   <Input
                     label="Voucher Total Amount (₹) *"
                     value={voucherAmount}
-                    onChangeText={setVoucherAmount}
+                    {...field('voucher', setVoucherAmount)}
                     keyboardType="numeric"
                     placeholder="1500.00"
                   />
@@ -633,7 +629,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   <Input
                     label="Quantity to Add *"
                     value={itemizedQty}
-                    onChangeText={setItemizedQty}
+                    {...field('qty', setItemizedQty)}
                     keyboardType="numeric"
                     placeholder="10"
                   />
@@ -764,18 +760,6 @@ const styles = StyleSheet.create({
   itemLineTotal: {
     fontSize: 14,
     fontWeight: '800',
-  },
-  warningBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 10,
-  },
-  warningText: {
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
   },
   fallbackContainer: {
     flex: 1,

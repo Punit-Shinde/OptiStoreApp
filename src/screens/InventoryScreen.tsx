@@ -10,6 +10,8 @@ import {
   Platform,
 } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
+import { Tabs } from '../components/ui/Tabs';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
@@ -219,6 +221,8 @@ export const InventoryScreen: React.FC = () => {
     }
   };
 
+  const { fail, field } = useFieldErrors(productModalVisible);
+
   const handleAddBomItem = () => {
     if (!selectedBomCandidateId) {
       Alert.alert('Selection Error', 'Please select a raw material or component item.');
@@ -226,8 +230,7 @@ export const InventoryScreen: React.FC = () => {
     }
     const qty = parseFloat(bomQtyRequired) || 0;
     if (qty <= 0) {
-      Alert.alert('Invalid Quantity', 'Component requirement quantity must be greater than 0.');
-      return;
+      return fail('bomQty', 'Enter more than 0.');
     }
 
     if (bom.some((b) => b.componentProductId === selectedBomCandidateId)) {
@@ -252,8 +255,7 @@ export const InventoryScreen: React.FC = () => {
 
   const handleSaveProduct = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Product name is required.');
-      return;
+      return fail('name', 'Enter the product name.');
     }
 
     const supplierObj = suppliers.find((s) => s.id === supplierId);
@@ -446,76 +448,25 @@ export const InventoryScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.background }]}
       {...panResponder.panHandlers}
     >
-      {/* 4-Tab Top Segmented Control */}
-      <View style={[styles.segmentedContainer, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.segmentedScroll}>
-          <TouchableOpacity
-            style={[
-              styles.segmentBtn,
-              activeSegment === 'all' && { backgroundColor: colors.primary },
-            ]}
-            onPress={() => setActiveSegment('all')}
-          >
-            <Text style={[styles.segmentText, { color: activeSegment === 'all' ? primaryActiveText : colors.text }]}>
-              {t.inventory.allStock} ({products.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.segmentBtn,
-              activeSegment === 'low' && { backgroundColor: colors.danger },
-            ]}
-            onPress={() => setActiveSegment('low')}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              {lowStockCount > 0 && (
-                <IconifyIcon
-                  name="lucide:alert-triangle"
-                  size={13}
-                  color={activeSegment === 'low' ? primaryActiveText : colors.danger}
-                />
-              )}
-              <Text
-                style={[
-                  styles.segmentText,
-                  { color: activeSegment === 'low' ? primaryActiveText : colors.text },
-                ]}
-              >
-                {t.inventory.lowStock} ({lowStockCount})
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          {featureFlags.enableInventoryBOM && (
-            <TouchableOpacity
-              style={[
-                styles.segmentBtn,
-                activeSegment === 'raw' && { backgroundColor: colors.primary },
-              ]}
-              onPress={() => setActiveSegment('raw')}
-            >
-              <Text style={[styles.segmentText, { color: activeSegment === 'raw' ? primaryActiveText : colors.text }]}>
-                {t.inventory.rawMaterials} ({products.filter((p) => p.itemType === 'raw_material').length})
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {featureFlags.enableInventoryBOM && availableSegments.includes('assemblies') && (
-            <TouchableOpacity
-              style={[
-                styles.segmentBtn,
-                activeSegment === 'assemblies' && { backgroundColor: colors.primary },
-              ]}
-              onPress={() => setActiveSegment('assemblies')}
-            >
-              <Text style={[styles.segmentText, { color: activeSegment === 'assemblies' ? primaryActiveText : colors.text }]}>
-                {t.inventory.assemblies} ({manufacturedProducts.length})
-              </Text>
-            </TouchableOpacity>
-          )}
-        </ScrollView>
-      </View>
+      <Tabs
+        bar
+        options={availableSegments.map((segment) => ({
+          all: { value: 'all' as const, label: `${t.inventory.allStock} (${products.length})` },
+          low: {
+            value: 'low' as const,
+            label: `${t.inventory.lowStock} (${lowStockCount})`,
+            icon: lowStockCount > 0 ? ('lucide:alert-triangle' as const) : undefined,
+            iconTone: 'danger' as const,
+          },
+          raw: {
+            value: 'raw' as const,
+            label: `${t.inventory.rawMaterials} (${products.filter((p) => p.itemType === 'raw_material').length})`,
+          },
+          assemblies: { value: 'assemblies' as const, label: `${t.inventory.assemblies} (${manufacturedProducts.length})` },
+        })[segment])}
+        value={activeSegment}
+        onChange={setActiveSegment}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Metric Valuation Summary */}
@@ -591,7 +542,7 @@ export const InventoryScreen: React.FC = () => {
                 ? `No items match "${searchQuery}".`
                 : 'No products in this segment. Tap "+ Add Product" to get started.'
             }
-            icon={<IconifyIcon name="lucide:box" size={48} color={colors.textTertiary} />}
+            icon="lucide:box"
             actionLabel="+ Add Product"
             onAction={openAddModal}
           />
@@ -828,7 +779,7 @@ export const InventoryScreen: React.FC = () => {
         <Input
           label="Product Name *"
           value={name}
-          onChangeText={setName}
+          {...field('name', setName)}
           placeholder="e.g. Activa Seat Cover"
         />
 
@@ -1042,7 +993,7 @@ export const InventoryScreen: React.FC = () => {
                     <Input
                       label="Qty Required"
                       value={bomQtyRequired}
-                      onChangeText={setBomQtyRequired}
+                      {...field('bomQty', setBomQtyRequired)}
                       keyboardType="numeric"
                       placeholder="1"
                       containerStyle={{ marginBottom: 0 }}
@@ -1110,7 +1061,7 @@ export const InventoryScreen: React.FC = () => {
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Input
-              label="Wholesale Price (₹)"
+              label="Wholesale (₹)"
               value={wholesalePrice}
               onChangeText={setWholesalePrice}
               keyboardType="numeric"

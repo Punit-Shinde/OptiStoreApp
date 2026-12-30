@@ -6,6 +6,7 @@ import { AppNavigator } from './src/navigation/AppNavigator';
 import { CustomAlertModal } from './src/components/ui/CustomAlertModal';
 import { initDatabaseSchema } from './src/lib/db';
 import { darkColors } from './src/styles/global';
+import { PaperTheme } from './src/styles/PaperTheme';
 import { useFonts } from 'expo-font';
 import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular';
 import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
@@ -65,8 +66,10 @@ export default function App() {
 
   return (
     <AppProvider>
-      <AppNavigator />
-      <CustomAlertModal />
+      <PaperTheme>
+        <AppNavigator />
+        <CustomAlertModal />
+      </PaperTheme>
     </AppProvider>
   );
 }

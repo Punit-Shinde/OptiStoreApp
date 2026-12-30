@@ -9,6 +9,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
+import { Notice } from '../components/ui/Notice';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
@@ -134,7 +135,7 @@ export const LoginScreen: React.FC = () => {
   );
 
   const renderFormError = () =>
-    formError ? <Text style={{ color: colors.danger, fontSize: 13, marginBottom: 6 }}>{formError}</Text> : null;
+    formError ? <Notice tone="danger" text={formError} /> : null;
 
   const isLightMode = colors.statusBarStyle === 'dark-content';
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { Tabs } from '../components/ui/Tabs';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../styles/global';
@@ -387,45 +388,16 @@ export const AnalyticsScreen: React.FC = () => {
           </Text>
         </View>
 
-        {/* 1. Time Range Segmented Pills */}
-        <View style={[styles.rangeRow, { backgroundColor: colors.card }]}>
-          {(
-            [
-              { id: '7D', label: '7D' },
-              { id: '30D', label: '30D' },
-              { id: '90D', label: '90D' },
-              { id: 'YTD', label: fyLabel },
-            ] as const
-          ).map((r) => {
-            const isActive = timeRange === r.id;
-            return (
-              <TouchableOpacity
-                key={r.id}
-                style={[
-                  styles.rangePill,
-                  isActive && {
-                    backgroundColor: colors.primary,
-                  },
-                ]}
-                activeOpacity={0.7}
-                onPress={() => setTimeRange(r.id)}
-              >
-                <Text
-                  style={[
-                    styles.rangePillText,
-                    {
-                      color: isActive ? colors.onPrimary : colors.textSecondary,
-                      fontWeight: isActive ? '900' : '600',
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {r.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <Tabs
+          options={[
+            { value: '7D', label: '7D' },
+            { value: '30D', label: '30D' },
+            { value: '90D', label: '90D' },
+            { value: 'YTD', label: fyLabel },
+          ]}
+          value={timeRange}
+          onChange={setTimeRange}
+        />
       </View>
 
       {isLoading && (
@@ -696,22 +668,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
   headerSub: { fontSize: 11.5, marginTop: 2 },
-  rangeRow: {
-    flexDirection: 'row',
-    borderRadius: 10,
-    padding: 2.5,
-    gap: 2,
-  },
-  rangePill: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rangePillText: {
-    fontSize: 12,
-  },
   dashCard: { borderRadius: 16, padding: 16 },
   dashCardHeader: {
     flexDirection: 'row',

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
+import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Customer, type CustomerTier } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -49,6 +51,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
   const [selectedContactForStatement, setSelectedContactForStatement] = useState<Customer | null>(null);
   const [statementEntries, setStatementEntries] = useState<LedgerEntryItem[]>([]);
   const [statementLoading, setStatementLoading] = useState(false);
+  const { fail, field } = useFieldErrors(modalVisible, paymentModalVisible, khataAction);
 
   // Form State
   const [name, setName] = useState('');
@@ -123,8 +126,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Customer name is required.');
-      return;
+      return fail('name', 'Enter the customer or business name.');
     }
 
     const payload = {
@@ -189,8 +191,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     if (!selectedContactForPay) return;
     const amtRupees = parseFloat(paymentAmount) || 0;
     if (amtRupees <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid amount.');
-      return;
+      return fail('amount', 'Enter an amount above 0.');
     }
 
     try {
@@ -237,6 +238,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
         {customers.length === 0 ? (
           <EmptyState
+            icon="lucide:users"
             title="No customers added"
             description="Register customer profiles for wholesale billing, GST compliance, and credit balance tracking."
             actionLabel="+ Add Customer"
@@ -374,7 +376,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         title={editingId ? 'Edit Customer Profile' : 'Add New Customer'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Customer / Business Name *" value={name} onChangeText={setName} placeholder="Maharashtra Auto Spares" />
+        <Input label="Customer / Business Name *" value={name} {...field('name', setName)} placeholder="Maharashtra Auto Spares" />
         <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91 98000 00000" />
         <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="buyer@example.com" />
         <Input label="GSTIN (15 Digits)" value={gstin} onChangeText={setGstin} autoCapitalize="characters" placeholder="27AAAAA0000A1Z5" />
@@ -426,7 +428,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         <Input
           label={khataAction === 'CREDIT' ? 'Credit Amount (₹) *' : 'Payment / Deposit Amount (₹) *'}
           value={paymentAmount}
-          onChangeText={setPaymentAmount}
+          {...field('amount', setPaymentAmount)}
           keyboardType="numeric"
           placeholder="500.00"
         />
@@ -475,17 +477,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         onClose={() => setStatementModalVisible(false)}
       >
         {statementLoading ? (
-          <View style={{ padding: 24, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={{ color: colors.textSecondary, marginTop: 8, fontSize: 12 }}>Loading ledger history...</Text>
-          </View>
+          <Skeleton cards={3} />
         ) : statementEntries.length === 0 ? (
-          <View style={{ padding: 20, alignItems: 'center' }}>
-            <IconifyIcon name="lucide:file-text" size={36} color={colors.textTertiary} />
-            <Text style={{ color: colors.textSecondary, marginTop: 8, fontSize: 13, fontWeight: '600' }}>
-              No ledger entries recorded yet.
-            </Text>
-          </View>
+          <EmptyState icon="lucide:file-text" title="No entries yet" description="Credit given and payments received will show here." />
         ) : (
           <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8, paddingVertical: 6 }}>

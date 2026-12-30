@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './Text';
 import { Card } from './Card';
-import { useAppStore } from '../../lib/store';
-import { eyebrow } from '../../styles/global';
+import { useStyles } from '../../styles/useStyles';
 
 export interface StatCardProps {
   title: string;
@@ -12,45 +11,16 @@ export interface StatCardProps {
   icon?: React.ReactNode;
 }
 
-export const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon }: StatCardProps) => {
-  const { colors } = useAppStore();
-
+export const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon }) => {
+  const { s } = useStyles();
   return (
-    <Card style={styles.container}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textSecondary }]}>{title}</Text>
-        {icon && <View style={styles.iconContainer}>{icon}</View>}
+    <Card style={s.stat}>
+      <View style={s.statHeader}>
+        <Text style={s.statTitle}>{title}</Text>
+        {icon}
       </View>
-      <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
-      {subtitle && <Text style={[styles.subtitle, { color: colors.textTertiary }]}>{subtitle}</Text>}
+      <Text style={s.statValue}>{value}</Text>
+      {subtitle ? <Text style={s.statSubtitle}>{subtitle}</Text> : null}
     </Card>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    minWidth: 140,
-    margin: 4,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  title: {
-    ...eyebrow,
-  },
-  iconContainer: {
-    opacity: 0.8,
-  },
-  value: {
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  subtitle: {
-    fontSize: 11,
-    marginTop: 4,
-  },
-});

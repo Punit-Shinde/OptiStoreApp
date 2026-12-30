@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
+import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -50,6 +52,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
   const [selectedSupplierForStatement, setSelectedSupplierForStatement] = useState<Supplier | null>(null);
   const [statementEntries, setStatementEntries] = useState<LedgerEntryItem[]>([]);
   const [statementLoading, setStatementLoading] = useState(false);
+  const { fail, field } = useFieldErrors(modalVisible, paymentModalVisible);
 
   // Form State
   const [name, setName] = useState('');
@@ -115,10 +118,9 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Supplier name is required.');
-      return;
+      return fail('name', 'Enter the contact person.');
     }
 
     const payload = {
@@ -132,13 +134,13 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
     };
 
     if (editingId) {
-      updateSupplier(editingId, payload);
+      await updateSupplier(editingId, payload);
     } else {
-      addSupplier(payload);
+      await addSupplier(payload);
     }
 
     setModalVisible(false);
-    loadDynamicBalances();
+    await loadDynamicBalances();
   };
 
   const handleDelete = (id: string, supName: string) => {
@@ -173,8 +175,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
     if (!selectedSupplierForPay) return;
     const amtRupees = parseFloat(paymentAmount) || 0;
     if (amtRupees <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid payment amount.');
-      return;
+      return fail('amount', 'Enter an amount above 0.');
     }
 
     try {
@@ -224,6 +225,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
 
         {suppliers.length === 0 ? (
           <EmptyState
+            icon="lucide:truck"
             title="No suppliers registered"
             description="Add vendor profiles to link inventory items to suppliers and scan procurement slips."
             actionLabel="+ Add Supplier"
@@ -320,7 +322,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         title={editingId ? 'Edit Supplier' : 'Add New Supplier'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Contact Person Name *" value={name} onChangeText={setName} placeholder="e.g. Ramesh Kumar" />
+        <Input label="Contact Person Name *" value={name} {...field('name', setName)} placeholder="e.g. Ramesh Kumar" />
         <Input label="Company / Business Name" value={company} onChangeText={setCompany} placeholder="e.g. ABC Textiles Ltd." />
         <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91 98000 00000" />
         <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="vendor@example.com" />
@@ -350,7 +352,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         <Input
           label="Settlement Amount (₹) *"
           value={paymentAmount}
-          onChangeText={setPaymentAmount}
+          {...field('amount', setPaymentAmount)}
           keyboardType="numeric"
           placeholder="1000.00"
         />
@@ -395,10 +397,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         onClose={() => setStatementModalVisible(false)}
       >
         {statementLoading ? (
-          <View style={{ padding: 24, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={{ color: colors.textSecondary, marginTop: 8, fontSize: 12 }}>Loading ledger history...</Text>
-          </View>
+          <Skeleton cards={3} />
         ) : statementEntries.length === 0 ? (
           <View style={{ padding: 20, alignItems: 'center' }}>
             <IconifyIcon name="lucide:file-text" size={36} color={colors.textTertiary} />

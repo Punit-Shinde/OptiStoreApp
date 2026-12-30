@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
+import { Tabs } from '../components/ui/Tabs';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../styles/global';
@@ -266,11 +268,12 @@ export const AccountingScreen: React.FC = () => {
     );
   };
 
+  const { fail, field } = useFieldErrors(expenseModalVisible);
+
   const handleLogExpense = async () => {
     const amt = parseFloat(expAmount) || 0;
     if (amt <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid expense amount.');
-      return;
+      return fail('amount', 'Enter an amount above 0.');
     }
 
     try {
@@ -359,47 +362,16 @@ export const AccountingScreen: React.FC = () => {
         />
       </View>
 
-      {/* 1. Period Horizon Segmented Filter */}
-      <View style={[styles.periodBar, { backgroundColor: colors.card }]}>
-        {(
-          [
-            { id: 'today', label: 'Today' },
-            { id: 'mtd', label: 'This Month' },
-            { id: 'ytd', label: fyLabel },
-            { id: 'all', label: 'All Time' },
-          ] as const
-        ).map((tab) => {
-          const isActive = selectedPeriod === tab.id;
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              style={[
-                styles.periodTab,
-                isActive && {
-                  backgroundColor: colors.primary,
-                },
-              ]}
-              activeOpacity={0.7}
-              onPress={() => setSelectedPeriod(tab.id)}
-            >
-              <Text
-                style={[
-                  styles.periodTabText,
-                  {
-                    color: isActive
-                      ? colors.onPrimary
-                      : colors.textSecondary,
-                    fontWeight: isActive ? '800' : '600',
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <Tabs
+        options={[
+          { value: 'today', label: 'Today' },
+          { value: 'mtd', label: 'This Month' },
+          { value: 'ytd', label: fyLabel },
+          { value: 'all', label: 'All Time' },
+        ]}
+        value={selectedPeriod}
+        onChange={setSelectedPeriod}
+      />
 
       {isLoading && (
         <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 8 }} />
@@ -631,7 +603,7 @@ export const AccountingScreen: React.FC = () => {
           <Input
             label="Amount (₹) *"
             value={expAmount}
-            onChangeText={setExpAmount}
+            {...field('amount', setExpAmount)}
             keyboardType="numeric"
             placeholder="1500.00"
           />
@@ -829,22 +801,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '900',
     letterSpacing: -0.3,
-  },
-  periodBar: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: 3,
-    gap: 4,
-  },
-  periodTab: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  periodTabText: {
-    fontSize: 11.5,
   },
   summaryCard: {
     padding: 16,

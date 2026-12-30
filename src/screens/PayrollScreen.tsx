@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { useFieldErrors } from '../lib/useFieldErrors';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../styles/global';
@@ -236,15 +237,20 @@ export const PayrollScreen: React.FC = () => {
     setEditStaffModalVisible(true);
   };
 
+  const { fail, field } = useFieldErrors(
+    newStaffModalVisible,
+    editStaffModalVisible,
+    advanceModalVisible,
+    settleModalVisible
+  );
+
   const handleSaveStaff = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Staff name is required.');
-      return;
+      return fail('name', 'Enter the staff name.');
     }
     const wageNum = parseFloat(baseSalaryInput) || 0;
     if (wageNum <= 0) {
-      Alert.alert('Validation Error', 'Please enter a valid salary / wage amount.');
-      return;
+      return fail('salary', 'Enter an amount above 0.');
     }
 
     try {
@@ -318,8 +324,7 @@ export const PayrollScreen: React.FC = () => {
     if (!selectedStaff) return;
     const advanceRupees = parseFloat(advanceAmountInput) || 0;
     if (advanceRupees <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a positive advance amount.');
-      return;
+      return fail('advance', 'Enter an amount above 0.');
     }
 
     try {
@@ -400,8 +405,7 @@ export const PayrollScreen: React.FC = () => {
     if (!selectedStaff) return;
     const settleRupees = parseFloat(settleAmountInput) || 0;
     if (settleRupees <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a positive settlement amount.');
-      return;
+      return fail('settle', 'Enter an amount above 0.');
     }
 
     try {
@@ -806,7 +810,7 @@ export const PayrollScreen: React.FC = () => {
         <Input
           label="Full Name *"
           value={name}
-          onChangeText={setName}
+          {...field('name', setName)}
           placeholder="e.g. Ramesh Patil"
         />
         <Input
@@ -851,7 +855,7 @@ export const PayrollScreen: React.FC = () => {
         <Input
           label={salaryType === 'DAILY' ? 'Daily Wage (₹) *' : 'Monthly Salary (₹) *'}
           value={baseSalaryInput}
-          onChangeText={setBaseSalaryInput}
+          {...field('salary', setBaseSalaryInput)}
           keyboardType="numeric"
           placeholder="500"
         />
@@ -873,7 +877,7 @@ export const PayrollScreen: React.FC = () => {
         <Input
           label="Full Name *"
           value={name}
-          onChangeText={setName}
+          {...field('name', setName)}
           placeholder="Staff Name"
         />
         <Input
@@ -918,7 +922,7 @@ export const PayrollScreen: React.FC = () => {
         <Input
           label={salaryType === 'DAILY' ? 'Daily Wage (₹) *' : 'Monthly Salary (₹) *'}
           value={baseSalaryInput}
-          onChangeText={setBaseSalaryInput}
+          {...field('salary', setBaseSalaryInput)}
           keyboardType="numeric"
           placeholder="500"
         />
@@ -952,7 +956,7 @@ export const PayrollScreen: React.FC = () => {
         <Input
           label="Advance Amount (₹) *"
           value={advanceAmountInput}
-          onChangeText={setAdvanceAmountInput}
+          {...field('advance', setAdvanceAmountInput)}
           keyboardType="numeric"
           placeholder="1000.00"
         />
@@ -1023,7 +1027,7 @@ export const PayrollScreen: React.FC = () => {
         <Input
           label="Settlement Amount to Disburse (₹) *"
           value={settleAmountInput}
-          onChangeText={setSettleAmountInput}
+          {...field('settle', setSettleAmountInput)}
           keyboardType="numeric"
           placeholder="Enter settlement amount"
         />

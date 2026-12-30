@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { Skeleton } from '../components/ui/Skeleton';
 import { useAppStore } from '../lib/store';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/InventoryScreen';
@@ -249,7 +250,7 @@ export const AppNavigator: React.FC = () => {
   if (!isLoaded) {
     return (
       <SafeAreaView style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>Loading OptiStore Engine...</Text>
+        <Skeleton page />
       </SafeAreaView>
     );
   }
@@ -827,12 +828,6 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: 16,
-    fontWeight: '700',
   },
   headerWrapper: {
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0,

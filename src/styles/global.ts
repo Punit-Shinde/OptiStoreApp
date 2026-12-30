@@ -1,4 +1,4 @@
-import { Appearance, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { type Animated, Appearance, Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
  * The one place for OptiStore's look: fonts, sizes, colours, corners, shadows and shared styles.
@@ -65,6 +65,8 @@ export interface ThemeColors {
   divider: string;
   inputBg: string;
   inputBorder: string;
+  /** Outline of a form field, stronger than inputBorder so the field shows on a card */
+  fieldOutline: string;
   tabBarBg: string;
   tabBarBorder: string;
   statusBarStyle: 'light-content' | 'dark-content';
@@ -101,6 +103,7 @@ export const lightColors: ThemeColors = {
   divider: '#E4E4E7',
   inputBg: '#F4F4F5',
   inputBorder: '#E4E4E7',
+  fieldOutline: '#B4B4BB',
   tabBarBg: '#09090B',
   tabBarBorder: '#27272A',
   statusBarStyle: 'dark-content',
@@ -136,6 +139,7 @@ export const darkColors: ThemeColors = {
   divider: '#333333',
   inputBg: '#262626',
   inputBorder: '#3D3D3D',
+  fieldOutline: '#5A5A5A',
   tabBarBg: '#161616',
   tabBarBorder: '#2A2A2A',
   statusBarStyle: 'light-content',
@@ -223,10 +227,214 @@ function createStyles(c: ThemeColors) {
     fillCamera: { backgroundColor: FIXED.black },
     receiptPaper: { backgroundColor: FIXED.white, borderColor: FIXED.paperBorder },
 
+    row: { flexDirection: 'row', alignItems: 'center' },
+
+    // Card
+    card: { backgroundColor: c.card, borderColor: c.cardBorder, borderRadius: RADII.card, padding: 16 },
+    cardElevated: { backgroundColor: c.surfaceElevated },
+
+    // Stat card
+    stat: { flex: 1, minWidth: 140, margin: 4 },
+    statHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+    statTitle: { ...eyebrow, flexShrink: 1, color: c.textSecondary },
+    statValue: { fontSize: 22, fontWeight: '800', color: c.text },
+    statSubtitle: { fontSize: 11, marginTop: 4, color: c.textTertiary },
+
+    // Form field
+    field: { width: '100%', marginBottom: 12 },
+    fieldInput: { backgroundColor: c.surface, fontSize: 15 },
+    fieldOutline: { borderRadius: RADII.field, borderWidth: 1.2 },
+    fieldError: { fontSize: 12, fontWeight: '600', marginTop: 4, color: c.danger },
+    fieldHelper: { fontSize: 12, marginTop: 4, color: c.textSecondary },
+
+    // Button
+    button: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      borderRadius: RADII.field,
+      borderWidth: 1,
+    },
+    buttonSm: { minHeight: 36, paddingVertical: 7, paddingHorizontal: 12 },
+    buttonMd: { minHeight: 46, paddingVertical: 10, paddingHorizontal: 16 },
+    buttonLg: { minHeight: 52, paddingVertical: 13, paddingHorizontal: 20 },
+    buttonPrimary: { backgroundColor: c.primary, borderColor: c.primary },
+    buttonSecondary: { backgroundColor: c.surfaceElevated, borderColor: c.border },
+    buttonOutline: { backgroundColor: 'transparent', borderColor: c.fieldOutline },
+    buttonDestructive: { backgroundColor: c.danger, borderColor: c.danger },
+    buttonGhost: { backgroundColor: 'transparent', borderColor: 'transparent' },
+    buttonDisabled: { backgroundColor: c.border, borderColor: c.border },
+    buttonText: { flexShrink: 1, fontWeight: '700', textAlign: 'center', color: c.text },
+    buttonTextSm: { fontSize: 13 },
+    buttonTextMd: { fontSize: 14.5 },
+    buttonTextLg: { fontSize: 16 },
+    buttonTextDisabled: { color: c.textSecondary },
+
+    // Small round action button
+    pill: {
+      minHeight: 36,
+      maxWidth: '100%',
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: RADII.pill,
+      justifyContent: 'center',
+      backgroundColor: c.border,
+    },
+    pillPrimary: { backgroundColor: c.primary },
+    pillText: { fontSize: 12.5, fontWeight: '700', color: c.text },
+    dimmed: { opacity: 0.5 },
+
+    // Badge
+    badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADII.pill, backgroundColor: c.border },
+    badgeInfo: { backgroundColor: c.infoLight },
+    badgeText: { fontSize: 12, fontWeight: '600', color: c.text },
+    textInfo: { color: c.info },
+    textMuted: { color: c.textSecondary },
+
+    // Notice: a tinted box with an icon and a sentence
+    notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, marginBottom: 12, borderRadius: RADII.notice },
+    noticeText: { flex: 1, fontSize: 13, lineHeight: 19 },
+
+    // Tabs
+    tabsBar: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.border, backgroundColor: c.surface },
+    tabsTrack: { padding: 4, borderRadius: RADII.pill, overflow: 'hidden', backgroundColor: isDark ? c.surfaceElevated : c.control },
+    tabsInner: { flexGrow: 1, flexDirection: 'row', gap: 4 },
+    tab: {
+      flexGrow: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 36,
+      paddingHorizontal: 12,
+      borderRadius: RADII.pill,
+    },
+    tabActive: { backgroundColor: c.primary },
+    tabText: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
+    tabTextActive: { fontWeight: '700', color: c.onPrimary },
+    tabBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADII.pill, backgroundColor: c.border },
+    tabBadgeActive: { backgroundColor: c.onPrimaryTint },
+    tabBadgeText: { fontSize: 11, fontWeight: '800', color: c.textSecondary },
+
+    // Quantity stepper
+    stepper: { gap: 10, marginBottom: 14 },
+    stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+    stepperButton: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: c.border },
+    stepperSign: { fontSize: 24, fontWeight: '700', lineHeight: 28, color: c.text },
+    stepperValue: { width: 96, fontSize: 28, fontWeight: '800', textAlign: 'center', paddingVertical: 4, color: c.text },
+    stepperQuickRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+    stepperQuick: { minWidth: 56, minHeight: 36, borderRadius: RADII.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.border },
+    stepperQuickText: { fontSize: 13, fontWeight: '700', color: c.text },
+
+    // Empty state
+    empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 28, paddingHorizontal: 20, gap: 8 },
+    emptyIcon: {
+      width: 64,
+      height: 64,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 4,
+      backgroundColor: c.primaryLight,
+    },
+    emptyTitle: { fontSize: 16, fontWeight: '700', textAlign: 'center', color: c.text },
+    emptyText: { maxWidth: 340, fontSize: 13, lineHeight: 19, textAlign: 'center', color: c.textSecondary },
+    emptyAction: { marginTop: 8, minWidth: 180 },
+
+    // Loading placeholder
+    bone: { backgroundColor: c.control, borderRadius: 6 },
+    boneTitle: { width: '55%', height: 14 },
+    boneLine: { width: '90%', height: 10 },
+    boneShort: { width: '35%', height: 10 },
+    boneHero: { width: '100%', height: 140, borderRadius: RADII.card },
+    skeleton: { gap: 14 },
+    skeletonPage: { flex: 1, gap: 14, padding: 16 },
+    skeletonCard: { gap: 10, padding: 16, borderRadius: RADII.card, backgroundColor: c.card },
+
+    // Bottom sheet
+    sheetOverlay: {
+      flex: 1,
+      justifyContent: 'flex-end',
+      backgroundColor: FIXED.scrim,
+      ...Platform.select({
+        web: { position: 'fixed' as any, top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 },
+      }),
+    },
+    sheet: {
+      width: '100%',
+      borderTopLeftRadius: RADII.card,
+      borderTopRightRadius: RADII.card,
+      maxHeight: '88%',
+      minHeight: '35%',
+      paddingBottom: Platform.OS === 'ios' ? 28 : Platform.OS === 'android' ? 32 : 8,
+      backgroundColor: c.surface,
+    },
+    sheetTall: { height: '92%', maxHeight: '92%' },
+    sheetHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    sheetTitle: { flexShrink: 1, fontSize: 18, fontWeight: '700', color: c.text },
+    sheetActions: { flexDirection: 'row', gap: 4, marginLeft: 'auto', marginRight: 14 },
+    sheetClose: { fontSize: 20, fontWeight: '600', color: c.textSecondary },
+    sheetBody: { paddingHorizontal: 20, paddingTop: 16 },
+    sheetBodyContent: { paddingBottom: 24 },
+    fill: { flex: 1 },
+
+    // Alert popup
+    dialogBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, backgroundColor: FIXED.scrim },
+    dialog: {
+      width: '100%',
+      maxWidth: 380,
+      alignItems: 'center',
+      paddingHorizontal: 22,
+      paddingTop: 26,
+      paddingBottom: 22,
+      borderRadius: RADII.card,
+      borderWidth: 1,
+      borderColor: c.cardBorder,
+      backgroundColor: c.surface,
+    },
+    dialogIcon: {
+      width: 54,
+      height: 54,
+      borderRadius: 27,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 16,
+      backgroundColor: c.primaryLight,
+    },
+    dialogTitle: { fontSize: 18, fontWeight: '800', textAlign: 'center', color: c.text },
+    dialogMessage: { fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8, paddingHorizontal: 6, color: c.textSecondary },
+    dialogButtons: { flexDirection: 'row', gap: 10, marginTop: 24, width: '100%' },
+    dialogList: { width: '100%', marginTop: 18, gap: 8 },
+    dialogOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderRadius: RADII.notice,
+      backgroundColor: c.surfaceElevated,
+    },
+    dialogOptionText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
+
     fillWhatsapp: { backgroundColor: FIXED.whatsapp, borderColor: FIXED.whatsapp },
     textOnWhatsapp: { color: FIXED.ink },
   });
 }
+
+/** Styles whose value changes while an animation runs. */
+export const animated = {
+  fade: (opacity: Animated.Value) => ({ opacity }),
+  grow: (scale: Animated.Value) => ({ transform: [{ scale }] }),
+};
 
 export type GlobalStyles = ReturnType<typeof createStyles>;
 

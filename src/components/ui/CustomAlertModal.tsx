@@ -3,29 +3,22 @@ import {
   Modal,
   View,
   TouchableOpacity,
-  StyleSheet,
   Animated,
-  Dimensions,
   TouchableWithoutFeedback,
+  type ViewStyle,
 } from 'react-native';
 import { Text } from './Text';
-import { useAppStore } from '../../lib/store';
+import { Button } from './Button';
 import { customAlert, type AlertOptions, type AlertButton } from '../../lib/customAlert';
 import { IconifyIcon, type IconifyName } from './IconifyIcon';
-import { FIXED, RADII } from '../../styles/global';
+import { animated } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 export const CustomAlertModal: React.FC = () => {
-  const { colors, themeMode } = useAppStore();
-  const { s } = useStyles();
+  const { s, colors } = useStyles();
   const [alertConfig, setAlertConfig] = useState<AlertOptions | null>(null);
   const [fadeAnim] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(0.92));
-
-
-  const primaryContrast = colors.onPrimary;
 
   useEffect(() => {
     const unsubscribe = customAlert.subscribe((config) => {
@@ -81,26 +74,24 @@ export const CustomAlertModal: React.FC = () => {
   // Determine semantic icon & badge background
   let iconName: IconifyName = 'lucide:info';
   let iconColor = colors.primary;
-  let iconBg = colors.primaryLight;
+  let iconBox: ViewStyle | null = null;
 
   const lowerTitle = (title || '').toLowerCase();
 
   if (type === 'danger') {
     iconName = lowerTitle.includes('delete') || lowerTitle.includes('remove') ? 'lucide:trash-2' : 'lucide:alert-circle';
     iconColor = colors.danger;
-    iconBg = colors.dangerLight;
+    iconBox = s.softDanger;
   } else if (type === 'warning') {
     iconName = 'lucide:alert-triangle';
     iconColor = colors.warning;
-    iconBg = colors.warningLight;
+    iconBox = s.softWarning;
   } else if (type === 'success') {
     iconName = 'lucide:check-circle-2';
     iconColor = colors.success;
-    iconBg = colors.successLight;
+    iconBox = s.softSuccess;
   } else if (type === 'image') {
     iconName = 'lucide:camera';
-    iconColor = colors.primary;
-    iconBg = colors.primaryLight;
   }
 
   // Override if explicitly provided
@@ -111,7 +102,11 @@ export const CustomAlertModal: React.FC = () => {
   // Check if this is a multi-option action list (e.g. 3+ buttons or image picker)
   const isActionList = buttons.length >= 3;
   const cancelBtn = buttons.find((b) => b.style === 'cancel');
-  const actionBtns = isActionList ? buttons.filter((b) => b.style !== 'cancel') : buttons;
+  const actionBtns = buttons.filter((b) => b.style !== 'cancel');
+  // One or two buttons: the way out on the left, the action on the right
+  const cancelItem = buttons.length === 2 ? cancelBtn || buttons[0] : null;
+  const confirmItem = buttons.find((b) => b !== cancelItem) || { text: 'OK' };
+  const isDanger = cancelItem ? confirmItem.style === 'destructive' : type === 'danger';
 
   return (
     <Modal
@@ -123,35 +118,20 @@ export const CustomAlertModal: React.FC = () => {
       }}
     >
       <TouchableWithoutFeedback onPress={() => cancelable && handleClose()}>
-        <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]}>
+        <Animated.View style={[s.dialogBackdrop, animated.fade(fadeAnim)]}>
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
             <Animated.View
-              style={[
-                styles.dialogCard,
-            s.shadowDialog,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.cardBorder,
-                  transform: [{ scale: scaleAnim }],
-                },
-              ]}
+              style={[s.dialog, s.shadowDialog, animated.grow(scaleAnim)]}
             >
-              {/* Header Icon Bubble */}
-              <View style={[styles.iconCircle, { backgroundColor: iconBg }]}>
+              <View style={[s.dialogIcon, iconBox]}>
                 <IconifyIcon name={iconName} size={26} color={iconColor} />
               </View>
 
-              {/* Title & Message */}
-              <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-              {!!message && (
-                <Text style={[styles.message, { color: colors.textSecondary }]}>
-                  {message}
-                </Text>
-              )}
+              <Text style={s.dialogTitle}>{title}</Text>
+              {!!message && <Text style={s.dialogMessage}>{message}</Text>}
 
-              {/* Action Sheet / Multi-Button List Mode */}
               {isActionList ? (
-                <View style={styles.actionListContainer}>
+                <View style={s.dialogList}>
                   {actionBtns.map((btn, index) => {
                     const isDestructive = btn.style === 'destructive';
                     let btnIcon: IconifyName = btn.icon || 'lucide:arrow-right';
@@ -163,159 +143,42 @@ export const CustomAlertModal: React.FC = () => {
                     } else if (isDestructive || lowerText.includes('remove') || lowerText.includes('delete')) {
                       btnIcon = 'lucide:trash-2';
                     }
+                    const tone = isDestructive ? colors.danger : colors.primary;
 
                     return (
                       <TouchableOpacity
                         key={index}
-                        style={[
-                          styles.actionListItem,
-                          {
-                            backgroundColor: isDestructive
-                              ? colors.dangerLight
-                              : colors.inputBg,
-                            borderColor: isDestructive ? colors.danger : colors.border,
-                          },
-                        ]}
+                        style={[s.dialogOption, isDestructive && s.softDanger]}
                         activeOpacity={0.7}
                         onPress={() => handleButtonPress(btn)}
+                        accessibilityRole="button"
                       >
-                        <View
-                          style={[
-                            styles.actionListIconWrap,
-                            {
-                              backgroundColor: isDestructive
-                                ? colors.dangerLight
-                                : colors.surfaceElevated,
-                            },
-                          ]}
-                        >
-                          <IconifyIcon
-                            name={btnIcon}
-                            size={18}
-                            color={isDestructive ? colors.danger : colors.primary}
-                          />
-                        </View>
-                        <Text
-                          style={[
-                            styles.actionListText,
-                            {
-                              color: isDestructive ? colors.danger : colors.text,
-                              fontWeight: isDestructive ? '700' : '600',
-                            },
-                          ]}
-                        >
-                          {btn.text}
-                        </Text>
-                        <IconifyIcon
-                          name="lucide:chevron-right"
-                          size={16}
-                          color={isDestructive ? colors.danger : colors.textTertiary}
-                        />
+                        <IconifyIcon name={btnIcon} size={18} color={tone} />
+                        <Text style={[s.dialogOptionText, isDestructive && s.textDanger]}>{btn.text}</Text>
+                        <IconifyIcon name="lucide:chevron-right" size={16} color={isDestructive ? tone : colors.textTertiary} />
                       </TouchableOpacity>
                     );
                   })}
-
-                  {/* Cancel Button */}
                   {cancelBtn && (
-                    <TouchableOpacity
-                      style={[
-                        styles.actionListCancelBtn,
-                        {
-                          backgroundColor: colors.surfaceElevated,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                      activeOpacity={0.7}
-                      onPress={() => handleButtonPress(cancelBtn)}
-                    >
-                      <Text style={[styles.actionListCancelText, { color: colors.textSecondary }]}>
-                        {cancelBtn.text || 'Cancel'}
-                      </Text>
-                    </TouchableOpacity>
+                    <Button title={cancelBtn.text || 'Cancel'} variant="ghost" onPress={() => handleButtonPress(cancelBtn)} />
                   )}
                 </View>
               ) : (
-                /* Standard 1 or 2 Button Dialog Mode */
-                <View style={styles.buttonRow}>
-                  {buttons.length === 2 ? (
-                    <>
-                      {/* Left / Cancel Button */}
-                      {(() => {
-                        const cancelItem = buttons.find((b) => b.style === 'cancel') || buttons[0];
-                        const confirmItem = buttons.find((b) => b !== cancelItem) || buttons[1];
-                        const isDestructive = confirmItem.style === 'destructive';
-
-                        return (
-                          <>
-                            <TouchableOpacity
-                              style={[
-                                styles.dialogBtn,
-                                styles.cancelBtn,
-                                {
-                                  backgroundColor: colors.inputBg,
-                                  borderColor: colors.border,
-                                },
-                              ]}
-                              activeOpacity={0.75}
-                              onPress={() => handleButtonPress(cancelItem)}
-                            >
-                              <Text style={[styles.cancelBtnText, { color: colors.text }]}>
-                                {cancelItem.text}
-                              </Text>
-                            </TouchableOpacity>
-
-                            {/* Right / Confirm Button */}
-                            <TouchableOpacity
-                              style={[
-                                styles.dialogBtn,
-                                styles.confirmBtn,
-                                {
-                                  backgroundColor: isDestructive ? colors.danger : colors.primary,
-                                },
-                              ]}
-                              activeOpacity={0.8}
-                              onPress={() => handleButtonPress(confirmItem)}
-                            >
-                              <Text
-                                style={[
-                                  styles.confirmBtnText,
-                                  { color: primaryContrast },
-                                ]}
-                              >
-                                {confirmItem.text}
-                              </Text>
-                            </TouchableOpacity>
-                          </>
-                        );
-                      })()}
-                    </>
-                  ) : (
-                    /* Single Button (OK) */
-                    <TouchableOpacity
-                      style={[
-                        styles.dialogBtn,
-                        styles.fullBtn,
-                        {
-                          backgroundColor:
-                            type === 'danger' ? colors.danger : colors.primary,
-                        },
-                      ]}
-                      activeOpacity={0.8}
-                      onPress={() => handleButtonPress(buttons[0] || { text: 'OK' })}
-                    >
-                      <Text
-                        style={[
-                          styles.confirmBtnText,
-                          {
-                            color:
-                              primaryContrast,
-                          },
-                        ]}
-                      >
-                        {buttons[0]?.text || 'OK'}
-                      </Text>
-                    </TouchableOpacity>
+                <View style={s.dialogButtons}>
+                  {cancelItem && (
+                    <Button
+                      title={cancelItem.text}
+                      variant="outline"
+                      style={s.fill}
+                      onPress={() => handleButtonPress(cancelItem)}
+                    />
                   )}
+                  <Button
+                    title={confirmItem.text}
+                    variant={isDanger ? 'destructive' : 'primary'}
+                    style={s.fill}
+                    onPress={() => handleButtonPress(confirmItem)}
+                  />
                 </View>
               )}
             </Animated.View>
@@ -325,113 +188,3 @@ export const CustomAlertModal: React.FC = () => {
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: FIXED.scrim,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
-  dialogCard: {
-    width: Math.min(SCREEN_WIDTH - 40, 380),
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    paddingHorizontal: 22,
-    paddingTop: 26,
-    paddingBottom: 22,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: -0.3,
-  },
-  message: {
-    fontSize: 14,
-    fontWeight: '500',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 8,
-    paddingHorizontal: 6,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 24,
-    width: '100%',
-  },
-  dialogBtn: {
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fullBtn: {
-    flex: 1,
-  },
-  cancelBtn: {
-    flex: 1,
-    borderWidth: 1,
-  },
-  confirmBtn: {
-    flex: 1,
-  },
-  cancelBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  confirmBtnText: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  // Multi-option Action List Styles
-  actionListContainer: {
-    width: '100%',
-    marginTop: 18,
-    gap: 8,
-  },
-  actionListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 12,
-  },
-  actionListIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionListText: {
-    flex: 1,
-    fontSize: 14,
-  },
-  actionListCancelBtn: {
-    height: 44,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  actionListCancelText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});

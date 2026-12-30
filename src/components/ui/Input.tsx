@@ -1,81 +1,49 @@
-import React from 'react';
-import {
-  View,
-  StyleSheet,
-  type TextInputProps,
-  type StyleProp,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native';
-import { Text, TextInput } from './Text';
-import { useAppStore } from '../../lib/store';
+import React, { useEffect, useRef } from 'react';
+import { View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { TextInput as PaperTextInput } from 'react-native-paper';
+import { Text } from './Text';
+import { useStyles } from '../../styles/useStyles';
 
 export interface InputProps extends TextInputProps {
-  label?: string;
+  label: string;
   error?: string;
+  /** Changes each time a save fails on this field, so the cursor goes back to it */
+  errorKey?: number;
   helperText?: string;
   containerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<TextStyle>;
 }
 
-export const Input: React.FC<InputProps> = ({
-  label,
-  error,
-  helperText,
-  containerStyle,
-  style,
-  ...rest
-}: InputProps) => {
-  const { colors } = useAppStore();
+/** Outlined form field. The label moves onto the border, and an error shows underneath. */
+export const Input: React.FC<InputProps> = ({ label, error, errorKey, helperText, containerStyle, style, ...rest }) => {
+  const { s, colors } = useStyles();
+  const inputRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (errorKey) inputRef.current?.focus();
+  }, [errorKey]);
 
   return (
-    <View style={[styles.container, containerStyle]}>
-      {label && <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>}
-      <TextInput
+    <View style={[s.field, containerStyle]}>
+      <PaperTextInput
+        ref={inputRef}
+        mode="outlined"
+        label={label}
+        error={Boolean(error)}
+        textColor={rest.editable === false ? colors.textSecondary : colors.text}
         placeholderTextColor={colors.textTertiary}
-        style={[
-          styles.input,
-          {
-            backgroundColor: colors.inputBg,
-            borderColor: error ? colors.danger : colors.inputBorder,
-            color: colors.text,
-          },
-          style,
-        ]}
-        {...rest}
+        outlineStyle={s.fieldOutline}
+        accessibilityLabel={label}
+        {...(rest as any)}
+        style={[s.fieldInput, style]}
       />
       {error ? (
-        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+        <Text style={s.fieldError} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
       ) : helperText ? (
-        <Text style={[styles.helper, { color: colors.textTertiary }]}>{helperText}</Text>
+        <Text style={s.fieldHelper}>{helperText}</Text>
       ) : null}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: 14,
-    width: '100%',
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  input: {
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    fontSize: 15,
-  },
-  error: {
-    fontSize: 12,
-    marginTop: 4,
-  },
-  helper: {
-    fontSize: 12,
-    marginTop: 4,
-  },
-});

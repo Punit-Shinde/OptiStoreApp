@@ -1,19 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { View, TouchableOpacity, StyleSheet, PanResponder } from 'react-native';
-import { Text } from '../components/ui/Text';
+import { View, StyleSheet, PanResponder } from 'react-native';
+import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
 import { BillingScreen } from './BillingScreen';
 import { InvoicesScreen } from './InvoicesScreen';
-import { IconifyIcon } from '../components/ui/IconifyIcon';
 
 export type POSSegment = 'billing' | 'invoices';
 
 export const POSScreen: React.FC = () => {
-  const { colors, invoices, themeMode } = useAppStore();
+  const { colors, invoices } = useAppStore();
   const [activeSegment, setActiveSegment] = useState<POSSegment>('billing');
 
-
-  const primaryActiveText = colors.onPrimary;
 
   // Counts for badges
   const totalInvoicesCount = invoices.length;
@@ -55,96 +52,21 @@ export const POSScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.background }]}
       {...panResponder.panHandlers}
     >
-      {/* Top Segmented Subpage Navigation Control */}
-      <View
-        style={[
-          styles.segmentedContainer,
-          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+      <Tabs
+        bar
+        options={[
+          { value: 'billing', label: 'Counter POS', icon: 'lucide:shopping-bag' },
+          {
+            value: 'invoices',
+            label: 'Invoices History',
+            icon: 'lucide:receipt',
+            badge: totalInvoicesCount > 0 ? String(totalInvoicesCount) : undefined,
+            badgeTone: pendingInvoicesCount > 0 ? 'danger' : undefined,
+          },
         ]}
-      >
-        {/* Subpage 1: Counter POS (New Bill) */}
-        <TouchableOpacity
-          style={[
-            styles.segmentBtn,
-            activeSegment === 'billing' && { backgroundColor: colors.primary },
-          ]}
-          activeOpacity={0.8}
-          onPress={() => setActiveSegment('billing')}
-        >
-          <View style={styles.segmentContent}>
-            <IconifyIcon
-              name="lucide:shopping-bag"
-              size={15}
-              color={activeSegment === 'billing' ? primaryActiveText : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.segmentText,
-                { color: activeSegment === 'billing' ? primaryActiveText : colors.text },
-              ]}
-            >
-              Counter POS
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        {/* Subpage 2: Invoices History */}
-        <TouchableOpacity
-          style={[
-            styles.segmentBtn,
-            activeSegment === 'invoices' && { backgroundColor: colors.primary },
-          ]}
-          activeOpacity={0.8}
-          onPress={() => setActiveSegment('invoices')}
-        >
-          <View style={styles.segmentContent}>
-            <IconifyIcon
-              name="lucide:receipt"
-              size={15}
-              color={activeSegment === 'invoices' ? primaryActiveText : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.segmentText,
-                { color: activeSegment === 'invoices' ? primaryActiveText : colors.text },
-              ]}
-            >
-              Invoices History
-            </Text>
-            {totalInvoicesCount > 0 && (
-              <View
-                style={[
-                  styles.countBadge,
-                  {
-                    backgroundColor:
-                      activeSegment === 'invoices'
-                        ? colors.onPrimaryTint
-                        : pendingInvoicesCount > 0
-                        ? colors.dangerLight
-                        : colors.inputBg,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.countBadgeText,
-                    {
-                      color:
-                        activeSegment === 'invoices'
-                          ? primaryActiveText
-                          : pendingInvoicesCount > 0
-                          ? colors.danger
-                          : colors.textSecondary,
-                    },
-                  ]}
-                >
-                  {totalInvoicesCount}
-                </Text>
-              </View>
-            )}
-          </View>
-        </TouchableOpacity>
-      </View>
+        value={activeSegment}
+        onChange={setActiveSegment}
+      />
 
       {/* Render Active Subpage Viewport */}
       <View style={{ flex: 1 }}>
@@ -161,41 +83,5 @@ export const POSScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  segmentedContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    gap: 8,
-  },
-  segmentBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-  },
-  segmentContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  segmentText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  countBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-    marginLeft: 2,
-  },
-  countBadgeText: {
-    fontSize: 10.5,
-    fontWeight: '800',
   },
 });

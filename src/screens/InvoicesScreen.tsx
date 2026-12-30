@@ -6,7 +6,6 @@ import { useAppStore, type Invoice, type InvoiceStatus } from '../lib/store';
 import { FIXED, eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -320,6 +319,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
       >
         {filteredInvoices.length === 0 ? (
           <EmptyState
+            icon="lucide:receipt"
             title={searchQuery ? 'No Matching Invoices' : 'No Invoices Yet'}
             description={
               searchQuery

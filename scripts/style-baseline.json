@@ -29,78 +29,33 @@
     "sheets": 1,
     "colours": 0
   },
-  "src/components/ui/ActionPill.tsx": {
-    "inline": 2,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/Badge.tsx": {
-    "inline": 2,
-    "sheets": 1,
-    "colours": 0
-  },
   "src/components/ui/Button.tsx": {
-    "inline": 3,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/Card.tsx": {
-    "inline": 3,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/CustomAlertModal.tsx": {
-    "inline": 16,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/EmptyState.tsx": {
     "inline": 2,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/Input.tsx": {
-    "inline": 4,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/Modal.tsx": {
-    "inline": 5,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/QtyStepper.tsx": {
-    "inline": 5,
-    "sheets": 1,
-    "colours": 0
-  },
-  "src/components/ui/StatCard.tsx": {
-    "inline": 3,
-    "sheets": 1,
+    "sheets": 0,
     "colours": 0
   },
   "src/navigation/AppNavigator.tsx": {
-    "inline": 51,
+    "inline": 50,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/AccountingScreen.tsx": {
-    "inline": 81,
+    "inline": 78,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/AccountScreen.tsx": {
-    "inline": 5,
+    "inline": 3,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/AnalyticsScreen.tsx": {
-    "inline": 71,
+    "inline": 68,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/BillingScreen.tsx": {
-    "inline": 122,
+    "inline": 117,
     "sheets": 1,
     "colours": 0
   },
@@ -110,12 +65,12 @@
     "colours": 0
   },
   "src/screens/CustomersScreen.tsx": {
-    "inline": 47,
+    "inline": 43,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/InventoryScreen.tsx": {
-    "inline": 88,
+    "inline": 78,
     "sheets": 1,
     "colours": 0
   },
@@ -125,12 +80,12 @@
     "colours": 0
   },
   "src/screens/KhataScreen.tsx": {
-    "inline": 16,
+    "inline": 7,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/LoginScreen.tsx": {
-    "inline": 35,
+    "inline": 34,
     "sheets": 1,
     "colours": 0
   },
@@ -140,12 +95,12 @@
     "colours": 0
   },
   "src/screens/POSScreen.tsx": {
-    "inline": 9,
+    "inline": 2,
     "sheets": 1,
     "colours": 0
   },
   "src/screens/ScanReviewScreen.tsx": {
-    "inline": 53,
+    "inline": 52,
     "sheets": 1,
     "colours": 0
   },
@@ -155,7 +110,7 @@
     "colours": 0
   },
   "src/screens/SuppliersScreen.tsx": {
-    "inline": 42,
+    "inline": 40,
     "sheets": 1,
     "colours": 0
   },
