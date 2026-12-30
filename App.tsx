@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
+import { View, ActivityIndicator, SafeAreaView, StatusBar } from 'react-native';
 import { Text } from './src/components/ui/Text';
 import { AppProvider } from './src/lib/store';
 import { AppNavigator } from './src/navigation/AppNavigator';
@@ -12,6 +12,7 @@ import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular
 import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
+import { appStyles as styles } from './src/styles/screens';
 
 export default function App() {
   const [isDbReady, setIsDbReady] = useState(false);
@@ -73,35 +74,3 @@ export default function App() {
     </AppProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    backgroundColor: darkColors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-    fontWeight: '700',
-    color: darkColors.text,
-  },
-  loadingSub: {
-    marginTop: 6,
-    fontSize: 12,
-    color: darkColors.textSecondary,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: darkColors.danger,
-    marginBottom: 8,
-  },
-  errorSub: {
-    fontSize: 13,
-    color: darkColors.textSecondary,
-    textAlign: 'center',
-  },
-});

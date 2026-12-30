@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, SafeAreaView, ScrollView } from 'react-native';
+import { View, TouchableOpacity, Modal, SafeAreaView, ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
 import QRCode from 'react-native-qrcode-svg';
 import { useAppStore } from '../lib/store';
-import { FIXED, RADII, eyebrow } from '../styles/global';
+import { FIXED } from '../styles/global';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { useStyles } from '../styles/useStyles';
+import { dynamicUpiModalStyles as styles } from '../styles/screens';
 
 export interface DynamicUpiModalProps {
   visible: boolean;
@@ -50,33 +51,33 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <SafeAreaView style={styles.modalWrapper}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.modalCard, s.fillSurface, s.line]}>
             {/* Header */}
             <View style={[styles.header, s.divided]}>
               <View style={styles.headerLeft}>
-                <View style={[styles.upiIconBadge, { backgroundColor: colors.primaryLight }]}>
+                <View style={[styles.upiIconBadge, s.softPrimary]}>
                   <IconifyIcon name="lucide:qr-code" size={20} color={colors.primary} />
                 </View>
                 <View>
-                  <Text style={[styles.headerTitle, { color: colors.text }]}>Dynamic UPI QR</Text>
-                  <Text style={[styles.headerSub, { color: colors.textSecondary }]}>
+                  <Text style={[styles.headerTitle, s.text]}>Dynamic UPI QR</Text>
+                  <Text style={[styles.headerSub, s.textMuted]}>
                     Scan via PhonePe, GPay, Paytm or BHIM
                   </Text>
                 </View>
               </View>
 
               <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
-                <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>✕</Text>
+                <Text style={[styles.closeBtnText, s.textMuted]}>✕</Text>
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
               {/* Amount Display */}
-              <View style={[styles.amountCard, { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1 }]}>
-                <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>TOTAL AMOUNT PAYABLE</Text>
-                <Text style={[styles.amountVal, { color: colors.text }]}>₹{amountRupees}</Text>
-                <Text style={[styles.vpaSub, { color: colors.textSecondary }]}>
-                  VPA: <Text style={{ fontWeight: '800', color: colors.text }}>{safeVpa || 'Not set'}</Text>
+              <View style={[styles.amountCard, s.fillInput, s.line, s.border1]}>
+                <Text style={[styles.amountLabel, s.textMuted]}>TOTAL AMOUNT PAYABLE</Text>
+                <Text style={[styles.amountVal, s.text]}>₹{amountRupees}</Text>
+                <Text style={[styles.vpaSub, s.textMuted]}>
+                  VPA: <Text style={[s.weight800, s.text]}>{safeVpa || 'Not set'}</Text>
                 </Text>
               </View>
 
@@ -93,21 +94,21 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                     />
                   </View>
                 ) : (
-                  <Text style={[styles.invoiceNotice, { color: colors.warning, textAlign: 'center' }]}>
+                  <Text style={[styles.invoiceNotice, s.textWarning, s.textCentre]}>
                     Add your UPI ID in Store Settings to show a QR code here. Until then, use your own shop QR.
                   </Text>
                 )}
-                <Text style={[styles.invoiceNotice, { color: colors.textSecondary }]}>
-                  Invoice: <Text style={{ fontWeight: '700', color: colors.text }}>{invoiceNumber}</Text>
+                <Text style={[styles.invoiceNotice, s.textMuted]}>
+                  Invoice: <Text style={[s.weight700, s.text]}>{invoiceNumber}</Text>
                 </Text>
               </View>
 
               {/* UTR Input Field */}
               <View style={styles.inputSection}>
-                <Text style={[styles.inputLabel, { color: colors.text }]}>
+                <Text style={[styles.inputLabel, s.text]}>
                   UPI Transaction ID / UTR Number (Optional)
                 </Text>
-                <View style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                <View style={[styles.inputBox, s.fillInput, s.line]}>
                   <IconifyIcon name="lucide:hash" size={16} color={colors.textSecondary} />
                   <TextInput
                     placeholder="Enter 12-digit UTR from customer phone"
@@ -116,11 +117,11 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                     onChangeText={setUtrNumber}
                     keyboardType="numeric"
                     maxLength={16}
-                    style={[styles.textInput, { color: colors.text }]}
+                    style={[styles.textInput, s.text]}
                   />
                   {utrNumber ? (
                     <TouchableOpacity onPress={() => setUtrNumber('')}>
-                      <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>✕</Text>
+                      <Text style={[s.textMuted, s.weight700]}>✕</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -130,7 +131,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
               <View style={styles.actionsGroup}>
                 {/* 1. Payment Received (Emerald CTA) */}
                 <TouchableOpacity
-                  style={[styles.ctaButton, { backgroundColor: colors.success }]}
+                  style={[styles.ctaButton, s.fillSuccess]}
                   activeOpacity={0.85}
                   onPress={handleConfirm}
                 >
@@ -140,12 +141,12 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
 
                 {/* 2. Network Lag: Mark Pending (Amber Outline) */}
                 <TouchableOpacity
-                  style={[styles.pendingButton, { borderColor: colors.warning, backgroundColor: 'transparent' }]}
+                  style={[styles.pendingButton, s.lineWarning, s.fillNone]}
                   activeOpacity={0.85}
                   onPress={onMarkPending}
                 >
                   <IconifyIcon name="lucide:clock" size={16} color={colors.warning} />
-                  <Text style={[styles.pendingButtonText, { color: colors.warning }]}>
+                  <Text style={[styles.pendingButtonText, s.textWarning]}>
                     ⏳ Network Lag: Mark Pending
                   </Text>
                 </TouchableOpacity>
@@ -157,145 +158,3 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: FIXED.scrim,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  modalWrapper: {
-    width: '100%',
-    maxWidth: 420,
-  },
-  modalCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
-    maxHeight: '90%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  upiIconBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  headerSub: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  closeBtn: {
-    padding: 6,
-  },
-  closeBtnText: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  content: {
-    padding: 18,
-    alignItems: 'center',
-  },
-  amountCard: {
-    width: '100%',
-    padding: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  amountLabel: {
-    ...eyebrow,
-  },
-  amountVal: {
-    fontSize: 26,
-    fontWeight: '900',
-    marginTop: 2,
-  },
-  vpaSub: {
-    fontSize: 12,
-    marginTop: 3,
-  },
-  qrContainer: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  qrWrapper: {
-    padding: 12,
-    backgroundColor: FIXED.white,
-    borderRadius: RADII.notice,
-  },
-  invoiceNotice: {
-    fontSize: 12,
-    marginTop: 8,
-  },
-  inputSection: {
-    width: '100%',
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  inputBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 44,
-  },
-  textInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-  },
-  actionsGroup: {
-    width: '100%',
-    gap: 10,
-  },
-  ctaButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 12,
-    gap: 8,
-  },
-  ctaButtonText: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  pendingButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    gap: 8,
-  },
-  pendingButtonText: {
-    fontSize: 13.5,
-    fontWeight: '800',
-  },
-});

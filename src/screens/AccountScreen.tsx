@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Input } from '../components/ui/Input';
 import { useFieldErrors } from '../lib/useFieldErrors';
@@ -8,12 +8,15 @@ import { useAppStore } from '../lib/store';
 import { getLocalAccount, MIN_PASSWORD_LENGTH } from '../lib/localAccount';
 import { showRecoveryCode } from '../lib/recoveryCodeAlert';
 import { Button } from '../components/ui/Button';
+import { accountStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 export const AccountScreen: React.FC<{ section: 'profile' | 'security' }> = ({ section }) =>
   section === 'profile' ? <ProfileForm /> : <PasswordForm />;
 
 const ProfileForm: React.FC = () => {
   const { businessProfile, updateBusinessProfile, userSession, updateUserDetails } = useAppStore();
+  const { s } = useStyles();
   const [name, setName] = useState(userSession?.name || '');
   const [role, setRole] = useState(userSession?.role || '');
   const [phone, setPhone] = useState(businessProfile.phone || '');
@@ -40,13 +43,14 @@ const ProfileForm: React.FC = () => {
       <Input label="Store Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Input label="Designation" value={role} onChangeText={setRole} />
       <Input label="Store Tagline / Notes" value={bio} onChangeText={setBio} multiline style={styles.bioInput} />
-      <Button title="Save Profile Details" onPress={handleSave} style={{ marginTop: 12 }} />
+      <Button title="Save Profile Details" onPress={handleSave} style={s.mt12} />
     </View>
   );
 };
 
 const PasswordForm: React.FC = () => {
-  const { colors, changePassword } = useAppStore();
+  const { changePassword } = useAppStore();
+  const { s, colors } = useStyles();
   const [hasPassword, setHasPassword] = useState(true);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -78,7 +82,7 @@ const PasswordForm: React.FC = () => {
   const secure = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false } as const;
   return (
     <View>
-      <Text style={[styles.note, { color: colors.textSecondary }]}>
+      <Text style={[styles.note, s.textMuted]}>
         {hasPassword
           ? 'Your password is saved only on this phone. Changing it also gives you a new recovery code.'
           : 'This account has no password yet. Set one before you log out, or you will need to sign up again.'}
@@ -89,13 +93,8 @@ const PasswordForm: React.FC = () => {
       <Button
         title={hasPassword ? 'Update Password' : 'Set Password'}
         onPress={handleSave}
-        style={{ marginTop: 8 }}
+        style={s.mt8}
       />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  note: { fontSize: 12.5, lineHeight: 18, marginBottom: 14 },
-  bioInput: { minHeight: 72, textAlignVertical: 'top' },
-});

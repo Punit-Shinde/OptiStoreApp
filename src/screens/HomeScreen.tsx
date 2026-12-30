@@ -179,7 +179,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
 
       <Card style={s.homeList}>
         <View style={s.chartHeader}>
-          <Text style={s.chartTitle}>Recent bills</Text>
+          <Text style={s.chartTitle}>Recent bills (incl. GST)</Text>
           {recent.length ? (
             <TouchableOpacity style={s.chartToggle} onPress={() => onAction('invoices')} accessibilityRole="button">
               <Text style={s.linkText}>See all</Text>

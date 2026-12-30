@@ -243,6 +243,85 @@ export const IconifyIcon: React.FC<IconifyIconProps> = ({
         </Svg>
       );
 
+    case 'lucide:hash':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M4 9H20M4 15H20M10 3L8 21M16 3L14 21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:clock':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M12 6V12L16 14" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:info':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M12 16V12M12 8H12.01" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:share-2':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx="18" cy="5" r="3" stroke={color} strokeWidth={strokeWidth} />
+          <Circle cx="6" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
+          <Circle cx="18" cy="19" r="3" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M8.59 13.51L15.42 17.49M15.41 6.51L8.59 10.49" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:square':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:help-circle':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M9.09 9A3 3 0 0 1 14.92 10C14.92 12 11.92 13 11.92 13M12 17H12.01" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:bluetooth':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M7 7L17 17L12 22V2L17 7L7 17" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:wifi':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M12 20H12.01M2 8.82A15 15 0 0 1 22 8.82M5 12.86A10 10 0 0 1 19 12.86M8.5 16.43A5 5 0 0 1 15.5 16.43" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:usb':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx="10" cy="7" r="1" stroke={color} strokeWidth={strokeWidth} />
+          <Circle cx="4" cy="20" r="1" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M4.7 19.3L19 5M21 3L18 4L20 6L21 3ZM9.26 7.68L5 12L7 17M10 14L15 16L19 12M18 11L20 13L21 12L19 10L18 11Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'lucide:toggle-right':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M7 5H17A7 7 0 0 1 17 19H7A7 7 0 0 1 7 5Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx="17" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+
     // ➕ PLUS & MINUS
     case 'lucide:plus':
       return (

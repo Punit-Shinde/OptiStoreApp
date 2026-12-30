@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
 import { Text } from './ui/Text';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { Button } from './ui/Button';
 import { FIXED } from '../styles/global';
+import { coachmarksStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
+import { computed } from '../styles/global';
 
 interface Props {
   /** Visible bottom tabs, in order, used to place the spotlight. */
@@ -24,7 +27,8 @@ const SIDE_PADDING = 8; // same as the tab bar
 
 export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, onDone }) => {
   const { colors, setActiveTab } = useAppStore();
-  const steps = STEPS.filter((s) => s.tab !== 'Home' || cashRegister);
+  const { s } = useStyles();
+  const steps = STEPS.filter((x) => x.tab !== 'Home' || cashRegister);
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
   const step = steps[index];
@@ -41,17 +45,17 @@ export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, 
   return (
     <View style={styles.overlay} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.main}>
-        <View style={[styles.card, { backgroundColor: colors.surfaceElevated }]}>
+        <View style={[styles.card, s.fillElevated]}>
           <View style={styles.dots}>
-            {steps.map((s, i) => (
-              <View key={s.tab} style={[styles.dot, { backgroundColor: i === index ? colors.primary : colors.border }]} />
+            {steps.map((x, i) => (
+              <View key={x.tab} style={[styles.dot, i === index ? s.fillPrimary : s.fillBorder]} />
             ))}
           </View>
-          <Text style={[styles.title, { color: colors.text }]}>{step.title}</Text>
-          <Text style={[styles.text, { color: colors.textSecondary }]}>{step.text}</Text>
+          <Text style={[styles.title, s.text]}>{step.title}</Text>
+          <Text style={[styles.text, s.textMuted]}>{step.text}</Text>
           <View style={styles.actions}>
             <TouchableOpacity style={styles.skip} onPress={onDone} accessibilityRole="button">
-              <Text style={[styles.skipText, { color: colors.textSecondary }]}>{isLast ? '' : 'Skip'}</Text>
+              <Text style={[styles.skipText, s.textMuted]}>{isLast ? '' : 'Skip'}</Text>
             </TouchableOpacity>
             <Button title={isLast ? 'Start' : 'Next'} size="sm" onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
           </View>
@@ -59,25 +63,12 @@ export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, 
       </View>
       {/* Dim the tab bar except for the tab being explained */}
       {width > 0 && (
-        <View style={{ height: tabBarHeight, flexDirection: 'row' }}>
-          <View style={{ width: left, backgroundColor: DIM }} />
-          <View style={{ width: tabWidth, borderWidth: 2, borderColor: colors.primary, borderRadius: 12 }} />
-          <View style={{ flex: 1, backgroundColor: DIM }} />
+        <View style={[computed.height(tabBarHeight), s.horizontal]}>
+          <View style={[computed.width(left), s.fillScrim]} />
+          <View style={[computed.width(tabWidth), s.border2, s.linePrimary, s.rounded]} />
+          <View style={[s.fill, s.fillScrim]} />
         </View>
       )}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFill, zIndex: 998, elevation: 19 },
-  main: { flex: 1, backgroundColor: DIM, justifyContent: 'flex-end', padding: 16 },
-  card: { borderRadius: 18, padding: 18 },
-  dots: { flexDirection: 'row', gap: 6, marginBottom: 12 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  title: { fontSize: 17, fontWeight: '800' },
-  text: { fontSize: 13.5, lineHeight: 20, marginTop: 6 },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 },
-  skip: { minHeight: 40, minWidth: 48, justifyContent: 'center' },
-  skipText: { fontSize: 14, fontWeight: '600' },
-});

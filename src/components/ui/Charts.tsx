@@ -78,7 +78,9 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, t
   const centre = (i: number) => LEFT + slot * (i + 0.5);
   const y = (v: number) => TOP + plotHeight * (1 - v / max);
   const barWidth = Math.min(24, (slot * 0.7 - 2 * (series.length - 1)) / series.length);
-  const labelEvery = Math.max(1, Math.ceil(44 / slot));
+  // About 6 per letter, so names never touch
+  const labelWidth = Math.max(0, ...labels.map((name) => name.length)) * 6 + 8;
+  const labelEvery = Math.max(1, Math.ceil(labelWidth / slot));
 
   const readAt = (e: GestureResponderEvent) => {
     const i = Math.floor((e.nativeEvent.locationX - LEFT) / slot);
@@ -161,7 +163,8 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, t
                     (count - 1 - i) % labelEvery === 0 ? (
                       <SvgText
                         key={titles[i]}
-                        x={centre(i)}
+                        // The last name would run past the edge when the points are close together
+                        x={Math.min(centre(i), width - labelWidth / 2)}
                         y={HEIGHT - 5}
                         fontFamily={picked === i ? FONT.bold : FONT.regular}
                         fontSize={11}

@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   SafeAreaView,
   StatusBar,
   ScrollView,
@@ -34,8 +33,8 @@ import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
 import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
-import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
+import { appNavigatorStyles as styles } from '../styles/screens';
 
 export type { PrimaryTab };
 
@@ -260,7 +259,7 @@ export const AppNavigator: React.FC = () => {
 
   if (!isLoaded) {
     return (
-      <SafeAreaView style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={[styles.loadingContainer, s.fillCanvas]}>
         <Skeleton page />
       </SafeAreaView>
     );
@@ -328,7 +327,7 @@ export const AppNavigator: React.FC = () => {
     {
       id: 'Accounting',
       title: 'Accounting & P&L',
-      desc: 'P&L, COGS, operational expenses & general ledger',
+      desc: 'Profit and loss, expenses and GST',
       icon: 'lucide:calculator',
       badge: 'Finance',
     },
@@ -356,9 +355,9 @@ export const AppNavigator: React.FC = () => {
   ];
 
   const renderBackBar = (title: string, onBack: () => void) => (
-    <View style={[styles.subRouteBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+    <View style={[styles.subRouteBar, s.fillSurface, s.lineBottom]}>
       <TouchableOpacity
-        style={[styles.backArrowBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
+        style={[styles.backArrowBtn, s.fillInput, s.line]}
         onPress={onBack}
         activeOpacity={0.7}
         accessibilityRole="button"
@@ -366,7 +365,7 @@ export const AppNavigator: React.FC = () => {
       >
         <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.subRouteTitle, { color: colors.text }]} numberOfLines={1}>
+      <Text style={[styles.subRouteTitle, s.text]} numberOfLines={1}>
         {title}
       </Text>
     </View>
@@ -379,12 +378,12 @@ export const AppNavigator: React.FC = () => {
       const activeItem = hubActions.find((a) => a.id === activeHubSubRoute);
 
       return (
-        <View style={{ flex: 1 }}>
+        <View style={s.fill}>
           {/* Standardized Sub-route Navigation Top Bar */}
           {renderBackBar(activeItem?.title || activeHubSubRoute, () => setActiveHubSubRoute(null))}
 
           {/* Render Sub-Screen */}
-          <View style={{ flex: 1 }}>
+          <View style={s.fill}>
             {activeHubSubRoute === 'Accounting' && <AccountingScreen />}
             {activeHubSubRoute === 'CashRegister' && <CashRegisterScreen />}
             {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
@@ -396,25 +395,25 @@ export const AppNavigator: React.FC = () => {
     }
 
     return (
-      <View style={{ flex: 1 }}>
+      <View style={s.fill}>
         <ScrollView contentContainerStyle={styles.hubScroll} showsVerticalScrollIndicator={false}>
           <View style={styles.hubHeaderSection}>
-            <Text style={[styles.hubMainTitle, { color: colors.text }]}>Operations & Management Hub</Text>
-            <Text style={[styles.hubMainSub, { color: colors.textSecondary }]}>
+            <Text style={[styles.hubMainTitle, s.text]}>Operations & Management Hub</Text>
+            <Text style={[styles.hubMainSub, s.textMuted]}>
               Access administrative modules, cash shifts, accounting, and compliance.
             </Text>
           </View>
 
           <TouchableOpacity
-            style={[styles.assistantCard, { backgroundColor: colors.primaryLight }]}
+            style={[styles.assistantCard, s.softPrimary]}
             activeOpacity={0.8}
             onPress={() => setAssistantVisible(true)}
             accessibilityRole="button"
           >
             <IconifyIcon name="lucide:message-circle" size={22} color={colors.primary} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.hubCardTitle, { color: colors.text, marginBottom: 2 }]}>Store Assistant</Text>
-              <Text style={{ fontSize: 12, color: colors.textSecondary }}>Ask a question or make a change by typing</Text>
+            <View style={s.fill}>
+              <Text style={[styles.hubCardTitle, s.text, s.mb2]}>Store Assistant</Text>
+              <Text style={[s.size12, s.textMuted]}>Ask a question or make a change by typing</Text>
             </View>
             <IconifyIcon name="lucide:chevron-right" size={18} color={colors.primary} />
           </TouchableOpacity>
@@ -426,22 +425,20 @@ export const AppNavigator: React.FC = () => {
                 key={action.id}
                 style={[
                   styles.hubGridCard,
-                  {
-                    backgroundColor: colors.surface,
-                  },
+                  s.fillSurface,
                 ]}
                 activeOpacity={0.8}
                 onPress={() => setActiveHubSubRoute(action.id)}
               >
                 <View style={styles.hubCardTop}>
-                  <View style={[styles.hubIconBadge, { backgroundColor: colors.surfaceElevated }]}>
+                  <View style={[styles.hubIconBadge, s.fillElevated]}>
                     <IconifyIcon name={action.icon} size={22} color={colors.text} />
                   </View>
                   {action.badge && <Badge label={action.badge} variant="neutral" />}
                 </View>
 
-                <Text style={[styles.hubCardTitle, { color: colors.text }]}>{action.title}</Text>
-                <Text style={[styles.hubCardDesc, { color: colors.textSecondary }]} numberOfLines={2}>
+                <Text style={[styles.hubCardTitle, s.text]}>{action.title}</Text>
+                <Text style={[styles.hubCardDesc, s.textMuted]}>
                   {action.desc}
                 </Text>
               </TouchableOpacity>
@@ -475,7 +472,7 @@ export const AppNavigator: React.FC = () => {
         );
       case 'Register':
         return (
-          <View style={{ flex: 1 }}>
+          <View style={s.fill}>
             {renderBackBar(t.navigation.register, () => setActiveTab(tabBeforeRegister.current))}
             <CashRegisterScreen />
           </View>
@@ -488,14 +485,14 @@ export const AppNavigator: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, s.fillCanvas]}>
       <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* 1. Header Bar Reorganization */}
       <View
         style={[
           styles.headerWrapper,
-          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+          s.fillSurface, s.lineBottom,
         ]}
       >
         <View style={styles.topNavbar}>
@@ -508,11 +505,11 @@ export const AppNavigator: React.FC = () => {
               setActiveHubSubRoute(null);
             }}
           >
-            <Text style={[styles.brandTitle, { color: colors.text }]} numberOfLines={1}>
+            <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
               {businessProfile.tradeName || 'Choudhary Enterprises'}
             </Text>
-            <View style={[styles.verticalBadge, { backgroundColor: colors.border }]}>
-              <Text style={[styles.verticalBadgeText, { color: colors.text }]}>
+            <View style={[styles.verticalBadge, s.fillBorder]}>
+              <Text style={[styles.verticalBadgeText, s.text]}>
                 {verticalLabel}
               </Text>
             </View>
@@ -522,7 +519,7 @@ export const AppNavigator: React.FC = () => {
           <View style={styles.rightCluster}>
             {/* Quick Search Button */}
             <TouchableOpacity
-              style={[styles.headerIconBtn, { backgroundColor: colors.inputBg }]}
+              style={[styles.headerIconBtn, s.fillInput]}
               activeOpacity={0.8}
               onPress={() => setHubSearchActive(true)}
             >
@@ -535,7 +532,7 @@ export const AppNavigator: React.FC = () => {
 
             {/* Alerts Bell Button */}
             <TouchableOpacity
-              style={[styles.headerIconBtn, { backgroundColor: colors.inputBg }]}
+              style={[styles.headerIconBtn, s.fillInput]}
               activeOpacity={0.8}
               onPress={() => setAlertsVisible(true)}
             >
@@ -549,11 +546,11 @@ export const AppNavigator: React.FC = () => {
 
             {/* User Avatar Badge */}
             <TouchableOpacity
-              style={[styles.headerAvatarBtn, { backgroundColor: colors.primary }]}
+              style={[styles.headerAvatarBtn, s.fillPrimary]}
               activeOpacity={0.8}
               onPress={() => setAccountVisible(true)}
             >
-              <Text style={[styles.headerAvatarText, { color: colors.onPrimary }]}>
+              <Text style={[styles.headerAvatarText, s.textOnPrimary]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
             </TouchableOpacity>
@@ -598,7 +595,7 @@ export const AppNavigator: React.FC = () => {
 
       {/* 4. Global Quick Search Overlay */}
       {hubSearchActive && (
-        <View style={[styles.globalSearchOverlay, { backgroundColor: colors.background }]}>
+        <View style={[styles.globalSearchOverlay, s.fillCanvas]}>
           <HubSearchPanel
             isSearchActive={hubSearchActive}
             setIsSearchActive={setHubSearchActive}
@@ -619,49 +616,49 @@ export const AppNavigator: React.FC = () => {
         title="USER ACCOUNT & SECURITY"
         onClose={() => setAccountVisible(false)}
       >
-        <View style={{ paddingBottom: 8 }}>
+        <View style={s.pb8}>
           {/* User Profile Card */}
           <View style={styles.drawerUserSection}>
-            <View style={[styles.drawerAvatarCircle, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.drawerAvatarText, { color: colors.onPrimary }]}>
+            <View style={[styles.drawerAvatarCircle, s.fillPrimary]}>
+              <Text style={[styles.drawerAvatarText, s.textOnPrimary]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
               <View style={[styles.drawerOnlineDot, s.fillSuccess]} />
             </View>
-            <Text style={[styles.drawerUserName, { color: colors.text }]}>
+            <Text style={[styles.drawerUserName, s.text]}>
               {userSession?.name || businessProfile.tradeName || 'Store Manager'}
             </Text>
-            <Text style={[styles.drawerUserEmail, { color: colors.textSecondary }]}>
+            <Text style={[styles.drawerUserEmail, s.textMuted]}>
               {userSession?.email || businessProfile.email || 'counter@store.local'}
             </Text>
-            <Badge label={userSession?.role || 'Store Administrator'} variant="primary" style={{ marginTop: 6 }} />
+            <Badge label={userSession?.role || 'Store Administrator'} variant="primary" style={s.mt6} />
           </View>
 
-          <View style={[styles.drawerDivider, { backgroundColor: colors.divider }]} />
+          <View style={[styles.drawerDivider, s.fillBorder]} />
 
           {/* User Navigation Options (Operational store settings strictly removed) */}
           <View style={styles.drawerNavList}>
             {/* 1. User Profile */}
             <TouchableOpacity
-              style={[styles.drawerNavRow, { backgroundColor: colors.inputBg }]}
+              style={[styles.drawerNavRow, s.fillInput]}
               onPress={() => {
                 setAccountVisible(false);
                 setProfileModalVisible(true);
               }}
             >
-              <View style={[styles.actionIconWrap, { backgroundColor: colors.primaryLight }]}>
+              <View style={[styles.actionIconWrap, s.softPrimary]}>
                 <IconifyIcon name="lucide:user" size={18} color={colors.primary} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.drawerNavText, { color: colors.text }]}>User Profile</Text>
-                <Text style={[styles.drawerNavSub, { color: colors.textSecondary }]}>Personal details & role</Text>
+              <View style={s.fill}>
+                <Text style={[styles.drawerNavText, s.text]}>User Profile</Text>
+                <Text style={[styles.drawerNavSub, s.textMuted]}>Personal details & role</Text>
               </View>
               <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
             </TouchableOpacity>
 
             {/* 2. Password */}
             <TouchableOpacity
-              style={[styles.drawerNavRow, { backgroundColor: colors.inputBg }]}
+              style={[styles.drawerNavRow, s.fillInput]}
               onPress={() => {
                 setAccountVisible(false);
                 setPinModalVisible(true);
@@ -670,15 +667,15 @@ export const AppNavigator: React.FC = () => {
               <View style={[styles.actionIconWrap, s.softWarning]}>
                 <IconifyIcon name="lucide:lock" size={18} color={colors.warning} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.drawerNavText, { color: colors.text }]}>Password & Security</Text>
-                <Text style={[styles.drawerNavSub, { color: colors.textSecondary }]}>Set or change your password</Text>
+              <View style={s.fill}>
+                <Text style={[styles.drawerNavText, s.text]}>Password & Security</Text>
+                <Text style={[styles.drawerNavSub, s.textMuted]}>Set or change your password</Text>
               </View>
               <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.drawerDivider, { backgroundColor: colors.divider }]} />
+          <View style={[styles.drawerDivider, s.fillBorder]} />
 
           {/* Logout Button */}
           <TouchableOpacity
@@ -757,267 +754,3 @@ export const AppNavigator: React.FC = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  globalSearchOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 999,
-    elevation: 20,
-  },
-  loadingContainer: {
-    flex: 1,
-  },
-  headerWrapper: {
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0,
-    borderBottomWidth: 1,
-  },
-  topNavbar: {
-    height: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-  },
-  brandCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-    marginRight: 8,
-  },
-  brandTitle: {
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-  },
-  verticalBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  verticalBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  rightCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  alertIndicatorDot: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  headerAvatarBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerAvatarText: {
-    fontSize: 12.5,
-    fontWeight: '900',
-  },
-  content: {
-    flex: 1,
-  },
-  bottomTabBar: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 22 : 36,
-    paddingHorizontal: 8,
-  },
-  tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  activeTabBtn: {},
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 3,
-  },
-  activeTabLabel: {
-    fontWeight: '800',
-  },
-  hubScroll: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  hubHeaderSection: {
-    marginBottom: 16,
-  },
-  hubMainTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  hubMainSub: {
-    fontSize: 12.5,
-    marginTop: 4,
-  },
-  assistantCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-  },
-  hubGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  hubGridCard: {
-    width: '48%',
-    borderRadius: 14,
-    padding: 14,
-    justifyContent: 'space-between',
-    minHeight: 148,
-  },
-  hubCardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  hubIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hubCardTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  hubCardDesc: {
-    fontSize: 11,
-    lineHeight: 15,
-    flex: 1,
-  },
-  subRouteBar: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    gap: 12,
-  },
-  backArrowBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subRouteTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    flex: 1,
-  },
-  drawerUserSection: {
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  drawerAvatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    marginBottom: 8,
-  },
-  drawerAvatarText: {
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  drawerOnlineDot: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 13,
-    height: 13,
-    borderRadius: 6.5,
-    borderWidth: 2,
-    borderColor: FIXED.white,
-  },
-  drawerUserName: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  drawerUserEmail: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  drawerDivider: {
-    height: 1,
-    marginVertical: 12,
-  },
-  drawerNavList: {
-    gap: 8,
-  },
-  drawerNavRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    gap: 12,
-  },
-  actionIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerNavText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  drawerNavSub: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 10,
-    gap: 8,
-  },
-  logoutBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-});

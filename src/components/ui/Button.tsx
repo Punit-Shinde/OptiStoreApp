@@ -59,6 +59,8 @@ export const Button: React.FC<ButtonProps> = ({
     destructive: s.buttonDestructive,
     ghost: s.buttonGhost,
   }[variant];
+  const sizeBox = { sm: s.buttonSm, md: s.buttonMd, lg: s.buttonLg }[size];
+  const sizeText = { sm: s.buttonTextSm, md: s.buttonTextMd, lg: s.buttonTextLg }[size];
   const solid = variant === 'primary' || variant === 'destructive';
 
   return (
@@ -70,7 +72,7 @@ export const Button: React.FC<ButtonProps> = ({
       accessibilityState={{ disabled: disabled || busy, busy }}
       style={[
         s.button,
-        { sm: s.buttonSm, md: s.buttonMd, lg: s.buttonLg }[size],
+        sizeBox,
         box,
         disabled && !busy && s.buttonDisabled,
         style,
@@ -80,7 +82,7 @@ export const Button: React.FC<ButtonProps> = ({
       <Text
         style={[
           s.buttonText,
-          { sm: s.buttonTextSm, md: s.buttonTextMd, lg: s.buttonTextLg }[size],
+          sizeText,
           solid && s.textOnPrimary,
           disabled && !busy && s.buttonTextDisabled,
           textStyle,

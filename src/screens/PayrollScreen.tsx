@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -16,6 +15,7 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
+import { payrollStyles as styles } from '../styles/screens';
 
 interface StaffWithAttendance extends StaffRow {
   selectedDateStatus: 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'UNMARKED';
@@ -471,16 +471,16 @@ export const PayrollScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
       {/* Header Row */}
       <View style={styles.headerRow}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:user" size={24} color={colors.text} />
-          <Text style={[styles.title, { color: colors.text }]}>Staff & Payroll</Text>
+          <Text style={[styles.title, s.text]}>Staff & Payroll</Text>
         </View>
         <Button
           title="+ Add Staff"
@@ -494,19 +494,19 @@ export const PayrollScreen: React.FC = () => {
       <Card
         style={[
           styles.dateStepperCard,
-          { backgroundColor: colors.card },
+          s.fillCard,
         ]}
       >
         <View style={styles.stepperTopRow}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={[s.row, s.gap6]}>
             <IconifyIcon name="lucide:calendar" size={18} color={colors.text} />
-            <Text style={[styles.stepperTitle, { color: colors.text }]}>
+            <Text style={[styles.stepperTitle, s.text]}>
               Roster for {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
             </Text>
           </View>
           {selectedDate !== todayIso && (
             <TouchableOpacity style={styles.snapTodayBtn} onPress={handleSnapToToday}>
-              <Text style={[styles.snapTodayText, { color: colors.primary }]}>Snap to Today</Text>
+              <Text style={[styles.snapTodayText, s.textPrimary]}>Snap to Today</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -538,9 +538,9 @@ export const PayrollScreen: React.FC = () => {
       {/* 2. Staff Roster Cards with Pro-Rated Wages */}
       <View style={styles.rosterList}>
         {staffList.length === 0 ? (
-          <Card style={[styles.emptyCard, { backgroundColor: colors.surfaceElevated }]}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              No active staff found. Tap "+ Add Staff" to enroll employees into the roster.
+          <Card style={[styles.emptyCard, s.fillElevated]}>
+            <Text style={[styles.emptyText, s.textMuted]}>
+              No staff yet. Tap "+ Add Staff" to add the first one.
             </Text>
           </Card>
         ) : (
@@ -550,21 +550,19 @@ export const PayrollScreen: React.FC = () => {
                 key={member.id}
                 style={[
                   styles.staffCard,
-                  {
-                    backgroundColor: colors.card,
-                  },
+                  s.fillCard,
                 ]}
               >
                 {/* Staff Header with Role & Edit Action */}
                 <View style={styles.staffCardTop}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[styles.staffName, { color: colors.text }]}>{member.name}</Text>
-                    <Text style={[styles.staffRole, { color: colors.textSecondary }]}>
+                  <View style={[s.fill, s.gap2]}>
+                    <Text style={[styles.staffName, s.text]}>{member.name}</Text>
+                    <Text style={[styles.staffRole, s.textMuted]}>
                       {member.role} • {member.phone}
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={[s.row, s.gap6]}>
                     <Badge
                       label={
                         member.salary_type === 'MONTHLY'
@@ -574,7 +572,7 @@ export const PayrollScreen: React.FC = () => {
                       variant="neutral"
                     />
                     <TouchableOpacity
-                      style={[styles.editIconBtn, { borderColor: colors.border }]}
+                      style={[styles.editIconBtn, s.line]}
                       onPress={() => handleOpenEditStaffModal(member)}
                     >
                       <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
@@ -583,56 +581,53 @@ export const PayrollScreen: React.FC = () => {
                 </View>
 
                 {/* Statutory Pro-Rated Wage Breakdown Metrics */}
-                <View style={[styles.statsBox, { backgroundColor: colors.surfaceElevated }]}>
+                <View style={[styles.statsBox, s.fillElevated]}>
                   <View style={styles.statsRow}>
                     <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, { color: colors.textSecondary }]}>
+                      <Text style={[styles.statColLabel, s.textMuted]}>
                         {monthName.slice(0, 3).toUpperCase()} ATTENDANCE
                       </Text>
-                      <Text style={[styles.statColVal, { color: colors.text }]}>
+                      <Text style={[styles.statColVal, s.text]}>
                         {member.effectiveDays.toFixed(1)}d{' '}
-                        <Text style={{ fontSize: 10, color: colors.textTertiary }}>
+                        <Text style={[s.size11, s.textFaint]}>
                           (P:{member.fullDays} H:{member.halfDays} A:{member.absentDays})
                         </Text>
                       </Text>
                     </View>
 
-                    <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+                    <View style={[styles.statDivider, s.fillBorder]} />
 
                     <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, { color: colors.textSecondary }]}>ACCRUED WAGES</Text>
-                      <Text style={[styles.statColVal, { color: colors.text }]}>
+                      <Text style={[styles.statColLabel, s.textMuted]}>ACCRUED WAGES</Text>
+                      <Text style={[styles.statColVal, s.text]}>
                         {formatRupees(member.accruedWagesPaise)}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={[styles.statsDividerHorizontal, { backgroundColor: colors.border }]} />
+                  <View style={[styles.statsDividerHorizontal, s.fillBorder]} />
 
                   <View style={styles.statsRow}>
                     <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, { color: colors.textSecondary }]}>MONTH ADVANCES</Text>
+                      <Text style={[styles.statColLabel, s.textMuted]}>MONTH ADVANCES</Text>
                       <Text
                         style={[
                           styles.statColVal,
-                          { color: member.totalAdvancesPaise > 0 ? colors.text : colors.textSecondary },
+                          member.totalAdvancesPaise > 0 ? s.text : s.textMuted,
                         ]}
                       >
                         -{formatRupees(member.totalAdvancesPaise)}
                       </Text>
                     </View>
 
-                    <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+                    <View style={[styles.statDivider, s.fillBorder]} />
 
                     <View style={styles.statCol}>
-                      <Text style={[styles.statColLabel, { color: colors.textSecondary }]}>NET BALANCE DUE</Text>
+                      <Text style={[styles.statColLabel, s.textMuted]}>NET BALANCE DUE</Text>
                       <Text
                         style={[
                           styles.statColVal,
-                          {
-                            color: member.netPayablePaise > 0 ? colors.success : colors.text,
-                            fontWeight: '900',
-                          },
+                          member.netPayablePaise > 0 ? s.textSuccess : s.text, s.weight800,
                         ]}
                       >
                         {formatRupees(Math.max(0, member.netPayablePaise))}
@@ -643,7 +638,7 @@ export const PayrollScreen: React.FC = () => {
 
                 {/* Attendance Marking Buttons (High-Contrast Monochromatic) */}
                 <View style={styles.actionSection}>
-                  <Text style={[styles.attendanceSectionLabel, { color: colors.textSecondary }]}>
+                  <Text style={[styles.attendanceSectionLabel, s.textMuted]}>
                     Status for {selectedDate}:
                   </Text>
 
@@ -653,27 +648,20 @@ export const PayrollScreen: React.FC = () => {
                       style={[
                         styles.attBtn,
                         member.selectedDateStatus === 'PRESENT'
-                          ? {
-                              backgroundColor: colors.successLight,
-                              borderColor: colors.success,
-                              borderWidth: 1.5,
-                            }
-                          : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
+                          ? [s.softSuccess, s.lineSuccess, s.border1_5]
+                          : [s.lineStrong, s.fillSurface],
                       ]}
                       activeOpacity={0.7}
                       onPress={() => handleMarkAttendance(member.id, 'PRESENT')}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <View style={[s.row, s.gap4]}>
                         {member.selectedDateStatus === 'PRESENT' && (
                           <View style={[styles.attDot, s.fillSuccess]} />
                         )}
                         <Text
                           style={[
                             styles.attBtnText,
-                            {
-                              color: member.selectedDateStatus === 'PRESENT' ? colors.success : colors.text,
-                              fontWeight: member.selectedDateStatus === 'PRESENT' ? '900' : '600',
-                            },
+                            member.selectedDateStatus === 'PRESENT' ? [s.textSuccess, s.weight800] : [s.text, s.weight600],
                           ]}
                         >
                           {t.payroll.present}
@@ -686,27 +674,20 @@ export const PayrollScreen: React.FC = () => {
                       style={[
                         styles.attBtn,
                         member.selectedDateStatus === 'HALF_DAY'
-                          ? {
-                              backgroundColor: colors.warningLight,
-                              borderColor: colors.warning,
-                              borderWidth: 1.5,
-                            }
-                          : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
+                          ? [s.softWarning, s.lineWarning, s.border1_5]
+                          : [s.lineStrong, s.fillSurface],
                       ]}
                       activeOpacity={0.7}
                       onPress={() => handleMarkAttendance(member.id, 'HALF_DAY')}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <View style={[s.row, s.gap4]}>
                         {member.selectedDateStatus === 'HALF_DAY' && (
                           <View style={[styles.attDot, s.fillWarning]} />
                         )}
                         <Text
                           style={[
                             styles.attBtnText,
-                            {
-                              color: member.selectedDateStatus === 'HALF_DAY' ? colors.warning : colors.text,
-                              fontWeight: member.selectedDateStatus === 'HALF_DAY' ? '900' : '600',
-                            },
+                            member.selectedDateStatus === 'HALF_DAY' ? [s.textWarning, s.weight800] : [s.text, s.weight600],
                           ]}
                         >
                           {t.payroll.halfDay}
@@ -719,27 +700,20 @@ export const PayrollScreen: React.FC = () => {
                       style={[
                         styles.attBtn,
                         member.selectedDateStatus === 'ABSENT'
-                          ? {
-                              backgroundColor: colors.dangerLight,
-                              borderColor: colors.danger,
-                              borderWidth: 1.5,
-                            }
-                          : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
+                          ? [s.softDanger, s.lineDanger, s.border1_5]
+                          : [s.lineStrong, s.fillSurface],
                       ]}
                       activeOpacity={0.7}
                       onPress={() => handleMarkAttendance(member.id, 'ABSENT')}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <View style={[s.row, s.gap4]}>
                         {member.selectedDateStatus === 'ABSENT' && (
                           <View style={[styles.attDot, s.fillDanger]} />
                         )}
                         <Text
                           style={[
                             styles.attBtnText,
-                            {
-                              color: member.selectedDateStatus === 'ABSENT' ? colors.danger : colors.text,
-                              fontWeight: member.selectedDateStatus === 'ABSENT' ? '900' : '600',
-                            },
+                            member.selectedDateStatus === 'ABSENT' ? [s.textDanger, s.weight800] : [s.text, s.weight600],
                           ]}
                         >
                           {t.payroll.absent}
@@ -750,22 +724,19 @@ export const PayrollScreen: React.FC = () => {
                 </View>
 
                 {/* Financial Action Buttons (Pay Advance & Settle Salary) */}
-                <View style={[styles.cardActionRow, { borderTopColor: colors.border }]}>
+                <View style={[styles.cardActionRow, s.lineTop]}>
                   <TouchableOpacity
-                    style={[styles.outlineBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                    style={[styles.outlineBtn, s.line, s.fillSurface]}
                     onPress={() => handleOpenAdvanceModal(member)}
                   >
                     <IconifyIcon name="lucide:arrow-up-circle" size={14} color={colors.text} />
-                    <Text style={[styles.outlineBtnText, { color: colors.text }]}>{t.payroll?.payAdvance || "Advance Kharcha"}</Text>
+                    <Text style={[styles.outlineBtnText, s.text]}>{t.payroll?.payAdvance || "Advance Kharcha"}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     style={[
                       styles.settleBtn,
-                      {
-                        backgroundColor: colors.primary,
-                        borderColor: colors.primary,
-                      },
+                      s.fillPrimary, s.linePrimary,
                     ]}
                     onPress={() => handleOpenSettleModal(member)}
                   >
@@ -777,7 +748,7 @@ export const PayrollScreen: React.FC = () => {
                     <Text
                       style={[
                         styles.settleBtnText,
-                        { color: colors.onPrimary },
+                        s.textOnPrimary,
                       ]}
                     >
                       {t.payroll?.settleSalary || "Tankhwah Hisab"}
@@ -818,24 +789,20 @@ export const PayrollScreen: React.FC = () => {
           placeholder="e.g. Sales Assistant / Stock Boy"
         />
 
-        <Text style={[styles.formLabel, { color: colors.text }]}>Salary / Wage Type</Text>
+        <Text style={[styles.formLabel, s.text]}>Salary / Wage Type</Text>
         <View style={styles.typeRow}>
           {(['DAILY', 'MONTHLY'] as const).map((t) => (
             <TouchableOpacity
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && { backgroundColor: colors.primary },
-                { borderColor: colors.border },
+                salaryType === t && s.fillPrimary,
+                s.line,
               ]}
               onPress={() => setSalaryType(t)}
             >
               <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '700',
-                  color: salaryType === t ? colors.onPrimary : colors.text,
-                }}
+                style={[s.size12, s.weight700, salaryType === t ? s.textOnPrimary : s.text]}
               >
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
@@ -854,7 +821,7 @@ export const PayrollScreen: React.FC = () => {
         <Button
           title="Save Staff Member"
           variant="primary"
-          style={{ marginTop: 16 }}
+          style={s.mt16}
           onPress={handleSaveStaff}
         />
       </Modal>
@@ -885,24 +852,20 @@ export const PayrollScreen: React.FC = () => {
           placeholder="Designation"
         />
 
-        <Text style={[styles.formLabel, { color: colors.text }]}>Salary / Wage Type</Text>
+        <Text style={[styles.formLabel, s.text]}>Salary / Wage Type</Text>
         <View style={styles.typeRow}>
           {(['DAILY', 'MONTHLY'] as const).map((t) => (
             <TouchableOpacity
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && { backgroundColor: colors.primary },
-                { borderColor: colors.border },
+                salaryType === t && s.fillPrimary,
+                s.line,
               ]}
               onPress={() => setSalaryType(t)}
             >
               <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '700',
-                  color: salaryType === t ? colors.onPrimary : colors.text,
-                }}
+                style={[s.size12, s.weight700, salaryType === t ? s.textOnPrimary : s.text]}
               >
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
@@ -921,7 +884,7 @@ export const PayrollScreen: React.FC = () => {
         <Button
           title="Save Changes"
           variant="primary"
-          style={{ marginTop: 16 }}
+          style={s.mt16}
           onPress={handleSaveStaff}
         />
 
@@ -929,7 +892,7 @@ export const PayrollScreen: React.FC = () => {
           <Button
             title="Deactivate Staff Member"
             variant="outline"
-            style={{ marginTop: 10, borderColor: colors.danger }}
+            style={[s.mt10, s.lineDanger]}
             onPress={() => {
               setEditStaffModalVisible(false);
               handleDeactivateStaff(selectedStaff);
@@ -960,7 +923,7 @@ export const PayrollScreen: React.FC = () => {
 
         {/* Deduct from till toggle */}
         <TouchableOpacity
-          style={[styles.toggleRow, { backgroundColor: colors.surfaceElevated }]}
+          style={[styles.toggleRow, s.fillElevated]}
           onPress={() => setDeductFromTill(!deductFromTill)}
         >
           <IconifyIcon
@@ -968,15 +931,15 @@ export const PayrollScreen: React.FC = () => {
             size={18}
             color={colors.text}
           />
-          <Text style={[styles.toggleText, { color: colors.text }]}>
+          <Text style={[styles.toggleText, s.text]}>
             Deduct cash directly from active till register
           </Text>
         </TouchableOpacity>
 
         <Button
-          title="Disburse Advance"
+          title="Pay Advance"
           variant="primary"
-          style={{ marginTop: 16 }}
+          style={s.mt16}
           onPress={handleDisburseAdvance}
         />
       </Modal>
@@ -987,60 +950,56 @@ export const PayrollScreen: React.FC = () => {
         title={`Settle Salary: ${selectedStaff?.name || ''}`}
         onClose={() => setSettleModalVisible(false)}
       >
-        <View style={[styles.settleSummaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.settleSummaryCard, s.fillSurface, s.line]}>
           <View style={styles.settleSummaryRow}>
-            <Text style={[styles.settleSummaryLabel, { color: colors.textSecondary }]}>Month:</Text>
-            <Text style={[styles.settleSummaryVal, { color: colors.text }]}>{monthName}</Text>
+            <Text style={[styles.settleSummaryLabel, s.textMuted]}>Month:</Text>
+            <Text style={[styles.settleSummaryVal, s.text]}>{monthName}</Text>
           </View>
           <View style={styles.settleSummaryRow}>
-            <Text style={[styles.settleSummaryLabel, { color: colors.textSecondary }]}>Accrued Wages:</Text>
-            <Text style={[styles.settleSummaryVal, { color: colors.text }]}>
+            <Text style={[styles.settleSummaryLabel, s.textMuted]}>Accrued Wages:</Text>
+            <Text style={[styles.settleSummaryVal, s.text]}>
               {selectedStaff ? formatRupees(selectedStaff.accruedWagesPaise) : '₹0.00'}
             </Text>
           </View>
           <View style={styles.settleSummaryRow}>
-            <Text style={[styles.settleSummaryLabel, { color: colors.textSecondary }]}>Advances Deducted:</Text>
-            <Text style={[styles.settleSummaryVal, { color: colors.textSecondary }]}>
+            <Text style={[styles.settleSummaryLabel, s.textMuted]}>Advances Deducted:</Text>
+            <Text style={[styles.settleSummaryVal, s.textMuted]}>
               -{selectedStaff ? formatRupees(selectedStaff.totalAdvancesPaise) : '₹0.00'}
             </Text>
           </View>
-          <View style={[styles.settleSummaryDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.settleSummaryDivider, s.fillBorder]} />
           <View style={styles.settleSummaryRow}>
-            <Text style={[styles.settleSummaryLabel, { color: colors.text, fontWeight: '800' }]}>
+            <Text style={[styles.settleSummaryLabel, s.text, s.weight800]}>
               Net Balance Due:
             </Text>
-            <Text style={[styles.settleSummaryVal, { color: colors.success, fontWeight: '900', fontSize: 16 }]}>
+            <Text style={[styles.settleSummaryVal, s.textSuccess, s.weight800, s.size16]}>
               {selectedStaff ? formatRupees(Math.max(0, selectedStaff.netPayablePaise)) : '₹0.00'}
             </Text>
           </View>
         </View>
 
         <Input
-          label="Settlement Amount to Disburse (₹) *"
+          label="Amount to Pay (₹) *"
           value={settleAmountInput}
           {...field('settle', setSettleAmountInput)}
           keyboardType="numeric"
           placeholder="Enter settlement amount"
         />
 
-        <Text style={[styles.formLabel, { color: colors.text }]}>Disbursement Channel</Text>
+        <Text style={[styles.formLabel, s.text]}>Paid From</Text>
         <View style={styles.typeRow}>
           {(['CASH', 'UPI', 'BANK'] as const).map((m) => (
             <TouchableOpacity
               key={m}
               style={[
                 styles.typeChip,
-                settlePaymentMode === m && { backgroundColor: colors.primary },
-                { borderColor: colors.border },
+                settlePaymentMode === m && s.fillPrimary,
+                s.line,
               ]}
               onPress={() => setSettlePaymentMode(m)}
             >
               <Text
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: '700',
-                  color: settlePaymentMode === m ? colors.onPrimary : colors.text,
-                }}
+                style={[s.size12, s.weight700, settlePaymentMode === m ? s.textOnPrimary : s.text]}
               >
                 {m === 'CASH' ? 'Cash Till' : m === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
               </Text>
@@ -1051,263 +1010,10 @@ export const PayrollScreen: React.FC = () => {
         <Button
           title="Confirm Salary Settlement"
           variant="primary"
-          style={{ marginTop: 16 }}
+          style={s.mt16}
           onPress={handleDisburseSettlement}
         />
       </Modal>
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 14,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  dateStepperCard: {
-    padding: 12,
-    borderRadius: 14,
-    gap: 10,
-  },
-  stepperTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  stepperTitle: {
-    fontSize: 13,
-  },
-  snapTodayBtn: {
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-  },
-  snapTodayText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  stepperControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepperBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  stepperBtnText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  stepperDisplay: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  stepperDisplayText: {
-    fontSize: 12.5,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  rosterList: {
-    gap: 12,
-  },
-  emptyCard: {
-    padding: 20,
-    alignItems: 'center',
-    borderRadius: 14,
-  },
-  emptyText: {
-    fontSize: 12.5,
-    textAlign: 'center',
-  },
-  staffCard: {
-    padding: 14,
-    borderRadius: 14,
-    gap: 10,
-  },
-  staffCardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  staffName: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  staffRole: {
-    fontSize: 11.5,
-  },
-  editIconBtn: {
-    padding: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  statsBox: {
-    borderRadius: 10,
-    padding: 10,
-    gap: 8,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statCol: {
-    flex: 1,
-    gap: 2,
-  },
-  statColLabel: {
-    ...eyebrow,
-  },
-  statColVal: {
-    fontSize: 13,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  statDivider: {
-    width: 1,
-    height: 24,
-    marginHorizontal: 8,
-  },
-  statsDividerHorizontal: {
-    height: 1,
-    width: '100%',
-  },
-  actionSection: {
-    gap: 6,
-  },
-  attendanceSectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  attendanceButtons: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  attBtn: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  attDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  attBtnText: {
-    fontSize: 11.5,
-  },
-  cardActionRow: {
-    flexDirection: 'row',
-    gap: 8,
-    borderTopWidth: 1,
-    paddingTop: 10,
-  },
-  outlineBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  outlineBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
-  settleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  settleBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 6,
-  },
-  typeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 10,
-  },
-  typeChip: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-  toggleText: {
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  settleSummaryCard: {
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: 12,
-    marginBottom: 12,
-    gap: 4,
-  },
-  settleSummaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  settleSummaryLabel: {
-    fontSize: 12,
-  },
-  settleSummaryVal: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-  },
-  settleSummaryDivider: {
-    height: 1,
-    marginVertical: 4,
-  },
-});

@@ -1,18 +1,20 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { View, StyleSheet, PanResponder } from 'react-native';
+import { View, PanResponder } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../styles/global';
 import { CustomersScreen } from './CustomersScreen';
 import { SuppliersScreen } from './SuppliersScreen';
 import { getDatabase } from '../lib/db';
 import { getContactBalances } from '../lib/khataEngine';
+import { khataStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 export type KhataSegment = 'customers' | 'suppliers';
 
 export const KhataScreen: React.FC = () => {
   const { colors, customers, suppliers, t } = useAppStore();
+  const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<KhataSegment>('customers');
 
   // Live calculated balances from SQLite covering index
@@ -74,7 +76,7 @@ export const KhataScreen: React.FC = () => {
 
   return (
     <View
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       {...panResponder.panHandlers}
     >
       <Tabs
@@ -101,15 +103,15 @@ export const KhataScreen: React.FC = () => {
 
       {/* Header Aggregate Cards */}
       <View style={styles.aggregateCardsRow}>
-        <View style={[styles.aggregateCard, { backgroundColor: colors.card }]}>
-          <Text style={[styles.aggregateCardLabel, { color: colors.textSecondary }]}>{t.khata.toReceive}</Text>
-          <Text style={[styles.aggregateCardVal, { color: colors.text }]}>
+        <View style={[styles.aggregateCard, s.fillCard]}>
+          <Text style={[styles.aggregateCardLabel, s.textMuted]}>{t.khata.toReceive}</Text>
+          <Text style={[styles.aggregateCardVal, s.text]}>
             ₹{Math.round(totalReceivablesRupees).toLocaleString('en-IN')}
           </Text>
         </View>
-        <View style={[styles.aggregateCard, { backgroundColor: colors.card }]}>
-          <Text style={[styles.aggregateCardLabel, { color: colors.textSecondary }]}>{t.khata.toPay}</Text>
-          <Text style={[styles.aggregateCardVal, { color: colors.text }]}>
+        <View style={[styles.aggregateCard, s.fillCard]}>
+          <Text style={[styles.aggregateCardLabel, s.textMuted]}>{t.khata.toPay}</Text>
+          <Text style={[styles.aggregateCardVal, s.text]}>
             ₹{Math.round(totalPayablesRupees).toLocaleString('en-IN')}
           </Text>
         </View>
@@ -126,31 +128,3 @@ export const KhataScreen: React.FC = () => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  viewport: {
-    flex: 1,
-  },
-  aggregateCardsRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    gap: 8,
-  },
-  aggregateCard: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 12,
-  },
-  aggregateCardLabel: {
-    ...eyebrow,
-  },
-  aggregateCardVal: {
-    fontSize: 15,
-    fontWeight: '900',
-    marginTop: 2,
-  },
-});

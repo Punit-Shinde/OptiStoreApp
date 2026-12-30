@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   Image,
@@ -30,6 +29,8 @@ import type { ScanResult, ParsedBillItem } from '../lib/scannerEngine';
 import { getDatabase, getCurrentFinancialYear } from '../lib/db';
 import * as Crypto from 'expo-crypto';
 import { FIXED } from '../styles/global';
+import { scanReviewStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 export interface ScanReviewScreenProps {
   scanResult: ScanResult;
@@ -43,6 +44,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   onSaved,
 }) => {
   const { colors, products, suppliers, reloadFromDatabase } = useAppStore();
+  const { s } = useStyles();
 
   const isAutoParsed = scanResult.mode === 'AUTO_PARSED';
   const relativeImagePath = isAutoParsed ? scanResult.data.relativeImagePath : scanResult.relativeImagePath;
@@ -77,8 +79,6 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [selectedProductId, setSelectedProductId] = useState('');
   const [itemizedQty, setItemizedQty] = useState('');
   const [itemizedRate, setItemizedRate] = useState('');
-
-  const primaryActiveText = colors.onPrimary;
   const { fail, field } = useFieldErrors();
 
   // Auto match SKU candidates on initial load
@@ -350,21 +350,21 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, s.fillCanvas]}>
       {/* Top Header */}
-      <View style={[styles.headerBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      <View style={[styles.headerBar, s.fillSurface, s.lineBottom]}>
         <TouchableOpacity style={styles.headerBtn} onPress={onClose}>
           <IconifyIcon name="lucide:x" size={20} color={colors.text} />
         </TouchableOpacity>
 
-        <View style={{ alignItems: 'center' }}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
+        <View style={s.alignCenter}>
+          <Text style={[styles.headerTitle, s.text]}>
             {isAutoParsed ? 'Review Scanned Invoice' : 'Handwritten Slip Capture'}
           </Text>
           <Badge
-            label={isAutoParsed ? 'AUTO-PARSED (HIGH CONFIDENCE)' : 'PINNED-VOUCHER FALLBACK'}
+            label={isAutoParsed ? 'Read from photo' : 'Enter by hand'}
             variant={isAutoParsed ? 'success' : 'warning'}
-            style={{ marginTop: 2 }}
+            style={s.mt2}
           />
         </View>
 
@@ -378,25 +378,25 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {/* Scanned Document Preview Strip */}
           <TouchableOpacity
-            style={[styles.previewStrip, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.previewStrip, s.fillSurface, s.line]}
             activeOpacity={0.8}
             onPress={() => setZoomModalVisible(true)}
           >
             <Image source={{ uri: absoluteImageUri }} style={styles.thumbnailImage} resizeMode="cover" />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={[styles.previewNotice, { color: colors.text }]}>Scanned Document Crop (WebP)</Text>
-              <Text style={[styles.previewSub, { color: colors.textSecondary }]}>Tap to inspect full-size image</Text>
+            <View style={[s.fill, s.ml12]}>
+              <Text style={[styles.previewNotice, s.text]}>Bill photo</Text>
+              <Text style={[styles.previewSub, s.textMuted]}>Tap to see it full size</Text>
             </View>
             <IconifyIcon name="lucide:zoom-in" size={18} color={colors.primary} />
           </TouchableOpacity>
 
           {/* Supplier & Invoice Metadata Block */}
           <Card style={styles.metaCard}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Vendor & Document Details</Text>
+            <Text style={[styles.cardTitle, s.text]}>Vendor & Document Details</Text>
             {renderSupplierPicker()}
 
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
+            <View style={[s.horizontal, s.gap10]}>
+              <View style={s.fill}>
                 <Input
                   label="Vendor GSTIN"
                   value={gstin}
@@ -404,7 +404,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   placeholder="27AAAAA0000A1Z5"
                 />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={s.fill}>
                 <Input
                   label="Invoice Number"
                   value={invoiceNumber}
@@ -425,17 +425,17 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           {/* Item Review Table */}
           <Card style={styles.tableCard}>
             <View style={styles.tableHeaderRow}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>Line Items ({reviewItems.length})</Text>
-              <Text style={[styles.tableTotalVal, { color: colors.text }]}>{formatRupees(itemsTotalPaise)}</Text>
+              <Text style={[styles.cardTitle, s.text]}>Line Items ({reviewItems.length})</Text>
+              <Text style={[styles.tableTotalVal, s.text]}>{formatRupees(itemsTotalPaise)}</Text>
             </View>
 
             {reviewItems.map((item, index) => {
               const matchedProd = products.find((p) => p.id === item.matchedItemId);
               return (
-                <View key={index} style={[styles.itemReviewRow, { borderBottomColor: colors.divider }]}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.itemName, { color: colors.text }]}>{item.description}</Text>
-                    <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+                <View key={index} style={[styles.itemReviewRow, s.lineBottom]}>
+                  <View style={s.fill}>
+                    <Text style={[styles.itemName, s.text]}>{item.description}</Text>
+                    <Text style={[styles.itemSub, s.textMuted]}>
                       Qty: {item.qty} • Rate: {formatRupees(item.rate)}
                     </Text>
 
@@ -449,7 +449,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                       <Text
                         style={[
                           styles.skuMatchText,
-                          { color: matchedProd ? colors.success : colors.warning },
+                          matchedProd ? s.textSuccess : s.textWarning,
                         ]}
                       >
                         {matchedProd ? `Matched SKU: ${matchedProd.sku}` : 'Unmatched (Will create new SKU)'}
@@ -457,7 +457,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                     </View>
                   </View>
 
-                  <Text style={[styles.itemLineTotal, { color: colors.text }]}>{formatRupees(item.lineTotal)}</Text>
+                  <Text style={[styles.itemLineTotal, s.text]}>{formatRupees(item.lineTotal)}</Text>
                 </View>
               );
             })}
@@ -475,7 +475,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
             title={`Confirm & Save Inward Stock • ${formatRupees(itemsTotalPaise)}`}
             variant="primary"
             size="lg"
-            style={{ marginTop: 16 }}
+            style={s.mt16}
             onPress={handleConfirmInwardStock}
           />
         </ScrollView>
@@ -492,7 +492,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           </View>
 
           {/* Fast Entry Forms (Bottom 60%) */}
-          <View style={[styles.bottomFormArea, { backgroundColor: colors.surface }]}>
+          <View style={[styles.bottomFormArea, s.fillSurface]}>
             <Tabs
               bar
               options={[
@@ -503,10 +503,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
               onChange={setFallbackTab}
             />
 
-            <ScrollView contentContainerStyle={{ padding: 14 }} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={s.p14} showsVerticalScrollIndicator={false}>
               {fallbackTab === 'voucher' ? (
                 /* Fast Option 1: Quick Voucher */
-                <View style={{ gap: 10 }}>
+                <View style={s.gap10}>
                   <Input
                     label="Voucher Total Amount (₹) *"
                     value={voucherAmount}
@@ -522,22 +522,18 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   />
 
                   {/* Payment Status Selector */}
-                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Payment Status</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                  <Text style={[styles.fieldLabel, s.textMuted]}>Payment Status</Text>
+                  <View style={[s.horizontal, s.gap8, s.mb8]}>
                     <TouchableOpacity
                       style={[
                         styles.payChoiceBtn,
-                        voucherPaymentStatus === 'UNPAID' && { backgroundColor: colors.primary },
-                        { borderColor: colors.border },
+                        voucherPaymentStatus === 'UNPAID' && s.fillPrimary,
+                        s.line,
                       ]}
                       onPress={() => setVoucherPaymentStatus('UNPAID')}
                     >
                       <Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: '700',
-                          color: voucherPaymentStatus === 'UNPAID' ? colors.onPrimary : colors.text,
-                        }}
+                        style={[s.size12, s.weight700, voucherPaymentStatus === 'UNPAID' ? s.textOnPrimary : s.text]}
                       >
                         Unpaid / Due (Payable)
                       </Text>
@@ -546,17 +542,13 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                     <TouchableOpacity
                       style={[
                         styles.payChoiceBtn,
-                        voucherPaymentStatus === 'PAID_CASH' && { backgroundColor: colors.primary },
-                        { borderColor: colors.border },
+                        voucherPaymentStatus === 'PAID_CASH' && s.fillPrimary,
+                        s.line,
                       ]}
                       onPress={() => setVoucherPaymentStatus('PAID_CASH')}
                     >
                       <Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: '700',
-                          color: voucherPaymentStatus === 'PAID_CASH' ? colors.onPrimary : colors.text,
-                        }}
+                        style={[s.size12, s.weight700, voucherPaymentStatus === 'PAID_CASH' ? s.textOnPrimary : s.text]}
                       >
                         Paid from Till Cash
                       </Text>
@@ -566,14 +558,14 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   {voucherPaymentStatus === 'UNPAID' && renderSupplierPicker()}
 
                   <Button
-                    title="Save Voucher in 10s"
+                    title="Save Slip"
                     variant="primary"
                     onPress={handleSaveQuickVoucher}
                   />
                 </View>
               ) : (
                 /* Fast Option 2: Itemized Stock Increment */
-                <View style={{ gap: 10 }}>
+                <View style={s.gap10}>
                   <SelectField
                     label="Product *"
                     value={selectedProductId}
@@ -614,183 +606,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
       {/* Full-Screen Pinch-to-Zoom Modal */}
       <Modal visible={zoomModalVisible} title="Document Inspector" onClose={() => setZoomModalVisible(false)}>
-        <View style={{ height: 440, backgroundColor: FIXED.black, borderRadius: 12, overflow: 'hidden' }}>
-          <Image source={{ uri: absoluteImageUri }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+        <View style={[s.h440, s.fillCamera, s.rounded, s.clip]}>
+          <Image source={{ uri: absoluteImageUri }} style={[s.fullWidth, s.fullHeight]} resizeMode="contain" />
         </View>
       </Modal>
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  headerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 10,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    padding: 6,
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 14,
-  },
-  previewStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  thumbnailImage: {
-    width: 50,
-    height: 65,
-    borderRadius: 6,
-    backgroundColor: FIXED.photoBackdrop,
-  },
-  previewNotice: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  previewSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  metaCard: {
-    padding: 14,
-    borderRadius: 14,
-  },
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  tableCard: {
-    padding: 14,
-    borderRadius: 14,
-  },
-  tableHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  tableTotalVal: {
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  itemReviewRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-  },
-  itemName: {
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  itemSub: {
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  skuMatchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
-  },
-  skuMatchText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  itemLineTotal: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  fallbackContainer: {
-    flex: 1,
-  },
-  pinnedViewer: {
-    height: '40%',
-    backgroundColor: FIXED.photoBackdrop,
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pinnedImage: {
-    width: '95%',
-    height: '95%',
-  },
-  pinchHint: {
-    position: 'absolute',
-    bottom: 8,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: FIXED.photoLabel,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  pinchHintText: {
-    color: FIXED.white,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  bottomFormArea: {
-    height: '60%',
-  },
-  subSegmentRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    gap: 8,
-  },
-  subSegmentBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-  },
-  subSegmentText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  fieldLabel: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  payChoiceBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  skuSelectChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginRight: 8,
-  },
-});

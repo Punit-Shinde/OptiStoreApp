@@ -1,22 +1,25 @@
 import React, { useState } from 'react';
 import {
   View,
-  StyleSheet,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
   Dimensions,
   ScrollView,
 } from 'react-native';
-import { Text, TextInput } from '../components/ui/Text';
+import { TextInput as PaperTextInput } from 'react-native-paper';
+import { Text } from '../components/ui/Text';
+import { Input } from '../components/ui/Input';
 import { Notice } from '../components/ui/Notice';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { showRecoveryCode } from '../lib/recoveryCodeAlert';
-import { StoreHero } from '../components/StoreHero';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { StoreHero } from '../components/StoreHero';
+import { loginStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 const { width } = Dimensions.get('window');
 
@@ -45,6 +48,7 @@ const SLIDES = [
 
 export const LoginScreen: React.FC = () => {
   const { colors, login, signup, resetPassword } = useAppStore();
+  const { s } = useStyles();
   const [activeSlide, setActiveSlide] = useState(0);
 
   // Modals state
@@ -109,29 +113,24 @@ export const LoginScreen: React.FC = () => {
   };
 
   const renderPasswordField = (label: string) => (
-    <View style={styles.formGroup}>
-      <Text style={[styles.formLabel, { color: colors.text }]}>{label}</Text>
-      <View style={styles.passwordWrap}>
-        <TextInput
-          style={[styles.formInput, styles.passwordInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-          placeholder="••••••••"
-          placeholderTextColor={colors.textTertiary}
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={password}
-          onChangeText={setPassword}
-        />
-        <TouchableOpacity
-          style={styles.passwordToggle}
-          onPress={() => setShowPassword((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-        >
-          <IconifyIcon name={showPassword ? 'lucide:eye-off' : 'lucide:eye'} size={18} color={colors.textSecondary} />
-        </TouchableOpacity>
-      </View>
-    </View>
+    <Input
+      label={label}
+      secureTextEntry={!showPassword}
+      autoCapitalize="none"
+      autoCorrect={false}
+      value={password}
+      onChangeText={setPassword}
+      {...({
+        right: (
+          <PaperTextInput.Icon
+            icon={showPassword ? 'lucide:eye-off' : 'lucide:eye'}
+            color={colors.textSecondary}
+            onPress={() => setShowPassword((v) => !v)}
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          />
+        ),
+      } as object)}
+    />
   );
 
   const renderFormError = () =>
@@ -140,7 +139,7 @@ export const LoginScreen: React.FC = () => {
   const isLightMode = colors.statusBarStyle === 'dark-content';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, s.fillCanvas]}>
       <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -151,7 +150,7 @@ export const LoginScreen: React.FC = () => {
 
         {/* Centered Descriptive Slide Content */}
         <View style={styles.textContainer}>
-          <Text style={[styles.slideDescription, { color: colors.textSecondary }]}>
+          <Text style={[styles.slideDescription, s.textMuted]}>
             {SLIDES[activeSlide].description}
           </Text>
 
@@ -165,11 +164,7 @@ export const LoginScreen: React.FC = () => {
                   onPress={() => setActiveSlide(index)}
                   style={[
                     styles.dot,
-                    {
-                      backgroundColor: isActive ? colors.primary : colors.control,
-                      width: isActive ? 6 : 5,
-                      height: isActive ? 6 : 5,
-                    },
+                    isActive ? [s.fillPrimary, s.w6, s.h6] : [s.fillControl, s.w5, s.h5],
                   ]}
                 />
               );
@@ -181,31 +176,28 @@ export const LoginScreen: React.FC = () => {
         <View style={styles.buttonSection}>
           {/* 1. Primary Solid Button: Sign Up */}
           <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+            style={[styles.primaryBtn, s.fillPrimary]}
             activeOpacity={0.88}
             onPress={() => openForm('signup')}
           >
-            <Text style={[styles.primaryBtnText, { color: colors.onPrimary }]}>Sign Up</Text>
+            <Text style={[styles.primaryBtnText, s.textOnPrimary]}>Sign Up</Text>
           </TouchableOpacity>
 
           {/* 2. Secondary White/Dark Pill Button: Log In */}
           <TouchableOpacity
             style={[
               styles.secondaryBtn,
-              {
-                backgroundColor: colors.raised,
-                borderColor: colors.border,
-              },
+              s.fillRaised, s.line,
             ]}
             activeOpacity={0.85}
             onPress={() => openForm('login')}
           >
-            <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+            <Text style={[styles.secondaryBtnText, s.text]}>
               Log In
             </Text>
           </TouchableOpacity>
 
-          <Text style={[styles.trustText, { color: colors.textSecondary }]}>
+          <Text style={[styles.trustText, s.textMuted]}>
             Works without internet • Your data is saved on this phone
           </Text>
 
@@ -215,7 +207,7 @@ export const LoginScreen: React.FC = () => {
             activeOpacity={0.7}
             onPress={() => setInfoModalVisible(true)}
           >
-            <Text style={[styles.infoLinkText, { color: colors.textSecondary }]}>
+            <Text style={[styles.infoLinkText, s.textMuted]}>
               Privacy Info
             </Text>
           </TouchableOpacity>
@@ -225,36 +217,14 @@ export const LoginScreen: React.FC = () => {
       {/* Log In Modal */}
       <Modal visible={loginModalVisible} title="Log In to OptiStore" onClose={() => setLoginModalVisible(false)}>
         <View style={styles.modalBody}>
-          <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+          <Text style={[styles.modalSubtitle, s.textMuted]}>
             Enter the email and password you chose on this phone.
           </Text>
 
-          <View style={styles.formGroup}>
-            <Text style={[styles.formLabel, { color: colors.text }]}>Email Address *</Text>
-            <TextInput
-              style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="e.g. store@company.com"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-          </View>
+          <Input label="Email Address *" placeholder="e.g. store@company.com" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} />
 
           {isResetting && (
-            <View style={styles.formGroup}>
-              <Text style={[styles.formLabel, { color: colors.text }]}>Recovery Code *</Text>
-              <TextInput
-                style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-                placeholder="XXXX-XXXX-XXXX"
-                placeholderTextColor={colors.textTertiary}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                value={recoveryCode}
-                onChangeText={setRecoveryCode}
-              />
-            </View>
+            <Input label="Recovery Code *" placeholder="XXXX-XXXX-XXXX" autoCapitalize="characters" autoCorrect={false} value={recoveryCode} onChangeText={setRecoveryCode} />
           )}
 
           {renderPasswordField(isResetting ? 'New Password *' : 'Password *')}
@@ -264,7 +234,7 @@ export const LoginScreen: React.FC = () => {
             title={isBusy ? 'Please wait...' : isResetting ? 'Set New Password' : 'Log In to Store'}
             disabled={isBusy}
             onPress={isResetting ? handleResetSubmit : handleLoginSubmit}
-            style={{ marginTop: 8 }}
+            style={s.mt8}
           />
           <TouchableOpacity
             style={styles.infoLinkBtn}
@@ -274,7 +244,7 @@ export const LoginScreen: React.FC = () => {
               setIsResetting(!isResetting);
             }}
           >
-            <Text style={[styles.infoLinkText, { color: colors.primary }]}>
+            <Text style={[styles.infoLinkText, s.textPrimary]}>
               {isResetting ? 'Back to Log In' : 'Forgot Password?'}
             </Text>
           </TouchableOpacity>
@@ -284,44 +254,15 @@ export const LoginScreen: React.FC = () => {
       {/* Sign Up Modal */}
       <Modal visible={signupModalVisible} title="Create OptiStore Account" onClose={() => setSignupModalVisible(false)}>
         <View style={styles.modalBody}>
-          <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+          <Text style={[styles.modalSubtitle, s.textMuted]}>
             Set up your store on this phone and start billing in a minute.
           </Text>
 
-          <View style={styles.formGroup}>
-            <Text style={[styles.formLabel, { color: colors.text }]}>Full Name *</Text>
-            <TextInput
-              style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="e.g. Rajesh Sharma"
-              placeholderTextColor={colors.textTertiary}
-              value={fullName}
-              onChangeText={setFullName}
-            />
-          </View>
+          <Input label="Full Name *" placeholder="e.g. Rajesh Sharma" value={fullName} onChangeText={setFullName} />
 
-          <View style={styles.formGroup}>
-            <Text style={[styles.formLabel, { color: colors.text }]}>Store / Business Name *</Text>
-            <TextInput
-              style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="e.g. Sharma General Store"
-              placeholderTextColor={colors.textTertiary}
-              value={storeName}
-              onChangeText={setStoreName}
-            />
-          </View>
+          <Input label="Store / Business Name *" placeholder="e.g. Sharma General Store" value={storeName} onChangeText={setStoreName} />
 
-          <View style={styles.formGroup}>
-            <Text style={[styles.formLabel, { color: colors.text }]}>Email Address *</Text>
-            <TextInput
-              style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="e.g. manager@store.com"
-              placeholderTextColor={colors.textTertiary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-          </View>
+          <Input label="Email Address *" placeholder="e.g. manager@store.com" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} />
 
           {renderPasswordField('Password * (at least 6 characters)')}
           {renderFormError()}
@@ -330,162 +271,33 @@ export const LoginScreen: React.FC = () => {
             title={isBusy ? 'Please wait...' : 'Create Store Account'}
             disabled={isBusy}
             onPress={handleSignupSubmit}
-            style={{ marginTop: 8 }}
+            style={s.mt8}
           />
         </View>
       </Modal>
 
       {/* Subscription & Privacy Info Modal */}
       <Modal visible={infoModalVisible} title="Privacy & Terms" onClose={() => setInfoModalVisible(false)}>
-        <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, marginBottom: 4 }}>
+        <ScrollView style={s.maxH380} showsVerticalScrollIndicator={false}>
+          <View style={[s.row, s.gap6, s.mt10, s.mb4]}>
             <IconifyIcon name="lucide:shield" size={16} color={colors.textSecondary} />
-            <Text style={[styles.infoHeading, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Data Security & Local Privacy</Text>
+            <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Data Security & Local Privacy</Text>
           </View>
-          <Text style={[styles.infoParagraph, { color: colors.textSecondary }]}>
+          <Text style={[styles.infoParagraph, s.textMuted]}>
             OptiStore stores your catalog, sales, invoices, and customer records locally on your device.
           </Text>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, marginBottom: 4 }}>
+          <View style={[s.row, s.gap6, s.mt10, s.mb4]}>
             <IconifyIcon name="lucide:receipt" size={16} color={colors.textSecondary} />
-            <Text style={[styles.infoHeading, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Compliance & Terms</Text>
+            <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Compliance & Terms</Text>
           </View>
-          <Text style={[styles.infoParagraph, { color: colors.textSecondary }]}>
+          <Text style={[styles.infoParagraph, s.textMuted]}>
             Invoices show CGST, SGST and IGST. Please check them with your CA before filing.
           </Text>
 
-          <Button title="Got it, Continue" onPress={() => setInfoModalVisible(false)} style={{ marginTop: 16 }} />
+          <Button title="Got it, Continue" onPress={() => setInfoModalVisible(false)} style={s.mt16} />
         </ScrollView>
       </Modal>
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 36,
-    paddingBottom: 32,
-  },
-  heroContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
-  textContainer: {
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    marginTop: 28,
-  },
-  slideDescription: {
-    fontSize: 14.5,
-    lineHeight: 22,
-    textAlign: 'center',
-    fontWeight: '400',
-  },
-  paginationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 24,
-    gap: 6,
-  },
-  dot: {
-    borderRadius: 3,
-  },
-  buttonSection: {
-    width: '100%',
-    marginTop: 36,
-    gap: 12,
-  },
-  primaryBtn: {
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-  secondaryBtn: {
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  secondaryBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-  trustText: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  infoLinkBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-  },
-  infoLinkText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
-  modalBody: {
-    paddingVertical: 4,
-  },
-  modalSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    marginBottom: 16,
-  },
-  formGroup: {
-    marginBottom: 12,
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  formInput: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 13.5,
-  },
-  passwordWrap: {
-    justifyContent: 'center',
-  },
-  passwordInput: {
-    paddingRight: 48,
-  },
-  passwordToggle: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  infoHeading: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  infoParagraph: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    marginBottom: 10,
-  },
-});

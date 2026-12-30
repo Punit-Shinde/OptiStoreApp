@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   Platform,
   Image,
   Keyboard,
@@ -27,6 +26,8 @@ import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type Assista
 import { ActionPill } from './ui/ActionPill';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Modal } from './ui/Modal';
+import { storeAssistantStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 const CANCELLED: AssistantAnswer = { text: 'Cancelled. Nothing was changed.' };
 
@@ -40,8 +41,8 @@ interface Props {
 
 export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, onReviewBill }) => {
   const store = useAppStore();
+  const { s } = useStyles();
   const { colors, businessProfile, featureFlags } = store;
-  const onPrimary = colors.onPrimary;
   const [input, setInput] = useState('');
   const [example, setExample] = useState('');
   const [busy, setBusy] = useState(false);
@@ -340,16 +341,16 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
 
   const renderHistory = (chats: ChatSummary[]) => (
     <>
-      <Text style={[eyebrow, { color: colors.textSecondary }]}>Past chats</Text>
-      {!chats.length && <Text style={[styles.note, { color: colors.textSecondary }]}>No chats saved yet.</Text>}
+      <Text style={[eyebrow, s.textMuted]}>Past chats</Text>
+      {!chats.length && <Text style={[styles.note, s.textMuted]}>No chats saved yet.</Text>}
       {chats.map((chat) => (
-        <View key={chat.id} style={[styles.card, { backgroundColor: colors.surfaceElevated }]}>
+        <View key={chat.id} style={[styles.card, s.fillElevated]}>
           <View style={styles.row}>
             <TouchableOpacity style={styles.flex} onPress={() => openChat(chat.id)} accessibilityRole="button">
-              <Text style={[styles.optionLabel, { color: chat.id === chatId ? colors.primary : colors.text }]} numberOfLines={2}>
+              <Text style={[styles.optionLabel, chat.id === chatId ? s.textPrimary : s.text]} numberOfLines={2}>
                 {chat.title}
               </Text>
-              <Text style={[styles.small, { color: colors.textSecondary }]}>
+              <Text style={[styles.small, s.textMuted]}>
                 {new Date(chat.updated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
               </Text>
             </TouchableOpacity>
@@ -377,9 +378,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             </TouchableOpacity>
           </View>
           {renaming?.id === chat.id && (
-            <View style={{ marginTop: 10, gap: 10 }}>
+            <View style={[s.mt10, s.gap10]}>
               <TextInput
-                style={[styles.nameInput, { color: colors.text, backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}
+                style={[styles.nameInput, s.text, s.fillInput, s.lineInput]}
                 value={renaming.name}
                 onChangeText={(name) => setRenaming({ id: chat.id, name })}
                 onSubmitEditing={saveName}
@@ -398,8 +399,8 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             </View>
           )}
           {chatToDelete === chat.id && (
-            <View style={{ marginTop: 10, gap: 10 }}>
-              <Text style={[styles.note, { color: colors.text }]}>Delete this chat? Your store records are not affected.</Text>
+            <View style={[s.mt10, s.gap10]}>
+              <Text style={[styles.note, s.text]}>Delete this chat? Your store records are not affected.</Text>
               <View style={styles.pills}>
                 {renderConfirmButton('Delete Chat', true, () => removeChat(chat.id))}
                 <ActionPill label="Cancel" onPress={() => setChatToDelete('')} />
@@ -415,22 +416,22 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     const groups = findOptions(input.slice(1), featureFlags);
     return (
       <>
-        <Text style={[styles.note, { color: colors.textSecondary }]}>
+        <Text style={[styles.note, s.textMuted]}>
           {groups.length ? 'Pick one, or keep typing after / to search.' : 'Nothing matches. Try a shorter word, such as /stock.'}
         </Text>
         {groups.map((group) => (
-          <View key={group.title} style={{ gap: 4 }}>
-            <Text style={[eyebrow, { color: colors.textSecondary }]}>{group.title}</Text>
+          <View key={group.title} style={s.gap4}>
+            <Text style={[eyebrow, s.textMuted]}>{group.title}</Text>
             {group.options.map((option) => (
               <TouchableOpacity
                 key={option.label}
-                style={[styles.option, { backgroundColor: colors.surfaceElevated }]}
+                style={[styles.option, s.fillElevated]}
                 onPress={() => pickOption(option)}
                 disabled={busy}
                 accessibilityRole="button"
               >
-                <Text style={[styles.optionLabel, { color: colors.text }]}>{option.label}</Text>
-                {option.example && <Text style={[styles.small, { color: colors.textSecondary }]}>{option.example}</Text>}
+                <Text style={[styles.optionLabel, s.text]}>{option.label}</Text>
+                {option.example && <Text style={[styles.small, s.textMuted]}>{option.example}</Text>}
               </TouchableOpacity>
             ))}
           </View>
@@ -445,25 +446,25 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     const groups = findMentions(search, { ...store, staff }, featureFlags).filter((g) => !forPhoto || g.title === 'Products');
     return (
       <>
-        <Text style={[styles.note, { color: colors.textSecondary }]}>
+        <Text style={[styles.note, s.textMuted]}>
           {groups.length ? 'Pick one, or keep typing after @ to search.' : 'Nothing matches. Check the spelling.'}
         </Text>
         {groups.map((group) => (
-          <View key={group.title} style={{ gap: 4 }}>
-            <Text style={[eyebrow, { color: colors.textSecondary }]}>{group.title}</Text>
+          <View key={group.title} style={s.gap4}>
+            <Text style={[eyebrow, s.textMuted]}>{group.title}</Text>
             {group.options.map((option, i) => (
               <TouchableOpacity
                 key={`${option.label}-${i}`}
-                style={[styles.option, { backgroundColor: colors.surfaceElevated }]}
+                style={[styles.option, s.fillElevated]}
                 onPress={() => pickMention(option)}
                 accessibilityRole="button"
               >
-                <Text style={[styles.optionLabel, { color: colors.text }]}>{option.label}</Text>
-                {!!option.detail && <Text style={[styles.small, { color: colors.textSecondary }]}>{option.detail}</Text>}
+                <Text style={[styles.optionLabel, s.text]}>{option.label}</Text>
+                {!!option.detail && <Text style={[styles.small, s.textMuted]}>{option.detail}</Text>}
               </TouchableOpacity>
             ))}
             {group.more > 0 && (
-              <Text style={[styles.small, { color: colors.textSecondary }]}>{group.more} more. Type a name to find them.</Text>
+              <Text style={[styles.small, s.textMuted]}>{group.more} more. Type a name to find them.</Text>
             )}
           </View>
         ))}
@@ -480,42 +481,42 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
 
   const renderConfirmButton = (label: string, isDelete: boolean | undefined, onPress: () => void) => (
     <TouchableOpacity
-      style={[styles.confirmBtn, { backgroundColor: isDelete ? colors.danger : colors.primary, opacity: busy ? 0.5 : 1 }]}
+      style={[styles.confirmBtn, isDelete ? s.fillDanger : s.fillPrimary, (busy) && s.dimmed]}
       disabled={busy}
       onPress={onPress}
       accessibilityRole="button"
     >
-      <Text style={[styles.confirmText, { color: onPrimary }]}>{label}</Text>
+      <Text style={[styles.confirmText, s.textOnPrimary]}>{label}</Text>
     </TouchableOpacity>
   );
 
   const renderThread = () => (
     <>
       {thread.map(({ question, answer, photo: sentPhoto }, i) => (
-        <View key={i} style={{ gap: 8 }}>
-          <View style={[styles.question, { backgroundColor: colors.primaryLight }]}>
+        <View key={i} style={s.gap8}>
+          <View style={[styles.question, s.softPrimary]}>
             {!!sentPhoto && <Image source={{ uri: sentPhoto }} style={styles.sentPhoto} accessibilityLabel="Attached photo" />}
-            {!!question && <Text style={[styles.answerText, { color: colors.text }]}>{question}</Text>}
+            {!!question && <Text style={[styles.answerText, s.text]}>{question}</Text>}
           </View>
-          <View style={[styles.card, { backgroundColor: colors.surfaceElevated }]}>
-            <Text style={[styles.answerText, { color: colors.text }]}>{answer.text}</Text>
+          <View style={[styles.card, s.fillElevated]}>
+            <Text style={[styles.answerText, s.text]}>{answer.text}</Text>
             {answer.confirm && (
               <>
                 {answer.confirm.lines.map((line) => (
-                  <Text key={line} style={[styles.line, { color: colors.textSecondary }]}>{line}</Text>
+                  <Text key={line} style={[styles.line, s.textMuted]}>{line}</Text>
                 ))}
-                <View style={[styles.pills, { marginTop: 12 }]}>
+                <View style={[styles.pills, s.mt12]}>
                   {renderConfirmButton(answer.confirm.confirmLabel, answer.confirm.isDelete, () => confirmChange(thread[i], answer.confirm!))}
                   <ActionPill label="Cancel" disabled={busy} onPress={() => replaceNewest(CANCELLED)} />
                 </View>
               </>
             )}
-            <View style={[styles.row, { marginTop: 6 }]}>
-              <Text style={[styles.small, styles.flex, { color: colors.textTertiary }]}>
+            <View style={[styles.row, s.mt6]}>
+              <Text style={[styles.small, styles.flex, s.textFaint]}>
                 {answer.source ? `From: ${answer.source}` : ''}
               </Text>
               <TouchableOpacity
-                style={[styles.iconBtn, readAloud.reading === i && { backgroundColor: colors.primaryLight }]}
+                style={[styles.iconBtn, readAloud.reading === i && s.softPrimary]}
                 onPress={() => {
                   voice.cancel();
                   voice.clearError();
@@ -532,7 +533,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
               </TouchableOpacity>
             </View>
             {!!answer.actions?.length && (
-              <View style={[styles.pills, { marginTop: 10 }]}>
+              <View style={[styles.pills, s.mt10]}>
                 {answer.actions.map((a, n) => (
                   <ActionPill key={a.label} label={a.label} primary={n === 0} disabled={busy} onPress={() => runAction(a, sentPhoto)} />
                 ))}
@@ -546,12 +547,12 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
 
   const renderEmptyChat = () => (
     <>
-      <Text style={[styles.note, { color: colors.textSecondary }]}>
+      <Text style={[styles.note, s.textMuted]}>
         Ask about your store, or make a change by typing. Nothing is changed or deleted until you confirm.
       </Text>
       <View style={styles.pills}>
-        {SUGGESTED_QUESTIONS.map((s) => (
-          <ActionPill key={s} label={s} disabled={busy} onPress={() => ask(s)} />
+        {SUGGESTED_QUESTIONS.map((q) => (
+          <ActionPill key={q} label={q} disabled={busy} onPress={() => ask(q)} />
         ))}
       </View>
     </>
@@ -573,7 +574,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       headerActions={
         <>
           <TouchableOpacity
-            style={[styles.iconBtn, history && { backgroundColor: colors.primaryLight }]}
+            style={[styles.iconBtn, history && s.softPrimary]}
             onPress={toggleHistory}
             disabled={busy}
             accessibilityRole="button"
@@ -582,7 +583,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             <IconifyIcon name="lucide:history" size={20} color={history ? colors.primary : colors.textSecondary} />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.iconBtn, { opacity: thread.length || history ? 1 : 0.4 }]}
+            style={[styles.iconBtn, thread.length || history ? null : s.dimmed]}
             onPress={() => {
               setInput('');
               setExample('');
@@ -598,31 +599,31 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
         </>
       }
       footer={
-        <View style={[styles.footer, { borderTopColor: colors.border }]}>
+        <View style={[styles.footer, s.lineTop]}>
           {!!hint && (
-            <Text style={[styles.small, { color: error ? colors.danger : colors.textSecondary }]} accessibilityLiveRegion="polite">
+            <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}
             </Text>
           )}
           {plusOpen && (
-            <View style={[styles.plusMenu, { backgroundColor: colors.surfaceElevated }]}>
+            <View style={[styles.plusMenu, s.fillElevated]}>
               {plusOptions.map((option) => (
                 <TouchableOpacity key={option.label} style={styles.plusOption} onPress={option.onPress} accessibilityRole="button">
                   <IconifyIcon name={option.icon} size={19} color={colors.textSecondary} />
-                  <Text style={[styles.optionLabel, { color: colors.text }]}>{option.label}</Text>
+                  <Text style={[styles.optionLabel, s.text]}>{option.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           )}
-          <View style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: voice.listening ? colors.primary : colors.inputBorder }]}>
+          <View style={[styles.inputBox, s.fillInput, voice.listening ? s.linePrimary : s.lineInput]}>
             {(!!photo || webMode) && (
-              <View style={[styles.chip, { backgroundColor: colors.surfaceElevated }]}>
+              <View style={[styles.chip, s.fillElevated]}>
                 {photo ? (
                   <Image source={{ uri: photo }} style={styles.thumb} />
                 ) : (
                   <IconifyIcon name="lucide:globe" size={18} color={colors.primary} />
                 )}
-                <Text style={[styles.small, { color: colors.text }]}>{photo ? 'Photo attached' : 'Web search'}</Text>
+                <Text style={[styles.small, s.text]}>{photo ? 'Photo attached' : 'Web search'}</Text>
                 <TouchableOpacity
                   style={styles.iconBtn}
                   onPress={() => (photo ? setPhoto('') : setWebMode(false))}
@@ -635,7 +636,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             )}
             <TextInput
               ref={inputRef}
-              style={[styles.input, { color: colors.text }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+              style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
               placeholder={webMode ? 'What do you want to search?' : photo ? 'Add a message, or just send' : 'Ask, or type / for all options'}
               placeholderTextColor={colors.textTertiary}
               value={input}
@@ -647,7 +648,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             />
             <View style={styles.row}>
               <TouchableOpacity
-                style={[styles.iconBtn, { backgroundColor: plusOpen ? colors.primaryLight : colors.surfaceElevated }]}
+                style={[styles.iconBtn, plusOpen ? s.softPrimary : s.fillElevated]}
                 onPress={() => {
                   if (!plusOpen) Keyboard.dismiss();
                   setPlusOpen(!plusOpen);
@@ -660,7 +661,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 <IconifyIcon name="lucide:plus" size={20} color={plusOpen ? colors.primary : colors.text} />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.slashBtn, { backgroundColor: menuOpen ? colors.primaryLight : colors.surfaceElevated }]}
+                style={[styles.slashBtn, menuOpen ? s.softPrimary : s.fillElevated]}
                 onPress={() => {
                   setWebMode(false);
                   setHistory(null);
@@ -669,12 +670,12 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 accessibilityRole="button"
                 accessibilityLabel="Show all options"
               >
-                <Text style={[styles.slashText, { color: menuOpen ? colors.primary : colors.text }]}>/</Text>
-                <Text style={[styles.small, { color: menuOpen ? colors.primary : colors.textSecondary }]}>All options</Text>
+                <Text style={[styles.slashText, menuOpen ? s.textPrimary : s.text]}>/</Text>
+                <Text style={[styles.small, menuOpen ? s.textPrimary : s.textMuted]}>All options</Text>
               </TouchableOpacity>
               <View style={styles.flex} />
               <TouchableOpacity
-                style={[styles.roundBtn, voice.listening && { backgroundColor: colors.danger }]}
+                style={[styles.roundBtn, voice.listening && s.fillDanger]}
                 onPress={() => {
                   setHistory(null);
                   readAloud.stop(); // the mic must not hear the answer
@@ -685,20 +686,20 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak'}
                 accessibilityState={{ selected: voice.listening }}
               >
-                <IconifyIcon name="lucide:mic" size={20} color={voice.listening ? onPrimary : colors.textSecondary} />
+                <IconifyIcon name="lucide:mic" size={20} color={voice.listening ? colors.onPrimary : colors.textSecondary} />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.roundBtn, { backgroundColor: canSend ? colors.primary : colors.border }]}
+                style={[styles.roundBtn, canSend ? s.fillPrimary : s.fillBorder]}
                 onPress={send}
                 disabled={!canSend}
                 accessibilityRole="button"
                 accessibilityLabel="Send"
               >
-                <IconifyIcon name="lucide:arrow-up" size={20} color={canSend ? onPrimary : colors.textTertiary} />
+                <IconifyIcon name="lucide:arrow-up" size={20} color={canSend ? colors.onPrimary : colors.textTertiary} />
               </TouchableOpacity>
             </View>
           </View>
-          <Text style={[styles.disclaimer, { color: colors.textTertiary }]}>
+          <Text style={[styles.disclaimer, s.textFaint]}>
             Works without internet, except web search. Voice may need it too.
           </Text>
         </View>
@@ -710,34 +711,3 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { gap: 14 },
-  flex: { flex: 1, minWidth: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  note: { fontSize: 13, lineHeight: 19 },
-  small: { fontSize: 11.5, lineHeight: 16 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  card: { borderRadius: 14, padding: 14 },
-  question: { alignSelf: 'flex-end', maxWidth: '85%', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9 },
-  answerText: { fontSize: 14, lineHeight: 21 },
-  line: { fontSize: 13, lineHeight: 20, marginTop: 2 },
-  confirmBtn: { minHeight: 36, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, justifyContent: 'center' },
-  confirmText: { fontSize: 12.5, fontWeight: '700' },
-  option: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
-  optionLabel: { fontSize: 13.5, fontWeight: '600' },
-  nameInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14 },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, gap: 6 },
-  inputBox: { borderWidth: 1, borderRadius: 18, padding: 6 },
-  input: { fontSize: 14.5, paddingHorizontal: 10, paddingVertical: 8 },
-  slashBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, borderRadius: 18, paddingHorizontal: 14 },
-  slashText: { fontSize: 16, fontWeight: '800' },
-  plusMenu: { borderRadius: 14, paddingVertical: 4 },
-  plusOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 14 },
-  chip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, borderRadius: 12, paddingLeft: 8, marginBottom: 2 },
-  thumb: { width: 40, height: 40, borderRadius: 8, marginVertical: 6 },
-  sentPhoto: { width: 160, height: 160, borderRadius: 10, marginVertical: 4 },
-  roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  disclaimer: { fontSize: 10.5, lineHeight: 14, textAlign: 'center' },
-});

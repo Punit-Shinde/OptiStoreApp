@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -24,6 +24,7 @@ import {
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
+import { customersStyles as styles } from '../styles/screens';
 
 export interface CustomersScreenProps {
   onKhataUpdated?: () => void;
@@ -32,7 +33,6 @@ export interface CustomersScreenProps {
 export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
   const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode, t } = useAppStore();
   const { s } = useStyles();
-  const primaryContrast = colors.onPrimary;
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
 
@@ -236,10 +236,10 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     .slice(0, 5);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, s.fillCanvas]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Customer CRM & Khata ({customers.length})</Text>
+          <Text style={[styles.title, s.text]}>Customer CRM & Khata ({customers.length})</Text>
           <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
         </View>
 
@@ -275,16 +275,16 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
             return (
               <Card key={c.id} style={styles.card}>
                 <View style={styles.cardHeader}>
-                  <View style={{ flex: 1, marginRight: 8 }}>
-                    <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 3 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <View style={[s.fill, s.mr8]}>
+                    <Text style={[styles.name, s.text]}>{c.name}</Text>
+                    <View style={[s.row, s.wrap, s.colGap10, s.rowGap2, s.mt3]}>
+                      <View style={[s.row, s.gap4]}>
                         <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
-                        <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.phone || 'No phone'}</Text>
+                        <Text style={[styles.meta, s.textMuted]}>{c.phone || 'No phone'}</Text>
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <View style={[s.row, s.gap4]}>
                         <IconifyIcon name="lucide:mail" size={12} color={colors.textSecondary} />
-                        <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.email || 'No email'}</Text>
+                        <Text style={[styles.meta, s.textMuted]}>{c.email || 'No email'}</Text>
                       </View>
                     </View>
                   </View>
@@ -295,23 +295,23 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                 </View>
 
                 {/* Metrics Row */}
-                <View style={[styles.statsRow, { backgroundColor: colors.surfaceElevated }]}>
+                <View style={[styles.statsRow, s.fillElevated]}>
                   <View>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Credit Limit</Text>
-                    <Text style={[styles.statVal, { color: isOverLimit ? colors.danger : colors.text }]}>₹{(c.creditLimit || 20000).toLocaleString('en-IN')}</Text>
+                    <Text style={[styles.statLabel, s.textMuted]}>Credit Limit</Text>
+                    <Text style={[styles.statVal, isOverLimit ? s.textDanger : s.text]}>₹{(c.creditLimit || 20000).toLocaleString('en-IN')}</Text>
                     {isOverLimit && (
-                      <Text style={[styles.statLabel, { color: colors.danger }]}>Over limit</Text>
+                      <Text style={[styles.statLabel, s.textDanger]}>Over limit</Text>
                     )}
                   </View>
                   <View>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Lifetime Purchases</Text>
-                    <Text style={[styles.statVal, { color: colors.text }]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
+                    <Text style={[styles.statLabel, s.textMuted]}>Lifetime Purchases</Text>
+                    <Text style={[styles.statVal, s.text]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
                   </View>
                   <View>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+                    <Text style={[styles.statLabel, s.textMuted]}>
                       {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'No Dues'}
                     </Text>
-                    <Text style={[styles.statVal, { color: hasDue ? colors.danger : colors.success }]}>
+                    <Text style={[styles.statVal, hasDue ? s.textDanger : s.textSuccess]}>
                       ₹{Math.abs(dynamicBalanceRupees).toFixed(2)}
                     </Text>
                   </View>
@@ -320,12 +320,12 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                 {/* Action Buttons: Statement, WhatsApp & Collect Payment */}
                 <View style={styles.quickKhataActions}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+                    style={[styles.actionBtn, s.fillElevated, s.line]}
                     activeOpacity={0.8}
                     onPress={() => openStatementModal(c)}
                   >
                     <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
-                    <Text style={[styles.actionBtnText, { color: colors.text }]}>Statement</Text>
+                    <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
                   </TouchableOpacity>
 
                   {hasDue && (
@@ -347,10 +347,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                         key={action}
                         style={[
                           styles.actionBtn,
-                          {
-                            backgroundColor: isMain ? colors.primary : colors.surfaceElevated,
-                            borderColor: isMain ? colors.primary : colors.border,
-                          },
+                          isMain ? [s.fillPrimary, s.linePrimary] : [s.fillElevated, s.line],
                         ]}
                         activeOpacity={0.8}
                         onPress={() => {
@@ -364,9 +361,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                         <IconifyIcon
                           name={isPayment ? 'lucide:check-circle-2' : 'lucide:arrow-up-right'}
                           size={14}
-                          color={isMain ? primaryContrast : colors.text}
+                          color={isMain ? colors.onPrimary : colors.text}
                         />
-                        <Text style={[styles.actionBtnText, { color: isMain ? primaryContrast : colors.text }]}>
+                        <Text style={[styles.actionBtnText, isMain ? s.textOnPrimary : s.text]}>
                           {isPayment ? t.khata.gotPaymentBtn : t.khata.giveCreditBtn}
                         </Text>
                       </TouchableOpacity>
@@ -374,13 +371,13 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   })}
                 </View>
 
-                <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
-                  <Text style={[styles.gstText, { color: colors.textSecondary }]}>
+                <View style={[styles.cardFooter, s.lineTop]}>
+                  <Text style={[styles.gstText, s.textMuted]}>
                     GSTIN: {c.gstin || 'None'} • State: {c.stateCode || businessProfile.stateCode || '27'}
                   </Text>
-                  <View style={{ flexDirection: 'row' }}>
+                  <View style={s.horizontal}>
                     <TouchableOpacity onPress={() => openEditModal(c)}>
-                      <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
+                      <Text style={[s.textPrimary, s.weight700, s.size13]}>Edit</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -403,7 +400,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         <Input label="State Code" value={stateCode} onChangeText={setStateCode} keyboardType="numeric" placeholder="27" />
         <Input label="Credit Limit (₹)" value={creditLimit} onChangeText={setCreditLimit} keyboardType="numeric" placeholder="20000" />
 
-        <Text style={[styles.formLabel, { color: colors.text }]}>Customer Tier Classification</Text>
+        <Text style={[styles.formLabel, s.text]}>Customer Tier Classification</Text>
         <View style={styles.tierRow}>
           {[
             { id: 'Standard', label: 'Standard Retail' },
@@ -414,26 +411,26 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
               key={t.id}
               style={[
                 styles.tierChip,
-                { backgroundColor: tier === t.id ? colors.primary : colors.inputBg },
+                tier === t.id ? s.fillPrimary : s.fillInput,
               ]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
-              <Text style={{ color: tier === t.id ? primaryContrast : colors.text, fontSize: 11, fontWeight: '700' }}>
+              <Text style={[tier === t.id ? s.textOnPrimary : s.text, s.size11, s.weight700]}>
                 {t.label}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <Button title={editingId ? 'Save Changes' : 'Create Profile'} variant="primary" style={{ marginTop: 14 }} onPress={handleSave} />
+        <Button title={editingId ? 'Save Changes' : 'Create Profile'} variant="primary" style={s.mt14} onPress={handleSave} />
 
         {editingId && (
           <Button
             title="Delete Customer"
             icon={<IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />}
             variant="ghost"
-            style={{ marginTop: 8 }}
-            textStyle={{ color: colors.danger }}
+            style={s.mt8}
+            textStyle={s.textDanger}
             onPress={() => handleDelete(editingId, name)}
           />
         )}
@@ -455,18 +452,18 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
         {khataAction === 'PAYMENT' && (
           <>
-            <Text style={[styles.formLabel, { color: colors.text }]}>Payment Mode</Text>
+            <Text style={[styles.formLabel, s.text]}>Payment Mode</Text>
             <View style={styles.tierRow}>
               {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
                 <TouchableOpacity
                   key={m}
                   style={[
                     styles.tierChip,
-                    { backgroundColor: paymentMode === m ? colors.primary : colors.inputBg },
+                    paymentMode === m ? s.fillPrimary : s.fillInput,
                   ]}
                   onPress={() => setPaymentMode(m)}
                 >
-                  <Text style={{ color: paymentMode === m ? primaryContrast : colors.text, fontSize: 11.5, fontWeight: '700' }}>
+                  <Text style={[paymentMode === m ? s.textOnPrimary : s.text, s.size12, s.weight700]}>
                     {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
                   </Text>
                 </TouchableOpacity>
@@ -485,7 +482,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         <Button
           title={khataAction === 'CREDIT' ? 'Confirm Credit (Udhar)' : 'Confirm Payment Received'}
           variant="primary"
-          style={{ marginTop: 14 }}
+          style={s.mt14}
           onPress={handleRecordPayment}
         />
       </Modal>
@@ -501,8 +498,8 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         ) : statementEntries.length === 0 ? (
           <EmptyState icon="lucide:file-text" title="No entries yet" description="Credit given and payments received will show here." />
         ) : (
-          <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View style={{ gap: 8, paddingVertical: 6 }}>
+          <ScrollView style={s.maxH380} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={[s.gap8, s.pv6]}>
               {statementEntries.map((entry) => {
                 const isDebit = entry.entry_type === 'DEBIT';
                 const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
@@ -518,20 +515,20 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     key={entry.id}
                     style={[
                       styles.statementRow,
-                      { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                      s.fillElevated, s.line,
                     ]}
                   >
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.statementDate, { color: colors.textSecondary }]}>{dateStr}</Text>
-                      <Text style={[styles.statementNotes, { color: colors.text }]}>
+                    <View style={s.fill}>
+                      <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
+                      <Text style={[styles.statementNotes, s.text]}>
                         {entry.notes || (isDebit ? 'Khata Sale' : 'Payment Received')}
                       </Text>
                     </View>
-                    <View style={{ alignItems: 'flex-end' }}>
+                    <View style={s.alignEnd}>
                       <Text
                         style={[
                           styles.statementAmount,
-                          { color: isDebit ? colors.danger : colors.success },
+                          isDebit ? s.textDanger : s.textSuccess,
                         ]}
                       >
                         {isDebit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
@@ -551,131 +548,3 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  card: {
-    padding: 14,
-    borderRadius: 14,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 10,
-  },
-  name: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  meta: {
-    fontSize: 11.5,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 10,
-    borderRadius: 10,
-    marginVertical: 8,
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  statVal: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  quickKhataActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginVertical: 6,
-  },
-  actionBtn: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    gap: 4,
-  },
-  actionBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    paddingTop: 10,
-    marginTop: 6,
-  },
-  gstText: {
-    fontSize: 11.5,
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 6,
-  },
-  tierRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 12,
-  },
-  tierChip: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statementRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  statementDate: {
-    fontSize: 10.5,
-    marginBottom: 2,
-  },
-  statementNotes: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  statementAmount: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-});

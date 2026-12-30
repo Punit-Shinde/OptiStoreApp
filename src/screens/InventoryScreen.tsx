@@ -31,6 +31,7 @@ import { promptProductImageOptions } from '../lib/imagePickerHelper';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
+import { inventoryStyles as styles } from '../styles/screens';
 
 export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
 
@@ -451,8 +452,6 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
     ]
   );
 
-  const primaryActiveText = colors.onPrimary;
-
   useEffect(() => {
     if (!startWith) return;
     onStarted?.();
@@ -462,7 +461,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
 
   return (
     <View
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       {...panResponder.panHandlers}
     >
       <Tabs
@@ -504,18 +503,18 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
 
         {/* Action Header & Contextual Search */}
         <View style={styles.actionHeader}>
-          <View style={[styles.searchBar, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+          <View style={[styles.searchBar, s.fillInput, s.lineInput]}>
             <IconifyIcon name="lucide:search" size={17} color={colors.textTertiary} />
             <TextInput
               placeholder="Search product, SKU, barcode, HSN..."
               placeholderTextColor={colors.textTertiary}
               value={searchQuery}
               onChangeText={setSearchQuery}
-              style={[styles.searchInput, { color: colors.text }]}
+              style={[styles.searchInput, s.text]}
             />
             {searchQuery ? (
               <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>✕</Text>
+                <Text style={[s.textMuted, s.weight700]}>✕</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -530,7 +529,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
             />
             <Button
               title="Add Product"
-              icon={<IconifyIcon name="lucide:plus" size={15} color={primaryActiveText} />}
+              icon={<IconifyIcon name="lucide:plus" size={15} color={colors.onPrimary} />}
               variant="primary"
               size="sm"
               onPress={openAddModal}
@@ -578,7 +577,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                     <TouchableOpacity
                       style={[
                         styles.productThumbWrap,
-                        { backgroundColor: colors.inputBg, borderColor: colors.border },
+                        s.fillInput, s.line,
                       ]}
                       onPress={() => {
                         promptProductImageOptions(async (newUri) => {
@@ -602,19 +601,19 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                       ) : (
                         <View style={styles.productThumbPlaceholder}>
                           <IconifyIcon name="lucide:camera" size={16} color={colors.textTertiary} />
-                          <Text style={[styles.productThumbPlaceholderText, { color: colors.textTertiary }]}>+ Photo</Text>
+                          <Text style={[styles.productThumbPlaceholderText, s.textFaint]}>+ Photo</Text>
                         </View>
                       )}
                     </TouchableOpacity>
 
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={[styles.productName, { color: colors.text }]}>{product.name}</Text>
-                      <Text style={[styles.productMeta, { color: colors.textSecondary }]}>
+                    <View style={[s.fill, s.ml10]}>
+                      <Text style={[styles.productName, s.text]}>{product.name}</Text>
+                      <Text style={[styles.productMeta, s.textMuted]}>
                         SKU: {product.sku}
                         {product.barcode ? ` • Barcode: ${product.barcode}` : ''}
                         {product.hsnCode ? ` • HSN: ${product.hsnCode}` : ''}
                       </Text>
-                      <Text style={[styles.productMeta, { color: colors.textTertiary }]}>
+                      <Text style={[styles.productMeta, s.textFaint]}>
                         {product.category || 'General'}
                         {product.itemType === 'manufactured' && ' • BOM Assembly'}
                         {product.itemType === 'raw_material' && ' • Raw Material'}
@@ -630,23 +629,23 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                   {/* Standardized 2-Decimal Currency Display */}
                   <View style={styles.priceRow}>
                     <View>
-                      <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Cost / Unit</Text>
-                      <Text style={[styles.priceVal, { color: colors.text }]}>₹{product.costPrice.toFixed(2)}</Text>
+                      <Text style={[styles.priceLabel, s.textMuted]}>Cost / Unit</Text>
+                      <Text style={[styles.priceVal, s.text]}>₹{product.costPrice.toFixed(2)}</Text>
                     </View>
                     <View>
-                      <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Retail Price</Text>
-                      <Text style={[styles.priceVal, { color: colors.text }]}>₹{product.sellingPrice.toFixed(2)}</Text>
+                      <Text style={[styles.priceLabel, s.textMuted]}>Retail Price</Text>
+                      <Text style={[styles.priceVal, s.text]}>₹{product.sellingPrice.toFixed(2)}</Text>
                     </View>
                     {product.wholesalePrice !== undefined && product.wholesalePrice !== null ? (
                       <View>
-                        <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Wholesale</Text>
-                        <Text style={[styles.priceVal, { color: colors.success }]}>₹{product.wholesalePrice.toFixed(2)}</Text>
+                        <Text style={[styles.priceLabel, s.textMuted]}>Wholesale</Text>
+                        <Text style={[styles.priceVal, s.textSuccess]}>₹{product.wholesalePrice.toFixed(2)}</Text>
                       </View>
                     ) : null}
                   </View>
 
                   {/* Quick Card Actions */}
-                  <View style={[styles.cardActions, { borderTopColor: colors.divider }]}>
+                  <View style={[styles.cardActions, s.lineTop]}>
                     <TouchableOpacity
                       style={styles.cardActionBtn}
                       onPress={() => {
@@ -656,7 +655,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                       }}
                     >
                       <IconifyIcon name="lucide:sliders-horizontal" size={14} color={colors.primary} />
-                      <Text style={[styles.cardActionText, { color: colors.primary }]}>Adjust</Text>
+                      <Text style={[styles.cardActionText, s.textPrimary]}>Adjust</Text>
                     </TouchableOpacity>
 
                     {product.itemType === 'manufactured' && (
@@ -669,7 +668,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                         }}
                       >
                         <IconifyIcon name="lucide:sparkles" size={14} color={colors.success} />
-                        <Text style={[styles.cardActionText, { color: colors.success }]}>{t.inventory.produceBtn}</Text>
+                        <Text style={[styles.cardActionText, s.textSuccess]}>{t.inventory.produceBtn}</Text>
                       </TouchableOpacity>
                     )}
 
@@ -678,7 +677,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                       onPress={() => openEditModal(product)}
                     >
                       <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
-                      <Text style={[styles.cardActionText, { color: colors.textSecondary }]}>Edit</Text>
+                      <Text style={[styles.cardActionText, s.textMuted]}>Edit</Text>
                     </TouchableOpacity>
                   </View>
                 </Card>
@@ -694,7 +693,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         title={`Adjust Stock: ${selectedProduct?.name || ''}`}
         onClose={() => setAdjustModalVisible(false)}
       >
-        <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
+        <Text style={[styles.modalDesc, s.textMuted]}>
           Current Stock: {selectedProduct?.stockQuantity} {selectedProduct?.unit || 'PCS'}
         </Text>
         <QtyStepper value={adjustDelta} onChange={setAdjustDelta} quickAdds={[10, 50, 100]} />
@@ -702,13 +701,13 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           <Button
             title="➖ Reduce Stock"
             variant="outline"
-            style={{ flex: 1 }}
+            style={s.fill}
             onPress={() => handleExecuteAdjust(false)}
           />
           <Button
             title="➕ Add Stock"
             variant="primary"
-            style={{ flex: 1 }}
+            style={s.fill}
             onPress={() => handleExecuteAdjust(true)}
           />
         </View>
@@ -720,7 +719,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         title={`${t.inventory.batchSize}: ${selectedProduct?.name || ''}`}
         onClose={() => setProductionModalVisible(false)}
       >
-        <Text style={[styles.modalDesc, { color: colors.textSecondary }]}>
+        <Text style={[styles.modalDesc, s.textMuted]}>
           Deducts component BOM raw materials and produces finished goods into inventory.
         </Text>
         <Input
@@ -733,7 +732,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         <Button
           title={t.inventory.produceBtn}
           variant="primary"
-          style={{ marginTop: 12 }}
+          style={s.mt12}
           onPress={handleExecuteProduction}
         />
       </Modal>
@@ -749,7 +748,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           <TouchableOpacity
             style={[
               styles.modalImagePicker,
-              { backgroundColor: colors.inputBg, borderColor: colors.border },
+              s.fillInput, s.line,
             ]}
             onPress={() => {
               promptProductImageOptions(async (newUri) => {
@@ -773,11 +772,11 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
             ) : (
               <View style={styles.modalImagePlaceholder}>
                 <IconifyIcon name="lucide:camera" size={24} color={colors.primary} />
-                <Text style={[styles.modalImagePlaceholderText, { color: colors.text }]}>
+                <Text style={[styles.modalImagePlaceholderText, s.text]}>
                   Tap to Add Product Photo
                 </Text>
-                <Text style={[styles.modalImageSubText, { color: colors.textSecondary }]}>
-                  Saved as sandboxed 512x512 WebP
+                <Text style={[styles.modalImageSubText, s.textMuted]}>
+                  JPG or PNG from your camera or gallery
                 </Text>
               </View>
             )}
@@ -788,7 +787,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               onPress={() => setImageUrl('')}
             >
               <IconifyIcon name="lucide:trash-2" size={13} color={colors.danger} />
-              <Text style={[styles.modalRemoveImageText, { color: colors.danger }]}>Remove Photo</Text>
+              <Text style={[styles.modalRemoveImageText, s.textDanger]}>Remove Photo</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -800,8 +799,8 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           placeholder="e.g. Activa Seat Cover"
         />
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.horizontal, s.gap12]}>
+          <View style={s.fill}>
             <Input
               label="SKU Code"
               value={sku}
@@ -809,7 +808,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               placeholder="e.g. ACT-001"
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={s.fill}>
             <SelectField
               label="Category"
               value={category}
@@ -821,29 +820,29 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         </View>
 
         {/* Barcode Input with Embedded Camera Trigger */}
-        <View style={{ marginBottom: 14 }}>
-          <Text style={[styles.formLabel, { color: colors.text }]}>Barcode (EAN-13 / UPC / Code128)</Text>
-          <View style={[styles.barcodeInputRow, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+        <View style={s.mb14}>
+          <Text style={[styles.formLabel, s.text]}>Barcode (EAN-13 / UPC / Code128)</Text>
+          <View style={[styles.barcodeInputRow, s.fillInput, s.lineInput]}>
             <TextInput
               placeholder="Scan or type barcode..."
               placeholderTextColor={colors.textTertiary}
               value={barcode}
               onChangeText={setBarcode}
-              style={[styles.barcodeTextInput, { color: colors.text }]}
+              style={[styles.barcodeTextInput, s.text]}
             />
             <TouchableOpacity
-              style={[styles.barcodeScanBtn, { backgroundColor: colors.primary }]}
+              style={[styles.barcodeScanBtn, s.fillPrimary]}
               onPress={handleOpenBarcodeScanner}
               activeOpacity={0.8}
             >
-              <IconifyIcon name="lucide:camera" size={16} color={primaryActiveText} />
+              <IconifyIcon name="lucide:camera" size={16} color={colors.onPrimary} />
             </TouchableOpacity>
           </View>
         </View>
 
         {/* HSN Code & GST Tax Slab Picker */}
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.horizontal, s.gap12]}>
+          <View style={s.fill}>
             <Input
               label="HSN Code"
               value={hsnCode}
@@ -851,27 +850,20 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               placeholder="e.g. 8708"
             />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.formLabel, { color: colors.text }]}>GST Tax Slab</Text>
+          <View style={s.fill}>
+            <Text style={[styles.formLabel, s.text]}>GST Tax Slab</Text>
             <View style={styles.slabRow}>
               {TAX_SLABS.map((slab) => (
                 <TouchableOpacity
                   key={slab}
                   style={[
                     styles.slabBtn,
-                    {
-                      backgroundColor: taxSlab === slab ? colors.primary : colors.inputBg,
-                      borderColor: taxSlab === slab ? colors.primary : colors.inputBorder,
-                    },
+                    taxSlab === slab ? [s.fillPrimary, s.linePrimary] : [s.fillInput, s.lineInput],
                   ]}
                   onPress={() => setTaxSlab(slab)}
                 >
                   <Text
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: '700',
-                      color: taxSlab === slab ? primaryActiveText : colors.text,
-                    }}
+                    style={[s.size11, s.weight700, taxSlab === slab ? s.textOnPrimary : s.text]}
                   >
                     {slab}
                   </Text>
@@ -882,26 +874,19 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         </View>
 
         {/* Unit of Measure Selector */}
-        <Text style={[styles.formLabel, { color: colors.text }]}>Unit of Measure</Text>
-        <View style={[styles.slabRow, { marginBottom: 14 }]}>
+        <Text style={[styles.formLabel, s.text]}>Unit of Measure</Text>
+        <View style={[styles.slabRow, s.mb14]}>
           {UNIT_OPTIONS.map((u) => (
             <TouchableOpacity
               key={u}
               style={[
                 styles.slabBtn,
-                {
-                  backgroundColor: unit.toUpperCase() === u ? colors.primary : colors.inputBg,
-                  borderColor: unit.toUpperCase() === u ? colors.primary : colors.inputBorder,
-                },
+                unit.toUpperCase() === u ? [s.fillPrimary, s.linePrimary] : [s.fillInput, s.lineInput],
               ]}
               onPress={() => setUnit(u)}
             >
               <Text
-                style={{
-                  fontSize: 11,
-                  fontWeight: '700',
-                  color: unit.toUpperCase() === u ? primaryActiveText : colors.text,
-                }}
+                style={[s.size11, s.weight700, unit.toUpperCase() === u ? s.textOnPrimary : s.text]}
               >
                 {u}
               </Text>
@@ -917,21 +902,18 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         />
 
         {/* Item Classification Type */}
-        <Text style={[styles.formLabel, { color: colors.text }]}>Item Classification</Text>
+        <Text style={[styles.formLabel, s.text]}>Item Classification</Text>
         <View style={styles.typeRow}>
           {(['trading_good', 'manufactured', 'raw_material'] as ItemType[]).map((t) => (
             <TouchableOpacity
               key={t}
               style={[
                 styles.typeBtn,
-                {
-                  backgroundColor: itemType === t ? colors.primary : colors.inputBg,
-                  borderColor: itemType === t ? colors.primary : colors.inputBorder,
-                },
+                itemType === t ? [s.fillPrimary, s.linePrimary] : [s.fillInput, s.lineInput],
               ]}
               onPress={() => setItemType(t)}
             >
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: itemType === t ? primaryActiveText : colors.text }}>
+              <Text style={[s.size12, s.weight700, itemType === t ? s.textOnPrimary : s.text]}>
                 {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
               </Text>
             </TouchableOpacity>
@@ -940,12 +922,12 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
 
         {/* Bill of Materials (BOM) Recipe Builder */}
         {itemType === 'manufactured' && (
-          <View style={[styles.bomContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <View style={[styles.bomContainer, s.fillSurface, s.line]}>
+            <View style={[s.row, s.gap6, s.mb8]}>
               <IconifyIcon name="lucide:sparkles" size={16} color={colors.primary} />
-              <Text style={[styles.bomTitle, { color: colors.text }]}>Recipe / Bill of Materials (BOM)</Text>
+              <Text style={[styles.bomTitle, s.text]}>Recipe / Bill of Materials (BOM)</Text>
             </View>
-            <Text style={[styles.bomDesc, { color: colors.textSecondary }]}>
+            <Text style={[styles.bomDesc, s.textMuted]}>
               Add raw material or trading components deducted whenever 1 unit of this finished item is produced.
             </Text>
 
@@ -957,13 +939,13 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                   return (
                     <View
                       key={b.componentProductId + idx}
-                      style={[styles.bomItemRow, { borderColor: colors.border, backgroundColor: colors.card }]}
+                      style={[styles.bomItemRow, s.line, s.fillCard]}
                     >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.bomItemName, { color: colors.text }]}>
+                      <View style={s.fill}>
+                        <Text style={[styles.bomItemName, s.text]}>
                           {compProduct?.name || 'Unknown Component'}
                         </Text>
-                        <Text style={[styles.bomItemMeta, { color: colors.textSecondary }]}>
+                        <Text style={[styles.bomItemMeta, s.textMuted]}>
                           Requires: {b.quantity} {compProduct?.unit || 'PCS'} per finished unit
                         </Text>
                       </View>
@@ -978,7 +960,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                 })}
               </View>
             ) : (
-              <Text style={[styles.bomEmptyText, { color: colors.textTertiary }]}>
+              <Text style={[styles.bomEmptyText, s.textFaint]}>
                 No component items added yet. Select a raw material below.
               </Text>
             )}
@@ -998,35 +980,35 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
                 />
 
                 <View style={styles.bomAddInputsRow}>
-                  <View style={{ flex: 1 }}>
+                  <View style={s.fill}>
                     <Input
                       label="Qty Required"
                       value={bomQtyRequired}
                       {...field('bomQty', setBomQtyRequired)}
                       keyboardType="numeric"
                       placeholder="1"
-                      containerStyle={{ marginBottom: 0 }}
+                      containerStyle={s.mb0}
                     />
                   </View>
                   <Button
                     title="+ Add to Recipe"
                     variant="secondary"
                     size="sm"
-                    style={{ alignSelf: 'flex-end', height: 48 }}
+                    style={[s.selfEnd, s.h48]}
                     onPress={handleAddBomItem}
                   />
                 </View>
               </View>
             ) : (
-              <Text style={[styles.bomEmptyText, { color: colors.warning }]}>
+              <Text style={[styles.bomEmptyText, s.textWarning]}>
                 ⚠️ No raw materials or trading goods available to link. Add raw materials first.
               </Text>
             )}
           </View>
         )}
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.horizontal, s.gap12]}>
+          <View style={s.fill}>
             <Input
               label="Cost Price (₹)"
               value={costPrice}
@@ -1035,7 +1017,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               placeholder="0.00"
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={s.fill}>
             <Input
               label="Selling Price (₹) *"
               value={sellingPrice}
@@ -1046,8 +1028,8 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.horizontal, s.gap12]}>
+          <View style={s.fill}>
             <Input
               label="Current Stock"
               value={stockQuantity}
@@ -1056,7 +1038,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               placeholder="0"
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={s.fill}>
             <Input
               label="Reorder Level"
               value={reorderLevel}
@@ -1067,8 +1049,8 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <View style={[s.horizontal, s.gap12]}>
+          <View style={s.fill}>
             <Input
               label="Wholesale (₹)"
               value={wholesalePrice}
@@ -1077,7 +1059,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
               placeholder="Optional"
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={s.fill}>
             <Input
               label="Wholesale Min Qty"
               value={wholesaleMinQty}
@@ -1091,7 +1073,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
         <Button
           title={editingId ? 'Save Changes' : 'Create Product'}
           variant="primary"
-          style={{ marginTop: 16 }}
+          style={s.mt16}
           onPress={handleSaveProduct}
         />
 
@@ -1100,8 +1082,8 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
             title="Delete Product"
             icon={<IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />}
             variant="ghost"
-            style={{ marginTop: 8 }}
-            textStyle={{ color: colors.danger }}
+            style={s.mt8}
+            textStyle={s.textDanger}
             onPress={() => handleDeleteProduct(editingId, name)}
           />
         )}
@@ -1166,374 +1148,3 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  segmentedContainer: {
-    borderBottomWidth: 1,
-    paddingVertical: 8,
-  },
-  segmentedScroll: {
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  segmentBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-  },
-  segmentText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  actionHeader: {
-    marginBottom: 16,
-    gap: 10,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    height: 42,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  list: {
-    gap: 12,
-  },
-  productCard: {
-    padding: 14,
-    borderRadius: 14,
-  },
-  productHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  productName: {
-    fontSize: 15,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-  productMeta: {
-    fontSize: 12,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    gap: 24,
-    marginBottom: 12,
-  },
-  priceLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  priceVal: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 1,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingTop: 10,
-    justifyContent: 'space-around',
-  },
-  cardActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  cardActionText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  modalDesc: {
-    fontSize: 13,
-    marginBottom: 12,
-  },
-  modalBtnRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-    marginTop: 4,
-  },
-  typeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  typeBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  productThumbWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  productThumbImg: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 7,
-    resizeMode: 'cover',
-  },
-  productThumbPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  productThumbPlaceholderText: {
-    fontSize: 8,
-    fontWeight: '700',
-    marginTop: 1,
-  },
-  modalImageSection: {
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  modalImagePicker: {
-    width: '100%',
-    height: 110,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  modalImagePreview: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'contain',
-  },
-  modalImagePlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  modalImagePlaceholderText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  modalImageSubText: {
-    fontSize: 11,
-  },
-  modalRemoveImageBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 6,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  modalRemoveImageText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  barcodeInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 48,
-    paddingLeft: 12,
-    paddingRight: 4,
-  },
-  barcodeTextInput: {
-    flex: 1,
-    fontSize: 14,
-  },
-  barcodeScanBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slabRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  slabBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bomContainer: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 14,
-    marginTop: 6,
-  },
-  bomTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  bomDesc: {
-    fontSize: 11.5,
-    marginBottom: 10,
-  },
-  bomList: {
-    gap: 8,
-    marginBottom: 10,
-  },
-  bomItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  bomItemName: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  bomItemMeta: {
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  bomItemDeleteBtn: {
-    padding: 6,
-  },
-  bomEmptyText: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    marginBottom: 8,
-  },
-  bomAddSection: {
-    marginTop: 4,
-    borderTopWidth: 1,
-    paddingTop: 8,
-  },
-  bomAddLabel: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  bomCandidateScroll: {
-    gap: 6,
-    paddingBottom: 8,
-  },
-  bomCandidateChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  bomAddInputsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  cameraModalContainer: {
-    flex: 1,
-  },
-  cameraHeader: {
-    position: 'absolute',
-    top: 50,
-    left: 20,
-    right: 20,
-    zIndex: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cameraTitle: {
-    color: FIXED.white,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  cameraCloseBtn: {
-    padding: 8,
-  },
-  scannerOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scannerTargetBox: {
-    width: 260,
-    height: 160,
-    position: 'relative',
-  },
-  targetCorner: {
-    position: 'absolute',
-    width: 24,
-    height: 24,
-    borderColor: FIXED.white,
-  },
-  targetTopLeft: {
-    top: 0,
-    left: 0,
-    borderTopWidth: 3,
-    borderLeftWidth: 3,
-  },
-  targetTopRight: {
-    top: 0,
-    right: 0,
-    borderTopWidth: 3,
-    borderRightWidth: 3,
-  },
-  targetBottomLeft: {
-    bottom: 0,
-    left: 0,
-    borderBottomWidth: 3,
-    borderLeftWidth: 3,
-  },
-  targetBottomRight: {
-    bottom: 0,
-    right: 0,
-    borderBottomWidth: 3,
-    borderRightWidth: 3,
-  },
-  scannerInstructionText: {
-    color: FIXED.white,
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 24,
-    backgroundColor: FIXED.photoLabel,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-});

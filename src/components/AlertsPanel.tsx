@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
 import { Text } from './ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Invoice, type Product } from '../lib/store';
@@ -10,6 +10,8 @@ import type { BackupHealthResult } from '../lib/watchdog';
 import { ActionPill } from './ui/ActionPill';
 import { QtyStepper } from './ui/QtyStepper';
 import { IconifyIcon } from './ui/IconifyIcon';
+import { alertsPanelStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 interface Props {
   backupHealth: BackupHealthResult;
@@ -33,6 +35,7 @@ export const AlertsPanel: React.FC<Props> = ({
   onOpenInvoices,
 }) => {
   const { colors, suppliers, businessProfile, adjustStock } = useAppStore();
+  const { s } = useStyles();
   const [backingUp, setBackingUp] = useState(false);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
   const [qty, setQty] = useState('10');
@@ -69,13 +72,13 @@ export const AlertsPanel: React.FC<Props> = ({
     return (
       <View style={styles.empty}>
         <IconifyIcon name="lucide:check-circle" size={32} color={colors.success} />
-        <Text style={[styles.itemTitle, { color: colors.text }]}>All caught up</Text>
-        <Text style={[styles.itemSub, { color: colors.textSecondary }]}>No alerts need your attention.</Text>
+        <Text style={[styles.itemTitle, s.text]}>All caught up</Text>
+        <Text style={[styles.itemSub, s.textMuted]}>No alerts need your attention.</Text>
       </View>
     );
   }
 
-  const card = [styles.card, { backgroundColor: colors.surfaceElevated }];
+  const card = [styles.card, s.fillElevated];
 
   return (
     <View style={styles.container}>
@@ -83,9 +86,9 @@ export const AlertsPanel: React.FC<Props> = ({
         <View style={card}>
           <View style={styles.titleRow}>
             <IconifyIcon name="lucide:alert-triangle" size={15} color={colors.danger} />
-            <Text style={[styles.itemTitle, { color: colors.text }]}>Backup overdue</Text>
+            <Text style={[styles.itemTitle, s.text]}>Backup overdue</Text>
           </View>
-          <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.itemSub, s.textMuted]}>
             {backupHealth.hoursElapsed === Infinity
               ? 'No backup recorded yet.'
               : `Last backup was ${backupHealth.hoursElapsed} hours ago.`}
@@ -98,21 +101,21 @@ export const AlertsPanel: React.FC<Props> = ({
       )}
 
       {lowStockItems.length > 0 && (
-        <Text style={[styles.heading, { color: colors.textSecondary }]}>Low stock ({lowStockItems.length})</Text>
+        <Text style={[styles.heading, s.textMuted]}>Low stock ({lowStockItems.length})</Text>
       )}
       {lowStockItems.map((p) => (
         <View key={p.id} style={card}>
           <View style={styles.titleRow}>
-            <Text style={[styles.itemTitle, { color: colors.text, flex: 1 }]}>{p.name}</Text>
-            <Text style={[styles.count, { color: p.stockQuantity === 0 ? colors.danger : colors.warning }]}>
+            <Text style={[styles.itemTitle, s.text, s.fill]}>{p.name}</Text>
+            <Text style={[styles.count, p.stockQuantity === 0 ? s.textDanger : s.textWarning]}>
               {p.stockQuantity === 0 ? 'Out of stock' : `${p.stockQuantity} ${p.unit || 'pcs'} left`}
             </Text>
           </View>
-          <Text style={[styles.itemSub, { color: colors.textSecondary }]}>Reorder level: {p.reorderLevel}</Text>
+          <Text style={[styles.itemSub, s.textMuted]}>Reorder level: {p.reorderLevel}</Text>
           {adjustingId === p.id ? (
-            <View style={{ marginTop: 12 }}>
+            <View style={s.mt12}>
               <QtyStepper value={qty} onChange={setQty} quickAdds={[10, 50]} />
-              <View style={[styles.pills, { marginTop: 0, justifyContent: 'center' }]}>
+              <View style={[styles.pills, s.mt0, s.justifyCenter]}>
                 <ActionPill label={`Add ${parseInt(qty, 10) || 0} to Stock`} primary disabled={saving || !parseInt(qty, 10)} onPress={() => addStock(p)} />
                 <ActionPill label="Cancel" onPress={() => setAdjustingId(null)} />
               </View>
@@ -145,15 +148,15 @@ export const AlertsPanel: React.FC<Props> = ({
       ))}
 
       {pendingInvoices.length > 0 && (
-        <Text style={[styles.heading, { color: colors.textSecondary }]}>Pending invoices ({pendingInvoices.length})</Text>
+        <Text style={[styles.heading, s.textMuted]}>Pending invoices ({pendingInvoices.length})</Text>
       )}
       {pendingInvoices.map((inv) => (
         <TouchableOpacity key={inv.id} style={card} onPress={onOpenInvoices}>
           <View style={styles.titleRow}>
-            <Text style={[styles.itemTitle, { color: colors.text, flex: 1 }]}>{inv.invoiceNumber}</Text>
-            <Text style={[styles.count, { color: colors.warning }]}>₹{inv.totalAmount.toFixed(2)}</Text>
+            <Text style={[styles.itemTitle, s.text, s.fill]}>{inv.invoiceNumber}</Text>
+            <Text style={[styles.count, s.textWarning]}>₹{inv.totalAmount.toFixed(2)}</Text>
           </View>
-          <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.itemSub, s.textMuted]}>
             {inv.customerName} • {inv.date}
           </Text>
         </TouchableOpacity>
@@ -161,15 +164,3 @@ export const AlertsPanel: React.FC<Props> = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { gap: 10 },
-  empty: { alignItems: 'center', padding: 24, gap: 6 },
-  card: { borderRadius: 14, padding: 14 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  itemTitle: { fontSize: 14, fontWeight: '700' },
-  itemSub: { fontSize: 12, marginTop: 3 },
-  count: { fontSize: 13, fontWeight: '700' },
-  heading: { fontSize: 12, fontWeight: '700', marginTop: 6 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-});

@@ -5,14 +5,15 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
-  StyleSheet,
-  ViewStyle,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
+import { keyboardAwareContainerStyles as styles } from '../../styles/screens';
 
 interface Props {
   children: React.ReactNode;
-  style?: ViewStyle;
-  contentContainerStyle?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
+  contentContainerStyle?: StyleProp<ViewStyle>;
   scrollEnabled?: boolean;
   keyboardVerticalOffset?: number;
 }
@@ -48,13 +49,3 @@ export const KeyboardAwareContainer: React.FC<Props> = ({
     </KeyboardAvoidingView>
   );
 };
-
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  defaultScrollContent: {
-    flexGrow: 1,
-    paddingBottom: 40,
-  },
-});

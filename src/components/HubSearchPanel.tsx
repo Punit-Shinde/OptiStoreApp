@@ -2,10 +2,8 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   ScrollView,
   Animated,
-  Dimensions,
   Platform,
   StatusBar,
 } from 'react-native';
@@ -16,8 +14,8 @@ import { Badge } from './ui/Badge';
 import { type PrimaryTab, type HubSubRoute } from '../navigation/AppNavigator';
 import { useAppStore } from '../lib/store';
 import { useStyles } from '../styles/useStyles';
+import { hubSearchPanelStyles as styles } from '../styles/screens';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export interface HubSearchItem {
   id: string;
@@ -59,8 +57,6 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  const primaryContrast = colors.onPrimary;
 
   // Animation when activating search
   useEffect(() => {
@@ -111,7 +107,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         id: 'staff-advance',
         category: 'Team',
         title: 'Salary Advance Payout',
-        breadcrumb: 'Staff & Payroll > Disburse Advance',
+        breadcrumb: 'Staff & Payroll > Pay Advance',
         desc: 'Record cash advances and deductions from upcoming payroll',
         icon: 'lucide:banknote',
         keywords: ['advance', 'loan', 'salary advance', 'payout', 'deduction', 'cash advance'],
@@ -143,7 +139,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       {
         id: 'inv-inward-scan',
         category: 'Inventory',
-        title: 'Inward Stock Scanner (Bill OCR)',
+        title: 'Scan Supplier Bill',
         breadcrumb: 'Inventory > Scan Inward Stock',
         desc: 'Scan supplier invoices to automatically restock catalog',
         icon: 'lucide:file-scan',
@@ -289,7 +285,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         category: 'Finance',
         title: 'Profit & Loss (P&L) Statement',
         breadcrumb: 'Accounting & P&L > Income Statement',
-        desc: 'Live revenue, COGS, gross margin & net operating profit',
+        desc: 'Sales, cost of goods and profit',
         icon: 'lucide:calculator',
         keywords: ['pnl', 'profit', 'loss', 'revenue', 'margins', 'gross profit', 'net income', 'financial report'],
         isPopular: true,
@@ -471,30 +467,27 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         style={[
           styles.bottomSearchTrigger,
           s.shadowDropdown,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.cardBorder,
-          },
+          s.fillSurface, s.line,
         ]}
         activeOpacity={0.85}
         onPress={() => setIsSearchActive(true)}
       >
-        <View style={[styles.searchIconBubble, { backgroundColor: colors.primaryLight }]}>
+        <View style={[styles.searchIconBubble, s.softPrimary]}>
           <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.primary} />
         </View>
 
         <View style={styles.searchTriggerTextWrap}>
-          <Text style={[styles.searchTriggerTitle, { color: colors.text }]}>
+          <Text style={[styles.searchTriggerTitle, s.text]}>
             Quick Search & Action Command
           </Text>
-          <Text style={[styles.searchTriggerSub, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.searchTriggerSub, s.textMuted]} numberOfLines={1}>
             Search any option e.g. Add Staff, GST, Inward Stock, Backup...
           </Text>
         </View>
 
-        <View style={[styles.searchShortcutPill, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+        <View style={[styles.searchShortcutPill, s.fillInput, s.line]}>
           <IconifyIcon name="lucide:sparkles" size={11} color={colors.primary} />
-          <Text style={[styles.searchShortcutText, { color: colors.text }]}>Find</Text>
+          <Text style={[styles.searchShortcutText, s.text]}>Find</Text>
         </View>
       </TouchableOpacity>
     );
@@ -504,14 +497,14 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
    * 2. ACTIVE SEARCH STATE: Full Hub Search Panel with Top Search Bar
    * ========================================================================== */
   return (
-    <Animated.View style={[styles.activePanelContainer, { backgroundColor: colors.background, opacity: fadeAnim }]}>
+    <Animated.View style={[styles.activePanelContainer, s.fillCanvas, s.dimmed]}>
       {/* Top Search Header Bar */}
-      <View style={[styles.topSearchBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <View style={[styles.topSearchInputWrapper, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+      <View style={[styles.topSearchBar, s.fillSurface, s.lineBottom]}>
+        <View style={[styles.topSearchInputWrapper, s.fillInput, s.line]}>
           <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
           <TextInput
             ref={inputRef}
-            style={[styles.topSearchInput, { color: colors.text }]}
+            style={[styles.topSearchInput, s.text]}
             placeholder={t.search.placeholder}
             placeholderTextColor={colors.textTertiary}
             value={searchQuery}
@@ -528,7 +521,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         </View>
 
         <TouchableOpacity onPress={handleCloseSearch} style={styles.cancelSearchBtn}>
-          <Text style={[styles.cancelSearchText, { color: colors.primary }]}>Cancel</Text>
+          <Text style={[styles.cancelSearchText, s.textPrimary]}>Cancel</Text>
         </TouchableOpacity>
       </View>
 
@@ -547,10 +540,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                 key={cat}
                 style={[
                   styles.categoryChip,
-                  {
-                    backgroundColor: isActive ? colors.primary : colors.surface,
-                    borderColor: isActive ? colors.primary : colors.border,
-                  },
+                  isActive ? [s.fillPrimary, s.linePrimary] : [s.fillSurface, s.line],
                 ]}
                 activeOpacity={0.7}
                 onPress={() => setSelectedCategory(cat)}
@@ -558,10 +548,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                 <Text
                   style={[
                     styles.categoryChipText,
-                    {
-                      color: isActive ? primaryContrast : colors.textSecondary,
-                      fontWeight: isActive ? '800' : '600',
-                    },
+                    isActive ? [s.textOnPrimary, s.weight800] : [s.textMuted, s.weight600],
                   ]}
                 >
                   {cat}
@@ -574,12 +561,12 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 
       {/* Results Header Status */}
       <View style={styles.resultsHeaderRow}>
-        <Text style={[styles.resultsCountText, { color: colors.textSecondary }]}>
+        <Text style={[styles.resultsCountText, s.textMuted]}>
           {searchQuery ? `${filteredResults.length} Matching Actions & Settings` : 'Recommended & Quick Actions'}
         </Text>
         {searchQuery ? (
           <TouchableOpacity onPress={handleClearSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text style={[styles.resetSearchText, { color: colors.primary }]}>Reset</Text>
+            <Text style={[styles.resetSearchText, s.textPrimary]}>Reset</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -593,11 +580,11 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       >
         {filteredResults.length === 0 ? (
           <View style={styles.emptyResultsWrap}>
-            <View style={[styles.emptyIconCircle, { backgroundColor: colors.inputBg }]}>
+            <View style={[styles.emptyIconCircle, s.fillInput]}>
               <IconifyIcon name="bitcoin-icons:search-outline" size={32} color={colors.textTertiary} />
             </View>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Matching Options</Text>
-            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+            <Text style={[styles.emptyTitle, s.text]}>No Matching Options</Text>
+            <Text style={[styles.emptySub, s.textMuted]}>
               We couldn't find anything matching "{searchQuery}". Try searching for keywords like "staff", "product", "gst", "backup", or "theme".
             </Text>
           </View>
@@ -607,16 +594,13 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
               key={item.id}
               style={[
                 styles.resultCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.cardBorder,
-                },
+                s.fillSurface, s.line,
               ]}
               activeOpacity={0.75}
               onPress={() => handleSelectResult(item)}
             >
               {/* Left Icon */}
-              <View style={[styles.resultIconWrap, { backgroundColor: colors.primaryLight }]}>
+              <View style={[styles.resultIconWrap, s.softPrimary]}>
                 <IconifyIcon name={item.icon} size={20} color={colors.primary} />
               </View>
 
@@ -624,23 +608,23 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
               <View style={styles.resultMainContent}>
                 {/* Breadcrumb Row */}
                 <View style={styles.breadcrumbRow}>
-                  <Text style={[styles.breadcrumbText, { color: colors.primary }]} numberOfLines={1}>
+                  <Text style={[styles.breadcrumbText, s.textPrimary]} numberOfLines={1}>
                     {item.breadcrumb}
                   </Text>
                   <Badge label={item.category} variant="neutral" />
                 </View>
 
                 {/* Title */}
-                <Text style={[styles.resultTitle, { color: colors.text }]}>{item.title}</Text>
+                <Text style={[styles.resultTitle, s.text]}>{item.title}</Text>
 
                 {/* Description */}
-                <Text style={[styles.resultDesc, { color: colors.textSecondary }]} numberOfLines={2}>
+                <Text style={[styles.resultDesc, s.textMuted]} numberOfLines={2}>
                   {item.desc}
                 </Text>
               </View>
 
               {/* Right Arrow */}
-              <View style={[styles.resultArrowWrap, { backgroundColor: colors.inputBg }]}>
+              <View style={[styles.resultArrowWrap, s.fillInput]}>
                 <IconifyIcon name="lucide:arrow-right" size={14} color={colors.textSecondary} />
               </View>
             </TouchableOpacity>
@@ -650,224 +634,3 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
     </Animated.View>
   );
 };
-
-const styles = StyleSheet.create({
-  // 1. Idle Bottom Search Trigger
-  bottomSearchTrigger: {
-    marginHorizontal: 16,
-    marginTop: 14,
-    marginBottom: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    elevation: 3,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
-  searchIconBubble: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchTriggerTextWrap: {
-    flex: 1,
-  },
-  searchTriggerTitle: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  searchTriggerSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  searchShortcutPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  searchShortcutText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-
-  // 2. Active Search Panel
-  activePanelContainer: {
-    flex: 1,
-  },
-  topSearchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 10,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    gap: 10,
-  },
-  topSearchInputWrapper: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  topSearchInput: {
-    flex: 1,
-    fontSize: 13.5,
-    fontWeight: '600',
-    padding: 0,
-  },
-  clearBtn: {
-    padding: 4,
-  },
-  cancelSearchBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  cancelSearchText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  categoryScrollWrap: {
-    height: 46,
-    flexGrow: 0,
-    flexShrink: 0,
-    justifyContent: 'center',
-    marginVertical: 4,
-  },
-  categoryScrollView: {
-    flexGrow: 0,
-    height: 38,
-  },
-  categoryChipsContainer: {
-    paddingHorizontal: 14,
-    paddingVertical: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  categoryChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  categoryChipText: {
-    fontSize: 12,
-  },
-  resultsHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 8,
-  },
-  resultsCountText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  resetSearchText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  resultsScrollView: {
-    flex: 1,
-  },
-  resultsContentContainer: {
-    paddingHorizontal: 14,
-    paddingBottom: Platform.OS === 'android' ? 56 : 28,
-    gap: 10,
-  },
-  resultCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-  },
-  resultIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resultMainContent: {
-    flex: 1,
-  },
-  breadcrumbRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 3,
-  },
-  breadcrumbText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    letterSpacing: 0.1,
-    flex: 1,
-    marginRight: 8,
-  },
-  resultTitle: {
-    fontSize: 14.5,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  resultDesc: {
-    fontSize: 12,
-    marginTop: 3,
-    lineHeight: 16,
-  },
-  resultArrowWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyResultsWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 24,
-  },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  emptySub: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-});

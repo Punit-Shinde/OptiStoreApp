@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -15,6 +14,7 @@ import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
 import { executeSafeCloudBackup } from '../lib/backupEngine';
 import { useStyles } from '../styles/useStyles';
+import { cashRegisterStyles as styles } from '../styles/screens';
 
 interface CashMovement {
   id: string;
@@ -381,7 +381,7 @@ export const CashRegisterScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -390,7 +390,7 @@ export const CashRegisterScreen: React.FC = () => {
       <View style={styles.moduleHeader}>
         <View style={styles.titleRow}>
           <IconifyIcon name="lucide:wallet" size={24} color={colors.text} />
-          <Text style={[styles.moduleTitle, { color: colors.text }]}>Cash Register & Drawer</Text>
+          <Text style={[styles.moduleTitle, s.text]}>Cash Register & Drawer</Text>
         </View>
         <Badge
           label={activeShift ? t.register.shiftActive : t.register.noShift}
@@ -399,50 +399,50 @@ export const CashRegisterScreen: React.FC = () => {
       </View>
 
       {!activeShift ? (
-        <Card style={[styles.noShiftCard, { backgroundColor: colors.card }]}>
+        <Card style={[styles.noShiftCard, s.fillCard]}>
           <IconifyIcon name="lucide:lock" size={36} color={colors.textSecondary} />
-          <Text style={[styles.noShiftTitle, { color: colors.text }]}>No Open Cash Register Shift</Text>
-          <Text style={[styles.noShiftSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.noShiftTitle, s.text]}>No Open Cash Register Shift</Text>
+          <Text style={[styles.noShiftSub, s.textMuted]}>
             Open a counter session with an opening float to begin logging cash sales, petty expenses, and drawer payouts.
           </Text>
           <Button
             title={t.register.openShiftBtn}
             variant="primary"
-            style={{ marginTop: 16 }}
+            style={s.mt16}
             onPress={() => setOpenShiftModalVisible(true)}
           />
         </Card>
       ) : (
         <>
           {/* CURRENT CASH POSITION CARD - High Contrast & Monochromatic */}
-          <Card style={[styles.cashCard, { backgroundColor: colors.card }]}>
+          <Card style={[styles.cashCard, s.fillCard]}>
             <View style={styles.cardHeaderRow}>
-              <Text style={[styles.cashCardTitle, { color: colors.textSecondary }]}>CURRENT CASH IN DRAWER</Text>
-              <Text style={[styles.cardHeaderTime, { color: colors.textTertiary }]}>
+              <Text style={[styles.cashCardTitle, s.textMuted]}>CURRENT CASH IN DRAWER</Text>
+              <Text style={[styles.cardHeaderTime, s.textFaint]}>
                 Since {new Date(activeShift.opened_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </Text>
             </View>
 
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Opening Float:</Text>
-              <Text style={[styles.cashVal, { color: colors.text }]}>{formatRupees(openingPaise)}</Text>
+              <Text style={[styles.cashLabel, s.textMuted]}>├─ Opening Float:</Text>
+              <Text style={[styles.cashVal, s.text]}>{formatRupees(openingPaise)}</Text>
             </View>
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Cash Sales (POS):</Text>
-              <Text style={[styles.cashVal, { color: colors.text }]}>+{formatRupees(cashSalesPaise)}</Text>
+              <Text style={[styles.cashLabel, s.textMuted]}>├─ Cash Sales (POS):</Text>
+              <Text style={[styles.cashVal, s.text]}>+{formatRupees(cashSalesPaise)}</Text>
             </View>
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Float Additions (Cash In):</Text>
-              <Text style={[styles.cashVal, { color: colors.text }]}>+{formatRupees(totalInPaise)}</Text>
+              <Text style={[styles.cashLabel, s.textMuted]}>├─ Float Additions (Cash In):</Text>
+              <Text style={[styles.cashVal, s.text]}>+{formatRupees(totalInPaise)}</Text>
             </View>
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { color: colors.textSecondary }]}>├─ Payouts & Expenses (Cash Out):</Text>
-              <Text style={[styles.cashVal, { color: colors.textSecondary }]}>-{formatRupees(totalOutPaise)}</Text>
+              <Text style={[styles.cashLabel, s.textMuted]}>├─ Payouts & Expenses (Cash Out):</Text>
+              <Text style={[styles.cashVal, s.textMuted]}>-{formatRupees(totalOutPaise)}</Text>
             </View>
-            <View style={[styles.cashDivider, { backgroundColor: colors.border }]} />
+            <View style={[styles.cashDivider, s.fillBorder]} />
             <View style={styles.cashRow}>
-              <Text style={[styles.cashLabel, { color: colors.text, fontWeight: '800', fontSize: 14 }]}>└─ {t.register.expectedCash}:</Text>
-              <Text style={[styles.cashVal, { color: colors.text, fontWeight: '900', fontSize: 20 }]}>
+              <Text style={[styles.cashLabel, s.text, s.weight800, s.size14]}>└─ {t.register.expectedCash}:</Text>
+              <Text style={[styles.cashVal, s.text, s.weight800, s.size20]}>
                 {formatRupees(expectedCashPaise)}
               </Text>
             </View>
@@ -453,9 +453,7 @@ export const CashRegisterScreen: React.FC = () => {
             <TouchableOpacity
               style={[
                 styles.actionBtn,
-                {
-                  backgroundColor: colors.card,
-                },
+                s.fillCard,
               ]}
               activeOpacity={0.7}
               onPress={() => setCashInModalVisible(true)}
@@ -464,16 +462,14 @@ export const CashRegisterScreen: React.FC = () => {
                 <View style={[styles.actionDot, s.fillSuccess]} />
                 <IconifyIcon name="lucide:arrow-down-circle" size={18} color={colors.text} />
               </View>
-              <Text style={[styles.actionBtnText, { color: colors.text }]}>Cash In</Text>
-              <Text style={[styles.actionBtnSub, { color: colors.textSecondary }]}>+ Float</Text>
+              <Text style={[styles.actionBtnText, s.text]}>Cash In</Text>
+              <Text style={[styles.actionBtnSub, s.textMuted]}>+ Float</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
                 styles.actionBtn,
-                {
-                  backgroundColor: colors.card,
-                },
+                s.fillCard,
               ]}
               activeOpacity={0.7}
               onPress={() => setCashOutModalVisible(true)}
@@ -482,41 +478,39 @@ export const CashRegisterScreen: React.FC = () => {
                 <View style={[styles.actionDot, s.fillDanger]} />
                 <IconifyIcon name="lucide:arrow-up-circle" size={18} color={colors.text} />
               </View>
-              <Text style={[styles.actionBtnText, { color: colors.text }]}>Cash Out</Text>
-              <Text style={[styles.actionBtnSub, { color: colors.textSecondary }]}>- Expense / Draw</Text>
+              <Text style={[styles.actionBtnText, s.text]}>Cash Out</Text>
+              <Text style={[styles.actionBtnSub, s.textMuted]}>- Expense / Draw</Text>
             </TouchableOpacity>
           </View>
 
           {/* Kept on its own row so it is not tapped by mistake while logging cash */}
           <TouchableOpacity
-            style={[styles.closeShiftBtn, { borderColor: colors.textTertiary }]}
+            style={[styles.closeShiftBtn, s.lineStrong]}
             activeOpacity={0.7}
             onPress={() => setReconcileModalVisible(true)}
           >
             <IconifyIcon name="lucide:check-square" size={18} color={colors.text} />
-            <Text style={[styles.actionBtnText, { color: colors.text }]}>{t.register.reconcileBtn}</Text>
+            <Text style={[styles.actionBtnText, s.text]}>{t.register.reconcileBtn}</Text>
           </TouchableOpacity>
 
           {/* CASH MOVEMENTS LOG */}
-          <Card style={[styles.txnsCard, { backgroundColor: colors.card }]}>
+          <Card style={[styles.txnsCard, s.fillCard]}>
             <View style={styles.txnsHeader}>
-              <Text style={[styles.txnsTitle, { color: colors.text }]}>Today's Cash Movements</Text>
+              <Text style={[styles.txnsTitle, s.text]}>Today's Cash Movements</Text>
               <Badge label={`${movements.length} logged`} variant="neutral" />
             </View>
 
             {movements.length === 0 ? (
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              <Text style={[styles.emptyText, s.textMuted]}>
                 No cash movements logged yet for this shift.
               </Text>
             ) : (
               movements.map((txn) => (
-                <View key={txn.id} style={[styles.txnRow, { borderBottomColor: colors.border }]}>
+                <View key={txn.id} style={[styles.txnRow, s.lineBottom]}>
                   <View
                     style={[
                       styles.typeIconWrap,
-                      {
-                        backgroundColor: colors.surfaceElevated,
-                      },
+                      s.fillElevated,
                     ]}
                   >
                     <IconifyIcon
@@ -526,24 +520,24 @@ export const CashRegisterScreen: React.FC = () => {
                     />
                   </View>
 
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={[styles.txnCategory, { color: colors.text }]}>{txn.category}</Text>
-                    <Text style={[styles.txnDesc, { color: colors.textSecondary }]} numberOfLines={1}>
+                  <View style={[s.fill, s.ml10]}>
+                    <Text style={[styles.txnCategory, s.text]}>{txn.category}</Text>
+                    <Text style={[styles.txnDesc, s.textMuted]} numberOfLines={1}>
                       {txn.notes}
                     </Text>
                   </View>
 
-                  <View style={{ alignItems: 'flex-end' }}>
+                  <View style={s.alignEnd}>
                     <Text
                       style={[
                         styles.txnAmount,
-                        { color: colors.text },
+                        s.text,
                       ]}
                     >
                       {txn.type === 'in' ? '+' : '-'}
                       {formatRupees(txn.amountPaise)}
                     </Text>
-                    <Text style={[styles.txnTime, { color: colors.textTertiary }]}>
+                    <Text style={[styles.txnTime, s.textFaint]}>
                       {new Date(txn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </Text>
                   </View>
@@ -570,7 +564,7 @@ export const CashRegisterScreen: React.FC = () => {
         <Button
           title="Confirm & Open Drawer"
           variant="primary"
-          style={{ marginTop: 12 }}
+          style={s.mt12}
           onPress={handleOpenShift}
         />
       </Modal>
@@ -597,7 +591,7 @@ export const CashRegisterScreen: React.FC = () => {
         <Button
           title="Add Cash In"
           variant="primary"
-          style={{ marginTop: 12 }}
+          style={s.mt12}
           onPress={handleAddCashIn}
         />
       </Modal>
@@ -616,22 +610,18 @@ export const CashRegisterScreen: React.FC = () => {
           placeholder="200.00"
         />
 
-        <Text style={[styles.formLabel, { color: colors.text }]}>Classification</Text>
+        <Text style={[styles.formLabel, s.text]}>Classification</Text>
         <View style={styles.categoryPills}>
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'EXPENSE' && { backgroundColor: colors.primary },
-              { borderColor: colors.border },
+              cashOutCategory === 'EXPENSE' && s.fillPrimary,
+              s.line,
             ]}
             onPress={() => setCashOutCategory('EXPENSE')}
           >
             <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '700',
-                color: cashOutCategory === 'EXPENSE' ? colors.onPrimary : colors.text,
-              }}
+              style={[s.size12, s.weight700, cashOutCategory === 'EXPENSE' ? s.textOnPrimary : s.text]}
             >
               Store Expense (Tea/Fuel/Supplies) → P&L Expense
             </Text>
@@ -640,17 +630,13 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'CASH_FLOAT' && { backgroundColor: colors.primary },
-              { borderColor: colors.border },
+              cashOutCategory === 'CASH_FLOAT' && s.fillPrimary,
+              s.line,
             ]}
             onPress={() => setCashOutCategory('CASH_FLOAT')}
           >
             <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '700',
-                color: cashOutCategory === 'CASH_FLOAT' ? colors.onPrimary : colors.text,
-              }}
+              style={[s.size12, s.weight700, cashOutCategory === 'CASH_FLOAT' ? s.textOnPrimary : s.text]}
             >
               Owner Drawing / Bank Deposit → Balance Sheet Equity
             </Text>
@@ -666,7 +652,7 @@ export const CashRegisterScreen: React.FC = () => {
         <Button
           title="Record Outflow"
           variant="primary"
-          style={{ marginTop: 12 }}
+          style={s.mt12}
           onPress={handleAddCashOut}
         />
       </Modal>
@@ -677,21 +663,21 @@ export const CashRegisterScreen: React.FC = () => {
         title="Reconcile & Close Shift"
         onClose={() => setReconcileModalVisible(false)}
       >
-        <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView style={s.maxH460} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Expected vs Counted Summary Banner */}
           <View
             style={[
               styles.reconcileSummaryBox,
-              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              s.fillElevated, s.line,
             ]}
           >
             <View style={styles.summaryCol}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.register.expectedCash.toUpperCase()}</Text>
-              <Text style={[styles.summaryVal, { color: colors.text }]}>{formatRupees(expectedCashPaise)}</Text>
+              <Text style={[styles.summaryLabel, s.textMuted]}>{t.register.expectedCash.toUpperCase()}</Text>
+              <Text style={[styles.summaryVal, s.text]}>{formatRupees(expectedCashPaise)}</Text>
             </View>
-            <View style={[styles.summaryCol, { alignItems: 'flex-end' }]}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.register.actualCounted.toUpperCase()}</Text>
-              <Text style={[styles.summaryVal, { color: colors.text, fontWeight: '900' }]}>
+            <View style={[styles.summaryCol, s.alignEnd]}>
+              <Text style={[styles.summaryLabel, s.textMuted]}>{t.register.actualCounted.toUpperCase()}</Text>
+              <Text style={[styles.summaryVal, s.text, s.weight800]}>
                 ₹{totalCountedRupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </Text>
             </View>
@@ -728,14 +714,7 @@ export const CashRegisterScreen: React.FC = () => {
             <Text
               style={[
                 styles.varianceText,
-                {
-                  color:
-                    liveVariancePaise === 0
-                      ? colors.success
-                      : liveVariancePaise < 0
-                      ? colors.danger
-                      : colors.warning,
-                },
+                liveVariancePaise === 0 ? s.textSuccess : liveVariancePaise < 0 ? s.textDanger : s.textWarning,
               ]}
             >
               {liveVariancePaise === 0
@@ -747,7 +726,7 @@ export const CashRegisterScreen: React.FC = () => {
           </View>
 
           {/* Denomination Rows Header */}
-          <Text style={[styles.denomSectionHeader, { color: colors.textSecondary }]}>
+          <Text style={[styles.denomSectionHeader, s.textMuted]}>
             PHYSICAL NOTES & COINS COUNT
           </Text>
 
@@ -755,24 +734,20 @@ export const CashRegisterScreen: React.FC = () => {
             const count = parseInt(denomCounts[denom], 10) || 0;
             const subtotal = count * denom;
             return (
-              <View key={denom} style={[styles.denomRow, { borderBottomColor: colors.border }]}>
+              <View key={denom} style={[styles.denomRow, s.lineBottom]}>
                 <View
                   style={[
                     styles.denomPill,
-                    { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                    s.fillElevated, s.line,
                   ]}
                 >
-                  <Text style={[styles.denomLabel, { color: colors.text }]}>₹{denom}</Text>
+                  <Text style={[styles.denomLabel, s.text]}>₹{denom}</Text>
                 </View>
-                <Text style={[styles.multiplySymbol, { color: colors.textSecondary }]}>×</Text>
+                <Text style={[styles.multiplySymbol, s.textMuted]}>×</Text>
                 <TextInput
                   style={[
                     styles.denomInput,
-                    {
-                      backgroundColor: colors.surfaceElevated,
-                      borderColor: colors.border,
-                      color: colors.text,
-                    },
+                    s.fillElevated, s.line, s.text,
                   ]}
                   keyboardType="number-pad"
                   placeholder="0"
@@ -783,8 +758,8 @@ export const CashRegisterScreen: React.FC = () => {
                     setDenomCounts((prev) => ({ ...prev, [denom]: clean }));
                   }}
                 />
-                <Text style={[styles.equalsSymbol, { color: colors.textSecondary }]}>=</Text>
-                <Text style={[styles.denomSubtotal, { color: colors.text }]}>
+                <Text style={[styles.equalsSymbol, s.textMuted]}>=</Text>
+                <Text style={[styles.denomSubtotal, s.text]}>
                   ₹{subtotal.toLocaleString('en-IN')}
                 </Text>
               </View>
@@ -792,24 +767,20 @@ export const CashRegisterScreen: React.FC = () => {
           })}
 
           {/* Loose Coins Row */}
-          <View style={[styles.denomRow, { borderBottomColor: colors.border }]}>
+          <View style={[styles.denomRow, s.lineBottom]}>
             <View
               style={[
                 styles.denomPill,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                s.fillElevated, s.line,
               ]}
             >
-              <Text style={[styles.denomLabel, { color: colors.text }]}>Coins (₹)</Text>
+              <Text style={[styles.denomLabel, s.text]}>Coins (₹)</Text>
             </View>
-            <Text style={[styles.multiplySymbol, { color: colors.textSecondary }]}>loose</Text>
+            <Text style={[styles.multiplySymbol, s.textMuted]}>loose</Text>
             <TextInput
               style={[
                 styles.denomInput,
-                {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
+                s.fillElevated, s.line, s.text,
               ]}
               keyboardType="decimal-pad"
               placeholder="0.00"
@@ -820,8 +791,8 @@ export const CashRegisterScreen: React.FC = () => {
                 setDenomCounts((prev) => ({ ...prev, coins: clean }));
               }}
             />
-            <Text style={[styles.equalsSymbol, { color: colors.textSecondary }]}>=</Text>
-            <Text style={[styles.denomSubtotal, { color: colors.text }]}>
+            <Text style={[styles.equalsSymbol, s.textMuted]}>=</Text>
+            <Text style={[styles.denomSubtotal, s.text]}>
               ₹{coinsRupees.toFixed(2)}
             </Text>
           </View>
@@ -829,7 +800,7 @@ export const CashRegisterScreen: React.FC = () => {
           <Button
             title={t.register.reconcileBtn}
             variant="primary"
-            style={{ marginTop: 20, marginBottom: 16 }}
+            style={[s.mt20, s.mb16]}
             onPress={handleReconcileShift}
           />
         </ScrollView>
@@ -837,276 +808,3 @@ export const CashRegisterScreen: React.FC = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  moduleHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  moduleTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  noShiftCard: {
-    padding: 24,
-    alignItems: 'center',
-    borderRadius: 16,
-  },
-  noShiftTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    marginTop: 12,
-  },
-  noShiftSub: {
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  cashCard: {
-    padding: 16,
-    borderRadius: 16,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  cashCardTitle: {
-    ...eyebrow,
-  },
-  cardHeaderTime: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  cashRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginVertical: 3,
-  },
-  cashLabel: {
-    fontSize: 13,
-    fontFamily: 'monospace',
-  },
-  cashVal: {
-    fontSize: 14,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-  },
-  cashDivider: {
-    height: 1,
-    marginVertical: 10,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  actionBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  closeShiftBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 8,
-    paddingVertical: 13,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  actionBtnHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 2,
-  },
-  actionDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  actionBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  actionBtnSub: {
-    fontSize: 10,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  txnsCard: {
-    padding: 14,
-    borderRadius: 14,
-  },
-  txnsHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  txnsTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  emptyText: {
-    fontSize: 13,
-    textAlign: 'center',
-    paddingVertical: 16,
-  },
-  txnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-  },
-  typeIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  txnCategory: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  txnDesc: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  txnAmount: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  txnTime: {
-    fontSize: 10.5,
-    marginTop: 2,
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  categoryPills: {
-    gap: 6,
-    marginBottom: 12,
-  },
-  catChip: {
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  reconcileSummaryBox: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  summaryCol: {
-    flex: 1,
-    gap: 2,
-  },
-  summaryLabel: {
-    ...eyebrow,
-  },
-  summaryVal: {
-    fontSize: 15,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  varianceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 14,
-  },
-  varianceText: {
-    fontSize: 12,
-    fontWeight: '700',
-    flex: 1,
-  },
-  denomSectionHeader: {
-    ...eyebrow,
-    marginBottom: 8,
-    marginTop: 4,
-  },
-  denomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    gap: 8,
-  },
-  denomPill: {
-    width: 68,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  denomLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  multiplySymbol: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  denomInput: {
-    flex: 1,
-    height: 38,
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    fontSize: 14,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-  },
-  equalsSymbol: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  denomSubtotal: {
-    width: 80,
-    textAlign: 'right',
-    fontSize: 13.5,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-});

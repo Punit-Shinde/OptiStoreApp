@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, PanResponder } from 'react-native';
+import { View, PanResponder } from 'react-native';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
 import { BillingScreen } from './BillingScreen';
 import { InvoicesScreen } from './InvoicesScreen';
+import { pOSStyles as styles } from '../styles/screens';
+import { useStyles } from '../styles/useStyles';
 
 export type POSSegment = 'billing' | 'invoices';
 
@@ -15,6 +17,7 @@ interface POSScreenProps {
 
 export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
   const { colors, invoices } = useAppStore();
+  const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
 
   return (
     <View
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       {...panResponder.panHandlers}
     >
       <Tabs
@@ -81,7 +84,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
       />
 
       {/* Render Active Subpage Viewport */}
-      <View style={{ flex: 1 }}>
+      <View style={s.fill}>
         {activeSegment === 'billing' ? (
           <BillingScreen />
         ) : (
@@ -91,9 +94,3 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});

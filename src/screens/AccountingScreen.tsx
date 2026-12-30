@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Tabs } from '../components/ui/Tabs';
@@ -7,7 +7,6 @@ import { SeriesChart } from '../components/ui/Charts';
 import { loadMonthlyAccounts, type MonthlyAccounts } from '../lib/salesSeries';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../styles/global';
 import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -20,6 +19,7 @@ import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
 import { useStyles } from '../styles/useStyles';
+import { accountingStyles as styles } from '../styles/screens';
 
 type PeriodOption = 'today' | 'mtd' | 'ytd' | 'all';
 
@@ -352,15 +352,15 @@ export const AccountingScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
       {/* Header Bar */}
       <View style={styles.headerRow}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:calculator" size={24} color={colors.text} />
-          <Text style={[styles.title, { color: colors.text }]}>Accounting & P&L</Text>
+          <Text style={[styles.title, s.text]}>Accounting & P&L</Text>
         </View>
         <Button
           title="+ Log Expense"
@@ -382,20 +382,18 @@ export const AccountingScreen: React.FC = () => {
       />
 
       {isLoading && (
-        <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 8 }} />
+        <ActivityIndicator size="small" color={colors.primary} style={s.mv8} />
       )}
 
       {/* 2. 📊 P&L EXECUTIVE SUMMARY - High Contrast Monochromatic Card */}
       <Card
         style={[
           styles.summaryCard,
-          {
-            backgroundColor: colors.card,
-          },
+          s.fillCard,
         ]}
       >
         <View style={styles.cardHeaderRow}>
-          <Text style={[styles.cardHeaderTitle, { color: colors.textSecondary }]}>
+          <Text style={[styles.cardHeaderTitle, s.textMuted]}>
             PROFIT & LOSS STATEMENT
           </Text>
           <Badge
@@ -411,32 +409,32 @@ export const AccountingScreen: React.FC = () => {
             variant="neutral"
           />
         </View>
-        <Text style={[styles.cardSubTitle, { color: colors.textTertiary }]}>
+        <Text style={[styles.cardSubTitle, s.textFaint]}>
           Calculated from your completed sales and expenses
         </Text>
 
         {/* Gross Sales */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t.accounting?.totalSales || (language === 'hinglish' ? 'Kul Bikri (Sales)' : 'Total Sales')} (excl. GST):</Text>
-          <Text style={[styles.metricVal, { color: colors.text }]}>{formatRupees(grossRevenuePaise)}</Text>
+          <Text style={[styles.metricLabel, s.textMuted]}>{t.accounting?.totalSales || (language === 'hinglish' ? 'Kul Bikri (Sales)' : 'Total Sales')} (excl. GST):</Text>
+          <Text style={[styles.metricVal, s.text]}>{formatRupees(grossRevenuePaise)}</Text>
         </View>
 
         {/* COGS */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Less: {t.accounting?.purchaseCost || (language === 'hinglish' ? 'Kharid Lagat (COGS)' : 'Purchase Cost')}:</Text>
-          <Text style={[styles.metricVal, { color: colors.textSecondary }]}>-{formatRupees(cogsPaise)}</Text>
+          <Text style={[styles.metricLabel, s.textMuted]}>Less: {t.accounting?.purchaseCost || (language === 'hinglish' ? 'Kharid Lagat' : 'Purchase Cost')}:</Text>
+          <Text style={[styles.metricVal, s.textMuted]}>-{formatRupees(cogsPaise)}</Text>
         </View>
 
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <View style={[styles.divider, s.fillBorder]} />
 
         {/* Gross Operating Profit */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { fontWeight: '800', color: colors.text }]}>
+          <Text style={[styles.metricLabel, s.weight800, s.text]}>
             Gross Operating Profit:
           </Text>
-          <Text style={[styles.metricVal, { color: colors.text, fontWeight: '800' }]}>
+          <Text style={[styles.metricVal, s.text, s.weight800]}>
             {formatRupees(grossProfitPaise)}{' '}
-            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
+            <Text style={[s.size11, s.weight700, s.textMuted]}>
               ({grossMargin}%)
             </Text>
           </Text>
@@ -444,45 +442,41 @@ export const AccountingScreen: React.FC = () => {
 
         {/* General Expenses */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.metricLabel, s.textMuted]}>
             Less: {language === 'hinglish' ? 'Dukaan ke Kharche' : (t.accounting?.operatingExpenses || 'Operating Expenses')}:
           </Text>
-          <Text style={[styles.metricVal, { color: colors.textSecondary }]}>
+          <Text style={[styles.metricVal, s.textMuted]}>
             -{formatRupees(generalExpensesPaise)}
           </Text>
         </View>
 
         {/* Staff Wages & Payroll */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+          <Text style={[styles.metricLabel, s.textMuted]}>
             Less: Staff Wages & Payroll:
           </Text>
-          <Text style={[styles.metricVal, { color: colors.textSecondary }]}>
+          <Text style={[styles.metricVal, s.textMuted]}>
             -{formatRupees(salaryExpensesPaise)}
           </Text>
         </View>
 
-        <View style={[styles.divider, { backgroundColor: colors.border, height: 1.5 }]} />
+        <View style={[styles.divider, s.fillBorder, s.h1_5]} />
 
         {/* Net Bottom-Line Profit */}
         <View style={styles.metricRow}>
           <View>
-            <Text style={[styles.metricLabel, { fontWeight: '900', fontSize: 14, color: colors.text }]}>
+            <Text style={[styles.metricLabel, s.weight800, s.size14, s.text]}>
               {language === 'hinglish' ? 'Asli Munafa (In-Hand Profit)' : (t.accounting?.netProfit || 'Net Profit')}:
             </Text>
-            <Text style={{ fontSize: 11, color: colors.textTertiary, marginTop: 1 }}>
+            <Text style={[s.size11, s.textFaint, s.mt1]}>
               Net Margin: {netMargin}%
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <View style={[s.alignEnd, s.gap4]}>
             <Text
               style={[
                 styles.metricVal,
-                {
-                  color: colors.text,
-                  fontWeight: '900',
-                  fontSize: 19,
-                },
+                s.text, s.weight800, s.size19,
               ]}
             >
               {formatRupees(netProfitPaise)}
@@ -498,7 +492,7 @@ export const AccountingScreen: React.FC = () => {
               <Text
                 style={[
                   styles.netPillText,
-                  { color: netProfitPaise >= 0 ? colors.success : colors.danger },
+                  netProfitPaise >= 0 ? s.textSuccess : s.textDanger,
                 ]}
               >
                 {netProfitPaise >= 0 ? '✓ Net Profitable' : '⚠️ Net Deficit'}
@@ -524,11 +518,11 @@ export const AccountingScreen: React.FC = () => {
       )}
 
       {/* 3. 📑 GST COMPLIANCE & INPUT TAX CREDIT (ITC) */}
-      <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
+      <Card style={[styles.sectionCard, s.fillCard]}>
         <View style={styles.sectionHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Statutory GST Liability</Text>
-            <Text style={[styles.sectionSub, { color: colors.textSecondary }]}>
+          <View style={s.fill}>
+            <Text style={[styles.sectionTitle, s.text]}>GST to Pay</Text>
+            <Text style={[styles.sectionSub, s.textMuted]}>
               Output GST: {formatRupees(totalOutputGstPaise)} | ITC: {formatRupees(itcPaise)}
             </Text>
           </View>
@@ -540,26 +534,26 @@ export const AccountingScreen: React.FC = () => {
           />
         </View>
 
-        <View style={[styles.gstMetricBox, { backgroundColor: colors.surfaceElevated }]}>
+        <View style={[styles.gstMetricBox, s.fillElevated]}>
           <View style={styles.gstCol}>
-            <Text style={[styles.gstColLabel, { color: colors.textSecondary }]}>OUTPUT TAX (SALES)</Text>
-            <Text style={[styles.gstColVal, { color: colors.text }]}>{formatRupees(totalOutputGstPaise)}</Text>
+            <Text style={[styles.gstColLabel, s.textMuted]}>OUTPUT TAX (SALES)</Text>
+            <Text style={[styles.gstColVal, s.text]}>{formatRupees(totalOutputGstPaise)}</Text>
           </View>
 
-          <View style={[styles.gstColDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.gstColDivider, s.fillBorder]} />
 
           <View style={styles.gstCol}>
-            <Text style={[styles.gstColLabel, { color: colors.textSecondary }]}>LESS: INPUT CREDIT (ITC)</Text>
-            <Text style={[styles.gstColVal, { color: colors.textSecondary }]}>-{formatRupees(itcPaise)}</Text>
+            <Text style={[styles.gstColLabel, s.textMuted]}>LESS: INPUT CREDIT (ITC)</Text>
+            <Text style={[styles.gstColVal, s.textMuted]}>-{formatRupees(itcPaise)}</Text>
           </View>
 
-          <View style={[styles.gstColDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.gstColDivider, s.fillBorder]} />
 
           <View style={styles.gstCol}>
-            <Text style={[styles.gstColLabel, { color: colors.textSecondary }]}>
+            <Text style={[styles.gstColLabel, s.textMuted]}>
               {netGstLiabilityPaise >= 0 ? (language === 'hinglish' ? 'Sarkar ko Bharna GST' : (t.accounting?.gstPayable || 'Net GST to Pay')) : 'ITC CARRY-FORWARD'}
             </Text>
-            <Text style={[styles.gstColVal, { color: colors.text }]}>
+            <Text style={[styles.gstColVal, s.text]}>
               {formatRupees(Math.abs(netGstLiabilityPaise))}
             </Text>
           </View>
@@ -582,25 +576,25 @@ export const AccountingScreen: React.FC = () => {
       )}
 
       {/* 4. 🧾 RECENT OPERATIONAL EXPENSES */}
-      <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
+      <Card style={[styles.sectionCard, s.fillCard]}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Logged Operating Expenses</Text>
+          <Text style={[styles.sectionTitle, s.text]}>Logged Operating Expenses</Text>
           <Badge label={`${expenseList.length} records`} variant="neutral" />
         </View>
 
         {expenseList.length === 0 ? (
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+          <Text style={[styles.emptyText, s.textMuted]}>
             No operational expenses logged for this period. Tap "+ Log Expense" to record rent, utilities, tea, or maintenance.
           </Text>
         ) : (
           expenseList.map((exp) => (
-            <View key={exp.id} style={[styles.expRow, { borderBottomColor: colors.border }]}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.expNotes, { color: colors.text }]} numberOfLines={1}>
+            <View key={exp.id} style={[styles.expRow, s.lineBottom]}>
+              <View style={[s.fill, s.gap2]}>
+                <Text style={[styles.expNotes, s.text]} numberOfLines={1}>
                   {exp.notes || 'Operating Expense'}
                 </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={[styles.expDate, { color: colors.textTertiary }]}>
+                <View style={[s.row, s.gap8]}>
+                  <Text style={[styles.expDate, s.textFaint]}>
                     {new Date(exp.created_at).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
@@ -614,12 +608,12 @@ export const AccountingScreen: React.FC = () => {
                       style={styles.receiptTag}
                     >
                       <IconifyIcon name="lucide:image" size={11} color={colors.primary} />
-                      <Text style={[styles.receiptTagText, { color: colors.primary }]}>Slip Attached</Text>
+                      <Text style={[styles.receiptTagText, s.textPrimary]}>Slip Attached</Text>
                     </TouchableOpacity>
                   )}
                 </View>
               </View>
-              <Text style={[styles.expAmount, { color: colors.text }]}>-{formatRupees(exp.amount)}</Text>
+              <Text style={[styles.expAmount, s.text]}>-{formatRupees(exp.amount)}</Text>
             </View>
           ))
         )}
@@ -631,7 +625,7 @@ export const AccountingScreen: React.FC = () => {
         title="Record Operating Expense"
         onClose={() => setExpenseModalVisible(false)}
       >
-        <ScrollView style={{ maxHeight: 480 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={s.maxH480} showsVerticalScrollIndicator={false}>
           <Input
             label="Expense Title / Payee *"
             value={expTitle}
@@ -664,27 +658,27 @@ export const AccountingScreen: React.FC = () => {
           />
 
           {/* Receipt Image Picker */}
-          <Text style={[styles.formLabel, { color: colors.text }]}>Receipt / Kaccha Slip Attachment</Text>
+          <Text style={[styles.formLabel, s.text]}>Receipt / Kaccha Slip Attachment</Text>
           <TouchableOpacity
             style={[
               styles.receiptPickerBox,
-              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              s.fillElevated, s.line,
             ]}
             onPress={handlePromptReceiptOptions}
           >
             {expReceiptUri ? (
               <View style={styles.receiptPreviewContainer}>
                 <Image source={{ uri: expReceiptUri }} style={styles.receiptThumb} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.receiptAttachTitle, { color: colors.text }]}>Receipt Photo Attached</Text>
-                  <Text style={[styles.receiptAttachSub, { color: colors.textSecondary }]}>Tap to retake or change</Text>
+                <View style={s.fill}>
+                  <Text style={[styles.receiptAttachTitle, s.text]}>Receipt Photo Attached</Text>
+                  <Text style={[styles.receiptAttachSub, s.textMuted]}>Tap to retake or change</Text>
                 </View>
                 <IconifyIcon name="lucide:check-circle" size={18} color={colors.success} />
               </View>
             ) : (
               <View style={styles.receiptPromptContainer}>
                 <IconifyIcon name="lucide:camera" size={20} color={colors.textSecondary} />
-                <Text style={[styles.receiptPromptText, { color: colors.textSecondary }]}>
+                <Text style={[styles.receiptPromptText, s.textMuted]}>
                   Attach Bill / Receipt Photo (Optional)
                 </Text>
               </View>
@@ -694,7 +688,7 @@ export const AccountingScreen: React.FC = () => {
           <Button
             title={isSavingExpense ? 'Saving Expense...' : 'Save Operating Expense'}
             variant="primary"
-            style={{ marginTop: 18, marginBottom: 12 }}
+            style={[s.mt18, s.mb12]}
             disabled={isSavingExpense}
             onPress={handleLogExpense}
           />
@@ -707,9 +701,9 @@ export const AccountingScreen: React.FC = () => {
         title="HSN-wise GST Breakdown (GSTR-1 Table 12)"
         onClose={() => setGstModalVisible(false)}
       >
-        <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={s.maxH420} showsVerticalScrollIndicator={false}>
           {gstSummary.length === 0 ? (
-            <Text style={{ textAlign: 'center', padding: 20, color: colors.textSecondary }}>
+            <Text style={[s.textCentre, s.p20, s.textMuted]}>
               No settled outward sales with GST data found for this period.
             </Text>
           ) : (
@@ -718,31 +712,31 @@ export const AccountingScreen: React.FC = () => {
                 key={hsn.hsn_code}
                 style={[
                   styles.hsnCard,
-                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1 },
+                  s.fillElevated, s.line, s.border1,
                 ]}
               >
                 <View style={styles.hsnTopRow}>
-                  <Text style={[styles.hsnCode, { color: colors.text }]}>HSN: {hsn.hsn_code}</Text>
-                  <Text style={[styles.hsnTaxable, { color: colors.textSecondary }]}>
+                  <Text style={[styles.hsnCode, s.text]}>HSN: {hsn.hsn_code}</Text>
+                  <Text style={[styles.hsnTaxable, s.textMuted]}>
                     Taxable: {formatRupees(hsn.taxable_amount)}
                   </Text>
                 </View>
                 <View style={styles.hsnTaxRow}>
-                  <Text style={[styles.hsnTaxItem, { color: colors.textSecondary }]}>
+                  <Text style={[styles.hsnTaxItem, s.textMuted]}>
                     CGST: {formatRupees(hsn.cgst_total)}
                   </Text>
-                  <Text style={[styles.hsnTaxItem, { color: colors.textSecondary }]}>
+                  <Text style={[styles.hsnTaxItem, s.textMuted]}>
                     SGST: {formatRupees(hsn.sgst_total)}
                   </Text>
                   {hsn.igst_total > 0 && (
-                    <Text style={[styles.hsnTaxItem, { color: colors.textSecondary }]}>
+                    <Text style={[styles.hsnTaxItem, s.textMuted]}>
                       IGST: {formatRupees(hsn.igst_total)}
                     </Text>
                   )}
                 </View>
-                <View style={[styles.hsnTotalRow, { borderTopColor: colors.border }]}>
-                  <Text style={{ fontWeight: '800', fontSize: 12, color: colors.text }}>Total Tax:</Text>
-                  <Text style={{ fontWeight: '900', fontSize: 13, color: colors.text, fontFamily: 'monospace' }}>
+                <View style={[styles.hsnTotalRow, s.lineTop]}>
+                  <Text style={[s.weight800, s.size12, s.text]}>Total Tax:</Text>
+                  <Text style={[s.weight800, s.size13, s.text, s.mono]}>
                     {formatRupees(hsn.tax_total)}
                   </Text>
                 </View>
@@ -759,16 +753,16 @@ export const AccountingScreen: React.FC = () => {
         onClose={() => setViewingReceiptUri(null)}
       >
         {viewingReceiptUri && (
-          <View style={{ alignItems: 'center', padding: 8 }}>
+          <View style={[s.alignCenter, s.p8]}>
             <Image
               source={{ uri: viewingReceiptUri }}
-              style={{ width: '100%', height: 360, borderRadius: 12 }}
+              style={[s.fullWidth, s.h360, s.rounded]}
               resizeMode="contain"
             />
             <Button
               title="Close Preview"
               variant="outline"
-              style={{ marginTop: 16 }}
+              style={s.mt16}
               onPress={() => setViewingReceiptUri(null)}
             />
           </View>
@@ -785,232 +779,3 @@ export const AccountingScreen: React.FC = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 14,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  summaryCard: {
-    padding: 16,
-    borderRadius: 16,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cardHeaderTitle: {
-    ...eyebrow,
-  },
-  cardSubTitle: {
-    fontSize: 11,
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  metricRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginVertical: 4,
-  },
-  metricLabel: {
-    fontSize: 13,
-  },
-  metricVal: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    fontFamily: 'monospace',
-  },
-  divider: {
-    height: 1,
-    marginVertical: 8,
-  },
-  netPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  netPillText: {
-    fontSize: 10.5,
-    fontWeight: '800',
-  },
-  sectionCard: {
-    padding: 14,
-    borderRadius: 14,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  sectionSub: {
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  gstMetricBox: {
-    flexDirection: 'row',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    marginTop: 4,
-  },
-  gstCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 3,
-  },
-  gstColDivider: {
-    width: 1,
-    height: '100%',
-  },
-  gstColLabel: {
-    ...eyebrow,
-    textAlign: 'center',
-  },
-  gstColVal: {
-    fontSize: 12.5,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  emptyText: {
-    fontSize: 12.5,
-    textAlign: 'center',
-    paddingVertical: 14,
-  },
-  expRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 9,
-    borderBottomWidth: 1,
-  },
-  expNotes: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  expDate: {
-    fontSize: 11,
-  },
-  receiptTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  receiptTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  expAmount: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    fontFamily: 'monospace',
-  },
-  formLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 6,
-  },
-  categoryPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 10,
-  },
-  catChip: {
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  receiptPickerBox: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 12,
-  },
-  receiptPromptContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 10,
-  },
-  receiptPromptText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  receiptPreviewContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  receiptThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: 6,
-  },
-  receiptAttachTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  receiptAttachSub: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  hsnCard: {
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 8,
-  },
-  hsnTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  hsnCode: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  hsnTaxable: {
-    fontSize: 12,
-    fontWeight: '600',
-    fontFamily: 'monospace',
-  },
-  hsnTaxRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 6,
-  },
-  hsnTaxItem: {
-    fontSize: 11.5,
-    fontFamily: 'monospace',
-  },
-  hsnTotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    paddingTop: 6,
-  },
-});

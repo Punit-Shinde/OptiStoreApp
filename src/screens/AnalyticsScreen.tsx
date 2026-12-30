@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Tabs } from '../components/ui/Tabs';
 import { RankChart, RingChart, SeriesChart } from '../components/ui/Charts';
 import { getPeriod, loadSalesTrend, type TimeHorizon } from '../lib/salesSeries';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
-import { eyebrow } from '../styles/global';
 import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -14,6 +13,7 @@ import { Button } from '../components/ui/Button';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
+import { analyticsStyles as styles } from '../styles/screens';
 
 
 interface TopProductRow {
@@ -323,7 +323,7 @@ export const AnalyticsScreen: React.FC = () => {
   const handleShowInventoryAnalytics = () => {
     Alert.alert(
       'Inventory Movement Analytics',
-      `• Total Items Sold: ${pluralize(metrics.totalUnitsSold, 'unit')}\n• Fastest Mover SKU: ${metrics.topMoverName}\n• Total Product Lines Active: ${topProducts.length}\n• Aggregated COGS: ${formatRupees(
+      `• Total Items Sold: ${pluralize(metrics.totalUnitsSold, 'unit')}\n• Fastest Mover SKU: ${metrics.topMoverName}\n• Total Product Lines Active: ${topProducts.length}\n• Cost of goods sold: ${formatRupees(
         metrics.cogsPaise
       )}`
     );
@@ -336,7 +336,7 @@ export const AnalyticsScreen: React.FC = () => {
         metrics.grossProfitPaise
       )} (${metrics.grossMarginPct}%)\n• Operating Overhead & Wages: ${formatRupees(
         metrics.overheadPaise
-      )}\n• Net Bottom-Line Profit: ${formatRupees(
+      )}\n• Net Profit: ${formatRupees(
         metrics.netProfitPaise
       )} (${metrics.netMarginPct}%)\n• Health: ${metrics.netProfitPaise >= 0 ? 'Profitable' : 'Deficit'}`
     );
@@ -355,15 +355,15 @@ export const AnalyticsScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
       {/* Module Title Header */}
       <View style={styles.headerRow}>
         <View>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Store Intelligence</Text>
-          <Text style={[styles.headerSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.headerTitle, s.text]}>Store Intelligence</Text>
+          <Text style={[styles.headerSub, s.textMuted]}>
             Based on your completed sales
           </Text>
         </View>
@@ -381,7 +381,7 @@ export const AnalyticsScreen: React.FC = () => {
       </View>
 
       {isLoading && (
-        <ActivityIndicator size="small" color={colors.text} style={{ marginVertical: 4 }} />
+        <ActivityIndicator size="small" color={colors.text} style={s.mv4} />
       )}
 
       <SeriesChart
@@ -406,13 +406,11 @@ export const AnalyticsScreen: React.FC = () => {
       <Card
         style={[
           styles.dashCard,
-          {
-            backgroundColor: colors.card,
-          },
+          s.fillCard,
         ]}
       >
         <View style={styles.dashCardHeader}>
-          <Text style={[styles.dashCardTitle, { color: colors.textSecondary }]}>
+          <Text style={[styles.dashCardTitle, s.textMuted]}>
             BUSINESS PERFORMANCE ({timeRange})
           </Text>
           <Badge
@@ -430,31 +428,28 @@ export const AnalyticsScreen: React.FC = () => {
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Sales Revenue (excl. GST):</Text>
-          <Text style={[styles.dashVal, { color: colors.text }]}>{formatRupees(metrics.revenuePaise)}</Text>
+          <Text style={[styles.dashLabel, s.textMuted]}>├─ Sales Revenue (excl. GST):</Text>
+          <Text style={[styles.dashVal, s.text]}>{formatRupees(metrics.revenuePaise)}</Text>
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Cost of Goods (COGS):</Text>
-          <Text style={[styles.dashVal, { color: colors.textSecondary }]}>-{formatRupees(metrics.cogsPaise)}</Text>
+          <Text style={[styles.dashLabel, s.textMuted]}>├─ Cost of Goods:</Text>
+          <Text style={[styles.dashVal, s.textMuted]}>-{formatRupees(metrics.cogsPaise)}</Text>
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Operating Overhead & Wages:</Text>
-          <Text style={[styles.dashVal, { color: colors.textSecondary }]}>-{formatRupees(metrics.overheadPaise)}</Text>
+          <Text style={[styles.dashLabel, s.textMuted]}>├─ Operating Overhead & Wages:</Text>
+          <Text style={[styles.dashVal, s.textMuted]}>-{formatRupees(metrics.overheadPaise)}</Text>
         </View>
 
-        <View style={[styles.dashDivider, { backgroundColor: colors.border }]} />
+        <View style={[styles.dashDivider, s.fillBorder]} />
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.text, fontWeight: '800' }]}>├─ Net Bottom-Line Profit:</Text>
+          <Text style={[styles.dashLabel, s.text, s.weight800]}>├─ Net Profit:</Text>
           <Text
             style={[
               styles.dashVal,
-              {
-                color: metrics.netProfitPaise >= 0 ? colors.success : colors.danger,
-                fontWeight: '900',
-              },
+              metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger, s.weight800,
             ]}
           >
             {formatRupees(metrics.netProfitPaise)}
@@ -462,19 +457,16 @@ export const AnalyticsScreen: React.FC = () => {
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Net Profit Margin:</Text>
-          <Text style={[styles.dashVal, { color: colors.text }]}>{metrics.netMarginPct}%</Text>
+          <Text style={[styles.dashLabel, s.textMuted]}>├─ Net Profit Margin:</Text>
+          <Text style={[styles.dashVal, s.text]}>{metrics.netMarginPct}%</Text>
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Period Growth:</Text>
+          <Text style={[styles.dashLabel, s.textMuted]}>├─ Period Growth:</Text>
           <Text
             style={[
               styles.dashVal,
-              {
-                color: metrics.isPositiveGrowth ? colors.success : colors.danger,
-                fontWeight: '800',
-              },
+              metrics.isPositiveGrowth ? s.textSuccess : s.textDanger, s.weight800,
             ]}
           >
             {metrics.growthPct}
@@ -482,68 +474,68 @@ export const AnalyticsScreen: React.FC = () => {
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>└─ Invoices Settled:</Text>
-          <Text style={[styles.dashVal, { color: colors.text }]}>
-            {pluralize(metrics.transactionCount, 'bill')} ({formatRupeesShort(metrics.aovPaise)} AOV)
+          <Text style={[styles.dashLabel, s.textMuted]}>└─ Invoices Settled:</Text>
+          <Text style={[styles.dashVal, s.text]}>
+            {pluralize(metrics.transactionCount, 'bill')} ({formatRupeesShort(metrics.aovPaise)} average)
           </Text>
         </View>
       </Card>
 
       {/* 3. OPERATIONAL QUICK ACTIONS - Live SQLite Audits */}
-      <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>STORE AUDIT TOOLS</Text>
+      <Text style={[styles.sectionHeading, s.textMuted]}>STORE AUDIT TOOLS</Text>
       <View style={styles.quickActionsGrid}>
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.card }]}
+          style={[styles.actionCard, s.fillCard]}
           activeOpacity={0.75}
           onPress={handleShowSalesAnalytics}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
+          <View style={[styles.actionIconWrap, s.fillElevated]}>
             <IconifyIcon name="lucide:trending-up" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>Sales Velocity</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
-            {pluralize(metrics.transactionCount, 'bill')} • {formatRupeesShort(metrics.aovPaise)} AOV
+          <Text style={[styles.actionTitle, s.text]}>Sales Velocity</Text>
+          <Text style={[styles.actionSub, s.textMuted]}>
+            {pluralize(metrics.transactionCount, 'bill')} • {formatRupeesShort(metrics.aovPaise)} average
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.card }]}
+          style={[styles.actionCard, s.fillCard]}
           activeOpacity={0.75}
           onPress={handleShowInventoryAnalytics}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
+          <View style={[styles.actionIconWrap, s.fillElevated]}>
             <IconifyIcon name="lucide:box" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>Inventory Flow</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.actionTitle, s.text]}>Inventory Flow</Text>
+          <Text style={[styles.actionSub, s.textMuted]}>
             {pluralize(metrics.totalUnitsSold, 'unit')} sold
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.card }]}
+          style={[styles.actionCard, s.fillCard]}
           activeOpacity={0.75}
           onPress={handleShowProfitabilityBreakdown}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
+          <View style={[styles.actionIconWrap, s.fillElevated]}>
             <IconifyIcon name="lucide:calculator" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>Profitability</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.actionTitle, s.text]}>Profitability</Text>
+          <Text style={[styles.actionSub, s.textMuted]}>
             {metrics.netMarginPct}% net margin
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.card }]}
+          style={[styles.actionCard, s.fillCard]}
           activeOpacity={0.75}
           onPress={handleShowTenderAnalytics}
         >
-          <View style={[styles.actionIconWrap, { backgroundColor: colors.surfaceElevated }]}>
+          <View style={[styles.actionIconWrap, s.fillElevated]}>
             <IconifyIcon name="lucide:wallet" size={18} color={colors.text} />
           </View>
-          <Text style={[styles.actionTitle, { color: colors.text }]}>Payment Modes</Text>
-          <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.actionTitle, s.text]}>Payment Modes</Text>
+          <Text style={[styles.actionSub, s.textMuted]}>
             {tenders.upiPct}% UPI • {tenders.cashPct}% Cash
           </Text>
         </TouchableOpacity>
@@ -581,90 +573,3 @@ export const AnalyticsScreen: React.FC = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 12 },
-  headerRow: {
-    gap: 10,
-    marginBottom: 4,
-  },
-  headerTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
-  headerSub: { fontSize: 11.5, marginTop: 2 },
-  dashCard: { borderRadius: 16, padding: 16 },
-  dashCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  dashCardTitle: {
-    ...eyebrow,
-  },
-  dashRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 3.5,
-  },
-  dashLabel: { flexShrink: 1, marginRight: 8, fontSize: 12.5, fontFamily: 'monospace' },
-  dashVal: { fontSize: 13, fontWeight: '700', fontFamily: 'monospace' },
-  dashDivider: { height: 1, marginVertical: 8 },
-  sectionHeading: {
-    ...eyebrow,
-    marginTop: 4,
-    marginBottom: 2,
-  },
-  quickActionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  actionCard: {
-    width: '48.3%',
-    borderRadius: 14,
-    padding: 12,
-    gap: 2,
-  },
-  actionIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  actionTitle: { fontSize: 13, fontWeight: '700' },
-  actionSub: { fontSize: 11, marginTop: 2 },
-  chartCard: { borderRadius: 16, padding: 14, gap: 12 },
-  modeRow: { gap: 4 },
-  modeTextRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  tenderDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  modeName: { fontSize: 12.5, fontWeight: '700' },
-  modeAmount: { fontSize: 12.5, fontWeight: '800', fontFamily: 'monospace' },
-  barBg: { height: 7, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 4 },
-  topCard: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 4 },
-  emptyTopText: {
-    fontSize: 12.5,
-    textAlign: 'center',
-    paddingVertical: 16,
-  },
-  prodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-  },
-  prodName: { fontSize: 13, fontWeight: '700' },
-  prodSub: { fontSize: 11, marginTop: 2 },
-  prodPrice: { fontSize: 13.5, fontWeight: '900', fontFamily: 'monospace' },
-});

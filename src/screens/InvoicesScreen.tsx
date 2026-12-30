@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Share, Platform } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Invoice, type InvoiceStatus } from '../lib/store';
-import { FIXED, eyebrow } from '../styles/global';
+import { FIXED } from '../styles/global';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -13,6 +13,7 @@ import { sendInvoiceWhatsApp } from '../lib/messaging';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 import { useStyles } from '../styles/useStyles';
+import { invoicesStyles as styles } from '../styles/screens';
 
 export interface InvoicesScreenProps {
   onNewBill?: () => void;
@@ -183,47 +184,47 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, s.fillCanvas]}>
       {/* 1. Quick Stats Metric Cards */}
       <View style={styles.metricsRow}>
-        <Card style={[styles.metricCard, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>TOTAL INVOICES</Text>
-          <Text style={[styles.metricVal, { color: colors.text }]}>{totalCount}</Text>
-          <Text style={[styles.metricSub, { color: colors.textSecondary }]}>All-time generated</Text>
+        <Card style={[styles.metricCard, s.fillSurface]}>
+          <Text style={[styles.metricLabel, s.textMuted]}>TOTAL INVOICES</Text>
+          <Text style={[styles.metricVal, s.text]}>{totalCount}</Text>
+          <Text style={[styles.metricSub, s.textMuted]}>All-time generated</Text>
         </Card>
 
-        <Card style={[styles.metricCard, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>BILLED REVENUE</Text>
-          <Text style={[styles.metricVal, { color: colors.text }]}>
+        <Card style={[styles.metricCard, s.fillSurface]}>
+          <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
+          <Text style={[styles.metricVal, s.text]}>
             ₹{Math.round(totalRevenue).toLocaleString('en-IN')}
           </Text>
-          <Text style={[styles.metricSub, { color: colors.success }]}>
+          <Text style={[styles.metricSub, s.textSuccess]}>
             {paidCount} settled {paidCount === 1 ? 'bill' : 'bills'}
           </Text>
         </Card>
 
-        <Card style={[styles.metricCard, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>KHATA / PENDING</Text>
-          <Text style={[styles.metricVal, { color: pendingAmount > 0 ? colors.danger : colors.textSecondary }]}>
+        <Card style={[styles.metricCard, s.fillSurface]}>
+          <Text style={[styles.metricLabel, s.textMuted]}>KHATA / PENDING</Text>
+          <Text style={[styles.metricVal, pendingAmount > 0 ? s.textDanger : s.textMuted]}>
             ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
           </Text>
-          <Text style={[styles.metricSub, { color: pendingCount > 0 ? colors.danger : colors.textSecondary }]}>
+          <Text style={[styles.metricSub, pendingCount > 0 ? s.textDanger : s.textMuted]}>
             {pendingCount} unpaid {pendingCount === 1 ? 'bill' : 'bills'}
           </Text>
         </Card>
       </View>
 
       {/* 2. Search & Filter Bar */}
-      <View style={[styles.filterBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      <View style={[styles.filterBar, s.fillSurface, s.lineBottom]}>
         {/* Search Input Box */}
-        <View style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+        <View style={[styles.searchBox, s.fillInput, s.line]}>
           <IconifyIcon name="lucide:search" size={16} color={colors.textSecondary} />
           <TextInput
             placeholder="Search invoice #, customer name, phone..."
             placeholderTextColor={colors.textSecondary}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={[styles.searchInput, { color: colors.text }]}
+            style={[styles.searchInput, s.text]}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -241,7 +242,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'ALL' && { backgroundColor: colors.primary },
+              statusFilter === 'ALL' && s.fillPrimary,
             ]}
             onPress={() => setStatusFilter('ALL')}
             activeOpacity={0.8}
@@ -249,7 +250,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'ALL' ? colors.onPrimary : colors.text },
+                statusFilter === 'ALL' ? s.textOnPrimary : s.text,
               ]}
             >
               All Bills ({totalCount})
@@ -259,7 +260,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'TODAY' && { backgroundColor: colors.primary },
+              statusFilter === 'TODAY' && s.fillPrimary,
             ]}
             onPress={() => setStatusFilter('TODAY')}
             activeOpacity={0.8}
@@ -267,7 +268,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'TODAY' ? colors.onPrimary : colors.text },
+                statusFilter === 'TODAY' ? s.textOnPrimary : s.text,
               ]}
             >
               Today ({todayCount})
@@ -277,7 +278,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'PAID' && { backgroundColor: colors.success },
+              statusFilter === 'PAID' && s.fillSuccess,
             ]}
             onPress={() => setStatusFilter('PAID')}
             activeOpacity={0.8}
@@ -285,7 +286,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'PAID' ? colors.onPrimary : colors.text },
+                statusFilter === 'PAID' ? s.textOnPrimary : s.text,
               ]}
             >
               Paid ({paidCount})
@@ -295,7 +296,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
           <TouchableOpacity
             style={[
               styles.pillBtn,
-              statusFilter === 'PENDING' && { backgroundColor: colors.danger },
+              statusFilter === 'PENDING' && s.fillDanger,
             ]}
             onPress={() => setStatusFilter('PENDING')}
             activeOpacity={0.8}
@@ -303,7 +304,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <Text
               style={[
                 styles.pillText,
-                { color: statusFilter === 'PENDING' ? colors.onPrimary : colors.text },
+                statusFilter === 'PENDING' ? s.textOnPrimary : s.text,
               ]}
             >
               Pending / Khata ({pendingCount})
@@ -337,20 +338,20 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             return (
               <Card
                 key={inv.id}
-                style={[styles.invoiceCard, { backgroundColor: colors.surface }]}
+                style={[styles.invoiceCard, s.fillSurface]}
               >
                 {/* Top Row: Invoice # + Status Badge */}
                 <View style={styles.cardTopRow}>
                   <View style={styles.invNumberCluster}>
                     <IconifyIcon name="lucide:receipt" size={18} color={colors.textSecondary} />
-                    <Text style={[styles.invoiceNumText, { color: colors.text }]}>
+                    <Text style={[styles.invoiceNumText, s.text]}>
                       #{inv.invoiceNumber}
                     </Text>
                     {inv.channel && (
                       <Badge
                         label={inv.channel.toUpperCase()}
                         variant={inv.channel === 'wholesale' ? 'primary' : 'neutral'}
-                        style={{ marginLeft: 4 }}
+                        style={s.ml4}
                       />
                     )}
                   </View>
@@ -362,34 +363,34 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                 <View style={styles.cardMidRow}>
                   <View style={styles.customerCluster}>
                     <IconifyIcon name="lucide:user" size={14} color={colors.textSecondary} />
-                    <Text style={[styles.customerName, { color: colors.text }]} numberOfLines={1}>
+                    <Text style={[styles.customerName, s.text]} numberOfLines={1}>
                       {inv.customerName || 'Walk-in Retail Customer'}
                     </Text>
                     {inv.customerPhone && (
-                      <Text style={[styles.customerPhone, { color: colors.textSecondary }]}>
+                      <Text style={[styles.customerPhone, s.textMuted]}>
                         • {inv.customerPhone}
                       </Text>
                     )}
                   </View>
 
-                  <Text style={[styles.invoiceDate, { color: colors.textSecondary }]}>
+                  <Text style={[styles.invoiceDate, s.textMuted]}>
                     {inv.date}
                   </Text>
                 </View>
 
                 {/* Items preview preview snippet */}
-                <Text style={[styles.itemsSummary, { color: colors.textSecondary }]} numberOfLines={1}>
-                  <Text style={{ fontWeight: '700', color: colors.text }}>{itemCount} {itemCount === 1 ? 'item' : 'items'}: </Text>
+                <Text style={[styles.itemsSummary, s.textMuted]} numberOfLines={1}>
+                  <Text style={[s.weight700, s.text]}>{itemCount} {itemCount === 1 ? 'item' : 'items'}: </Text>
                   {itemsSummary}
                 </Text>
 
                 {/* Bottom Row: Amount & Action Buttons */}
-                <View style={[styles.cardBottomRow, { borderTopColor: colors.border }]}>
+                <View style={[styles.cardBottomRow, s.lineTop]}>
                   <View>
-                    <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>
+                    <Text style={[styles.totalLabel, s.textMuted]}>
                       MODE: {inv.paymentMethod.toUpperCase()}
                     </Text>
-                    <Text style={[styles.totalAmount, { color: colors.text }]}>
+                    <Text style={[styles.totalAmount, s.text]}>
                       ₹{inv.totalAmount.toFixed(2)}
                     </Text>
                   </View>
@@ -408,7 +409,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                     )}
 
                     <TouchableOpacity
-                      style={[styles.miniActionBtn, { backgroundColor: colors.inputBg }]}
+                      style={[styles.miniActionBtn, s.fillInput]}
                       activeOpacity={0.7}
                       onPress={() => handlePrint(inv)}
                       hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -417,7 +418,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[styles.viewReceiptBtn, { backgroundColor: colors.primary }]}
+                      style={[styles.viewReceiptBtn, s.fillPrimary]}
                       activeOpacity={0.8}
                       onPress={() => {
                         setSelectedInvoice(inv);
@@ -427,7 +428,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                       <Text
                         style={[
                           styles.viewReceiptText,
-                          { color: colors.onPrimary },
+                          s.textOnPrimary,
                         ]}
                       >
                         Receipt
@@ -458,68 +459,68 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
         {selectedInvoice && (
           <View style={styles.modalBody}>
             {/* Store & Tax Header (Point-in-Time Snapshot under CGST Rule 46) */}
-            <View style={[styles.receiptStoreBlock, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.receiptTradeName, { color: colors.text }]}>
+            <View style={[styles.receiptStoreBlock, s.lineBottom]}>
+              <Text style={[styles.receiptTradeName, s.text]}>
                 {selectedInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
               </Text>
-              <Text style={[styles.receiptMeta, { color: colors.textSecondary }]}>
+              <Text style={[styles.receiptMeta, s.textMuted]}>
                 {selectedInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
               </Text>
               {(selectedInvoice.sellerGstin || businessProfile.gstin) ? (
-                <Text style={[styles.receiptGstText, { color: colors.primary }]}>
+                <Text style={[styles.receiptGstText, s.textPrimary]}>
                   GSTIN: {selectedInvoice.sellerGstin || businessProfile.gstin}
                 </Text>
               ) : null}
             </View>
 
             {/* Bill Info Grid */}
-            <View style={[styles.receiptGrid, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+            <View style={[styles.receiptGrid, s.fillInput, s.line]}>
               <View style={styles.gridCol}>
-                <Text style={[styles.gridLabel, { color: colors.textSecondary }]}>INVOICE NUMBER</Text>
-                <Text style={[styles.gridVal, { color: colors.text }]}>#{selectedInvoice.invoiceNumber}</Text>
+                <Text style={[styles.gridLabel, s.textMuted]}>INVOICE NUMBER</Text>
+                <Text style={[styles.gridVal, s.text]}>#{selectedInvoice.invoiceNumber}</Text>
               </View>
               <View style={styles.gridCol}>
-                <Text style={[styles.gridLabel, { color: colors.textSecondary }]}>DATE & TIME</Text>
-                <Text style={[styles.gridVal, { color: colors.text }]}>{selectedInvoice.date}</Text>
+                <Text style={[styles.gridLabel, s.textMuted]}>DATE & TIME</Text>
+                <Text style={[styles.gridVal, s.text]}>{selectedInvoice.date}</Text>
               </View>
               <View style={styles.gridCol}>
-                <Text style={[styles.gridLabel, { color: colors.textSecondary }]}>CUSTOMER</Text>
-                <Text style={[styles.gridVal, { color: colors.text }]} numberOfLines={1}>
+                <Text style={[styles.gridLabel, s.textMuted]}>CUSTOMER</Text>
+                <Text style={[styles.gridVal, s.text]} numberOfLines={1}>
                   {selectedInvoice.customerName || 'Walk-in'}
                 </Text>
               </View>
               <View style={styles.gridCol}>
-                <Text style={[styles.gridLabel, { color: colors.textSecondary }]}>PAYMENT STATUS</Text>
-                <View style={{ marginTop: 2 }}>{getStatusBadge(selectedInvoice)}</View>
+                <Text style={[styles.gridLabel, s.textMuted]}>PAYMENT STATUS</Text>
+                <View style={s.mt2}>{getStatusBadge(selectedInvoice)}</View>
               </View>
             </View>
 
             {/* Line Items Table */}
             <View style={styles.itemsTableSection}>
-              <View style={[styles.tableHeaderRow, { borderBottomColor: colors.border }]}>
-                <Text style={[styles.thText, { flex: 2, color: colors.textSecondary }]}>ITEM</Text>
-                <Text style={[styles.thText, { flex: 1, textAlign: 'center', color: colors.textSecondary }]}>QTY</Text>
-                <Text style={[styles.thText, { flex: 1, textAlign: 'right', color: colors.textSecondary }]}>RATE</Text>
-                <Text style={[styles.thText, { flex: 1.2, textAlign: 'right', color: colors.textSecondary }]}>TOTAL</Text>
+              <View style={[styles.tableHeaderRow, s.lineBottom]}>
+                <Text style={[styles.thText, s.flex2, s.textMuted]}>ITEM</Text>
+                <Text style={[styles.thText, s.fill, s.textCentre, s.textMuted]}>QTY</Text>
+                <Text style={[styles.thText, s.fill, s.textRight, s.textMuted]}>RATE</Text>
+                <Text style={[styles.thText, s.flex1_2, s.textRight, s.textMuted]}>TOTAL</Text>
               </View>
 
               {selectedInvoice.items.map((item, idx) => (
-                <View key={idx} style={[styles.tableRow, { borderBottomColor: colors.border }]}>
-                  <View style={{ flex: 2 }}>
-                    <Text style={[styles.tableItemName, { color: colors.text }]} numberOfLines={1}>
+                <View key={idx} style={[styles.tableRow, s.lineBottom]}>
+                  <View style={s.flex2}>
+                    <Text style={[styles.tableItemName, s.text]} numberOfLines={1}>
                       {item.name}
                     </Text>
-                    <Text style={[styles.tableItemSku, { color: colors.textSecondary }]}>
+                    <Text style={[styles.tableItemSku, s.textMuted]}>
                       SKU: {item.sku || 'N/A'}
                     </Text>
                   </View>
-                  <Text style={[styles.tableItemQty, { flex: 1, color: colors.text }]}>
+                  <Text style={[styles.tableItemQty, s.fill, s.text]}>
                     {item.quantity} {item.unit || 'pcs'}
                   </Text>
-                  <Text style={[styles.tableItemRate, { flex: 1, color: colors.textSecondary }]}>
+                  <Text style={[styles.tableItemRate, s.fill, s.textMuted]}>
                     ₹{item.price.toFixed(2)}
                   </Text>
-                  <Text style={[styles.tableItemTotal, { flex: 1.2, color: colors.text }]}>
+                  <Text style={[styles.tableItemTotal, s.flex1_2, s.text]}>
                     ₹{(item.price * item.quantity).toFixed(2)}
                   </Text>
                 </View>
@@ -527,39 +528,39 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             </View>
 
             {/* Financial Breakdown */}
-            <View style={[styles.breakdownCard, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+            <View style={[styles.breakdownCard, s.fillInput, s.line]}>
               <View style={styles.breakdownRow}>
-                <Text style={[styles.breakdownLabel, { color: colors.textSecondary }]}>Subtotal</Text>
-                <Text style={[styles.breakdownVal, { color: colors.text }]}>
+                <Text style={[styles.breakdownLabel, s.textMuted]}>Subtotal</Text>
+                <Text style={[styles.breakdownVal, s.text]}>
                   ₹{selectedInvoice.subtotal.toFixed(2)}
                 </Text>
               </View>
 
               {selectedInvoice.discount > 0 && (
                 <View style={styles.breakdownRow}>
-                  <Text style={[styles.breakdownLabel, { color: colors.danger }]}>Discount</Text>
-                  <Text style={[styles.breakdownVal, { color: colors.danger }]}>
+                  <Text style={[styles.breakdownLabel, s.textDanger]}>Discount</Text>
+                  <Text style={[styles.breakdownVal, s.textDanger]}>
                     -₹{selectedInvoice.discount.toFixed(2)}
                   </Text>
                 </View>
               )}
 
               <View style={styles.breakdownRow}>
-                <Text style={[styles.breakdownLabel, { color: colors.textSecondary }]}>GST / Tax</Text>
-                <Text style={[styles.breakdownVal, { color: colors.text }]}>
+                <Text style={[styles.breakdownLabel, s.textMuted]}>GST / Tax</Text>
+                <Text style={[styles.breakdownVal, s.text]}>
                   ₹{selectedInvoice.tax.toFixed(2)}
                 </Text>
               </View>
 
-              <View style={[styles.grandTotalRow, { borderTopColor: colors.border }]}>
-                <Text style={[styles.grandTotalLabel, { color: colors.text }]}>GRAND TOTAL</Text>
-                <Text style={[styles.grandTotalVal, { color: colors.text }]}>
+              <View style={[styles.grandTotalRow, s.lineTop]}>
+                <Text style={[styles.grandTotalLabel, s.text]}>GRAND TOTAL</Text>
+                <Text style={[styles.grandTotalVal, s.text]}>
                   ₹{selectedInvoice.totalAmount.toFixed(2)}
                 </Text>
               </View>
 
-              <Text style={[styles.tenderMethodNote, { color: colors.textSecondary }]}>
-                Tendered via: <Text style={{ fontWeight: '700', color: colors.text }}>{selectedInvoice.paymentMethod}</Text>
+              <Text style={[styles.tenderMethodNote, s.textMuted]}>
+                Tendered via: <Text style={[s.weight700, s.text]}>{selectedInvoice.paymentMethod}</Text>
               </Text>
             </View>
 
@@ -579,28 +580,28 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
 
               {/* Thermal Print */}
               <TouchableOpacity
-                style={[styles.modalBtn, { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1 }]}
+                style={[styles.modalBtn, s.fillInput, s.line, s.border1]}
                 activeOpacity={0.85}
                 onPress={() => handlePrint(selectedInvoice)}
               >
                 <IconifyIcon name="lucide:printer" size={18} color={colors.text} />
-                <Text style={[styles.modalBtnText, { color: colors.text }]}>Send to Printer App</Text>
+                <Text style={[styles.modalBtnText, s.text]}>Send to Printer App</Text>
               </TouchableOpacity>
 
               {/* Share Text */}
               <TouchableOpacity
-                style={[styles.modalBtn, { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1 }]}
+                style={[styles.modalBtn, s.fillInput, s.line, s.border1]}
                 activeOpacity={0.85}
                 onPress={() => handleShareText(selectedInvoice)}
               >
                 <IconifyIcon name="lucide:share-2" size={18} color={colors.text} />
-                <Text style={[styles.modalBtnText, { color: colors.text }]}>Share Receipt Text</Text>
+                <Text style={[styles.modalBtnText, s.text]}>Share Receipt Text</Text>
               </TouchableOpacity>
 
               {/* Mark Paid (if Pending) */}
               {selectedInvoice.status === 'Pending' && (
                 <TouchableOpacity
-                  style={[styles.modalBtn, { backgroundColor: colors.success }]}
+                  style={[styles.modalBtn, s.fillSuccess]}
                   activeOpacity={0.85}
                   onPress={() => handleMarkAsPaid(selectedInvoice)}
                 >
@@ -615,289 +616,3 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 8,
-  },
-  metricCard: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  metricLabel: {
-    ...eyebrow,
-  },
-  metricVal: {
-    fontSize: 16,
-    fontWeight: '900',
-    marginTop: 2,
-  },
-  metricSub: {
-    fontSize: 10,
-    marginTop: 2,
-  },
-  filterBar: {
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    gap: 10,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    paddingVertical: 0,
-  },
-  pillsScroll: {
-    gap: 8,
-    paddingVertical: 2,
-  },
-  pillBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-  },
-  pillText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  listContent: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 12,
-  },
-  invoiceCard: {
-    borderRadius: 14,
-    padding: 14,
-    gap: 10,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  invNumberCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  invoiceNumText: {
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  cardMidRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  customerCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    flex: 1,
-  },
-  customerName: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  customerPhone: {
-    fontSize: 11.5,
-  },
-  invoiceDate: {
-    fontSize: 11.5,
-  },
-  itemsSummary: {
-    fontSize: 12,
-  },
-  cardBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    paddingTop: 10,
-    marginTop: 2,
-  },
-  totalLabel: {
-    ...eyebrow,
-  },
-  totalAmount: {
-    fontSize: 18,
-    fontWeight: '900',
-    marginTop: 1,
-  },
-  actionButtonsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  miniActionBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  viewReceiptBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    height: 34,
-    borderRadius: 8,
-    gap: 4,
-  },
-  viewReceiptText: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  // Modal Styles
-  modalBody: {
-    gap: 14,
-    paddingBottom: 10,
-  },
-  receiptStoreBlock: {
-    alignItems: 'center',
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    gap: 2,
-  },
-  receiptTradeName: {
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  receiptMeta: {
-    fontSize: 12,
-  },
-  receiptGstText: {
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  receiptGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: 10,
-    gap: 10,
-  },
-  gridCol: {
-    width: '48%',
-  },
-  gridLabel: {
-    ...eyebrow,
-  },
-  gridVal: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  itemsTableSection: {
-    width: '100%',
-  },
-  tableHeaderRow: {
-    flexDirection: 'row',
-    paddingBottom: 6,
-    borderBottomWidth: 1,
-  },
-  thText: {
-    ...eyebrow,
-  },
-  tableRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-  },
-  tableItemName: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  tableItemSku: {
-    fontSize: 10.5,
-  },
-  tableItemQty: {
-    fontSize: 12,
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-  tableItemRate: {
-    fontSize: 12,
-    textAlign: 'right',
-  },
-  tableItemTotal: {
-    fontSize: 12.5,
-    textAlign: 'right',
-    fontWeight: '800',
-  },
-  breakdownCard: {
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: 12,
-    gap: 6,
-  },
-  breakdownRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  breakdownLabel: {
-    fontSize: 12,
-  },
-  breakdownVal: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  grandTotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    paddingTop: 8,
-    marginTop: 4,
-  },
-  grandTotalLabel: {
-    fontSize: 13.5,
-    fontWeight: '900',
-  },
-  grandTotalVal: {
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  tenderMethodNote: {
-    fontSize: 11,
-    marginTop: 4,
-  },
-  modalActionButtons: {
-    gap: 8,
-    marginTop: 4,
-  },
-  modalBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 44,
-    borderRadius: 10,
-    gap: 8,
-  },
-  modalBtnText: {
-    fontSize: 13.5,
-    fontWeight: '800',
-  },
-});
