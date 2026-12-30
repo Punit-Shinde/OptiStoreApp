@@ -3,6 +3,8 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicato
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Tabs } from '../components/ui/Tabs';
+import { SeriesChart } from '../components/ui/Charts';
+import { loadMonthlyAccounts, type MonthlyAccounts } from '../lib/salesSeries';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../styles/global';
@@ -91,6 +93,8 @@ export const AccountingScreen: React.FC = () => {
   const currentMonth = new Date().getMonth();
   const fyStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
   const fyLabel = `FY ${String(fyStartYear).slice(-2)}-${String(fyStartYear + 1).slice(-2)}`;
+
+  const [monthly, setMonthly] = useState<MonthlyAccounts | null>(null);
 
   const loadFinancialData = useCallback(async () => {
     setIsLoading(true);
@@ -188,6 +192,7 @@ export const AccountingScreen: React.FC = () => {
         [startTimestamp]
       );
       setExpenseList(recentExpenses);
+      setMonthly(await loadMonthlyAccounts(db));
     } catch (err) {
       console.error('[AccountingScreen] Failed to load financial data:', err);
     } finally {
@@ -503,6 +508,21 @@ export const AccountingScreen: React.FC = () => {
         </View>
       </Card>
 
+      {monthly && (
+        <SeriesChart
+          title="Sales and costs by month"
+          kind="column"
+          labels={monthly.labels}
+          titles={monthly.titles}
+          series={[
+            { name: 'Sales', color: colors.chart1, values: monthly.sales },
+            { name: 'Costs', color: colors.chart2, values: monthly.costs },
+          ]}
+          summary="Last 6 months, excl. GST. Costs are stock sold, expenses and wages."
+          emptyText="No sales or costs in the last 6 months."
+        />
+      )}
+
       {/* 3. 📑 GST COMPLIANCE & INPUT TAX CREDIT (ITC) */}
       <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>
         <View style={styles.sectionHeader}>
@@ -545,6 +565,21 @@ export const AccountingScreen: React.FC = () => {
           </View>
         </View>
       </Card>
+
+      {monthly && (
+        <SeriesChart
+          title="GST by month"
+          kind="column"
+          labels={monthly.labels}
+          titles={monthly.titles}
+          series={[
+            { name: 'Collected', color: colors.chart1, values: monthly.gstCollected },
+            { name: 'Paid', color: colors.chart2, values: monthly.gstPaid },
+          ]}
+          summary="Last 6 months"
+          emptyText="No GST in the last 6 months."
+        />
+      )}
 
       {/* 4. 🧾 RECENT OPERATIONAL EXPENSES */}
       <Card style={[styles.sectionCard, { backgroundColor: colors.card }]}>

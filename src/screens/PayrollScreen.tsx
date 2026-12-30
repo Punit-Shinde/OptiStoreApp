@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { DateField } from '../components/ui/DateField';
+import { AttendanceMonth } from '../components/AttendanceMonth';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
@@ -788,6 +789,8 @@ export const PayrollScreen: React.FC = () => {
           })
         )}
       </View>
+
+      <AttendanceMonth staff={staffList} selectedDate={selectedDate} onSelectDate={setSelectedDate} refreshKey={staffList} />
 
       {/* Add Staff Modal */}
       <Modal

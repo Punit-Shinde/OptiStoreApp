@@ -6,6 +6,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Customer, type CustomerTier } from '../lib/store';
 import { Card } from '../components/ui/Card';
+import { RankChart } from '../components/ui/Charts';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -228,6 +229,12 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     }
   };
 
+  const owing = customers
+    .map((c) => ({ customer: c, due: liveBalances.get(c.id) ?? Math.round((c.currentBalance || 0) * 100) }))
+    .filter((x) => x.due > 0)
+    .sort((a, b) => b.due - a.due)
+    .slice(0, 5);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -235,6 +242,19 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
           <Text style={[styles.title, { color: colors.text }]}>Customer CRM & Khata ({customers.length})</Text>
           <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
         </View>
+
+        {owing.length > 1 && (
+          <RankChart
+            title="Who owes the most"
+            items={owing.map(({ customer, due }) => ({
+              id: customer.id,
+              label: customer.name,
+              value: due,
+              onPress: () => openStatementModal(customer),
+            }))}
+            emptyText=""
+          />
+        )}
 
         {customers.length === 0 ? (
           <EmptyState

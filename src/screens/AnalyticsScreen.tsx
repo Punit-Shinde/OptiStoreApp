@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Tabs } from '../components/ui/Tabs';
+import { RankChart, RingChart, SeriesChart } from '../components/ui/Charts';
+import { getPeriod, loadSalesTrend, type TimeHorizon } from '../lib/salesSeries';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { eyebrow } from '../styles/global';
@@ -13,7 +15,6 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
 
-type TimeHorizon = '7D' | '30D' | '90D' | 'YTD';
 
 interface TopProductRow {
   item_id: string;
@@ -91,37 +92,16 @@ export const AnalyticsScreen: React.FC = () => {
     return `FY ${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`;
   }, []);
 
-  // Timestamp Range Bounds
-  const getHorizonBounds = useCallback((horizon: TimeHorizon) => {
-    const now = Date.now();
-    let startTimestamp = 0;
-
-    if (horizon === '7D') {
-      startTimestamp = now - 7 * 86400000;
-    } else if (horizon === '30D') {
-      startTimestamp = now - 30 * 86400000;
-    } else if (horizon === '90D') {
-      startTimestamp = now - 90 * 86400000;
-    } else {
-      // YTD: April 1 of current Indian Financial Year
-      const d = new Date();
-      const fyYear = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
-      startTimestamp = new Date(fyYear, 3, 1).getTime();
-    }
-
-    const duration = now - startTimestamp;
-    const priorStart = startTimestamp - duration;
-    const priorEnd = startTimestamp;
-
-    return { currentStart: startTimestamp, priorStart, priorEnd };
-  }, []);
+  const period = useMemo(() => getPeriod(timeRange), [timeRange]);
+  const [trend, setTrend] = useState<{ current: number[]; previous: number[] }>({ current: [], previous: [] });
 
   // Fetch Real-time Analytics from SQLite
   const loadAnalyticsData = useCallback(async () => {
     setIsLoading(true);
     try {
       const db = await getDatabase();
-      const { currentStart, priorStart, priorEnd } = getHorizonBounds(timeRange);
+      const { currentStart, priorStart, priorEnd } = period;
+      setTrend(await loadSalesTrend(db, period));
 
       // 1. Current Period Sales Revenue & Transaction Count
       const revRow = await db.getFirstAsync<{ rev: number; tx_count: number }>(
@@ -280,7 +260,7 @@ export const AnalyticsScreen: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [timeRange, getHorizonBounds]);
+  }, [period]);
 
   useEffect(() => {
     loadAnalyticsData();
@@ -403,6 +383,24 @@ export const AnalyticsScreen: React.FC = () => {
       {isLoading && (
         <ActivityIndicator size="small" color={colors.text} style={{ marginVertical: 4 }} />
       )}
+
+      <SeriesChart
+        key={timeRange}
+        title="Sales (excl. GST)"
+        kind="line"
+        labels={period.labels}
+        titles={period.titles}
+        series={[
+          { name: 'This period', color: colors.chart1, values: period.labels.map((_, i) => trend.current[i] ?? 0) },
+          {
+            name: timeRange === 'YTD' ? 'Last year' : 'Period before',
+            color: colors.chartPast,
+            values: period.labels.map((_, i) => trend.previous[i] ?? 0),
+          },
+        ]}
+        summary={{ '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days, by week', YTD: `${fyLabel} so far, by month` }[timeRange]}
+        emptyText="No sales in this period yet."
+      />
 
       {/* 2. BUSINESS DASHBOARD CARD - High Contrast & Monochromatic */}
       <Card
@@ -551,102 +549,27 @@ export const AnalyticsScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* 4. REAL PAYMENT MODES BREAKDOWN (No fictitious Card/POS) */}
-      <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>PAYMENTS COLLECTED (INCL. GST)</Text>
-      <Card style={[styles.chartCard, { backgroundColor: colors.card }]}>
-        {/* UPI / QR CODE */}
-        <View style={styles.modeRow}>
-          <View style={styles.modeTextRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={[styles.tenderDot, s.fillSuccess]} />
-              <Text style={[styles.modeName, { color: colors.text }]}>UPI & QR Code</Text>
-            </View>
-            <Text style={[styles.modeAmount, { color: colors.text }]}>
-              {formatRupees(tenders.upiPaise)}{' '}
-              <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>({tenders.upiPct}%)</Text>
-            </Text>
-          </View>
-          <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
-            <View style={[styles.barFill, { width: `${tenders.upiPct}%` as any, backgroundColor: colors.success }]} />
-          </View>
-        </View>
+      <RingChart
+        title="Payments (incl. GST)"
+        totalLabel="Total"
+        slices={[
+          { label: 'UPI', value: tenders.upiPaise, color: colors.chart1 },
+          { label: 'Cash', value: tenders.cashPaise, color: colors.chart2 },
+          { label: 'On udhar', value: tenders.khataPaise, color: colors.chart3 },
+        ]}
+        emptyText="No payments in this period yet."
+      />
 
-        {/* CASH TILL */}
-        <View style={styles.modeRow}>
-          <View style={styles.modeTextRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={[styles.tenderDot, { backgroundColor: colors.text }]} />
-              <Text style={[styles.modeName, { color: colors.text }]}>Cash Till Drawer</Text>
-            </View>
-            <Text style={[styles.modeAmount, { color: colors.text }]}>
-              {formatRupees(tenders.cashPaise)}{' '}
-              <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>({tenders.cashPct}%)</Text>
-            </Text>
-          </View>
-          <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
-            <View
-              style={[
-                styles.barFill,
-                { width: `${tenders.cashPct}%` as any, backgroundColor: colors.text },
-              ]}
-            />
-          </View>
-        </View>
-
-        {/* KHATA CREDIT */}
-        <View style={[styles.modeRow, { marginBottom: 0 }]}>
-          <View style={styles.modeTextRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={[styles.tenderDot, s.fillWarning]} />
-              <Text style={[styles.modeName, { color: colors.text }]}>Customer Khata (Credit)</Text>
-            </View>
-            <Text style={[styles.modeAmount, { color: colors.text }]}>
-              {formatRupees(tenders.khataPaise)}{' '}
-              <Text style={{ color: colors.textSecondary, fontWeight: '700' }}>({tenders.khataPct}%)</Text>
-            </Text>
-          </View>
-          <View style={[styles.barBg, { backgroundColor: colors.surfaceElevated }]}>
-            <View style={[styles.barFill, { width: `${tenders.khataPct}%` as any, backgroundColor: colors.warning }]} />
-          </View>
-        </View>
-      </Card>
-
-      {/* 5. 🏆 TOP MOVING PRODUCTS BY REVENUE */}
-      <Text style={[styles.sectionHeading, { color: colors.textSecondary, marginTop: 14 }]}>
-        TOP SELLING PRODUCTS ({timeRange}, INCL. GST)
-      </Text>
-      <Card style={[styles.topCard, { backgroundColor: colors.card }]}>
-        {topProducts.length === 0 ? (
-          <Text style={[styles.emptyTopText, { color: colors.textSecondary }]}>
-            No completed sales recorded in this period.
-          </Text>
-        ) : (
-          topProducts.map((p, idx) => (
-            <View
-              key={p.item_id}
-              style={[
-                styles.prodRow,
-                {
-                  borderBottomColor: colors.border,
-                  borderBottomWidth: idx === topProducts.length - 1 ? 0 : 1,
-                },
-              ]}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.prodName, { color: colors.text }]} numberOfLines={1}>
-                  #{idx + 1} {p.name}
-                </Text>
-                <Text style={[styles.prodSub, { color: colors.textSecondary }]}>
-                  HSN: {p.hsn || '0000'} • Units Sold: {p.total_qty_sold}
-                </Text>
-              </View>
-              <Text style={[styles.prodPrice, { color: colors.text }]}>
-                {formatRupees(p.total_revenue_paise)}
-              </Text>
-            </View>
-          ))
-        )}
-      </Card>
+      <RankChart
+        title="Top products (incl. GST)"
+        items={topProducts.map((p) => ({
+          id: p.item_id,
+          label: p.name,
+          value: p.total_revenue_paise,
+          detail: `${p.total_qty_sold} sold, HSN ${p.hsn || '0000'}`,
+        }))}
+        emptyText="No products sold in this period yet."
+      />
 
       <Button
         title="Share Summary with CA / Partner"

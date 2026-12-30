@@ -67,6 +67,12 @@ export interface ThemeColors {
   inputBorder: string;
   /** Outline of a form field, stronger than inputBorder so the field shows on a card */
   fieldOutline: string;
+  /** Chart series, always in this order. Checked for colour blindness and contrast on `card` */
+  chart1: string;
+  chart2: string;
+  chart3: string;
+  /** The earlier period a chart is compared with */
+  chartPast: string;
   tabBarBg: string;
   tabBarBorder: string;
   statusBarStyle: 'light-content' | 'dark-content';
@@ -104,6 +110,10 @@ export const lightColors: ThemeColors = {
   inputBg: '#F4F4F5',
   inputBorder: '#E4E4E7',
   fieldOutline: '#B4B4BB',
+  chart1: '#4F46E5',
+  chart2: '#C77700',
+  chart3: '#00938F',
+  chartPast: '#8E8E98',
   tabBarBg: '#09090B',
   tabBarBorder: '#27272A',
   statusBarStyle: 'dark-content',
@@ -140,6 +150,10 @@ export const darkColors: ThemeColors = {
   inputBg: '#262626',
   inputBorder: '#3D3D3D',
   fieldOutline: '#5A5A5A',
+  chart1: '#818CF8',
+  chart2: '#C77700',
+  chart3: '#00A09B',
+  chartPast: '#85858F',
   tabBarBg: '#161616',
   tabBarBorder: '#2A2A2A',
   statusBarStyle: 'light-content',
@@ -449,6 +463,36 @@ function createStyles(c: ThemeColors) {
     calendarDayText: { fontSize: 14, fontWeight: '600', color: c.text },
     calendarBlocked: { opacity: 0.35 },
 
+    // Charts
+    chartCard: { gap: 10 },
+    chartHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    chartTitle: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: c.text },
+    chartToggle: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 6 },
+    linkText: { fontSize: 13, fontWeight: '700', color: c.primary },
+    chartPoint: { fontSize: 12.5, color: c.textSecondary },
+    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legendDot: { width: 10, height: 10, borderRadius: 5 },
+    legendName: { fontSize: 12.5, color: c.textSecondary },
+    legendValue: { fontSize: 13.5, fontWeight: '700', color: c.text },
+    ring: { alignSelf: 'center', marginVertical: 4 },
+    ringCentre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+    ringLabel: { fontSize: 12, color: c.textSecondary },
+    ringValue: { fontSize: 18, fontWeight: '800', color: c.text },
+    ringRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 8, borderRadius: RADII.field },
+    ringRowName: { flex: 1, fontSize: 13.5, fontWeight: '600', color: c.text },
+    rankRow: { gap: 5, paddingVertical: 4 },
+    rankTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+    rankName: { flex: 1, fontSize: 13.5, fontWeight: '600', color: c.text },
+    rankBar: { minWidth: 3, height: 8, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+    tableRow: { flexDirection: 'row', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: c.divider },
+    tableHead: { flex: 1, fontSize: 12, fontWeight: '700', color: c.textSecondary },
+    tableCell: { flex: 1, fontSize: 12.5, color: c.text },
+    tableNumber: { textAlign: 'right' },
+    attendanceDay: { width: 40, height: 40, borderRadius: RADII.field, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+    attendanceNumber: { fontSize: 12.5, fontWeight: '600', color: c.text },
+    attendanceLetter: { fontSize: 11, fontWeight: '800' },
+
     // Roster day stepper
     dayStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     dayStepperField: { flex: 1, marginBottom: 0 },
@@ -463,6 +507,13 @@ function createStyles(c: ThemeColors) {
 export const animated = {
   fade: (opacity: Animated.Value) => ({ opacity }),
   grow: (scale: Animated.Value) => ({ transform: [{ scale }] }),
+};
+
+/** Styles worked out from a number or colour while the app runs. */
+export const computed = {
+  height: (height: number): ViewStyle => ({ height }),
+  widthPercent: (percent: number): ViewStyle => ({ width: `${percent}%` }),
+  fill: (backgroundColor: string): ViewStyle => ({ backgroundColor }),
 };
 
 export type GlobalStyles = ReturnType<typeof createStyles>;
