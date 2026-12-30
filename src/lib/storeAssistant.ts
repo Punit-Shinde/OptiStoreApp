@@ -3,6 +3,7 @@ import { getContactBalances } from './khataEngine';
 import { checkBackupHealth } from './watchdog';
 import { rupees } from './shareSummary';
 import { localDateString } from './utils';
+import { getDrawerCash } from './drawer';
 import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
 import type { PrimaryTab, Product } from './store';
 
@@ -306,24 +307,11 @@ export async function answerQuestion(
   }
 
   if (/\b(drawer|till|galla)\b/.test(q)) {
-    const shift = await db.getFirstAsync<{ opened_at: number; opening_float: number }>(
-      "SELECT opened_at, opening_float FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
-    );
+    const drawer = await getDrawerCash(db);
     const actions: AssistantAction[] = [{ label: 'Open Register', type: 'tab', tab: 'Register' }];
-    if (!shift) return { text: 'The cash drawer is not open right now.', source: 'cash register', actions };
-    // Same rules as the Register screen
-    const row = await db.getFirstAsync<{ sales: number; moved: number }>(
-      `SELECT
-         (SELECT COALESCE(SUM(cash_paid), 0) FROM transactions
-          WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid', 'PENDING_UPI') AND is_deleted = 0 AND created_at >= ?) AS sales,
-         (SELECT COALESCE(SUM(CASE
-            WHEN account_category = 'RECEIVABLE' OR (account_category = 'CASH_FLOAT' AND entry_type = 'CREDIT') THEN amount ELSE -amount END), 0)
-          FROM ledger_entries
-          WHERE created_at >= ? AND is_deleted = 0 AND (account_category = 'CASH_FLOAT' OR payment_mode = 'CASH')) AS moved`,
-      [shift.opened_at, shift.opened_at]
-    );
+    if (!drawer) return { text: 'The cash drawer is not open right now.', source: 'cash register', actions };
     return {
-      text: `The drawer should have ${rupees(shift.opening_float + (row?.sales || 0) + (row?.moved || 0))} in cash.`,
+      text: `The drawer should have ${rupees(drawer.expected)} in cash.`,
       source: 'cash register',
       actions,
     };

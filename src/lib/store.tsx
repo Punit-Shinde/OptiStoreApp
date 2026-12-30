@@ -268,7 +268,8 @@ interface AppContextType {
   updatePrinterConfig: (config: Partial<PrinterConfig>) => Promise<void>;
 }
 
-export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
+/** Register has no bottom tab: it opens from Home and Hub */
+export type PrimaryTab = 'Home' | 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -327,7 +328,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [printerConfig, setPrinterConfigState] = useState<PrinterConfig>(DEFAULT_PRINTER_CONFIG);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
-  const [activeTab, setActiveTab] = useState<PrimaryTab>('POS');
+  const [activeTab, setActiveTab] = useState<PrimaryTab>('Home');
   const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
   const [language, setLanguageState] = useState<AppLanguage>('en_simple');
   const t = TRANSLATIONS[language] || TRANSLATIONS.en_simple;

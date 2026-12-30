@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -39,7 +39,13 @@ type TaxSlab = (typeof TAX_SLABS)[number];
 
 const UNIT_OPTIONS = ['PCS', 'KG', 'LTR', 'MTR', 'BOX', 'SET'] as const;
 
-export const InventoryScreen: React.FC = () => {
+interface InventoryScreenProps {
+  /** Opened from a Home button */
+  startWith?: 'add-product' | 'scan-bill';
+  onStarted?: () => void;
+}
+
+export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onStarted }) => {
   const {
     products,
     suppliers,
@@ -163,7 +169,7 @@ export const InventoryScreen: React.FC = () => {
     setReorderLevel('5');
     setUnit('PCS');
     setItemType('trading_good');
-    setSupplierId(suppliers[0]?.id || '');
+    setSupplierId('');
     setBom([]);
     setSelectedBomCandidateId('');
     setBomQtyRequired('1');
@@ -446,6 +452,13 @@ export const InventoryScreen: React.FC = () => {
   );
 
   const primaryActiveText = colors.onPrimary;
+
+  useEffect(() => {
+    if (!startWith) return;
+    onStarted?.();
+    if (startWith === 'add-product') openAddModal();
+    else handleTriggerScan();
+  }, [startWith]);
 
   return (
     <View

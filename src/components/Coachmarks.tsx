@@ -9,21 +9,22 @@ interface Props {
   /** Visible bottom tabs, in order, used to place the spotlight. */
   tabs: PrimaryTab[];
   tabBarHeight: number;
+  cashRegister: boolean;
   onDone: () => void;
 }
 
 const STEPS: { tab: PrimaryTab; title: string; text: string }[] = [
   { tab: 'Inventory', title: 'Add your first product', text: 'In Stock, tap Add Product or scan a supplier bill.' },
-  { tab: 'Register', title: 'Set your opening cash', text: 'Open a shift with the cash in your drawer. Cash bills need an open shift.' },
+  { tab: 'Home', title: 'Set your opening cash', text: 'On Home, tap Open Shift and enter the cash in your drawer. Cash bills need an open shift.' },
   { tab: 'POS', title: 'Make your first bill', text: 'In POS, tap an item to add it to the cart, then tap Charge.' },
 ];
 
 const DIM = FIXED.scrim;
 const SIDE_PADDING = 8; // same as the tab bar
 
-export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, onDone }) => {
+export const Coachmarks: React.FC<Props> = ({ tabs, tabBarHeight, cashRegister, onDone }) => {
   const { colors, setActiveTab } = useAppStore();
-  const steps = STEPS.filter((s) => tabs.includes(s.tab));
+  const steps = STEPS.filter((s) => s.tab !== 'Home' || cashRegister);
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
   const step = steps[index];

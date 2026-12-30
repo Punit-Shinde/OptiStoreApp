@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Skeleton } from '../components/ui/Skeleton';
-import { useAppStore } from '../lib/store';
+import { useAppStore, type PrimaryTab } from '../lib/store';
+import { HomeScreen, type HomeAction } from '../screens/HomeScreen';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/InventoryScreen';
 import { KhataScreen } from '../screens/KhataScreen';
@@ -36,7 +37,7 @@ import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
 
-export type PrimaryTab = 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
+export type { PrimaryTab };
 
 export type HubSubRoute =
   | 'Accounting'
@@ -54,7 +55,6 @@ export const AppNavigator: React.FC = () => {
     isLoaded,
     products,
     invoices,
-    customers,
     isAuthenticated,
     userSession,
     logout,
@@ -69,6 +69,13 @@ export const AppNavigator: React.FC = () => {
 
   // Core Navigation State (Phase 2 Spec)
   const [activeHubSubRoute, setActiveHubSubRoute] = useState<HubSubRoute | null>(null);
+  // Register has no tab of its own, so Back returns to the tab it was opened from
+  const tabBeforeRegister = useRef<PrimaryTab>('Home');
+  useEffect(() => {
+    if (activeTab !== 'Register') tabBeforeRegister.current = activeTab;
+  }, [activeTab]);
+  // What a Home button asked the next screen to open
+  const [startWith, setStartWith] = useState<'add-product' | 'scan-bill' | 'invoices' | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountVisible, setAccountVisible] = useState<boolean>(false);
 
@@ -89,7 +96,7 @@ export const AppNavigator: React.FC = () => {
   const [tabBarHeight, setTabBarHeight] = useState<number>(0);
   const finishGuide = () => {
     setGuideVisible(false);
-    setActiveTab('POS');
+    setActiveTab('Home');
     setConfigValue('first_time_guide_done', '1').catch((err) =>
       console.warn('[AppNavigator] Could not save guide status:', err)
     );
@@ -142,13 +149,13 @@ export const AppNavigator: React.FC = () => {
     };
   }, [activeTab, activeHubSubRoute]);
 
-  // Safety fallback: redirect disabled tabs to POS
+  // Safety fallback: redirect disabled tabs to Home
   useEffect(() => {
     if (activeTab === 'Register' && !featureFlags.enableCashRegister) {
-      setActiveTab('POS');
+      setActiveTab('Home');
     }
     if (activeTab === 'Khata' && !featureFlags.enableKhataCRM) {
-      setActiveTab('POS');
+      setActiveTab('Home');
     }
   }, [featureFlags.enableCashRegister, featureFlags.enableKhataCRM, activeTab]);
 
@@ -169,7 +176,6 @@ export const AppNavigator: React.FC = () => {
 
   const showBackupAlert = !backupHealth.isHealthy && Date.now() >= snoozed.backupUntil;
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
-  const overdueCustomers = customers.filter((c) => (c.currentBalance || 0) > 0);
   const alertsCount =
     lowStockItems.length + pendingInvoices.length + (showBackupAlert ? 1 : 0);
 
@@ -177,6 +183,7 @@ export const AppNavigator: React.FC = () => {
   const handleNavigateTab = (tab: PrimaryTab, subRoute?: HubSubRoute | null) => {
     setHubSearchActive(false);
     setHubSearchQuery('');
+    setStartWith(null);
     setActiveTab(tab);
     if (subRoute !== undefined) {
       setActiveHubSubRoute(subRoute);
@@ -226,8 +233,12 @@ export const AppNavigator: React.FC = () => {
         setActiveHubSubRoute(null);
         return true;
       }
-      if (activeTab !== 'POS') {
-        setActiveTab('POS');
+      if (activeTab === 'Register') {
+        setActiveTab(tabBeforeRegister.current);
+        return true;
+      }
+      if (activeTab !== 'Home') {
+        setActiveTab('Home');
         return true;
       }
       return false; // Let OS exit app
@@ -270,6 +281,31 @@ export const AppNavigator: React.FC = () => {
       ? 'Retail / B2B'
       : 'Retail Counter';
 
+  const openTab = (tab: PrimaryTab, start: typeof startWith = null) => {
+    setStartWith(start);
+    setActiveHubSubRoute(null);
+    setActiveTab(tab);
+  };
+  const handleHomeAction = (action: HomeAction) => {
+    if (action === 'alerts') return setAlertsVisible(true);
+    if (action === 'new-bill') return openTab('POS');
+    if (action === 'invoices') return openTab('POS', 'invoices');
+    if (action === 'register') return openTab('Register');
+    if (action === 'khata' || action === 'receive-payment') return openTab('Khata');
+    openTab('Inventory', action);
+  };
+
+  const tabs = (
+    [
+      { tab: 'Home', label: t.navigation.home, icon: 'lucide:home' },
+      { tab: 'POS', label: t.navigation.pos, icon: 'lucide:shopping-bag' },
+      { tab: 'Inventory', label: t.navigation.inventory, icon: 'lucide:box' },
+      { tab: 'Khata', label: t.navigation.khata, icon: 'lucide:users' },
+      { tab: 'Hub', label: t.navigation.hub, icon: 'lucide:grid' },
+    ] as { tab: PrimaryTab; label: string; icon: IconifyName }[]
+  ).filter((x) => x.tab !== 'Khata' || featureFlags.enableKhataCRM);
+  const highlighted = activeTab === 'Register' ? tabBeforeRegister.current : activeTab;
+
   // Hub Action Items (2-Column Grid)
   const hubActions: {
     id: HubSubRoute;
@@ -278,6 +314,17 @@ export const AppNavigator: React.FC = () => {
     icon: IconifyName;
     badge?: string;
   }[] = [
+    ...(featureFlags.enableCashRegister
+      ? [
+          {
+            id: 'CashRegister' as const,
+            title: t.navigation.register,
+            desc: 'Open or close a shift, cash in and cash out',
+            icon: 'lucide:wallet' as const,
+            badge: 'Cash',
+          },
+        ]
+      : []),
     {
       id: 'Accounting',
       title: 'Accounting & P&L',
@@ -308,6 +355,23 @@ export const AppNavigator: React.FC = () => {
     },
   ];
 
+  const renderBackBar = (title: string, onBack: () => void) => (
+    <View style={[styles.subRouteBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      <TouchableOpacity
+        style={[styles.backArrowBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
+        onPress={onBack}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+      >
+        <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
+      </TouchableOpacity>
+      <Text style={[styles.subRouteTitle, { color: colors.text }]} numberOfLines={1}>
+        {title}
+      </Text>
+    </View>
+  );
+
   // Render Sub-Screen inside Hub
   const renderHubContent = () => {
     if (activeHubSubRoute) {
@@ -317,23 +381,7 @@ export const AppNavigator: React.FC = () => {
       return (
         <View style={{ flex: 1 }}>
           {/* Standardized Sub-route Navigation Top Bar */}
-          <View
-            style={[
-              styles.subRouteBar,
-              { backgroundColor: colors.surface, borderBottomColor: colors.border },
-            ]}
-          >
-            <TouchableOpacity
-              style={[styles.backArrowBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
-              onPress={() => setActiveHubSubRoute(null)}
-              activeOpacity={0.7}
-            >
-              <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
-            </TouchableOpacity>
-            <Text style={[styles.subRouteTitle, { color: colors.text }]} numberOfLines={1}>
-              {activeItem?.title || activeHubSubRoute}
-            </Text>
-          </View>
+          {renderBackBar(activeItem?.title || activeHubSubRoute, () => setActiveHubSubRoute(null))}
 
           {/* Render Sub-Screen */}
           <View style={{ flex: 1 }}>
@@ -407,18 +455,35 @@ export const AppNavigator: React.FC = () => {
   // Render Primary Tab Viewport
   const renderPrimaryContent = () => {
     switch (activeTab) {
+      case 'Home':
+        return (
+          <HomeScreen
+            lowStockCount={lowStockItems.length}
+            pendingCount={pendingInvoices.length}
+            backupOverdue={showBackupAlert}
+            onAction={handleHomeAction}
+          />
+        );
       case 'POS':
-        return <POSScreen />;
+        return <POSScreen startOn={startWith === 'invoices' ? 'invoices' : undefined} onStarted={() => setStartWith(null)} />;
       case 'Inventory':
-        return <InventoryScreen />;
+        return (
+          <InventoryScreen
+            startWith={startWith === 'add-product' || startWith === 'scan-bill' ? startWith : undefined}
+            onStarted={() => setStartWith(null)}
+          />
+        );
       case 'Register':
-        return <CashRegisterScreen />;
+        return (
+          <View style={{ flex: 1 }}>
+            {renderBackBar(t.navigation.register, () => setActiveTab(tabBeforeRegister.current))}
+            <CashRegisterScreen />
+          </View>
+        );
       case 'Khata':
         return <KhataScreen />;
       case 'Hub':
         return renderHubContent();
-      default:
-        return <POSScreen />;
     }
   };
 
@@ -434,12 +499,12 @@ export const AppNavigator: React.FC = () => {
         ]}
       >
         <View style={styles.topNavbar}>
-          {/* Left Brand Cluster (Resets to POS on press) */}
+          {/* Left Brand Cluster (Goes to Home on press) */}
           <TouchableOpacity
             style={styles.brandCluster}
             activeOpacity={0.7}
             onPress={() => {
-              setActiveTab('POS');
+              setActiveTab('Home');
               setActiveHubSubRoute(null);
             }}
           >
@@ -502,150 +567,30 @@ export const AppNavigator: React.FC = () => {
       {/* 3. Fixed Bottom-Anchored 5-Tab Bar */}
       <View
         onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
-        style={[
-          styles.bottomTabBar,
-          {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-          },
-        ]}
+        style={s.navBar}
       >
-        {/* Tab 1: 🛒 POS */}
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'POS' && styles.activeTabBtn]}
-          onPress={() => {
-            setActiveTab('POS');
-            setActiveHubSubRoute(null);
-          }}
-          activeOpacity={0.8}
-        >
-          <IconifyIcon
-            name="lucide:shopping-bag"
-            size={20}
-            color={activeTab === 'POS' ? colors.primary : colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === 'POS' ? colors.primary : colors.textSecondary },
-              activeTab === 'POS' && styles.activeTabLabel,
-            ]}
-          >
-            {t.navigation.pos}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Tab 2: 📦 Inventory */}
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'Inventory' && styles.activeTabBtn]}
-          onPress={() => {
-            setActiveTab('Inventory');
-            setActiveHubSubRoute(null);
-          }}
-          activeOpacity={0.8}
-        >
-          <IconifyIcon
-            name="lucide:box"
-            size={20}
-            color={activeTab === 'Inventory' ? colors.primary : colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === 'Inventory' ? colors.primary : colors.textSecondary },
-              activeTab === 'Inventory' && styles.activeTabLabel,
-            ]}
-          >
-            {t.navigation.inventory}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Tab 3: 💵 Cash Register (conditionally rendered) */}
-        {featureFlags.enableCashRegister && (
-          <TouchableOpacity
-            style={[styles.tabBtn, activeTab === 'Register' && styles.activeTabBtn]}
-            onPress={() => {
-              setActiveTab('Register');
-              setActiveHubSubRoute(null);
-            }}
-            activeOpacity={0.8}
-          >
-            <IconifyIcon
-              name="lucide:wallet"
-              size={20}
-              color={activeTab === 'Register' ? colors.primary : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                { color: activeTab === 'Register' ? colors.primary : colors.textSecondary },
-                activeTab === 'Register' && styles.activeTabLabel,
-              ]}
+        {tabs.map(({ tab, label, icon }) => {
+          const active = tab === highlighted;
+          return (
+            <TouchableOpacity
+              key={tab}
+              style={s.navTab}
+              onPress={() => openTab(tab)}
+              activeOpacity={0.8}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
             >
-              {t.navigation.register}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        {/* Tab 4: 👥 Khata (conditionally rendered) */}
-        {featureFlags.enableKhataCRM && (
-          <TouchableOpacity
-            style={[styles.tabBtn, activeTab === 'Khata' && styles.activeTabBtn]}
-            onPress={() => {
-              setActiveTab('Khata');
-              setActiveHubSubRoute(null);
-            }}
-            activeOpacity={0.8}
-          >
-            <IconifyIcon
-              name="lucide:users"
-              size={20}
-              color={activeTab === 'Khata' ? colors.primary : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                { color: activeTab === 'Khata' ? colors.primary : colors.textSecondary },
-                activeTab === 'Khata' && styles.activeTabLabel,
-              ]}
-            >
-              {t.navigation.khata}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        {/* Tab 5: Hub */}
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === 'Hub' && styles.activeTabBtn]}
-          onPress={() => {
-            setActiveTab('Hub');
-            setActiveHubSubRoute(null);
-          }}
-          activeOpacity={0.8}
-        >
-          <IconifyIcon
-            name="lucide:grid"
-            size={20}
-            color={activeTab === 'Hub' ? colors.primary : colors.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === 'Hub' ? colors.primary : colors.textSecondary },
-              activeTab === 'Hub' && styles.activeTabLabel,
-            ]}
-          >
-            {t.navigation.hub}
-          </Text>
-        </TouchableOpacity>
+              <IconifyIcon name={icon} size={20} color={active ? colors.primary : colors.textSecondary} />
+              <Text style={[s.navLabel, active && s.navLabelActive]}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {guideVisible && tabBarHeight > 0 && (
         <Coachmarks
-          tabs={(['POS', 'Inventory', 'Register', 'Khata', 'Hub'] as PrimaryTab[]).filter(
-            (tab) =>
-              (tab !== 'Register' || featureFlags.enableCashRegister) && (tab !== 'Khata' || featureFlags.enableKhataCRM)
-          )}
+          tabs={tabs.map((x) => x.tab)}
+          cashRegister={featureFlags.enableCashRegister}
           tabBarHeight={tabBarHeight}
           onDone={finishGuide}
         />
@@ -766,7 +711,7 @@ export const AppNavigator: React.FC = () => {
           onDismissItem={(p) => updateSnoozed({ ...snoozed, items: { ...snoozed.items, [p.id]: p.stockQuantity } })}
           onOpenInvoices={() => {
             setAlertsVisible(false);
-            setActiveTab('POS');
+            openTab('POS', 'invoices');
           }}
         />
       </Modal>

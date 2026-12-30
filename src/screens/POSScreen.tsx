@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, PanResponder } from 'react-native';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
@@ -7,9 +7,21 @@ import { InvoicesScreen } from './InvoicesScreen';
 
 export type POSSegment = 'billing' | 'invoices';
 
-export const POSScreen: React.FC = () => {
+interface POSScreenProps {
+  /** Opened from a Home button or an alert */
+  startOn?: POSSegment;
+  onStarted?: () => void;
+}
+
+export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
   const { colors, invoices } = useAppStore();
-  const [activeSegment, setActiveSegment] = useState<POSSegment>('billing');
+  const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
+
+  useEffect(() => {
+    if (!startOn) return;
+    setActiveSegment(startOn);
+    onStarted?.();
+  }, [startOn]);
 
 
   // Counts for badges

@@ -493,6 +493,37 @@ function createStyles(c: ThemeColors) {
     attendanceNumber: { fontSize: 12.5, fontWeight: '600', color: c.text },
     attendanceLetter: { fontSize: 11, fontWeight: '800' },
 
+    // Screens
+    screen: { flex: 1, backgroundColor: c.background },
+    screenContent: { padding: 16, paddingBottom: 40, gap: 12 },
+
+    // Home
+    heroValue: { fontSize: 34, fontWeight: '800', marginVertical: 2, color: c.text },
+    quickRow: { flexDirection: 'row', gap: 8 },
+    quickButton: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 },
+    quickIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLight },
+    quickLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center', color: c.text },
+    homeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    homeValue: { fontSize: 20, fontWeight: '800', marginVertical: 2, color: c.text },
+    homeList: { gap: 2 },
+    homeLine: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },
+    homeLineText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
+    homeLineEnd: { alignItems: 'flex-end', gap: 4 },
+
+    // Bottom tabs
+    navBar: {
+      flexDirection: 'row',
+      paddingTop: 8,
+      paddingBottom: Platform.OS === 'ios' ? 22 : 36,
+      paddingHorizontal: 8,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      backgroundColor: c.surface,
+    },
+    navTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+    navLabel: { fontSize: 11, fontWeight: '600', marginTop: 3, color: c.textSecondary },
+    navLabelActive: { fontWeight: '800', color: c.primary },
+
     // Roster day stepper
     dayStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     dayStepperField: { flex: 1, marginBottom: 0 },

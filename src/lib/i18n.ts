@@ -2,6 +2,7 @@ export type AppLanguage = 'en_simple' | 'hinglish';
 
 export interface Translations {
   navigation: {
+    home: string;
     pos: string;
     inventory: string;
     register: string;
@@ -79,6 +80,7 @@ export interface Translations {
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
   en_simple: {
     navigation: {
+      home: 'Home',
       pos: 'POS',
       inventory: 'Stock',
       register: 'Register',
@@ -155,6 +157,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
 
   hinglish: {
     navigation: {
+      home: 'Home',
       pos: 'Bikri (POS)',
       inventory: 'Stock (Inventory)',
       register: 'Galla (Register)',
