@@ -11,10 +11,7 @@ export const POSScreen: React.FC = () => {
   const { colors, invoices, themeMode } = useAppStore();
   const [activeSegment, setActiveSegment] = useState<POSSegment>('billing');
 
-  const isDarkMode =
-    colors.background === '#09090B' ||
-    colors.text === '#FAFAFA' ||
-    themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
 

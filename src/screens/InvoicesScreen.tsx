@@ -37,10 +37,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     reloadFromDatabase,
   } = useAppStore();
 
-  const isDarkMode =
-    colors.background === '#09090B' ||
-    colors.text === '#FAFAFA' ||
-    themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<InvoiceFilter>('ALL');
@@ -200,7 +197,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             ₹{Math.round(totalRevenue).toLocaleString('en-IN')}
           </Text>
           <Text style={[styles.metricSub, { color: colors.success }]}>
-            {paidCount} settled bills
+            {paidCount} settled {paidCount === 1 ? 'bill' : 'bills'}
           </Text>
         </Card>
 
@@ -210,7 +207,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
           </Text>
           <Text style={[styles.metricSub, { color: pendingCount > 0 ? colors.danger : colors.textSecondary }]}>
-            {pendingCount} credit bills
+            {pendingCount} credit {pendingCount === 1 ? 'bill' : 'bills'}
           </Text>
         </Card>
       </View>

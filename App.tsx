@@ -29,8 +29,8 @@ export default function App() {
   if (errorMsg) {
     return (
       <SafeAreaView style={styles.center}>
-        <StatusBar barStyle="dark-content" />
-        <Text style={styles.errorTitle}>Database Initialization Failed</Text>
+        <StatusBar barStyle="light-content" />
+        <Text style={styles.errorTitle}>Could not open your store data</Text>
         <Text style={styles.errorSub}>{errorMsg}</Text>
       </SafeAreaView>
     );
@@ -39,10 +39,10 @@ export default function App() {
   if (!isDbReady) {
     return (
       <SafeAreaView style={styles.center}>
-        <StatusBar barStyle="dark-content" />
+        <StatusBar barStyle="light-content" />
         <ActivityIndicator size="large" color="#156DFF" />
-        <Text style={styles.loadingText}>Initializing OptiStore Local SQLite...</Text>
-        <Text style={styles.loadingSub}>Configuring WAL Mode & Database Schemas</Text>
+        <Text style={styles.loadingText}>Opening your store...</Text>
+        <Text style={styles.loadingSub}>This only takes a moment</Text>
       </SafeAreaView>
     );
   }
@@ -58,7 +58,7 @@ export default function App() {
 const styles = StyleSheet.create({
   center: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#121212',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,

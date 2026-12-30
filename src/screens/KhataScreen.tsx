@@ -39,7 +39,7 @@ export const KhataScreen: React.FC = () => {
   const totalReceivablesRupees = totalReceivablesPaise / 100;
   const totalPayablesRupees = totalPayablesPaise / 100;
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
 
   // Swipe Left / Right to switch between Customers and Suppliers subpages

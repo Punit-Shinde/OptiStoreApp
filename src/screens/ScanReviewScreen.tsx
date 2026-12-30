@@ -64,7 +64,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [itemizedQty, setItemizedQty] = useState('10');
   const [itemizedRate, setItemizedRate] = useState('100');
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
 
   // Auto match SKU candidates on initial load
@@ -517,7 +517,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                         style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: voucherPaymentStatus === 'UNPAID' ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text,
+                          color: voucherPaymentStatus === 'UNPAID' ? (colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF') : colors.text,
                         }}
                       >
                         Unpaid / Due (Payable)
@@ -536,7 +536,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                         style={{
                           fontSize: 12,
                           fontWeight: '700',
-                          color: voucherPaymentStatus === 'PAID_CASH' ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text,
+                          color: voucherPaymentStatus === 'PAID_CASH' ? (colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF') : colors.text,
                         }}
                       >
                         Paid from Till Cash
@@ -568,7 +568,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                           setItemizedRate(String(p.costPrice));
                         }}
                       >
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: selectedProductId === p.id ? (colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF') : colors.text }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: selectedProductId === p.id ? (colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF') : colors.text }}>
                           {p.name}
                         </Text>
                       </TouchableOpacity>

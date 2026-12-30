@@ -344,7 +344,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         category: 'Settings',
         title: 'Google Drive Cloud Backup',
         breadcrumb: 'Store Settings > Cloud Protection',
-        desc: 'Backup SQLite database to Google Drive or export .db file',
+        desc: 'Back up store data to Google Drive or export a backup file',
         icon: 'lucide:cloud',
         keywords: ['backup', 'cloud backup', 'google drive', 'sync', 'database backup', 'export db', 'protection'],
         isPopular: true,

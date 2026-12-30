@@ -323,6 +323,7 @@ export const InventoryScreen: React.FC = () => {
           style: 'destructive',
           onPress: async () => {
             await deleteProduct(id);
+            setProductModalVisible(false);
           },
         },
       ]
@@ -430,7 +431,7 @@ export const InventoryScreen: React.FC = () => {
     ]
   );
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryActiveText = isDarkMode ? '#09090B' : '#FFFFFF';
 
   return (
@@ -703,14 +704,6 @@ export const InventoryScreen: React.FC = () => {
                     >
                       <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
                       <Text style={[styles.cardActionText, { color: colors.textSecondary }]}>Edit</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.cardActionBtn}
-                      onPress={() => handleDeleteProduct(product.id, product.name)}
-                    >
-                      <IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />
-                      <Text style={[styles.cardActionText, { color: colors.danger }]}>Delete</Text>
                     </TouchableOpacity>
                   </View>
                 </Card>
@@ -1140,6 +1133,17 @@ export const InventoryScreen: React.FC = () => {
           style={{ marginTop: 16 }}
           onPress={handleSaveProduct}
         />
+
+        {editingId && (
+          <Button
+            title="Delete Product"
+            icon={<IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />}
+            variant="ghost"
+            style={{ marginTop: 8 }}
+            textStyle={{ color: colors.danger }}
+            onPress={() => handleDeleteProduct(editingId, name)}
+          />
+        )}
       </Modal>
 
       {/* Document Scanner Staging Review Modal */}

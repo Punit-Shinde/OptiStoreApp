@@ -32,7 +32,7 @@ export interface SuppliersScreenProps {
 
 export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated }) => {
   const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, reloadFromDatabase } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -159,6 +159,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
           style: 'destructive',
           onPress: () => {
             deleteSupplier(id);
+            setModalVisible(false);
             loadDynamicBalances();
           },
         },
@@ -244,7 +245,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
             return (
               <Card key={s.id} style={styles.card}>
                 <View style={styles.cardHeader}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, marginRight: 8 }}>
                     <Text style={[styles.name, { color: colors.text }]}>{s.name}</Text>
                     <Text style={[styles.company, { color: colors.textSecondary }]}>{s.company}</Text>
                   </View>
@@ -255,7 +256,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
                 <View style={[styles.statsRow, { backgroundColor: colors.surfaceElevated }]}>
                   <View>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Linked SKUs</Text>
-                    <Text style={[styles.statVal, { color: colors.text }]}>{suppliedItemsCount} products</Text>
+                    <Text style={[styles.statVal, { color: colors.text }]}>{suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}</Text>
                   </View>
                   <View>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Outstanding Payable</Text>
@@ -311,9 +312,6 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
                     <TouchableOpacity onPress={() => openEditModal(s)}>
                       <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDelete(s.id, s.name)} style={{ marginLeft: 14 }}>
-                      <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
-                    </TouchableOpacity>
                   </View>
                 </View>
               </Card>
@@ -336,6 +334,17 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         <Input label="Address" value={address} onChangeText={setAddress} placeholder="Vendor warehouse address" />
 
         <Button title={editingId ? 'Save Changes' : 'Create Supplier'} variant="primary" style={{ marginTop: 14 }} onPress={handleSave} />
+
+        {editingId && (
+          <Button
+            title="Delete Supplier"
+            icon={<IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />}
+            variant="ghost"
+            style={{ marginTop: 8 }}
+            textStyle={{ color: colors.danger }}
+            onPress={() => handleDelete(editingId, name)}
+          />
+        )}
       </Modal>
 
       {/* Disburse Outward Payment Modal */}

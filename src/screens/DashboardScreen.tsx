@@ -24,7 +24,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }: 
   const outOfStockCount = products.filter((p) => p.stockQuantity === 0).length;
   const recentInvoices = invoices.slice(0, 5);
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   return (
     <ScrollView

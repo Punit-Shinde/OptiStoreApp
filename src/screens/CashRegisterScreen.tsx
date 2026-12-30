@@ -50,7 +50,7 @@ const initialDenominations: DenominationState = {
 
 export const CashRegisterScreen: React.FC = () => {
   const { colors, themeMode, t, language } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);
   const [movements, setMovements] = useState<CashMovement[]>([]);
@@ -496,27 +496,17 @@ export const CashRegisterScreen: React.FC = () => {
               <Text style={[styles.actionBtnText, { color: colors.text }]}>Cash Out</Text>
               <Text style={[styles.actionBtnSub, { color: colors.textSecondary }]}>- Expense / Draw</Text>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                {
-                  backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B',
-                  borderColor: isDarkMode ? '#FAFAFA' : '#09090B',
-                  borderWidth: 1.5,
-                },
-              ]}
-              activeOpacity={0.7}
-              onPress={() => setReconcileModalVisible(true)}
-            >
-              <View style={styles.actionBtnHeader}>
-                <IconifyIcon name="lucide:check-square" size={18} color={isDarkMode ? '#09090B' : '#FAFAFA'} />
-              </View>
-              <Text style={[styles.actionBtnText, { color: isDarkMode ? '#09090B' : '#FAFAFA' }]}>
-                {t.register.reconcileBtn}
-              </Text>
-            </TouchableOpacity>
           </View>
+
+          {/* Kept on its own row so it is not tapped by mistake while logging cash */}
+          <TouchableOpacity
+            style={[styles.closeShiftBtn, { borderColor: colors.textTertiary }]}
+            activeOpacity={0.7}
+            onPress={() => setReconcileModalVisible(true)}
+          >
+            <IconifyIcon name="lucide:check-square" size={18} color={colors.text} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>{t.register.reconcileBtn}</Text>
+          </TouchableOpacity>
 
           {/* CASH MOVEMENTS LOG */}
           <Card style={[styles.txnsCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
@@ -644,7 +634,7 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'EXPENSE' && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+              cashOutCategory === 'EXPENSE' && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
               { borderColor: colors.border },
             ]}
             onPress={() => setCashOutCategory('EXPENSE')}
@@ -663,7 +653,7 @@ export const CashRegisterScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.catChip,
-              cashOutCategory === 'CASH_FLOAT' && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+              cashOutCategory === 'CASH_FLOAT' && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
               { borderColor: colors.border },
             ]}
             onPress={() => setCashOutCategory('CASH_FLOAT')}
@@ -872,6 +862,8 @@ const styles = StyleSheet.create({
   },
   moduleHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -951,6 +943,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
+  },
+  closeShiftBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   actionBtnHeader: {
     flexDirection: 'row',

@@ -67,6 +67,31 @@ export async function getContactLedgerEntries(
 }
 
 /**
+ * Records credit (udhar) given to a customer: DEBITS receivable, so the amount owed goes up.
+ * No money changes hands, so the cash shift is deliberately left untouched.
+ */
+export async function recordKhataCredit(
+  db: SQLite.SQLiteDatabase,
+  params: { contactId: string; amountPaise: number; notes?: string }
+): Promise<{ ledgerId: string }> {
+  const { contactId, amountPaise, notes } = params;
+  if (amountPaise <= 0) {
+    throw new Error('Credit amount must be greater than zero.');
+  }
+
+  const ledgerId = Crypto.randomUUID();
+  await db.runAsync(
+    `INSERT INTO ledger_entries (
+      id, contact_id, transaction_id, account_category, entry_type,
+      amount, receipt_image_path, notes, is_deleted, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [ledgerId, contactId, null, 'RECEIVABLE', 'DEBIT', amountPaise, null, notes || 'Credit given (Udhar)', 0, Date.now()]
+  );
+
+  return { ledgerId };
+}
+
+/**
  * Records an inward customer repayment or outward vendor payment atomically
  */
 export async function recordKhataPayment(

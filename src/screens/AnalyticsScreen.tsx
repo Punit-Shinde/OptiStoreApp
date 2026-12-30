@@ -52,7 +52,7 @@ interface AnalyticsMetrics {
 
 export const AnalyticsScreen: React.FC = () => {
   const { colors, themeMode } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const [timeRange, setTimeRange] = useState<TimeHorizon>('30D');
   const [isLoading, setIsLoading] = useState(false);
@@ -287,6 +287,8 @@ export const AnalyticsScreen: React.FC = () => {
     loadAnalyticsData();
   }, [loadAnalyticsData]);
 
+  const pluralize = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
   const formatRupees = (paise: number) =>
     `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -297,9 +299,9 @@ export const AnalyticsScreen: React.FC = () => {
   const handleShowSalesAnalytics = () => {
     Alert.alert(
       'Sales Volume & Order Analytics',
-      `• Total Settled Invoices: ${metrics.transactionCount}\n• Gross Sales Revenue: ${formatRupees(
+      `• Total Settled Invoices: ${metrics.transactionCount}\n• Sales Revenue (excl. GST): ${formatRupees(
         metrics.revenuePaise
-      )}\n• Average Order Value (AOV): ${formatRupees(
+      )}\n• Average Order Value (excl. GST): ${formatRupees(
         metrics.aovPaise
       )}\n• Comparative Growth: ${metrics.growthPct}`
     );
@@ -308,7 +310,7 @@ export const AnalyticsScreen: React.FC = () => {
   const handleShowInventoryAnalytics = () => {
     Alert.alert(
       'Inventory Movement Analytics',
-      `• Total Items Sold: ${metrics.totalUnitsSold} units\n• Fastest Mover SKU: ${metrics.topMoverName}\n• Total Product Lines Active: ${topProducts.length}\n• Aggregated COGS: ${formatRupees(
+      `• Total Items Sold: ${pluralize(metrics.totalUnitsSold, 'unit')}\n• Fastest Mover SKU: ${metrics.topMoverName}\n• Total Product Lines Active: ${topProducts.length}\n• Aggregated COGS: ${formatRupees(
         metrics.cogsPaise
       )}`
     );
@@ -349,7 +351,7 @@ export const AnalyticsScreen: React.FC = () => {
         <View>
           <Text style={[styles.headerTitle, { color: colors.text }]}>STORE INTELLIGENCE</Text>
           <Text style={[styles.headerSub, { color: colors.textSecondary }]}>
-            Live metrics aggregated from SQLite transactions
+            Based on your completed sales
           </Text>
         </View>
 
@@ -370,7 +372,7 @@ export const AnalyticsScreen: React.FC = () => {
                 style={[
                   styles.rangePill,
                   isActive && {
-                    backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B',
+                    backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B',
                   },
                 ]}
                 activeOpacity={0.7}
@@ -428,7 +430,7 @@ export const AnalyticsScreen: React.FC = () => {
         </View>
 
         <View style={styles.dashRow}>
-          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Sales Revenue:</Text>
+          <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>├─ Sales Revenue (excl. GST):</Text>
           <Text style={[styles.dashVal, { color: colors.text }]}>{formatRupees(metrics.revenuePaise)}</Text>
         </View>
 
@@ -482,7 +484,7 @@ export const AnalyticsScreen: React.FC = () => {
         <View style={styles.dashRow}>
           <Text style={[styles.dashLabel, { color: colors.textSecondary }]}>└─ Invoices Settled:</Text>
           <Text style={[styles.dashVal, { color: colors.text }]}>
-            {metrics.transactionCount} bills ({formatRupeesShort(metrics.aovPaise)} AOV)
+            {pluralize(metrics.transactionCount, 'bill')} ({formatRupeesShort(metrics.aovPaise)} AOV)
           </Text>
         </View>
       </Card>
@@ -500,7 +502,7 @@ export const AnalyticsScreen: React.FC = () => {
           </View>
           <Text style={[styles.actionTitle, { color: colors.text }]}>SALES VELOCITY</Text>
           <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
-            {metrics.transactionCount} bills • {formatRupeesShort(metrics.aovPaise)} AOV
+            {pluralize(metrics.transactionCount, 'bill')} • {formatRupeesShort(metrics.aovPaise)} AOV
           </Text>
         </TouchableOpacity>
 
@@ -514,7 +516,7 @@ export const AnalyticsScreen: React.FC = () => {
           </View>
           <Text style={[styles.actionTitle, { color: colors.text }]}>INVENTORY FLOW</Text>
           <Text style={[styles.actionSub, { color: colors.textSecondary }]}>
-            {metrics.totalUnitsSold} units sold
+            {pluralize(metrics.totalUnitsSold, 'unit')} sold
           </Text>
         </TouchableOpacity>
 
@@ -548,7 +550,7 @@ export const AnalyticsScreen: React.FC = () => {
       </View>
 
       {/* 4. REAL PAYMENT MODES BREAKDOWN (No fictitious Card/POS) */}
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>PAYMENT CHANNELS (100% AUDIT)</Text>
+      <Text style={[styles.sectionHeading, { color: colors.text }]}>PAYMENTS COLLECTED (INCL. GST)</Text>
       <Card style={[styles.chartCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
         {/* UPI / QR CODE */}
         <View style={styles.modeRow}>
@@ -583,7 +585,7 @@ export const AnalyticsScreen: React.FC = () => {
             <View
               style={[
                 styles.barFill,
-                { width: `${tenders.cashPct}%` as any, backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+                { width: `${tenders.cashPct}%` as any, backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
               ]}
             />
           </View>
@@ -609,7 +611,7 @@ export const AnalyticsScreen: React.FC = () => {
 
       {/* 5. 🏆 TOP MOVING PRODUCTS BY REVENUE */}
       <Text style={[styles.sectionHeading, { color: colors.text, marginTop: 14 }]}>
-        TOP SELLING PRODUCTS ({timeRange})
+        TOP SELLING PRODUCTS ({timeRange}, INCL. GST)
       </Text>
       <Card style={[styles.topCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1.5 }]}>
         {topProducts.length === 0 ? (
@@ -651,9 +653,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: 40, gap: 12 },
   headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 4,
   },
   headerTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
@@ -666,14 +666,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rangePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    flex: 1,
+    paddingVertical: 8,
     borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rangePillText: {
-    fontSize: 10.5,
+    fontSize: 12,
   },
   dashCard: { borderRadius: 16, padding: 16 },
   dashCardHeader: {
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 3.5,
   },
-  dashLabel: { fontSize: 12.5, fontFamily: 'monospace' },
+  dashLabel: { flexShrink: 1, marginRight: 8, fontSize: 12.5, fontFamily: 'monospace' },
   dashVal: { fontSize: 13, fontWeight: '700', fontFamily: 'monospace' },
   dashDivider: { height: 1, marginVertical: 8 },
   sectionHeading: {

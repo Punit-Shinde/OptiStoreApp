@@ -29,7 +29,7 @@ const PLANS: Plan[] = [
     monthlyPrice: 0,
     yearlyPrice: 0,
     description: 'Perfect for single store testing and basic catalog setup.',
-    features: ['1 Store Register', 'Offline Local SQLite', '100 Catalog SKUs', 'Basic POS Billing', 'Community Support'],
+    features: ['1 Store Register', 'Works Offline', '100 Catalog SKUs', 'Basic POS Billing', 'Community Support'],
   },
   {
     id: 'standard',
@@ -68,7 +68,7 @@ const PLANS: Plan[] = [
 
 export const PlansScreen: React.FC = () => {
   const { colors, themeMode } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');

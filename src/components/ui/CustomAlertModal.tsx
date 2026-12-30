@@ -21,10 +21,7 @@ export const CustomAlertModal: React.FC = () => {
   const [fadeAnim] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(0.92));
 
-  const isDarkMode =
-    colors.background === '#09090B' ||
-    colors.text === '#FAFAFA' ||
-    themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 

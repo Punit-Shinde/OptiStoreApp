@@ -41,7 +41,7 @@ interface ExpenseRow {
 
 export const AccountingScreen: React.FC = () => {
   const { colors, themeMode, t, language } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Period Horizon State
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>('mtd');
@@ -89,7 +89,7 @@ export const AccountingScreen: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
   const fyStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
-  const fyLabel = `FY ${String(fyStartYear).slice(-2)}-${String(fyStartYear + 1).slice(-2)} (YTD)`;
+  const fyLabel = `FY ${String(fyStartYear).slice(-2)}-${String(fyStartYear + 1).slice(-2)}`;
 
   const loadFinancialData = useCallback(async () => {
     setIsLoading(true);
@@ -329,7 +329,7 @@ export const AccountingScreen: React.FC = () => {
               style={[
                 styles.periodTab,
                 isActive && {
-                  backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B',
+                  backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B',
                 },
               ]}
               activeOpacity={0.7}
@@ -387,12 +387,12 @@ export const AccountingScreen: React.FC = () => {
           />
         </View>
         <Text style={[styles.cardSubTitle, { color: colors.textTertiary }]}>
-          Real-time double-entry calculations from settled SQLite transactions
+          Calculated from your completed sales and expenses
         </Text>
 
         {/* Gross Sales */}
         <View style={styles.metricRow}>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t.accounting?.totalSales || (language === 'hinglish' ? 'Kul Bikri (Sales)' : 'Total Sales')}:</Text>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t.accounting?.totalSales || (language === 'hinglish' ? 'Kul Bikri (Sales)' : 'Total Sales')} (excl. GST):</Text>
           <Text style={[styles.metricVal, { color: colors.text }]}>{formatRupees(grossRevenuePaise)}</Text>
         </View>
 
@@ -599,7 +599,7 @@ export const AccountingScreen: React.FC = () => {
                 key={cat}
                 style={[
                   styles.catChip,
-                  expCategory === cat && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+                  expCategory === cat && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
                   { borderColor: colors.border },
                 ]}
                 onPress={() => setExpCategory(cat)}
@@ -625,7 +625,7 @@ export const AccountingScreen: React.FC = () => {
                 key={mode}
                 style={[
                   styles.catChip,
-                  expPaymentMode === mode && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+                  expPaymentMode === mode && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
                   { borderColor: colors.border },
                 ]}
                 onPress={() => setExpPaymentMode(mode)}

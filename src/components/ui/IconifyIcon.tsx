@@ -493,6 +493,23 @@ export const IconifyIcon: React.FC<IconifyIconProps> = ({
         </Svg>
       );
 
+    case 'lucide:eye':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M2 12C4 7.5 7.7 5 12 5S20 7.5 22 12C20 16.5 16.3 19 12 19S4 16.5 2 12Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+
+    case 'lucide:eye-off':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path d="M2 12C4 7.5 7.7 5 12 5S20 7.5 22 12C20 16.5 16.3 19 12 19S4 16.5 2 12Z" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={strokeWidth} />
+          <Path d="M4 4L20 20" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+        </Svg>
+      );
+
     case 'lucide:lock':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

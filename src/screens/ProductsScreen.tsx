@@ -22,7 +22,7 @@ import { promptProductImageOptions } from '../lib/imagePickerHelper';
 export const ProductsScreen: React.FC = () => {
   const { products, suppliers, addProduct, updateProduct, deleteProduct, colors, themeMode } = useAppStore();
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -141,7 +141,10 @@ export const ProductsScreen: React.FC = () => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => deleteProduct(id),
+          onPress: () => {
+            deleteProduct(id);
+            setModalVisible(false);
+          },
         },
       ]
     );
@@ -283,12 +286,6 @@ export const ProductsScreen: React.FC = () => {
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         <IconifyIcon name="lucide:edit-3" size={14} color={colors.primary} />
                         <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13, marginLeft: 4 }}>Edit</Text>
-                      </View>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDelete(p.id, p.name)} style={[styles.btnIcon, { marginLeft: 12 }]}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />
-                        <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13, marginLeft: 4 }}>Delete</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
@@ -469,6 +466,17 @@ export const ProductsScreen: React.FC = () => {
         )}
 
         <Button title={editingId ? 'Save Changes' : 'Create Product'} onPress={handleSave} style={{ marginTop: 16 }} />
+
+        {editingId && (
+          <Button
+            title="Delete Product"
+            icon={<IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />}
+            variant="ghost"
+            style={{ marginTop: 8 }}
+            textStyle={{ color: colors.danger }}
+            onPress={() => handleDelete(editingId, name)}
+          />
+        )}
       </Modal>
     </View>
   );

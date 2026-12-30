@@ -66,7 +66,7 @@ export const SettingsScreen: React.FC = () => {
     colors,
   } = useAppStore();
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   // Accordion State
@@ -862,16 +862,17 @@ export const SettingsScreen: React.FC = () => {
             <IconifyIcon name="lucide:shield" size={18} color={colors.text} />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={[styles.accordionTitle, { color: colors.text }]}>Database & Cloud Protection</Text>
-              <Badge
-                label={backupHealth.isHealthy ? `Protected (${backupHealth.hoursElapsed}h ago)` : 'Backup Overdue'}
-                variant={backupHealth.isHealthy ? 'success' : 'danger'}
-              />
-            </View>
+            <Text style={[styles.accordionTitle, { color: colors.text }]}>Data & Cloud Backup</Text>
             <Text style={[styles.accordionSubtitle, { color: colors.textSecondary }]}>
-              {backupHealth.isHealthy ? 'WAL-Safe snapshots active' : 'Backup overdue > 48 hours'}
+              {backupHealth.hoursElapsed === Infinity
+                ? 'No backup recorded yet'
+                : `Last backup ${backupHealth.hoursElapsed}h ago`}
             </Text>
+            <Badge
+              label={backupHealth.isHealthy ? 'Protected' : 'Backup Overdue'}
+              variant={backupHealth.isHealthy ? 'success' : 'danger'}
+              style={{ marginTop: 6 }}
+            />
           </View>
           <IconifyIcon
             name={expandedSection === 'database_cloud' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
@@ -883,7 +884,7 @@ export const SettingsScreen: React.FC = () => {
         {expandedSection === 'database_cloud' && (
           <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-              WAL-safe snapshots using SQLite's native VACUUM INTO command, 7-day rolling Google Drive retention, and on-demand local database export.
+              Back up your store data to Google Drive (last 7 days are kept), or export a copy to share or save.
             </Text>
 
             {/* Google Account Info Card */}
@@ -892,7 +893,7 @@ export const SettingsScreen: React.FC = () => {
                 <IconifyIcon name="logos:google-icon" size={18} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
-                    Google Drive Storage: appDataFolder
+                    Google Drive Backup
                   </Text>
                   <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 1 }}>
                     {googleEmail ? `Connected as ${googleEmail}` : 'Signs in on backup request'}
@@ -903,7 +904,7 @@ export const SettingsScreen: React.FC = () => {
 
             <View style={{ gap: 10 }}>
               <Button
-                title={isBackingUp ? 'Uploading WAL-Safe Snapshot...' : 'Backup Now to Google Drive'}
+                title={isBackingUp ? 'Uploading Backup...' : 'Backup Now to Google Drive'}
                 icon={<IconifyIcon name="lucide:cloud" size={16} color={primaryContrast} />}
                 variant="primary"
                 disabled={isBackingUp}
@@ -911,7 +912,7 @@ export const SettingsScreen: React.FC = () => {
               />
 
               <Button
-                title={isExporting ? 'Generating SQLite File...' : 'Export / Share .db File'}
+                title={isExporting ? 'Preparing Backup File...' : 'Export / Share Backup File'}
                 icon={<IconifyIcon name="lucide:share-2" size={16} color={colors.text} />}
                 variant="outline"
                 disabled={isExporting}
@@ -921,7 +922,7 @@ export const SettingsScreen: React.FC = () => {
 
             <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} />
 
-            <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 14 }]}>Database Diagnostics & Reset</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 14 }]}>Sample Data & Reset</Text>
             <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
               Seed business demo catalogs or wipe local records.
             </Text>

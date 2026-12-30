@@ -57,10 +57,7 @@ export const AppNavigator: React.FC = () => {
     t,
   } = useAppStore();
 
-  const isDarkMode =
-    colors.background === '#09090B' ||
-    colors.text === '#FAFAFA' ||
-    themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Core Navigation State (Phase 2 Spec)
   const [activeHubSubRoute, setActiveHubSubRoute] = useState<HubSubRoute | null>(null);
@@ -325,11 +322,6 @@ export const AppNavigator: React.FC = () => {
                 <Text style={[styles.hubCardDesc, { color: colors.textSecondary }]} numberOfLines={2}>
                   {action.desc}
                 </Text>
-
-                <View style={styles.hubCardArrowRow}>
-                  <Text style={[styles.hubCardArrowText, { color: colors.primary }]}>Open Module</Text>
-                  <IconifyIcon name="lucide:arrow-right" size={14} color={colors.primary} />
-                </View>
               </TouchableOpacity>
             ))}
           </View>
@@ -422,7 +414,7 @@ export const AppNavigator: React.FC = () => {
               activeOpacity={0.8}
               onPress={() => setAccountVisible(true)}
             >
-              <Text style={[styles.headerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
+              <Text style={[styles.headerAvatarText, { color: colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF' }]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
             </TouchableOpacity>
@@ -600,7 +592,7 @@ export const AppNavigator: React.FC = () => {
           {/* User Profile Card */}
           <View style={styles.drawerUserSection}>
             <View style={[styles.drawerAvatarCircle, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.drawerAvatarText, { color: colors.background === '#09090B' || colors.text === '#FAFAFA' ? '#09090B' : '#FFFFFF' }]}>
+              <Text style={[styles.drawerAvatarText, { color: colors.statusBarStyle === 'light-content' ? '#09090B' : '#FFFFFF' }]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
               </Text>
               <View style={styles.drawerOnlineDot} />
@@ -731,11 +723,10 @@ export const AppNavigator: React.FC = () => {
                         </Text>
                       </View>
                       <Text style={[styles.notifItemSub, { color: colors.text, marginTop: 3 }]}>
-                        Last successful backup was{' '}
                         {backupHealth.hoursElapsed === Infinity
-                          ? 'never recorded'
-                          : `${backupHealth.hoursElapsed} hours ago`}
-                        . Ensure internet connectivity or run a manual backup in Store Settings.
+                          ? 'No backup recorded yet.'
+                          : `Last backup was ${backupHealth.hoursElapsed} hours ago.`}{' '}
+                        Connect to the internet or back up now from Store Settings.
                       </Text>
                     </View>
                     <Badge label="BACKUP NOW" variant="danger" />
@@ -999,16 +990,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     flex: 1,
-  },
-  hubCardArrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 10,
-  },
-  hubCardArrowText: {
-    fontSize: 11.5,
-    fontWeight: '800',
   },
   subRouteBar: {
     height: 48,

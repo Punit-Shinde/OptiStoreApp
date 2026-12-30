@@ -29,7 +29,7 @@ interface StaffWithAttendance extends StaffRow {
 
 export const PayrollScreen: React.FC = () => {
   const { colors, themeMode, t, language } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
@@ -669,7 +669,7 @@ export const PayrollScreen: React.FC = () => {
                               borderColor: '#10B981',
                               borderWidth: 1.5,
                             }
-                          : { borderColor: colors.border, backgroundColor: 'transparent' },
+                          : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
                       ]}
                       activeOpacity={0.7}
                       onPress={() => handleMarkAttendance(member.id, 'PRESENT')}
@@ -682,7 +682,7 @@ export const PayrollScreen: React.FC = () => {
                           style={[
                             styles.attBtnText,
                             {
-                              color: member.selectedDateStatus === 'PRESENT' ? '#10B981' : colors.textSecondary,
+                              color: member.selectedDateStatus === 'PRESENT' ? '#10B981' : colors.text,
                               fontWeight: member.selectedDateStatus === 'PRESENT' ? '900' : '600',
                             },
                           ]}
@@ -702,7 +702,7 @@ export const PayrollScreen: React.FC = () => {
                               borderColor: '#F59E0B',
                               borderWidth: 1.5,
                             }
-                          : { borderColor: colors.border, backgroundColor: 'transparent' },
+                          : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
                       ]}
                       activeOpacity={0.7}
                       onPress={() => handleMarkAttendance(member.id, 'HALF_DAY')}
@@ -715,7 +715,7 @@ export const PayrollScreen: React.FC = () => {
                           style={[
                             styles.attBtnText,
                             {
-                              color: member.selectedDateStatus === 'HALF_DAY' ? '#F59E0B' : colors.textSecondary,
+                              color: member.selectedDateStatus === 'HALF_DAY' ? '#F59E0B' : colors.text,
                               fontWeight: member.selectedDateStatus === 'HALF_DAY' ? '900' : '600',
                             },
                           ]}
@@ -735,7 +735,7 @@ export const PayrollScreen: React.FC = () => {
                               borderColor: '#EF4444',
                               borderWidth: 1.5,
                             }
-                          : { borderColor: colors.border, backgroundColor: 'transparent' },
+                          : { borderColor: colors.textTertiary, backgroundColor: colors.surface },
                       ]}
                       activeOpacity={0.7}
                       onPress={() => handleMarkAttendance(member.id, 'ABSENT')}
@@ -748,7 +748,7 @@ export const PayrollScreen: React.FC = () => {
                           style={[
                             styles.attBtnText,
                             {
-                              color: member.selectedDateStatus === 'ABSENT' ? '#EF4444' : colors.textSecondary,
+                              color: member.selectedDateStatus === 'ABSENT' ? '#EF4444' : colors.text,
                               fontWeight: member.selectedDateStatus === 'ABSENT' ? '900' : '600',
                             },
                           ]}
@@ -774,8 +774,8 @@ export const PayrollScreen: React.FC = () => {
                     style={[
                       styles.settleBtn,
                       {
-                        backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B',
-                        borderColor: isDarkMode ? '#FAFAFA' : '#09090B',
+                        backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B',
+                        borderColor: isDarkMode ? '#E5E7EB' : '#09090B',
                       },
                     ]}
                     onPress={() => handleOpenSettleModal(member)}
@@ -834,7 +834,7 @@ export const PayrollScreen: React.FC = () => {
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+                salaryType === t && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
                 { borderColor: colors.border },
               ]}
               onPress={() => setSalaryType(t)}
@@ -901,7 +901,7 @@ export const PayrollScreen: React.FC = () => {
               key={t}
               style={[
                 styles.typeChip,
-                salaryType === t && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+                salaryType === t && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
                 { borderColor: colors.border },
               ]}
               onPress={() => setSalaryType(t)}
@@ -1039,7 +1039,7 @@ export const PayrollScreen: React.FC = () => {
               key={m}
               style={[
                 styles.typeChip,
-                settlePaymentMode === m && { backgroundColor: isDarkMode ? '#FAFAFA' : '#09090B' },
+                settlePaymentMode === m && { backgroundColor: isDarkMode ? '#E5E7EB' : '#09090B' },
                 { borderColor: colors.border },
               ]}
               onPress={() => setSettlePaymentMode(m)}
@@ -1219,7 +1219,7 @@ const styles = StyleSheet.create({
   },
   attBtn: {
     flex: 1,
-    paddingVertical: 7,
+    minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',

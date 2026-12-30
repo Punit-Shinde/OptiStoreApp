@@ -66,7 +66,7 @@ export const Button: React.FC<ButtonProps> = ({
 }: ButtonProps) => {
   const { colors } = useAppStore();
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   const getVariantStyles = () => {
     switch (variant) {

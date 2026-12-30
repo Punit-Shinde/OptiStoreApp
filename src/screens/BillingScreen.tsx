@@ -58,23 +58,20 @@ export const BillingScreen: React.FC = () => {
   } = useAppStore();
 
   // Reliable dark mode detection matching active theme tokens
-  const isDarkMode =
-    colors.background === '#09090B' ||
-    colors.text === '#FAFAFA' ||
-    themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Strict Monochromatic Tokens for high-contrast POS UI
   const mono = {
-    canvas: colors.background, // #FFFFFF (light) / #09090B (dark)
-    surface: colors.surface, // #F4F4F5 (light) / #18181B (dark)
-    cardBg: isDarkMode ? '#18181B' : '#FFFFFF',
-    innerCardBg: isDarkMode ? '#27272A' : '#FFFFFF',
-    stepperBg: isDarkMode ? '#27272A' : '#E4E4E7',
-    border: colors.border, // #E4E4E7 (light) / #27272A (dark)
-    textPrimary: colors.text, // #09090B (light) / #FAFAFA (dark)
+    canvas: colors.background, // #FFFFFF (light) / #121212 (dark)
+    surface: colors.surface, // #F4F4F5 (light) / #1E1E1E (dark)
+    cardBg: isDarkMode ? '#262626' : '#FFFFFF',
+    innerCardBg: isDarkMode ? '#333333' : '#FFFFFF',
+    stepperBg: isDarkMode ? '#333333' : '#E4E4E7',
+    border: colors.border, // #E4E4E7 (light) / #333333 (dark)
+    textPrimary: colors.text, // #09090B (light) / #F4F4F5 (dark)
     textSecondary: colors.textSecondary, // #71717A (light) / #A1A1AA (dark)
-    textMuted: isDarkMode ? '#71717A' : '#A1A1AA',
-    primaryFill: isDarkMode ? '#FAFAFA' : '#09090B',
+    textMuted: isDarkMode ? '#85858F' : '#A1A1AA',
+    primaryFill: isDarkMode ? '#E5E7EB' : '#09090B',
     primaryText: isDarkMode ? '#09090B' : '#FFFFFF',
     // Strictly Functional Semantics
     success: colors.success, // #16A34A / #22C55E
@@ -582,7 +579,7 @@ export const BillingScreen: React.FC = () => {
       setKhataSplit('');
     } catch (err: any) {
       console.error('[BillingScreen] Checkout error:', err);
-      Alert.alert('Checkout Failed', err?.message || 'Database error occurred during sale.');
+      Alert.alert('Checkout Failed', err?.message || 'The sale could not be saved. Please try again.');
     }
   };
 
@@ -853,17 +850,13 @@ export const BillingScreen: React.FC = () => {
                         ₹{item.sellingPrice.toFixed(2)}
                       </Text>
 
-                      {isLowStock ? (
+                      {isLowStock && (
                         <View style={styles.lowStockBadgeRow}>
                           <View style={[styles.amberDot, { backgroundColor: mono.warning }]} />
                           <Text style={[styles.lowStockText, { color: mono.warning }]}>
                             Low ({item.stockQuantity})
                           </Text>
                         </View>
-                      ) : (
-                        <Text style={[styles.stockText, { color: mono.textSecondary }]}>
-                          Stock: {item.stockQuantity}
-                        </Text>
                       )}
                     </View>
                   </TouchableOpacity>
@@ -1596,10 +1589,6 @@ const styles = StyleSheet.create({
   lowStockText: {
     fontSize: 10.5,
     fontWeight: '800',
-  },
-  stockText: {
-    fontSize: 10.5,
-    fontWeight: '600',
   },
   cartHeaderRow: {
     flexDirection: 'row',

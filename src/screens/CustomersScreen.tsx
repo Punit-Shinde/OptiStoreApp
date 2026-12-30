@@ -20,6 +20,7 @@ import { getDatabase } from '../lib/db';
 import {
   getContactBalances,
   recordKhataPayment,
+  recordKhataCredit,
   getContactLedgerEntries,
   type LedgerEntryItem,
 } from '../lib/khataEngine';
@@ -31,7 +32,7 @@ export interface CustomersScreenProps {
 
 export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
   const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode, t } = useAppStore();
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
@@ -42,6 +43,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const [selectedContactForPay, setSelectedContactForPay] = useState<{ id: string; name: string } | null>(null);
+  const [khataAction, setKhataAction] = useState<'PAYMENT' | 'CREDIT'>('PAYMENT');
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('UPI');
   const [paymentNotes, setPaymentNotes] = useState('');
@@ -162,6 +164,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
           style: 'destructive',
           onPress: async () => {
             await deleteCustomer(id);
+            setModalVisible(false);
             await loadDynamicBalances();
           },
         },
@@ -189,7 +192,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     if (!selectedContactForPay) return;
     const amtRupees = parseFloat(paymentAmount) || 0;
     if (amtRupees <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid repayment amount.');
+      Alert.alert('Invalid Amount', 'Please enter a valid amount.');
       return;
     }
 
@@ -197,21 +200,33 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
       const db = await getDatabase();
       const amtPaise = Math.round(amtRupees * 100);
 
-      await recordKhataPayment(db, {
-        contactId: selectedContactForPay.id,
-        contactType: 'CUSTOMER',
-        amountPaise: amtPaise,
-        paymentMode,
-        notes: paymentNotes.trim() || `Khata clearance via ${paymentMode}`,
-      });
+      if (khataAction === 'CREDIT') {
+        await recordKhataCredit(db, {
+          contactId: selectedContactForPay.id,
+          amountPaise: amtPaise,
+          notes: paymentNotes.trim(),
+        });
+      } else {
+        await recordKhataPayment(db, {
+          contactId: selectedContactForPay.id,
+          contactType: 'CUSTOMER',
+          amountPaise: amtPaise,
+          paymentMode,
+          notes: paymentNotes.trim() || `Khata clearance via ${paymentMode}`,
+        });
+      }
 
       setPaymentModalVisible(false);
       setPaymentAmount('');
       setPaymentNotes('');
       await loadDynamicBalances();
-      Alert.alert('Payment Recorded', `₹${amtRupees.toFixed(2)} credited to ${selectedContactForPay.name}'s Khata.`);
+      if (khataAction === 'CREDIT') {
+        Alert.alert('Credit Given', `₹${amtRupees.toFixed(2)} added to what ${selectedContactForPay.name} owes you.`);
+      } else {
+        Alert.alert('Payment Recorded', `₹${amtRupees.toFixed(2)} received from ${selectedContactForPay.name}.`);
+      }
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to record repayment.');
+      Alert.alert('Error', err?.message || 'Failed to save this Khata entry.');
     }
   };
 
@@ -236,13 +251,14 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
             const dynamicBalancePaise = liveBalances.get(c.id) ?? Math.round((c.currentBalance || 0) * 100);
             const dynamicBalanceRupees = dynamicBalancePaise / 100;
             const hasDue = dynamicBalanceRupees > 0;
+            const isOverLimit = dynamicBalanceRupees > (c.creditLimit || 20000);
 
             return (
               <Card key={c.id} style={styles.card}>
                 <View style={styles.cardHeader}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, marginRight: 8 }}>
                     <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 3 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
                         <Text style={[styles.meta, { color: colors.textSecondary }]}>{c.phone || 'No phone'}</Text>
@@ -263,15 +279,18 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                 <View style={[styles.statsRow, { backgroundColor: colors.surfaceElevated }]}>
                   <View>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Credit Limit</Text>
-                    <Text style={[styles.statVal, { color: colors.text }]}>₹{(c.creditLimit || 20000).toLocaleString('en-IN')}</Text>
+                    <Text style={[styles.statVal, { color: isOverLimit ? colors.danger : colors.text }]}>₹{(c.creditLimit || 20000).toLocaleString('en-IN')}</Text>
+                    {isOverLimit && (
+                      <Text style={[styles.statLabel, { color: colors.danger }]}>Over limit</Text>
+                    )}
                   </View>
                   <View>
-                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total Spent</Text>
+                    <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Lifetime Purchases</Text>
                     <Text style={[styles.statVal, { color: colors.primary }]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
                   </View>
                   <View>
                     <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                      {hasDue ? t.khata.dueBalance('') : t.khata.advanceBalance('')}
+                      {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'No Dues'}
                     </Text>
                     <Text style={[styles.statVal, { color: hasDue ? colors.danger : colors.success }]}>
                       ₹{Math.abs(dynamicBalanceRupees).toFixed(2)}
@@ -290,29 +309,24 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     <Text style={[styles.actionBtnText, { color: colors.text }]}>Statement</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={[
-                      styles.actionBtn,
-                      {
-                        backgroundColor: hasDue ? '#25D366' : colors.inputBg,
-                        borderColor: hasDue ? '#25D366' : colors.inputBorder,
-                        opacity: hasDue ? 1 : 0.6,
-                      },
-                    ]}
-                    activeOpacity={hasDue ? 0.8 : 1}
-                    onPress={() => hasDue && handleSendReminder(c, dynamicBalanceRupees)}
-                  >
-                    <IconifyIcon name="lucide:message-circle" size={14} color={hasDue ? '#FFFFFF' : colors.textTertiary} />
-                    <Text style={[styles.actionBtnText, { color: hasDue ? '#FFFFFF' : colors.textTertiary }]}>
-                      {hasDue ? t.khata.sendReminder : 'No Dues'}
-                    </Text>
-                  </TouchableOpacity>
+                  {hasDue && (
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: '#25D366', borderColor: '#25D366' }]}
+                      activeOpacity={0.8}
+                      onPress={() => handleSendReminder(c, dynamicBalanceRupees)}
+                    >
+                      <IconifyIcon name="lucide:message-circle" size={14} color="#FFFFFF" />
+                      <Text style={[styles.actionBtnText, { color: '#FFFFFF' }]}>{t.khata.sendReminder}</Text>
+                    </TouchableOpacity>
+                  )}
 
                   <TouchableOpacity
                     style={[styles.actionBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
                     activeOpacity={0.8}
                     onPress={() => {
                       setSelectedContactForPay({ id: c.id, name: c.name });
+                      setKhataAction(hasDue ? 'PAYMENT' : 'CREDIT');
+                      setPaymentNotes('');
                       setPaymentAmount(hasDue ? dynamicBalanceRupees.toFixed(2) : '');
                       setPaymentModalVisible(true);
                     }}
@@ -331,9 +345,6 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   <View style={{ flexDirection: 'row' }}>
                     <TouchableOpacity onPress={() => openEditModal(c)}>
                       <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Edit</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDelete(c.id, c.name)} style={{ marginLeft: 14 }}>
-                      <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -379,49 +390,64 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         </View>
 
         <Button title={editingId ? 'Save Changes' : 'Create Profile'} variant="primary" style={{ marginTop: 14 }} onPress={handleSave} />
+
+        {editingId && (
+          <Button
+            title="Delete Customer"
+            icon={<IconifyIcon name="lucide:trash-2" size={14} color={colors.danger} />}
+            variant="ghost"
+            style={{ marginTop: 8 }}
+            textStyle={{ color: colors.danger }}
+            onPress={() => handleDelete(editingId, name)}
+          />
+        )}
       </Modal>
 
-      {/* Record Inward Khata Repayment Modal */}
+      {/* Khata Entry Modal: payment received or credit given */}
       <Modal
         visible={paymentModalVisible}
-        title={`Record Payment: ${selectedContactForPay?.name || ''}`}
+        title={`${khataAction === 'CREDIT' ? 'Give Credit' : 'Record Payment'}: ${selectedContactForPay?.name || ''}`}
         onClose={() => setPaymentModalVisible(false)}
       >
         <Input
-          label="Payment / Deposit Amount (₹) *"
+          label={khataAction === 'CREDIT' ? 'Credit Amount (₹) *' : 'Payment / Deposit Amount (₹) *'}
           value={paymentAmount}
           onChangeText={setPaymentAmount}
           keyboardType="numeric"
           placeholder="500.00"
         />
 
-        <Text style={[styles.formLabel, { color: colors.text }]}>Payment Mode</Text>
-        <View style={styles.tierRow}>
-          {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
-            <TouchableOpacity
-              key={m}
-              style={[
-                styles.tierChip,
-                { backgroundColor: paymentMode === m ? colors.primary : colors.inputBg },
-              ]}
-              onPress={() => setPaymentMode(m)}
-            >
-              <Text style={{ color: paymentMode === m ? primaryContrast : colors.text, fontSize: 11.5, fontWeight: '700' }}>
-                {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {khataAction === 'PAYMENT' && (
+          <>
+            <Text style={[styles.formLabel, { color: colors.text }]}>Payment Mode</Text>
+            <View style={styles.tierRow}>
+              {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
+                <TouchableOpacity
+                  key={m}
+                  style={[
+                    styles.tierChip,
+                    { backgroundColor: paymentMode === m ? colors.primary : colors.inputBg },
+                  ]}
+                  onPress={() => setPaymentMode(m)}
+                >
+                  <Text style={{ color: paymentMode === m ? primaryContrast : colors.text, fontSize: 11.5, fontWeight: '700' }}>
+                    {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
 
         <Input
           label="Notes / Receipt Ref"
           value={paymentNotes}
           onChangeText={setPaymentNotes}
-          placeholder="e.g. Cleared pending invoice"
+          placeholder={khataAction === 'CREDIT' ? 'e.g. Goods taken on udhar' : 'e.g. Cleared pending invoice'}
         />
 
         <Button
-          title="Confirm & Credit Khata"
+          title={khataAction === 'CREDIT' ? 'Confirm Credit (Udhar)' : 'Confirm Payment Received'}
           variant="primary"
           style={{ marginTop: 14 }}
           onPress={handleRecordPayment}

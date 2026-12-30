@@ -43,7 +43,7 @@ const SLIDES = [
 ];
 
 export const LoginScreen: React.FC = () => {
-  const { colors, login, signup, themeMode } = useAppStore();
+  const { colors, login, signup } = useAppStore();
   const [activeSlide, setActiveSlide] = useState(0);
 
   // Modals state
@@ -54,6 +54,7 @@ export const LoginScreen: React.FC = () => {
   // Form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [storeName, setStoreName] = useState('');
 
@@ -66,11 +67,6 @@ export const LoginScreen: React.FC = () => {
     setLoginModalVisible(false);
   };
 
-  const handleDemoLogin = () => {
-    login('batman@wayne.com', 'Bruce Wayne');
-    setLoginModalVisible(false);
-  };
-
   const handleSignupSubmit = () => {
     if (!email.trim() || !fullName.trim()) {
       Alert.alert('Fields Required', 'Please provide your full name and email address.');
@@ -80,16 +76,16 @@ export const LoginScreen: React.FC = () => {
     setSignupModalVisible(false);
   };
 
-  const isLightMode = colors.background !== '#09090B' && colors.text !== '#FAFAFA' && themeMode !== 'dark';
+  const isLightMode = colors.statusBarStyle === 'dark-content';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isLightMode ? '#FFFFFF' : '#09090B' }]}>
-      <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} backgroundColor={isLightMode ? '#FFFFFF' : '#09090B'} />
+    <SafeAreaView style={[styles.container, { backgroundColor: isLightMode ? '#FFFFFF' : colors.background }]}>
+      <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} backgroundColor={isLightMode ? '#FFFFFF' : colors.background} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Top Circular 3D Illustration */}
         <View style={styles.heroContainer}>
-          <View style={[styles.circleMask, { backgroundColor: isLightMode ? '#F8FAFC' : '#171717', borderColor: colors.border }]}>
+          <View style={[styles.circleMask, { backgroundColor: isLightMode ? '#F8FAFC' : colors.surface, borderColor: colors.border }]}>
             <Image
               source={require('../../assets/onboarding-hero.jpg')}
               style={styles.heroImage}
@@ -142,14 +138,14 @@ export const LoginScreen: React.FC = () => {
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: isLightMode ? '#FFFFFF' : '#18181B',
-                borderColor: isLightMode ? '#E4E4E7' : '#27272A',
+                backgroundColor: isLightMode ? '#FFFFFF' : colors.surface,
+                borderColor: isLightMode ? '#E4E4E7' : colors.border,
               },
             ]}
             activeOpacity={0.85}
             onPress={() => setLoginModalVisible(true)}
           >
-            <Text style={[styles.secondaryBtnText, { color: isLightMode ? '#09090B' : '#FAFAFA' }]}>
+            <Text style={[styles.secondaryBtnText, { color: isLightMode ? '#09090B' : colors.text }]}>
               Log In
             </Text>
           </TouchableOpacity>
@@ -189,29 +185,29 @@ export const LoginScreen: React.FC = () => {
 
           <View style={styles.formGroup}>
             <Text style={[styles.formLabel, { color: colors.text }]}>Password</Text>
-            <TextInput
-              style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="••••••••"
-              placeholderTextColor={colors.textTertiary}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
+            <View style={styles.passwordWrap}>
+              <TextInput
+                style={[styles.formInput, styles.passwordInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
+                placeholder="••••••••"
+                placeholderTextColor={colors.textTertiary}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <TouchableOpacity
+                style={styles.passwordToggle}
+                onPress={() => setShowPassword((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              >
+                <IconifyIcon name={showPassword ? 'lucide:eye-off' : 'lucide:eye'} size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <Button title="Log In to Store" onPress={handleLoginSubmit} style={{ marginTop: 8 }} />
-
-          <View style={styles.dividerRow}>
-            <View style={[styles.dividerLine, { backgroundColor: colors.divider }]} />
-            <Text style={[styles.dividerText, { color: colors.textTertiary }]}>OR QUICK ACCESS</Text>
-            <View style={[styles.dividerLine, { backgroundColor: colors.divider }]} />
-          </View>
-
-          <Button
-            title="One-Tap Demo Access (Bruce Wayne)"
-            variant="secondary"
-            onPress={handleDemoLogin}
-          />
         </View>
       </Modal>
 
@@ -226,7 +222,7 @@ export const LoginScreen: React.FC = () => {
             <Text style={[styles.formLabel, { color: colors.text }]}>Full Name *</Text>
             <TextInput
               style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="e.g. Bruce Wayne"
+              placeholder="e.g. Rajesh Sharma"
               placeholderTextColor={colors.textTertiary}
               value={fullName}
               onChangeText={setFullName}
@@ -237,7 +233,7 @@ export const LoginScreen: React.FC = () => {
             <Text style={[styles.formLabel, { color: colors.text }]}>Store / Business Name</Text>
             <TextInput
               style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-              placeholder="e.g. Wayne Enterprises Retail"
+              placeholder="e.g. Sharma General Store"
               placeholderTextColor={colors.textTertiary}
               value={storeName}
               onChangeText={setStoreName}
@@ -269,7 +265,7 @@ export const LoginScreen: React.FC = () => {
             <Text style={[styles.infoHeading, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Data Security & Local Privacy</Text>
           </View>
           <Text style={[styles.infoParagraph, { color: colors.textSecondary }]}>
-            OptiStore stores your catalog, sales, invoices, and customer CRM records locally on your device with high-grade AsyncStorage encryption.
+            OptiStore stores your catalog, sales, invoices, and customer records locally on your device.
           </Text>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, marginBottom: 4 }}>
@@ -418,20 +414,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 13.5,
   },
-  dividerRow: {
-    flexDirection: 'row',
+  passwordWrap: {
+    justifyContent: 'center',
+  },
+  passwordInput: {
+    paddingRight: 48,
+  },
+  passwordToggle: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 44,
     alignItems: 'center',
-    marginVertical: 14,
-    gap: 8,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  dividerText: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    justifyContent: 'center',
   },
   infoHeading: {
     fontSize: 14,

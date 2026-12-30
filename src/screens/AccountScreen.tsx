@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   TextInput,
   Alert,
@@ -21,7 +20,7 @@ export const AccountScreen: React.FC = () => {
   const { colors, products, logout, themeMode, businessProfile, updateBusinessProfile, userSession } = useAppStore();
   const [activeTab, setActiveTab] = useState<AccountTab>('profile');
 
-  const isDarkMode = colors.background === '#09090B' || colors.text === '#FAFAFA' || themeMode === 'dark';
+  const isDarkMode = colors.statusBarStyle === 'light-content';
   const primaryContrast = isDarkMode ? '#09090B' : '#FFFFFF';
 
   // Profile Form State bound to authentic business profile & user session
@@ -125,29 +124,30 @@ export const AccountScreen: React.FC = () => {
         />
       </View>
 
-      <View style={styles.formRow}>
-        <View style={[styles.formGroup, { flex: 1, marginRight: 6 }]}>
-          <Text style={[styles.formLabel, { color: colors.text }]}>Phone</Text>
-          <TextInput
-            style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-            value={profileForm.phone}
-            onChangeText={(v) => setProfileForm({ ...profileForm, phone: v })}
-          />
-        </View>
-        <View style={[styles.formGroup, { flex: 1, marginLeft: 6 }]}>
-          <Text style={[styles.formLabel, { color: colors.text }]}>Designation</Text>
-          <TextInput
-            style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
-            value={profileForm.role}
-            onChangeText={(v) => setProfileForm({ ...profileForm, role: v })}
-          />
-        </View>
+      <View style={styles.formGroup}>
+        <Text style={[styles.formLabel, { color: colors.text }]}>Phone</Text>
+        <TextInput
+          style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
+          keyboardType="phone-pad"
+          value={profileForm.phone}
+          onChangeText={(v) => setProfileForm({ ...profileForm, phone: v })}
+        />
+      </View>
+
+      <View style={styles.formGroup}>
+        <Text style={[styles.formLabel, { color: colors.text }]}>Designation</Text>
+        <TextInput
+          style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
+          value={profileForm.role}
+          onChangeText={(v) => setProfileForm({ ...profileForm, role: v })}
+        />
       </View>
 
       <View style={styles.formGroup}>
         <Text style={[styles.formLabel, { color: colors.text }]}>Bio / Notes</Text>
         <TextInput
-          style={[styles.formInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
+          style={[styles.formInput, styles.bioInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.text }]}
+          multiline
           value={profileForm.bio}
           onChangeText={(v) => setProfileForm({ ...profileForm, bio: v })}
         />
@@ -177,11 +177,11 @@ export const AccountScreen: React.FC = () => {
         {/* Quota Bars */}
         <View style={[styles.quotaGrid, { borderTopColor: colors.divider }]}>
           {[
-            { label: 'Device Database', used: 'Local SQLite (Active)', pct: 1.0, barColor: colors.primary },
+            { label: 'Data Storage', used: 'On this device', pct: 1.0, barColor: colors.primary },
             { label: 'Catalog SKUs', used: `${products.length} / 5,000`, pct: Math.min(products.length / 5000, 1), barColor: colors.success },
           ].map((q, i) => (
             <View key={i} style={[styles.quotaItem, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+              <View style={{ gap: 2, marginBottom: 4 }}>
                 <Text style={[styles.quotaLabel, { color: colors.textSecondary }]}>{q.label}</Text>
                 <Text style={[styles.quotaValue, { color: colors.text }]}>{q.used}</Text>
               </View>
@@ -433,12 +433,7 @@ export const AccountScreen: React.FC = () => {
       </Text>
 
       {/* Tab Switcher */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabBar}
-        contentContainerStyle={styles.tabScrollContent}
-      >
+      <View style={[styles.tabBar, { backgroundColor: colors.inputBg }]}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -457,13 +452,14 @@ export const AccountScreen: React.FC = () => {
                   styles.tabBtnText,
                   { color: isActive ? primaryContrast : colors.text },
                 ]}
+                numberOfLines={1}
               >
                 {tab.label}
               </Text>
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </View>
 
       {/* Tab Content */}
       {activeTab === 'profile' && renderProfileTab()}
@@ -479,26 +475,24 @@ const styles = StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 80 },
   pageTitle: { fontSize: 22, fontWeight: '800', marginBottom: 2 },
   pageSubtitle: { fontSize: 12, marginBottom: 14, lineHeight: 18 },
-  tabBar: { marginBottom: 14, flexGrow: 0 },
-  tabScrollContent: { paddingHorizontal: 4, gap: 8 },
+  tabBar: { flexDirection: 'row', marginBottom: 14, padding: 4, borderRadius: 14, gap: 4 },
   tabBtn: {
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-    gap: 6,
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 3,
   },
   tabBtnText: {
-    fontSize: 12.5,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   sectionCard: { marginBottom: 14 },
   sectionTitle: { fontSize: 15, fontWeight: '700' },
   sectionSubtitle: { fontSize: 12, lineHeight: 18 },
   smallLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' as const },
-  avatarRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 80, marginBottom: 14, borderBottomWidth: 1 },
+  avatarRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 14, marginBottom: 14, borderBottomWidth: 1 },
   avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#FFFFFF', fontWeight: '900', fontSize: 20 },
   profileName: { fontSize: 15, fontWeight: '800' },
@@ -507,6 +501,7 @@ const styles = StyleSheet.create({
   formGroup: { marginBottom: 10 },
   formLabel: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
   formInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },
+  bioInput: { minHeight: 72, textAlignVertical: 'top' },
   formRow: { flexDirection: 'row' },
   planTitle: { fontSize: 20, fontWeight: '900', marginTop: 4 },
   planDesc: { fontSize: 12, marginTop: 2 },
