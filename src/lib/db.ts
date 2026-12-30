@@ -477,8 +477,7 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
 /**
  * Calculates Indian Financial Year string (e.g., "2026-2027")
  */
-export function getCurrentFinancialYear(): string {
-  const now = new Date();
+export function getCurrentFinancialYear(now: Date = new Date()): string {
   const month = now.getMonth(); // 0 = Jan, 2 = Mar, 3 = Apr
   const year = now.getFullYear();
   if (month >= 3) {

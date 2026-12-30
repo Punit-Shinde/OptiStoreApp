@@ -40,7 +40,7 @@
     "colours": 0
   },
   "src/screens/AccountingScreen.tsx": {
-    "inline": 78,
+    "inline": 70,
     "sheets": 1,
     "colours": 0
   },
@@ -70,7 +70,7 @@
     "colours": 0
   },
   "src/screens/InventoryScreen.tsx": {
-    "inline": 78,
+    "inline": 75,
     "sheets": 1,
     "colours": 0
   },
@@ -90,7 +90,7 @@
     "colours": 0
   },
   "src/screens/PayrollScreen.tsx": {
-    "inline": 82,
+    "inline": 75,
     "sheets": 1,
     "colours": 0
   },
@@ -100,7 +100,7 @@
     "colours": 0
   },
   "src/screens/ScanReviewScreen.tsx": {
-    "inline": 52,
+    "inline": 36,
     "sheets": 1,
     "colours": 0
   },

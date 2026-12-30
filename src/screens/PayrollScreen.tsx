@@ -10,6 +10,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
+import { DateField } from '../components/ui/DateField';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
@@ -499,7 +500,7 @@ export const PayrollScreen: React.FC = () => {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <IconifyIcon name="lucide:calendar" size={18} color={colors.text} />
             <Text style={[styles.stepperTitle, { color: colors.text }]}>
-              Roster: <Text style={{ fontWeight: '900', fontFamily: 'monospace' }}>{selectedDate}</Text>
+              Roster for {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
             </Text>
           </View>
           {selectedDate !== todayIso && (
@@ -509,39 +510,26 @@ export const PayrollScreen: React.FC = () => {
           )}
         </View>
 
-        <View style={styles.stepperControls}>
-          <TouchableOpacity
-            style={[styles.stepperBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            onPress={handlePrevDate}
-          >
-            <IconifyIcon name="lucide:arrow-left" size={16} color={colors.text} />
-            <Text style={[styles.stepperBtnText, { color: colors.text }]}>Prev Day</Text>
+        <View style={s.dayStepper}>
+          <TouchableOpacity style={s.dayStepperButton} onPress={handlePrevDate} accessibilityRole="button" accessibilityLabel="Previous day">
+            <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
           </TouchableOpacity>
-
-          <View style={[styles.stepperDisplay, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.stepperDisplayText, { color: colors.text }]}>
-              {new Date(selectedDate).toLocaleDateString('en-IN', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}
-            </Text>
-          </View>
-
+          <DateField
+            label="Date"
+            value={selectedDate}
+            max={todayIso}
+            // Keeps the last good date while a new one is being typed
+            onChangeText={(iso) => iso && setSelectedDate(iso)}
+            containerStyle={s.dayStepperField}
+          />
           <TouchableOpacity
-            style={[
-              styles.stepperBtn,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                opacity: selectedDate === todayIso ? 0.4 : 1,
-              },
-            ]}
+            style={[s.dayStepperButton, selectedDate === todayIso && s.dimmed]}
             disabled={selectedDate === todayIso}
             onPress={handleNextDate}
+            accessibilityRole="button"
+            accessibilityLabel="Next day"
           >
-            <Text style={[styles.stepperBtnText, { color: colors.text }]}>Next Day</Text>
-            <IconifyIcon name="lucide:arrow-right" size={16} color={colors.text} />
+            <IconifyIcon name="lucide:arrow-right" size={18} color={colors.text} />
           </TouchableOpacity>
         </View>
       </Card>

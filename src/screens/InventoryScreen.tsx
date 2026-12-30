@@ -20,6 +20,7 @@ import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { SelectField } from '../components/ui/SelectField';
 import { QtyStepper } from '../components/ui/QtyStepper';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -84,6 +85,9 @@ export const InventoryScreen: React.FC = () => {
   const [hsnCode, setHsnCode] = useState('0000');
   const [taxSlab, setTaxSlab] = useState<TaxSlab>('18%');
   const [category, setCategory] = useState('General');
+  const categoryOptions = [...new Set(['General', ...products.map((p) => p.category).filter(Boolean)])]
+    .sort()
+    .map((c) => ({ value: c as string, label: c as string }));
   const [costPrice, setCostPrice] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
   const [wholesalePrice, setWholesalePrice] = useState('');
@@ -793,11 +797,12 @@ export const InventoryScreen: React.FC = () => {
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Input
+            <SelectField
               label="Category"
               value={category}
+              options={categoryOptions}
               onChangeText={setCategory}
-              placeholder="e.g. Seat Covers"
+              allowNew
             />
           </View>
         </View>
@@ -891,6 +896,13 @@ export const InventoryScreen: React.FC = () => {
           ))}
         </View>
 
+        <SelectField
+          label="Supplier"
+          value={supplierId}
+          options={[{ value: '', label: 'No supplier' }, ...suppliers.map((p) => ({ value: p.id, label: p.name, detail: p.phone }))]}
+          onChangeText={setSupplierId}
+        />
+
         {/* Item Classification Type */}
         <Text style={[styles.formLabel, { color: colors.text }]}>Item Classification</Text>
         <View style={styles.typeRow}>
@@ -961,32 +973,16 @@ export const InventoryScreen: React.FC = () => {
             {/* Component Picker & Adder */}
             {availableBomCandidates.length > 0 ? (
               <View style={[styles.bomAddSection, s.divided]}>
-                <Text style={[styles.bomAddLabel, { color: colors.text }]}>Add Component to Recipe:</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bomCandidateScroll}>
-                  {availableBomCandidates.map((c) => (
-                    <TouchableOpacity
-                      key={c.id}
-                      style={[
-                        styles.bomCandidateChip,
-                        {
-                          backgroundColor: selectedBomCandidateId === c.id ? colors.primary : colors.inputBg,
-                          borderColor: selectedBomCandidateId === c.id ? colors.primary : colors.inputBorder,
-                        },
-                      ]}
-                      onPress={() => setSelectedBomCandidateId(c.id)}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          fontWeight: '700',
-                          color: selectedBomCandidateId === c.id ? primaryActiveText : colors.text,
-                        }}
-                      >
-                        {c.name} ({c.stockQuantity} {c.unit || 'PCS'})
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
+                <SelectField
+                  label="Component"
+                  value={selectedBomCandidateId}
+                  options={availableBomCandidates.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    detail: `${c.stockQuantity} ${c.unit || 'PCS'} in stock`,
+                  }))}
+                  onChangeText={setSelectedBomCandidateId}
+                />
 
                 <View style={styles.bomAddInputsRow}>
                   <View style={{ flex: 1 }}>

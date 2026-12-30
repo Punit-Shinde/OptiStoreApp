@@ -12,6 +12,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
+import { SelectField } from '../components/ui/SelectField';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
@@ -36,6 +37,8 @@ interface ExpenseRow {
   receipt_image_path: string | null;
   created_at: number;
 }
+
+const EXPENSE_CATEGORIES = ['Rent', 'Utilities', 'Wages', 'Tea/Pooja', 'Maintenance', 'Miscellaneous'] as const;
 
 export const AccountingScreen: React.FC = () => {
   const { featureFlags, businessProfile, colors, themeMode, t, language } = useAppStore();
@@ -608,57 +611,22 @@ export const AccountingScreen: React.FC = () => {
             placeholder="1500.00"
           />
 
-          {/* Expense Category Selection */}
-          <Text style={[styles.formLabel, { color: colors.text }]}>Category</Text>
-          <View style={styles.categoryPills}>
-            {(['Rent', 'Utilities', 'Wages', 'Tea/Pooja', 'Maintenance', 'Miscellaneous'] as const).map((cat) => (
-              <TouchableOpacity
-                key={cat}
-                style={[
-                  styles.catChip,
-                  expCategory === cat && { backgroundColor: colors.primary },
-                  { borderColor: colors.border },
-                ]}
-                onPress={() => setExpCategory(cat)}
-              >
-                <Text
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: '700',
-                    color: expCategory === cat ? colors.onPrimary : colors.text,
-                  }}
-                >
-                  {cat}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Payment Mode Selection */}
-          <Text style={[styles.formLabel, { color: colors.text }]}>Disbursed Via</Text>
-          <View style={styles.categoryPills}>
-            {(['CASH', 'UPI', 'BANK'] as const).map((mode) => (
-              <TouchableOpacity
-                key={mode}
-                style={[
-                  styles.catChip,
-                  expPaymentMode === mode && { backgroundColor: colors.primary },
-                  { borderColor: colors.border },
-                ]}
-                onPress={() => setExpPaymentMode(mode)}
-              >
-                <Text
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: '700',
-                    color: expPaymentMode === mode ? colors.onPrimary : colors.text,
-                  }}
-                >
-                  {mode === 'CASH' ? 'Cash Till Drawer' : mode === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <SelectField
+            label="Category"
+            value={expCategory}
+            options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c }))}
+            onChangeText={(c) => setExpCategory(c as typeof expCategory)}
+          />
+          <SelectField
+            label="Paid From"
+            value={expPaymentMode}
+            options={[
+              { value: 'CASH', label: 'Cash Till Drawer' },
+              { value: 'UPI', label: 'Store UPI' },
+              { value: 'BANK', label: 'Bank Transfer' },
+            ]}
+            onChangeText={(m) => setExpPaymentMode(m as typeof expPaymentMode)}
+          />
 
           {/* Receipt Image Picker */}
           <Text style={[styles.formLabel, { color: colors.text }]}>Receipt / Kaccha Slip Attachment</Text>

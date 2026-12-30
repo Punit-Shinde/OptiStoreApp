@@ -425,6 +425,35 @@ function createStyles(c: ThemeColors) {
     },
     dialogOptionText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
 
+    noTouch: { pointerEvents: 'none' },
+    halfRow: { flexDirection: 'row', gap: 12 },
+
+    // Choice list
+    option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 6, borderRadius: RADII.notice, backgroundColor: c.raised },
+    optionSelected: { backgroundColor: c.primaryLight },
+    optionText: { fontSize: 14.5, fontWeight: '600', color: c.text },
+    optionDetail: { fontSize: 12, marginTop: 2, color: c.textSecondary },
+    emptyLine: { fontSize: 13, lineHeight: 19, textAlign: 'center', paddingVertical: 16, color: c.textSecondary },
+
+    // Calendar
+    calendar: { width: '100%', maxWidth: 340, padding: 16, borderRadius: RADII.card, backgroundColor: c.surface },
+    calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+    calendarArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    calendarTitle: { fontSize: 16, fontWeight: '700', color: c.text },
+    calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+    calendarWeekday: { width: '14.28%', textAlign: 'center', fontSize: 12, fontWeight: '600', paddingBottom: 6, color: c.textSecondary },
+    calendarCell: { width: '14.28%', height: 44, alignItems: 'center', justifyContent: 'center' },
+    calendarDay: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+    calendarToday: { borderColor: c.primary },
+    calendarSelected: { backgroundColor: c.primary },
+    calendarDayText: { fontSize: 14, fontWeight: '600', color: c.text },
+    calendarBlocked: { opacity: 0.35 },
+
+    // Roster day stepper
+    dayStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    dayStepperField: { flex: 1, marginBottom: 0 },
+    dayStepperButton: { width: 44, height: 50, marginTop: 6, alignItems: 'center', justifyContent: 'center', borderRadius: RADII.field, backgroundColor: c.raisedStrong },
+
     fillWhatsapp: { backgroundColor: FIXED.whatsapp, borderColor: FIXED.whatsapp },
     textOnWhatsapp: { color: FIXED.ink },
   });
