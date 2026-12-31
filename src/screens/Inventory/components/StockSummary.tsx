@@ -1,0 +1,34 @@
+import { View } from 'react-native';
+import { IconifyIcon } from '../../../components/ui/IconifyIcon';
+import { StatCard } from '../../../components/ui/StatCard';
+import { useAppStore } from '../../../lib/store';
+import { inventoryStyles as styles } from '../../../styles/screens/inventory';
+
+import type { StockList } from '../hooks/useStockList';
+
+interface StockSummaryProps {
+  stockList: StockList;
+}
+
+/** Total stock and what it cost */
+export function StockSummary({ stockList }: StockSummaryProps) {
+  const { products, colors } = useAppStore();
+  const { totalStockUnits, totalCostValuation } = stockList;
+
+  return (
+    <View style={styles.metricsRow}>
+      <StatCard
+        title="Total Stock"
+        value={`${totalStockUnits} pcs`}
+        subtitle={`${products.length} SKUs`}
+        icon={<IconifyIcon name="lucide:box" size={18} color={colors.textSecondary} />}
+      />
+      <StatCard
+        title="Cost Valuation"
+        value={`₹${Math.round(totalCostValuation).toLocaleString('en-IN')}`}
+        subtitle="Inventory Cost"
+        icon={<IconifyIcon name="lucide:indian-rupee" size={18} color={colors.textSecondary} />}
+      />
+    </View>
+  );
+}

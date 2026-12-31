@@ -1,0 +1,72 @@
+import { View, TouchableOpacity, Image } from 'react-native';
+import { IconifyIcon } from '../../../components/ui/IconifyIcon';
+import { Text } from '../../../components/ui/Text';
+import { useAppStore } from '../../../lib/store';
+import { billingStyles as styles } from '../../../styles/screens/billing';
+import { useStyles } from '../../../styles/useStyles';
+
+import type { Bill } from '../hooks/useBill';
+import type { ProductSearch } from '../hooks/useProductSearch';
+
+interface QuickItemsProps {
+  bill: Bill;
+  productSearch: ProductSearch;
+}
+
+/** Items with the most stock, to add with one tap */
+export function QuickItems({ bill, productSearch }: QuickItemsProps) {
+  const { t, colors } = useAppStore();
+  const { s } = useStyles();
+  const { addToCart } = bill;
+  const { fastMovingItems } = productSearch;
+
+  return (
+    <View style={[styles.cardContainer, s.fillSurface]}>
+      <View style={styles.fastMovingHeaderRow}>
+        <Text style={[styles.sectionHeading, s.textMuted, s.mb0]}>{t.pos.quickAdd}</Text>
+        <Text style={[styles.fastMovingSubText, s.textMuted]}>{t.pos.quickAddHint}</Text>
+      </View>
+
+      <View style={styles.fastMovingGrid}>
+        {fastMovingItems.map((item) => {
+          const isLowStock = item.stockQuantity <= item.reorderLevel;
+
+          return (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.fastMovingCard, s.fillRaised]}
+              onPress={() => addToCart(item)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.fastMovingTopRow}>
+                <View style={[styles.fastMovingImgBox, s.fillRaisedStrong]}>
+                  {item.imageUrl ? (
+                    <Image source={{ uri: item.imageUrl }} style={styles.fastMovingImg} />
+                  ) : (
+                    <IconifyIcon name="lucide:package" size={18} color={colors.textSecondary} />
+                  )}
+                </View>
+                <View style={[s.fill, s.ml8]}>
+                  <Text style={[styles.fastMovingItemName, s.text]} numberOfLines={2}>
+                    {item.name}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.fastMovingBottomRow}>
+                <Text style={[styles.fastMovingPrice, s.text]}>₹{item.sellingPrice.toFixed(2)}</Text>
+
+                {isLowStock && (
+                  <View style={styles.lowStockBadgeRow}>
+                    <View style={[styles.amberDot, s.fillWarning]} />
+                    <Text style={[styles.lowStockText, s.textWarning]}>Low ({item.stockQuantity})</Text>
+                  </View>
+                )}
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

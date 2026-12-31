@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, PanResponder } from 'react-native';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
-import { BillingScreen } from './BillingScreen';
+import { BillingScreen } from './Billing';
 import { InvoicesScreen } from './InvoicesScreen';
 import { pOSStyles as styles } from '../styles/screens/pos';
 import { useStyles } from '../styles/useStyles';
