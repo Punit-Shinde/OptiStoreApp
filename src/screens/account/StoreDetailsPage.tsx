@@ -5,9 +5,11 @@ import { Input } from '../../components/ui/Input';
 import { MoreOptions } from '../../components/ui/MoreOptions';
 import { SelectField } from '../../components/ui/SelectField';
 import { Text } from '../../components/ui/Text';
+import { DEFAULT_BILL_PREFIX, isBillPrefix, MAX_BILL_PREFIX } from '../../lib/billNumber';
+import { getIndianFinancialYear } from '../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { useAppStore } from '../../lib/store';
-import { INDIAN_STATES } from '../../lib/taxEngine';
+import { getGstinState, INDIAN_STATES } from '../../lib/taxEngine';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useStyles } from '../../styles/useStyles';
 
@@ -24,6 +26,7 @@ export const StoreDetailsPage: React.FC = () => {
     stateCode: businessProfile.stateCode || '',
     gstin: businessProfile.gstin || '',
     upiId: businessProfile.upiId || '',
+    invoicePrefix: businessProfile.invoicePrefix || DEFAULT_BILL_PREFIX,
     legalName: businessProfile.legalName || '',
     pan: businessProfile.pan || '',
     email: businessProfile.email || '',
@@ -35,10 +38,19 @@ export const StoreDetailsPage: React.FC = () => {
 
   const save = async () => {
     if (!form.tradeName.trim()) return fail('tradeName', 'Enter your store name.');
+    const isNewGstin = form.gstin.trim().toUpperCase() !== (businessProfile.gstin || '').toUpperCase();
+    if (form.gstin.trim() && isNewGstin && !getGstinState(form.gstin)) {
+      return fail('gstin', 'This is not a valid GSTIN. It has 15 letters and numbers.');
+    }
+    const invoicePrefix = form.invoicePrefix.trim().toUpperCase();
+    if (!isBillPrefix(invoicePrefix)) {
+      return fail('invoicePrefix', 'Use 1 to 3 letters or numbers, not ending in CN.');
+    }
     const trimmed = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])) as typeof form;
     try {
       await updateBusinessProfile({
         ...trimmed,
+        invoicePrefix,
         gstin: trimmed.gstin.toUpperCase(),
         pan: trimmed.pan.toUpperCase(),
         bankIfsc: trimmed.bankIfsc.toUpperCase(),
@@ -66,7 +78,11 @@ export const StoreDetailsPage: React.FC = () => {
       <Input
         label="GSTIN"
         value={form.gstin}
-        onChangeText={set('gstin')}
+        {...field('gstin', (value) => {
+          set('gstin')(value);
+          const state = getGstinState(value);
+          if (state) set('stateCode')(state);
+        })}
         autoCapitalize="characters"
         placeholder="27AAAAA0000A1Z5"
       />
@@ -77,6 +93,14 @@ export const StoreDetailsPage: React.FC = () => {
         autoCapitalize="none"
         placeholder="store@upi"
         helperText="Shows a payment QR code when you bill"
+      />
+      <Input
+        label="Bill Number Starts With"
+        value={form.invoicePrefix}
+        {...field('invoicePrefix', set('invoicePrefix'))}
+        autoCapitalize="characters"
+        maxLength={MAX_BILL_PREFIX}
+        helperText={`Next bills look like ${form.invoicePrefix.trim().toUpperCase() || DEFAULT_BILL_PREFIX}/${getIndianFinancialYear().fyShort}/0001. The count carries on when you change this.`}
       />
       <MoreOptions title="Company and bank details">
         <Input label="Legal Company Name" value={form.legalName} onChangeText={set('legalName')} />

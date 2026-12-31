@@ -78,7 +78,7 @@ export async function loadSalesTrend(
 ): Promise<{ current: number[]; previous: number[] }> {
   const rows = await db.getAllAsync<{ created_at: number; total_amount: number }>(
     `SELECT created_at, total_amount FROM transactions
-     WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
+     WHERE transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
     [period.priorStart],
   );
   const current = period.labels.map(() => 0);
@@ -126,7 +126,7 @@ export async function loadMonthlyAccounts(db: SQLite.SQLiteDatabase, now = new D
 
   const bills = await db.getAllAsync<{ created_at: number; type: string; total: number; tax: number }>(
     `SELECT created_at, transaction_type AS type, total_amount AS total, tax_amount AS tax FROM transactions
-     WHERE transaction_type IN ('SALE', 'PURCHASE') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
+     WHERE transaction_type IN ('SALE', 'RETURN', 'PURCHASE') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
     [start],
   );
   for (const b of bills)
@@ -136,7 +136,7 @@ export async function loadMonthlyAccounts(db: SQLite.SQLiteDatabase, now = new D
   const sold = await db.getAllAsync<{ created_at: number; cost: number; tax: number }>(
     `SELECT t.created_at, SUM(ti.unit_cost_snapshot * ti.quantity) AS cost, SUM(ti.tax_total) AS tax
      FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
-     WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0 AND t.created_at >= ?
+     WHERE t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0 AND t.created_at >= ?
      GROUP BY t.id`,
     [start],
   );

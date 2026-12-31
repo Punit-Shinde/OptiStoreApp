@@ -10,23 +10,6 @@ export const cashRegisterStyles = StyleSheet.create({
     paddingBottom: NAV_CLEARANCE,
     gap: 16,
   },
-  moduleHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  moduleTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
   noShiftCard: {
     padding: 24,
     alignItems: 'center',

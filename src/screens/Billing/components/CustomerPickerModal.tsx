@@ -46,6 +46,11 @@ export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModa
         </View>
 
         <View>
+          {filteredCustomers.length === 0 && (
+            <Text style={s.emptyLine}>
+              {customerSearchQuery.trim() ? 'No customer matches.' : 'Add customers in Khata first.'}
+            </Text>
+          )}
           {filteredCustomers.map((cust) => {
             const hasDebt = (cust.currentBalance || 0) > 0;
 

@@ -299,6 +299,35 @@ export const billingStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  returnHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  returnAll: {
+    minHeight: 44,
+    paddingLeft: 12,
+    justifyContent: 'center',
+  },
+  returnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  returnStep: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.field,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  returnToggle: {
+    minHeight: 44,
+    marginTop: 14,
+  },
   stepperSquareBtn: {
     width: 40,
     height: 40,

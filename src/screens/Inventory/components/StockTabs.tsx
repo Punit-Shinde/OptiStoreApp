@@ -14,7 +14,6 @@ export function StockTabs({ stockList }: StockTabsProps) {
 
   return (
     <Tabs
-      bar
       options={availableSegments.map(
         (segment) =>
           ({

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
@@ -33,6 +33,10 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
   const { colors } = useAppStore();
   const { s } = useStyles();
   const [utrNumber, setUtrNumber] = useState('');
+  // The last customer's payment number must not end up on the next bill
+  useEffect(() => {
+    if (visible) setUtrNumber('');
+  }, [visible]);
 
   const amountRupees = (amountPaise / 100).toFixed(2);
   const safeVpa = vpa.trim();
@@ -124,7 +128,12 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                     style={[styles.textInput, s.text]}
                   />
                   {utrNumber ? (
-                    <TouchableOpacity onPress={() => setUtrNumber('')}>
+                    <TouchableOpacity
+                      onPress={() => setUtrNumber('')}
+                      hitSlop={HIT_SLOP}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear UTR number"
+                    >
                       <Text style={[s.textMuted, s.weight700]}>✕</Text>
                     </TouchableOpacity>
                   ) : null}

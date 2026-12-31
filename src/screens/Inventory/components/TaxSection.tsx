@@ -57,6 +57,8 @@ export function TaxSection({ productForm }: TaxSectionProps) {
               style={[styles.barcodeScanBtn, s.fillPrimary]}
               onPress={handleOpenBarcodeScanner}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Scan barcode"
             >
               <IconifyIcon name="lucide:camera" size={16} color={colors.onPrimary} />
             </TouchableOpacity>

@@ -451,7 +451,7 @@ async function buildChange(
 
   async function creditLines(who: Customer, amount: number): Promise<string[]> {
     const before = await dueOf('CUSTOMER', who.id);
-    const limit = Math.round((who.creditLimit || 20000) * 100);
+    const limit = Math.round((who.creditLimit ?? 20000) * 100);
     return [
       `${who.name} will owe: ${dueText(before + amount)} (now ${dueText(before)})`,
       ...(before + amount > limit ? [`This is over the credit limit of ${rupees(limit)}.`] : []),

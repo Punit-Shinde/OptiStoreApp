@@ -4,6 +4,7 @@ import { useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { type ItemType, type BOMItem, type Product, useAppStore } from '../../../lib/store';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
+import { parseAmount } from '../../../lib/utils';
 import { type TaxSlab } from '../types';
 
 /** The form that adds, edits or deletes a product, with its recipe and barcode camera */
@@ -96,7 +97,8 @@ export function useProductForm() {
     setCategory(p.category || 'General');
     setCostPrice(String(p.costPrice));
     setSellingPrice(String(p.sellingPrice));
-    setWholesalePrice(p.wholesalePrice ? String(p.wholesalePrice) : '');
+    // Older versions copied the selling price here, which then stayed behind when the price went up
+    setWholesalePrice(p.wholesalePrice && p.wholesalePrice !== p.sellingPrice ? String(p.wholesalePrice) : '');
     setWholesaleMinQty(p.wholesaleMinQty ? String(p.wholesaleMinQty) : '10');
     setStockQuantity(String(p.stockQuantity));
     setReorderLevel(String(p.reorderLevel));
@@ -142,7 +144,7 @@ export function useProductForm() {
       Alert.alert('Selection Error', 'Please select a raw material or component item.');
       return;
     }
-    const qty = parseFloat(bomQtyRequired) || 0;
+    const qty = parseAmount(bomQtyRequired);
     if (qty <= 0) {
       return fail('bomQty', 'Enter more than 0.');
     }
@@ -166,6 +168,11 @@ export function useProductForm() {
   const handleSaveProduct = async () => {
     if (!name.trim()) {
       return fail('name', 'Enter the product name.');
+    }
+
+    if (Math.min(parseAmount(sellingPrice), parseAmount(costPrice), parseAmount(wholesalePrice)) < 0) {
+      Alert.alert('Invalid Price', 'Prices cannot be less than zero.');
+      return;
     }
 
     const supplierObj = suppliers.find((s) => s.id === supplierId);
@@ -205,12 +212,12 @@ export function useProductForm() {
       sgstRate,
       igstRate,
       category: category.trim() || 'General',
-      costPrice: parseFloat(costPrice) || 0,
-      sellingPrice: parseFloat(sellingPrice) || 0,
-      wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
-      wholesaleMinQty: wholesaleMinQty ? parseInt(wholesaleMinQty, 10) : 1,
-      stockQuantity: parseInt(stockQuantity, 10) || 0,
-      reorderLevel: Math.max(0, parseInt(reorderLevel, 10) || 0),
+      costPrice: parseAmount(costPrice),
+      sellingPrice: parseAmount(sellingPrice),
+      wholesalePrice: parseAmount(wholesalePrice) || undefined,
+      wholesaleMinQty: Math.max(1, parseAmount(wholesaleMinQty)),
+      stockQuantity: Math.max(0, parseAmount(stockQuantity)),
+      reorderLevel: Math.max(0, parseAmount(reorderLevel)),
       unit: unit.toUpperCase(),
       itemType,
       supplierId,

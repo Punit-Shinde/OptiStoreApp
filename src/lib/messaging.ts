@@ -1,4 +1,5 @@
-import { Linking, Alert } from 'react-native';
+import { Linking } from 'react-native';
+import { customAlert as Alert } from './customAlert';
 import { shareText } from './shareSummary';
 
 export interface KhataReminderParams {
@@ -179,6 +180,12 @@ export async function sendInvoiceWhatsApp(params: {
       await Linking.openURL(whatsappUrl);
       return true;
     } else {
+      // Android can hide that WhatsApp is installed, but its web link still opens the app
+      const waMeUrl = `https://wa.me/91${cleanPhone}?text=${encodedText}`;
+      if (await Linking.canOpenURL(waMeUrl).catch(() => false)) {
+        await Linking.openURL(waMeUrl);
+        return true;
+      }
       const canOpenSms = await Linking.canOpenURL(fallbackSmsUrl);
       if (canOpenSms) {
         await Linking.openURL(fallbackSmsUrl);

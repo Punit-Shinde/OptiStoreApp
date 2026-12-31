@@ -10,11 +10,14 @@ import { RankChart } from '../components/ui/Charts';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { SelectField } from '../components/ui/SelectField';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { computed, HIT_SLOP } from '../styles/global';
 import { getDatabase } from '../lib/db';
+import { cleanStateCode, getGstinState, INDIAN_STATES } from '../lib/taxEngine';
+import { parseAmount } from '../lib/utils';
 import {
   getContactBalances,
   recordKhataPayment,
@@ -26,12 +29,17 @@ import { sendKhataReminderWhatsApp } from '../lib/messaging';
 import { useStyles } from '../styles/useStyles';
 import { customersStyles as styles } from '../styles/screens/customers';
 
+const STATES = INDIAN_STATES.map((state) => ({ value: state.code, label: state.name, detail: `Code ${state.code}` }));
+
 export interface CustomersScreenProps {
+  /** Card shown above the list */
+  hero?: React.ReactNode;
   onKhataUpdated?: () => void;
 }
 
-export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
-  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, t } = useAppStore();
+export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataUpdated }) => {
+  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, t, reloadFromDatabase } =
+    useAppStore();
   const { s } = useStyles();
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
@@ -106,13 +114,14 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
     setAddress(c.address);
     setTier(c.tier || 'Standard');
     setGstin(c.gstin || '');
-    setStateCode(c.stateCode || businessProfile.stateCode || '27');
-    setCreditLimit(c.creditLimit ? String(c.creditLimit) : '20000');
+    setStateCode(cleanStateCode(c.stateCode || businessProfile.stateCode || '27'));
+    setCreditLimit(String(c.creditLimit ?? 20000));
     setModalVisible(true);
   };
 
   const openStatementModal = async (c: Customer) => {
     setSelectedContactForStatement(c);
+    setStatementEntries([]);
     setStatementLoading(true);
     setStatementModalVisible(true);
     try {
@@ -131,6 +140,13 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
       return fail('name', 'Enter the customer or business name.');
     }
 
+    const isNewGstin =
+      gstin.trim().toUpperCase() !== (customers.find((c) => c.id === editingId)?.gstin || '').toUpperCase();
+    if (gstin.trim() && isNewGstin && !getGstinState(gstin)) {
+      return fail('gstin', 'This is not a valid GSTIN. It has 15 letters and numbers.');
+    }
+    if (parseAmount(creditLimit) < 0) return fail('limit', 'Enter 0 or more.');
+
     const payload = {
       name: name.trim(),
       email: email.trim(),
@@ -138,15 +154,20 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
       address: address.trim(),
       status: tier === 'VIP' ? ('VIP' as const) : ('Active' as const),
       tier,
-      gstin: gstin.trim(),
+      gstin: gstin.trim().toUpperCase(),
       stateCode: stateCode.trim() || businessProfile.stateCode || '27',
-      creditLimit: parseFloat(creditLimit) || 0,
+      creditLimit: parseAmount(creditLimit),
     };
 
-    if (editingId) {
-      await updateCustomer(editingId, payload);
-    } else {
-      await addCustomer(payload);
+    try {
+      if (editingId) {
+        await updateCustomer(editingId, payload);
+      } else {
+        await addCustomer(payload);
+      }
+    } catch (err: any) {
+      Alert.alert('Customer Not Saved', err?.message || 'Please try again.');
+      return;
     }
 
     setModalVisible(false);
@@ -154,11 +175,13 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
   };
 
   const handleDelete = (id: string, custName: string) => {
+    const due = (liveBalances.get(id) || 0) / 100;
+    const dueNote = due > 0 ? ` They still owe you ₹${due.toFixed(2)}, which will no longer be in your totals.` : '';
     setModalVisible(false);
     // iOS cannot show the confirmation while the edit sheet is still closing
     setTimeout(
       () =>
-        Alert.alert('Delete Customer', `Delete customer profile ${custName}?`, [
+        Alert.alert('Delete Customer', `Delete customer profile ${custName}?${dueNote}`, [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Delete',
@@ -191,7 +214,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
   // Record Repayment
   const handleRecordPayment = async () => {
     if (!selectedContactForPay) return;
-    const amtRupees = parseFloat(paymentAmount) || 0;
+    const amtRupees = parseAmount(paymentAmount);
     if (amtRupees <= 0) {
       return fail('amount', 'Enter an amount above 0.');
     }
@@ -219,7 +242,8 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
       setPaymentModalVisible(false);
       setPaymentAmount('');
       setPaymentNotes('');
-      await loadDynamicBalances();
+      // The counter shows this due too
+      await reloadFromDatabase();
       if (khataAction === 'CREDIT') {
         Alert.alert('Credit Given', `₹${amtRupees.toFixed(2)} added to what ${selectedContactForPay.name} owes you.`);
       } else {
@@ -243,8 +267,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {hero}
         <View style={styles.header}>
-          <Text style={[styles.title, s.text]}>Customer CRM & Khata ({customers.length})</Text>
+          <Text style={[styles.title, s.text]}>Customers ({customers.length})</Text>
           <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
         </View>
 
@@ -276,7 +301,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
             const dynamicBalancePaise = liveBalances.get(c.id) ?? Math.round((c.currentBalance || 0) * 100);
             const dynamicBalanceRupees = dynamicBalancePaise / 100;
             const hasDue = dynamicBalanceRupees > 0;
-            const limitVal = c.creditLimit || 20000;
+            const limitVal = c.creditLimit ?? 20000;
             const isOverLimit = dynamicBalanceRupees > limitVal;
             const usagePct =
               limitVal > 0 ? Math.min(100, Math.round((Math.max(0, dynamicBalanceRupees) / limitVal) * 100)) : 0;
@@ -479,21 +504,25 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         <Input
           label="GSTIN (15 Digits)"
           value={gstin}
-          onChangeText={setGstin}
+          {...field('gstin', (value) => {
+            setGstin(value);
+            const state = getGstinState(value);
+            if (state) setStateCode(state);
+          })}
           autoCapitalize="characters"
           placeholder="27AAAAA0000A1Z5"
         />
-        <Input
-          label="State Code"
+        <SelectField
+          label="State"
           value={stateCode}
+          options={STATES}
           onChangeText={setStateCode}
-          keyboardType="numeric"
-          placeholder="27"
+          helperText="Decides which GST this customer's bills charge"
         />
         <Input
           label="Credit Limit (₹)"
           value={creditLimit}
-          onChangeText={setCreditLimit}
+          {...field('limit', setCreditLimit)}
           keyboardType="numeric"
           placeholder="20000"
         />

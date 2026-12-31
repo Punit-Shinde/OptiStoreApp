@@ -1,20 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Vibration } from 'react-native';
+import { getBillDraft, saveBillDraft } from '../../../lib/billDraft';
 import { calculateCartTotals } from '../../../lib/cartTotals';
 import { type CheckoutLineItem } from '../../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { resolveItemPrice } from '../../../lib/pricingEngine';
+import { cleanStateCode } from '../../../lib/taxEngine';
+import { parseAmount } from '../../../lib/utils';
 import { type InvoiceItem, type Customer, type SalesChannel, type Product, useAppStore } from '../../../lib/store';
 
 /** Items being billed, the customer, and the totals with GST */
 export function useBill() {
-  const { products, businessProfile } = useAppStore();
+  const { products, customers, businessProfile, businessConfig } = useAppStore();
 
-  const [cart, setCart] = useState<InvoiceItem[]>([]);
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  const [channel, setChannel] = useState<SalesChannel>('retail');
-  const [discountAmount, setDiscountAmount] = useState('0');
-  const [showDiscount, setShowDiscount] = useState(false);
+  // Carry on with the bill that was open before another tab was shown
+  const [draft] = useState(getBillDraft);
+  const [cart, setCart] = useState<InvoiceItem[]>(() =>
+    draft.cart.filter((item) => products.some((p) => p.id === item.productId)),
+  );
+  const [customerId, setCustomerId] = useState(draft.customerId);
+  const [pickedChannel, setChannel] = useState<SalesChannel>(draft.channel ?? businessConfig.defaultChannel);
+  const [discountAmount, setDiscountAmount] = useState(draft.discountAmount);
+  const [showDiscount, setShowDiscount] = useState(draft.showDiscount);
+
+  // Read from the store each time, so the due shown is always the latest
+  const selectedCustomer = customers.find((c) => c.id === customerId) ?? null;
+  const setSelectedCustomer = (customer: Customer | null) => setCustomerId(customer?.id ?? null);
+  // Without the Retail / Wholesale switch, the business type decides
+  const channel = businessConfig.showPOSChannelToggle ? pickedChannel : businessConfig.defaultChannel;
+
+  useEffect(() => {
+    saveBillDraft({ cart, customerId, channel: pickedChannel, discountAmount, showDiscount });
+  }, [cart, customerId, pickedChannel, discountAmount, showDiscount]);
 
   // Cart operations
   const addToCart = (product: Product) => {
@@ -75,7 +92,11 @@ export function useBill() {
   };
 
   // Prices depend on Retail / Wholesale and the customer, so refresh the cart when either changes
+  const pricedFor = useRef(`${channel}|${selectedCustomer?.tier}`);
   useEffect(() => {
+    const key = `${channel}|${selectedCustomer?.tier}`;
+    if (pricedFor.current === key) return;
+    pricedFor.current = key;
     setCart((prevCart) =>
       prevCart.map((item) => {
         const product = products.find((p) => p.id === item.productId);
@@ -147,11 +168,11 @@ export function useBill() {
   // Tax & Financial Calculations
   const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
   const totalItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const numericDiscount = Math.min(subtotal, Math.max(0, parseFloat(discountAmount) || 0));
+  const numericDiscount = Math.min(subtotal, Math.max(0, parseAmount(discountAmount)));
 
-  const buyerStateCode = selectedCustomer?.stateCode || businessProfile.stateCode || '27';
+  const buyerStateCode = cleanStateCode(selectedCustomer?.stateCode || businessProfile.stateCode || '27');
   const isInterState = Boolean(
-    businessProfile.stateCode && buyerStateCode && businessProfile.stateCode.trim() !== buyerStateCode.trim(),
+    businessProfile.stateCode && cleanStateCode(businessProfile.stateCode) !== buyerStateCode,
   );
 
   const checkoutItems: CheckoutLineItem[] = cart.map((c) => {

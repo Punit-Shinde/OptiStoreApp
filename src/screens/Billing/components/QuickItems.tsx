@@ -1,6 +1,7 @@
 import { View, TouchableOpacity, Image } from 'react-native';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
+import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
 import { useAppStore } from '../../../lib/store';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
@@ -41,7 +42,7 @@ export function QuickItems({ bill, productSearch }: QuickItemsProps) {
               <View style={styles.fastMovingTopRow}>
                 <View style={[styles.fastMovingImgBox, s.fillRaisedStrong]}>
                   {item.imageUrl ? (
-                    <Image source={{ uri: item.imageUrl }} style={styles.fastMovingImg} />
+                    <Image source={{ uri: getAbsoluteMediaPath(item.imageUrl) }} style={styles.fastMovingImg} />
                   ) : (
                     <IconifyIcon name="lucide:package" size={18} color={colors.textSecondary} />
                   )}

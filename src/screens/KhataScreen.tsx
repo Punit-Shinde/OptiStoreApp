@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { View, PanResponder } from 'react-native';
 import { Text } from '../components/ui/Text';
+import { HeroCard } from '../components/ui/HeroCard';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
 import { CustomersScreen } from './CustomersScreen';
@@ -73,48 +74,38 @@ export const KhataScreen: React.FC = () => {
     [activeSegment],
   );
 
-  return (
-    <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
+  // Scrolls with the list, so it is drawn inside each one
+  const hero = (
+    <HeroCard picture="customers" title={t.navigation.khata} subtitle={t.hero.khata}>
+      <View style={[s.horizontal, s.gap8]}>
+        <View style={s.fill}>
+          <Text style={s.statTitle}>{t.khata.toReceive}</Text>
+          <Text style={s.homeValue}>₹{Math.round(totalReceivablesRupees).toLocaleString('en-IN')}</Text>
+        </View>
+        <View style={s.fill}>
+          <Text style={s.statTitle}>{t.khata.toPay}</Text>
+          <Text style={s.homeValue}>₹{Math.round(totalPayablesRupees).toLocaleString('en-IN')}</Text>
+        </View>
+      </View>
       <Tabs
-        bar
         options={[
-          {
-            value: 'customers',
-            label: `Customers (${customers.length})`,
-            icon: 'lucide:users',
-          },
-          {
-            value: 'suppliers',
-            label: `Suppliers (${suppliers.length})`,
-            icon: 'lucide:truck',
-          },
+          { value: 'customers', label: `Customers (${customers.length})`, icon: 'lucide:users' },
+          { value: 'suppliers', label: `Suppliers (${suppliers.length})`, icon: 'lucide:truck' },
         ]}
         value={activeSegment}
         onChange={setActiveSegment}
       />
+    </HeroCard>
+  );
 
-      {/* Header Aggregate Cards */}
-      <View style={styles.aggregateCardsRow}>
-        <View style={[styles.aggregateCard, s.fillCard]}>
-          <Text style={[styles.aggregateCardLabel, s.textMuted]}>{t.khata.toReceive}</Text>
-          <Text style={[styles.aggregateCardVal, s.text]}>
-            ₹{Math.round(totalReceivablesRupees).toLocaleString('en-IN')}
-          </Text>
-        </View>
-        <View style={[styles.aggregateCard, s.fillCard]}>
-          <Text style={[styles.aggregateCardLabel, s.textMuted]}>{t.khata.toPay}</Text>
-          <Text style={[styles.aggregateCardVal, s.text]}>
-            ₹{Math.round(totalPayablesRupees).toLocaleString('en-IN')}
-          </Text>
-        </View>
-      </View>
-
+  return (
+    <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
       {/* Screen Viewport */}
       <View style={styles.viewport}>
         {activeSegment === 'customers' ? (
-          <CustomersScreen onKhataUpdated={refreshLiveTotals} />
+          <CustomersScreen hero={hero} onKhataUpdated={refreshLiveTotals} />
         ) : (
-          <SuppliersScreen onKhataUpdated={refreshLiveTotals} />
+          <SuppliersScreen hero={hero} onKhataUpdated={refreshLiveTotals} />
         )}
       </View>
     </View>

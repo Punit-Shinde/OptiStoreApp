@@ -19,7 +19,7 @@ export function StockSummary({ stockList }: StockSummaryProps) {
     <View style={styles.metricsRow}>
       <StatCard
         title="Total Stock"
-        value={`${totalStockUnits} pcs`}
+        value={`${Number(totalStockUnits.toFixed(2))} pcs`}
         subtitle={`${products.length} SKUs`}
         icon={<IconifyIcon name="lucide:box" size={18} color={colors.textSecondary} />}
       />

@@ -16,6 +16,7 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
 import { getDatabase } from '../lib/db';
+import { parseAmount } from '../lib/utils';
 import {
   getContactBalances,
   recordKhataPayment,
@@ -26,11 +27,13 @@ import { suppliersStyles as styles } from '../styles/screens/suppliers';
 import { useStyles } from '../styles/useStyles';
 
 export interface SuppliersScreenProps {
+  /** Card shown above the list */
+  hero?: React.ReactNode;
   onKhataUpdated?: () => void;
 }
 
-export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated }) => {
-  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, reloadFromDatabase } =
+export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataUpdated }) => {
+  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, t, reloadFromDatabase } =
     useAppStore();
   const { s } = useStyles();
 
@@ -109,6 +112,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
 
   const openStatementModal = async (s: Supplier) => {
     setSelectedSupplierForStatement(s);
+    setStatementEntries([]);
     setStatementLoading(true);
     setStatementModalVisible(true);
     try {
@@ -137,10 +141,15 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
       status: 'Active' as const,
     };
 
-    if (editingId) {
-      await updateSupplier(editingId, payload);
-    } else {
-      await addSupplier(payload);
+    try {
+      if (editingId) {
+        await updateSupplier(editingId, payload);
+      } else {
+        await addSupplier(payload);
+      }
+    } catch (err: any) {
+      Alert.alert('Supplier Not Saved', err?.message || 'Please try again.');
+      return;
     }
 
     setModalVisible(false);
@@ -148,18 +157,20 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
   };
 
   const handleDelete = (id: string, supName: string) => {
+    const due = (liveBalances.get(id) || 0) / 100;
+    const dueNote = due > 0 ? ` You still owe them ₹${due.toFixed(2)}, which will no longer be in your totals.` : '';
     setModalVisible(false);
     // iOS cannot show the confirmation while the edit sheet is still closing
     setTimeout(
       () =>
-        Alert.alert('Delete Supplier', `Delete vendor ${supName}?`, [
+        Alert.alert('Delete Supplier', `Delete vendor ${supName}?${dueNote}`, [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Delete',
             style: 'destructive',
-            onPress: () => {
-              deleteSupplier(id);
-              loadDynamicBalances();
+            onPress: async () => {
+              await deleteSupplier(id);
+              await loadDynamicBalances();
             },
           },
         ]),
@@ -177,7 +188,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
 
   const handleRecordVendorPayment = async () => {
     if (!selectedSupplierForPay) return;
-    const amtRupees = parseFloat(paymentAmount) || 0;
+    const amtRupees = parseAmount(paymentAmount);
     if (amtRupees <= 0) {
       return fail('amount', 'Enter an amount above 0.');
     }
@@ -211,6 +222,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {hero}
         <View style={styles.header}>
           <Text style={[styles.title, s.text]}>Suppliers ({suppliers.length})</Text>
           <View style={[s.horizontal, s.gap8]}>
@@ -222,7 +234,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
               onPress={handleScanVendorSlip}
             />
             <Button
-              title="+ Add Supplier"
+              title="Add Supplier"
               icon={<IconifyIcon name="lucide:plus" size={15} color={colors.onPrimary} />}
               variant="primary"
               size="sm"
@@ -260,9 +272,11 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
                     </Text>
                   </View>
                   <View style={s.alignEnd}>
-                    <Text style={[styles.statLabel, s.textMuted]}>Payable</Text>
+                    <Text style={[styles.statLabel, s.textMuted]}>
+                      {payableRupees < 0 ? t.khata.advanceBalance('') : 'Payable'}
+                    </Text>
                     <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
-                      ₹{payableRupees.toFixed(2)}
+                      ₹{Math.abs(payableRupees).toFixed(2)}
                     </Text>
                   </View>
                 </View>

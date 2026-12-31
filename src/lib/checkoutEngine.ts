@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
+import { takeBillNumber } from './billNumber';
 import type { AppFeatureFlags } from './businessConfig';
 import { calculateCartTotals } from './cartTotals';
 
@@ -92,6 +93,9 @@ export async function executeBulletproofCheckout(
   }));
 
   // 2. Mathematical Validation: Verify exact paise balance
+  if ([payload.cashPaid, payload.upiPaid, payload.khataAdded].some((part) => !(part >= 0))) {
+    throw new Error('Cash, UPI and Khata amounts cannot be less than zero.');
+  }
   const tenderSum = payload.cashPaid + payload.upiPaid + payload.khataAdded;
   if (tenderSum !== netPayable) {
     throw new Error(
@@ -141,26 +145,7 @@ export async function executeBulletproofCheckout(
   // 5. Atomic SQLite Transaction
   await db.withTransactionAsync(async () => {
     // 5.1. CGST Rule 46 Sequential Numbering
-    const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
-      'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
-      [fyString],
-    );
-
-    const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
-    const prefix = seqRow?.prefix || 'CE';
-    officialInvoiceNum = `${prefix}/${fyShort}/${nextSeq.toString().padStart(4, '0')}`;
-
-    if (seqRow) {
-      await db.runAsync('UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?', [
-        nextSeq,
-        fyString,
-      ]);
-    } else {
-      await db.runAsync(
-        'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
-        [fyString, prefix, nextSeq],
-      );
-    }
+    officialInvoiceNum = await takeBillNumber(db, 'SALE', { fyString, fyShort });
 
     // 5.2. Master row into transactions (stamping point-in-time seller snapshots)
     const txStatus = payload.upiPaid > 0 && payload.upiRef === 'PENDING' ? 'PENDING_UPI' : 'COMPLETED';

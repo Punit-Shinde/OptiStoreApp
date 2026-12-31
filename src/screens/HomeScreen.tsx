@@ -6,6 +6,9 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { SeriesChart, rupees } from '../components/ui/Charts';
+import { Avatar } from '../components/ui/Avatar';
+import { HeroCard } from '../components/ui/HeroCard';
+import { StoreHero } from '../components/StoreHero';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { useAppStore } from '../lib/store';
 import { getDatabase } from '../lib/db';
@@ -33,7 +36,7 @@ interface Today {
 }
 
 export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backupOverdue, onAction }) => {
-  const { invoices, customers, featureFlags } = useAppStore();
+  const { invoices, customers, featureFlags, userSession, t } = useAppStore();
   const { s, colors } = useStyles();
   const [today, setToday] = useState<Today | null>(null);
 
@@ -67,6 +70,8 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   // Read again with the numbers, so the days are right after midnight
   // eslint-disable-next-line react-hooks/exhaustive-deps -- today is what changes the week
   const week = useMemo(() => getPeriod('7D'), [today]);
+  const now = new Date();
+  const greeting = now.getHours() < 12 ? t.hero.morning : now.getHours() < 17 ? t.hero.afternoon : t.hero.evening;
   const recent = invoices.slice(0, 3);
   const [showChart, setShowChart] = useState(false);
 
@@ -119,20 +124,25 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
-      <Card>
-        <View style={s.homeRow}>
-          <View style={s.fill}>
-            <Text style={s.statTitle}>Today&apos;s sales (excl. GST)</Text>
-            <Text style={s.heroValue}>{rupees(today.trend[6])}</Text>
-            <Text style={s.chartPoint}>
-              {today.bills} {today.bills === 1 ? 'bill' : 'bills'} today • Yesterday: {rupees(today.trend[5])}
-            </Text>
-          </View>
-          <View style={s.iconCircle}>
-            <IconifyIcon name="lucide:trending-up" size={20} color={colors.primary} />
-          </View>
+      <HeroCard
+        picture={
+          userSession?.avatar ? (
+            <Avatar value={userSession.avatar} name={userSession.name} size="hero" />
+          ) : (
+            <StoreHero size={54} />
+          )
+        }
+        title={[greeting, userSession?.name].filter(Boolean).join(', ')}
+        subtitle={now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+      >
+        <View>
+          <Text style={s.statTitle}>Today&apos;s sales (excl. GST)</Text>
+          <Text style={s.heroValue}>{rupees(today.trend[6])}</Text>
+          <Text style={s.chartPoint}>
+            {today.bills} {today.bills === 1 ? 'bill' : 'bills'} today • Yesterday: {rupees(today.trend[5])}
+          </Text>
         </View>
-      </Card>
+      </HeroCard>
 
       <View style={s.quickRow}>
         {quick.map((q) => (

@@ -4,12 +4,6 @@ import { NAV_CLEARANCE, RADII, eyebrow } from '../global';
 export const analyticsStyles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, paddingBottom: NAV_CLEARANCE, gap: 12 },
-  headerRow: {
-    gap: 10,
-    marginBottom: 4,
-  },
-  headerTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
-  headerSub: { fontSize: 12, marginTop: 2 },
   dashCard: { padding: 16 },
   dashCardHeader: {
     flexDirection: 'row',

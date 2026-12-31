@@ -14,11 +14,13 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { SelectField } from '../components/ui/SelectField';
+import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { computed } from '../styles/global';
 import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
+import { parseAmount } from '../lib/utils';
 import { useStyles } from '../styles/useStyles';
 import { accountingStyles as styles } from '../styles/screens/accounting';
 
@@ -111,7 +113,7 @@ export const AccountingScreen: React.FC = () => {
       const revRow = await db.getFirstAsync<{ rev: number }>(
         `SELECT COALESCE(SUM(total_amount), 0) AS rev 
          FROM transactions 
-         WHERE transaction_type = 'SALE' 
+         WHERE transaction_type IN ('SALE', 'RETURN') 
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ?`,
@@ -124,7 +126,7 @@ export const AccountingScreen: React.FC = () => {
         `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cogs 
          FROM transaction_items ti 
          JOIN transactions t ON ti.transaction_id = t.id 
-         WHERE t.transaction_type = 'SALE' 
+         WHERE t.transaction_type IN ('SALE', 'RETURN') 
            AND t.status IN ('COMPLETED', 'Paid') 
            AND t.is_deleted = 0 
            AND t.created_at >= ?`,
@@ -176,7 +178,7 @@ export const AccountingScreen: React.FC = () => {
            COALESCE(SUM(ti.tax_total), 0) AS tax_total
          FROM transaction_items ti
          JOIN transactions t ON ti.transaction_id = t.id
-         WHERE t.transaction_type = 'SALE'
+         WHERE t.transaction_type IN ('SALE', 'RETURN')
            AND t.status IN ('COMPLETED', 'Paid') 
            AND t.is_deleted = 0
            AND t.created_at >= ?
@@ -286,7 +288,7 @@ export const AccountingScreen: React.FC = () => {
   const { fail, field } = useFieldErrors(expenseModalVisible);
 
   const handleLogExpense = async () => {
-    const amt = parseFloat(expAmount) || 0;
+    const amt = parseAmount(expAmount);
     if (amt <= 0) {
       return fail('amount', 'Enter an amount above 0.');
     }
@@ -372,40 +374,38 @@ export const AccountingScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header Bar */}
-      <View style={styles.headerRow}>
-        <View style={[s.row, s.gap8]}>
-          <IconifyIcon name="lucide:calculator" size={24} color={colors.text} />
-          <Text style={[styles.title, s.text]}>Accounting & P&amp;L</Text>
-        </View>
-        <Button title="+ Log Expense" variant="primary" size="sm" onPress={() => setExpenseModalVisible(true)} />
-      </View>
+      <HeroCard
+        picture="accounts"
+        title={t.navigation.accounts}
+        subtitle={t.hero.accounts}
+        action={<Button title="+ Expense" variant="primary" size="sm" onPress={() => setExpenseModalVisible(true)} />}
+      >
+        <Tabs
+          options={[
+            { value: 'today', label: 'Today' },
+            { value: 'mtd', label: 'This Month' },
+            { value: 'ytd', label: fyLabel },
+            { value: 'all', label: 'All Time' },
+          ]}
+          value={selectedPeriod}
+          onChange={setSelectedPeriod}
+        />
 
-      <Tabs
-        options={[
-          { value: 'today', label: 'Today' },
-          { value: 'mtd', label: 'This Month' },
-          { value: 'ytd', label: fyLabel },
-          { value: 'all', label: 'All Time' },
-        ]}
-        value={selectedPeriod}
-        onChange={setSelectedPeriod}
-      />
-
-      <Tabs
-        options={[
-          { value: 'pnl', label: 'P&L Overview', icon: 'lucide:trending-up' },
-          { value: 'gst', label: 'GST & Tax', icon: 'lucide:receipt' },
-          {
-            value: 'expenses',
-            label: 'Expenses',
-            icon: 'lucide:file-text',
-            badge: expenseList.length ? String(expenseList.length) : undefined,
-          },
-        ]}
-        value={activeSection}
-        onChange={setActiveSection}
-      />
+        <Tabs
+          options={[
+            { value: 'pnl', label: 'P&L Overview', icon: 'lucide:trending-up' },
+            { value: 'gst', label: 'GST & Tax', icon: 'lucide:receipt' },
+            {
+              value: 'expenses',
+              label: 'Expenses',
+              icon: 'lucide:file-text',
+              badge: expenseList.length ? String(expenseList.length) : undefined,
+            },
+          ]}
+          value={activeSection}
+          onChange={setActiveSection}
+        />
+      </HeroCard>
 
       {isLoading && <ActivityIndicator size="small" color={colors.primary} style={s.mv8} />}
 
@@ -616,8 +616,8 @@ export const AccountingScreen: React.FC = () => {
 
           {expenseList.length === 0 ? (
             <Text style={[styles.emptyText, s.textMuted]}>
-              No operational expenses logged for this period. Tap &quot;+ Log Expense&quot; to record rent, utilities,
-              tea, or maintenance.
+              No operational expenses logged for this period. Tap &quot;+ Expense&quot; to record rent, utilities, tea,
+              or maintenance.
             </Text>
           ) : (
             expenseList.map((exp) => (
@@ -768,7 +768,7 @@ export const AccountingScreen: React.FC = () => {
         title="Expense Receipt Voucher"
         onClose={() => setViewingReceiptUri(null)}
       >
-        {viewingReceiptUri && (
+        {!!viewingReceiptUri && (
           <View style={[s.alignCenter, s.p8]}>
             <Image source={{ uri: viewingReceiptUri }} style={[s.fullWidth, s.h360, s.rounded]} resizeMode="contain" />
             <Button title="Close Preview" variant="outline" style={s.mt16} onPress={() => setViewingReceiptUri(null)} />

@@ -14,7 +14,7 @@ import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
 import { Tabs } from '../components/ui/Tabs';
 import { parseDate, timeOnDate } from '../lib/dates';
-import { localDateString } from '../lib/utils';
+import { localDateString, parseAmount } from '../lib/utils';
 import { Modal } from '../components/ui/Modal';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getAbsoluteMediaPath } from '../lib/mediaEngine';
@@ -252,7 +252,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
 
   // Mode B Option 1: Quick Kaccha Voucher (Financial Tracking only)
   const handleSaveQuickVoucher = async () => {
-    const amtRupees = parseFloat(voucherAmount) || 0;
+    const amtRupees = parseAmount(voucherAmount);
     if (amtRupees <= 0) {
       return fail('voucher', 'Enter an amount above 0.');
     }
@@ -315,8 +315,8 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
 
   // Mode B Option 2: Fast Itemized Stock Entry
   const handleSaveFastItemStock = async () => {
-    const qtyNum = parseInt(itemizedQty) || 0;
-    const rateNum = parseFloat(itemizedRate) || 0;
+    const qtyNum = parseAmount(itemizedQty);
+    const rateNum = parseAmount(itemizedRate);
     if (!selectedProductId) return fail('product', 'Choose a product.');
     if (rateNum <= 0) return fail('rate', 'Enter the cost of one unit.');
     if (qtyNum <= 0) {

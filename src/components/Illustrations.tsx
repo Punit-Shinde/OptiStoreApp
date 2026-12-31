@@ -4,7 +4,16 @@ import { useAppStore } from '../lib/store';
 import { StoreHero } from './StoreHero';
 
 export type EmptyIllustrationKind =
-  'inventory' | 'invoices' | 'customers' | 'suppliers' | 'register' | 'alerts' | 'analytics';
+  | 'inventory'
+  | 'invoices'
+  | 'customers'
+  | 'suppliers'
+  | 'register'
+  | 'alerts'
+  | 'analytics'
+  | 'staff'
+  | 'accounts'
+  | 'billing';
 
 /** Theme-aware spot illustrations for empty states and zero-data screens. */
 export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: number }> = ({ kind, size = 96 }) => {
@@ -82,6 +91,56 @@ export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: n
           <Circle cx={60} cy={60} r={30} fill={card} stroke={success} strokeWidth={3} />
           <Path
             d="M47 60L56 69L74 51"
+            fill="none"
+            stroke={success}
+            strokeWidth={4.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      );
+
+    case 'staff':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 120 120">
+          <Circle cx={60} cy={60} r={54} fill={primaryLight} />
+          <Rect x={30} y={28} width={60} height={68} rx={9} fill={card} stroke={primary} strokeWidth={2.5} />
+          <Rect x={50} y={22} width={20} height={11} rx={4} fill={primary} />
+          <Circle cx={60} cy={52} r={9} fill={primary} opacity={0.75} />
+          <Path d="M43 80C43 70 50 65 60 65C70 65 77 70 77 80Z" fill={primary} opacity={0.75} />
+          <Rect x={46} y={86} width={28} height={4} rx={2} fill={textTertiary} />
+        </Svg>
+      );
+
+    case 'accounts':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 120 120">
+          <Circle cx={60} cy={60} r={54} fill={primaryLight} />
+          <Rect x={32} y={24} width={56} height={72} rx={9} fill={card} stroke={primary} strokeWidth={2.5} />
+          <Rect x={41} y={33} width={38} height={15} rx={4} fill={primary} />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Rect
+              key={i}
+              x={41 + (i % 3) * 14}
+              y={i < 3 ? 57 : 72}
+              width={10}
+              height={10}
+              rx={3}
+              fill={i === 5 ? primary : textTertiary}
+              opacity={i === 5 ? 1 : 0.55}
+            />
+          ))}
+        </Svg>
+      );
+
+    case 'billing':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 120 120">
+          <Circle cx={60} cy={60} r={54} fill={primaryLight} />
+          <Path d="M47 48V40C47 32 52 27 60 27C68 27 73 32 73 40V48" fill="none" stroke={primary} strokeWidth={4} />
+          <Path d="M34 46H86L91 94H29Z" fill={card} stroke={primary} strokeWidth={2.5} strokeLinejoin="round" />
+          <Path
+            d="M48 69L57 78L73 61"
             fill="none"
             stroke={success}
             strokeWidth={4.5}

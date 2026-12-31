@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { type Product, useAppStore } from '../../../lib/store';
+import { parseAmount } from '../../../lib/utils';
 
 /** Adding or reducing stock by hand, and making a batch from a recipe */
 export function useStockChange() {
@@ -17,13 +18,22 @@ export function useStockChange() {
 
   const handleExecuteAdjust = async (isAdd: boolean) => {
     if (!selectedProduct) return;
-    const qty = parseInt(adjustDelta, 10) || 0;
+    const qty = parseAmount(adjustDelta);
     if (qty <= 0) {
       Alert.alert('Invalid Quantity', 'Please enter a positive adjustment quantity.');
       return;
     }
+    if (!isAdd && qty > selectedProduct.stockQuantity) {
+      Alert.alert('Not Enough Stock', `You have only ${selectedProduct.stockQuantity} in stock.`);
+      return;
+    }
     const delta = isAdd ? qty : -qty;
-    await adjustStock(selectedProduct.id, delta);
+    try {
+      await adjustStock(selectedProduct.id, delta);
+    } catch (err: any) {
+      Alert.alert('Stock Not Updated', err?.message || 'Please try again.');
+      return;
+    }
     setAdjustModalVisible(false);
     setSelectedProduct(null);
   };

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { type SalaryType, type StaffWithAttendance, saveStaff, deactivateStaff } from '../../../lib/staffData';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
+import { parseAmount } from '../../../lib/utils';
 import type { StaffRoster } from './useStaffRoster';
 
 /** The form that adds, edits or deactivates a staff member */
@@ -36,7 +37,7 @@ export function useStaffForm(staffRoster: StaffRoster) {
     setPhone(member.phone);
     setRole(member.role);
     setSalaryType(member.salary_type as SalaryType);
-    setBaseSalaryInput((member.base_salary / 100).toFixed(0));
+    setBaseSalaryInput(String(member.base_salary / 100));
     setStaffFormVisible(true);
   };
 
@@ -48,7 +49,7 @@ export function useStaffForm(staffRoster: StaffRoster) {
     if (!name.trim()) {
       return fail('name', 'Enter the staff name.');
     }
-    const wageNum = parseFloat(baseSalaryInput) || 0;
+    const wageNum = parseAmount(baseSalaryInput);
     if (wageNum <= 0) {
       return fail('salary', 'Enter an amount above 0.');
     }

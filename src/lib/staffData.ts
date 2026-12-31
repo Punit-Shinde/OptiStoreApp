@@ -17,13 +17,20 @@ export interface StaffWithAttendance extends StaffRow {
   netPayablePaise: number;
 }
 
+/** Salary payments that count for one month. Takes the values from salaryMonthValues. */
+export const SALARY_MONTH_SQL = '(salary_month = ? OR (salary_month IS NULL AND created_at >= ? AND created_at < ?))';
+
+export function salaryMonthValues(month: string): [string, number, number] {
+  const [year, number] = month.split('-').map(Number);
+  return [month, new Date(year, number - 1, 1).getTime(), new Date(year, number, 1).getTime()];
+}
+
 /** Active staff with their attendance on `date`, and wages and payments for that month */
 export async function loadStaffForDate(date: string): Promise<StaffWithAttendance[]> {
   const db = await getDatabase();
   const year = parseInt(date.slice(0, 4), 10);
   const month = parseInt(date.slice(5, 7), 10);
   const daysInMonth = new Date(year, month, 0).getDate();
-  const monthStart = new Date(year, month - 1, 1).getTime();
 
   const staff = await db.getAllAsync<StaffRow>('SELECT * FROM staff WHERE is_active = 1 ORDER BY created_at ASC');
 
@@ -48,8 +55,8 @@ export async function loadStaffForDate(date: string): Promise<StaffWithAttendanc
      FROM ledger_entries
      WHERE account_category = 'SALARY'
        AND is_deleted = 0
-       AND created_at >= ?`,
-    [monthStart],
+       AND ${SALARY_MONTH_SQL}`,
+    salaryMonthValues(date.slice(0, 7)),
   );
 
   return staff.map((member) => {
@@ -131,15 +138,25 @@ export async function recordSalaryPayment(payment: {
   notes: string;
   mode: SalaryPaymentMode;
   shiftId: string | null;
+  /** YYYY-MM the payment is for, when that is not the month it is paid in */
+  month?: string;
 }): Promise<void> {
   const db = await getDatabase();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `INSERT INTO ledger_entries (
         id, staff_id, transaction_id, account_category, entry_type,
-        amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
-      ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?)`,
-      [generateUUID(), payment.staffId, payment.amountPaise, payment.notes, Date.now(), payment.mode],
+        amount, receipt_image_path, notes, is_deleted, created_at, payment_mode, salary_month
+      ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?, ?)`,
+      [
+        generateUUID(),
+        payment.staffId,
+        payment.amountPaise,
+        payment.notes,
+        Date.now(),
+        payment.mode,
+        payment.month ?? null,
+      ],
     );
     if (payment.shiftId) {
       await db.runAsync('UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?', [

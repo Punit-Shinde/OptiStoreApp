@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { AttendanceMonth } from '../../components/AttendanceMonth';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { IconifyIcon } from '../../components/ui/IconifyIcon';
+import { HeroCard } from '../../components/ui/HeroCard';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
 import { useAppStore } from '../../lib/store';
@@ -20,7 +20,7 @@ import { useSalaryPayments } from './hooks/useSalaryPayments';
 
 /** Staff attendance, wages and salary payments */
 export function PayrollScreen() {
-  const { colors } = useAppStore();
+  const { t } = useAppStore();
   const { s } = useStyles();
 
   const [activeView, setActiveView] = useState<'attendance' | 'payroll'>('attendance');
@@ -37,23 +37,21 @@ export function PayrollScreen() {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Header Row */}
-      <View style={styles.headerRow}>
-        <View style={[s.row, s.gap8]}>
-          <IconifyIcon name="lucide:user" size={24} color={colors.text} />
-          <Text style={[styles.title, s.text]}>Staff &amp; Payroll</Text>
-        </View>
-        <Button title="+ Add Staff" variant="primary" size="sm" onPress={handleOpenNewStaffModal} />
-      </View>
-
-      <Tabs
-        options={[
-          { value: 'attendance', label: 'Daily Attendance', icon: 'lucide:check-square' },
-          { value: 'payroll', label: 'Wages & Calendar', icon: 'lucide:wallet' },
-        ]}
-        value={activeView}
-        onChange={setActiveView}
-      />
+      <HeroCard
+        picture="staff"
+        title={t.navigation.staff}
+        subtitle={t.hero.staff}
+        action={<Button title="+ Add Staff" variant="primary" size="sm" onPress={handleOpenNewStaffModal} />}
+      >
+        <Tabs
+          options={[
+            { value: 'attendance', label: 'Daily Attendance', icon: 'lucide:check-square' },
+            { value: 'payroll', label: 'Wages & Calendar', icon: 'lucide:wallet' },
+          ]}
+          value={activeView}
+          onChange={setActiveView}
+        />
+      </HeroCard>
 
       {activeView === 'attendance' && (
         /* 1. Interactive Attendance Date Stepper */

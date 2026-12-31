@@ -32,7 +32,7 @@ export function useReceipt() {
     try {
       const summaryText =
         `TAX INVOICE: ${receiptInvoice.invoiceNumber}\n` +
-        `Store: ${businessProfile.tradeName} (GSTIN: ${businessProfile.gstin})\n` +
+        `Store: ${businessProfile.tradeName}${businessProfile.gstin ? ` (GSTIN: ${businessProfile.gstin})` : ''}\n` +
         `Customer: ${receiptInvoice.customerName}\n` +
         `Date: ${receiptInvoice.date}\n` +
         `Total: ₹${receiptInvoice.totalAmount.toFixed(2)} (${receiptInvoice.paymentMethod})\n` +

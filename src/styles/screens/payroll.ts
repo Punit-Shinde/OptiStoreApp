@@ -10,16 +10,6 @@ export const payrollStyles = StyleSheet.create({
     paddingBottom: NAV_CLEARANCE,
     gap: 14,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
   dateStepperCard: {
     padding: 12,
     gap: 10,

@@ -10,6 +10,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { computed, HIT_SLOP } from '../styles/global';
 import { getDatabase } from '../lib/db';
@@ -54,7 +55,7 @@ interface AnalyticsMetrics {
 }
 
 export const AnalyticsScreen: React.FC = () => {
-  const { colors, businessProfile } = useAppStore();
+  const { colors, businessProfile, t } = useAppStore();
   const { s } = useStyles();
 
   const [timeRange, setTimeRange] = useState<TimeHorizon>('30D');
@@ -109,9 +110,9 @@ export const AnalyticsScreen: React.FC = () => {
       const revRow = await db.getFirstAsync<{ rev: number; tx_count: number }>(
         `SELECT 
            COALESCE(SUM(total_amount), 0) AS rev, 
-           COUNT(*) AS tx_count 
+           COALESCE(SUM(transaction_type = 'SALE'), 0) AS tx_count 
          FROM transactions 
-         WHERE transaction_type = 'SALE' 
+         WHERE transaction_type IN ('SALE', 'RETURN') 
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ?`,
@@ -123,7 +124,7 @@ export const AnalyticsScreen: React.FC = () => {
       const priorRevRow = await db.getFirstAsync<{ prior_rev: number }>(
         `SELECT COALESCE(SUM(total_amount), 0) AS prior_rev 
          FROM transactions 
-         WHERE transaction_type = 'SALE' 
+         WHERE transaction_type IN ('SALE', 'RETURN') 
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ? AND created_at < ?`,
@@ -137,7 +138,7 @@ export const AnalyticsScreen: React.FC = () => {
            COALESCE(SUM(ti.quantity), 0) AS total_units
          FROM transaction_items ti 
          JOIN transactions t ON ti.transaction_id = t.id 
-         WHERE t.transaction_type = 'SALE' 
+         WHERE t.transaction_type IN ('SALE', 'RETURN') 
            AND t.status IN ('COMPLETED', 'Paid') 
            AND t.is_deleted = 0 
            AND t.created_at >= ?`,
@@ -177,25 +178,24 @@ export const AnalyticsScreen: React.FC = () => {
         total_cash: number;
         total_upi: number;
         total_khata: number;
-        total_tendered: number;
       }>(
         `SELECT 
            COALESCE(SUM(cash_paid), 0) AS total_cash,
            COALESCE(SUM(upi_paid), 0) AS total_upi,
-           COALESCE(SUM(khata_added), 0) AS total_khata,
-           COALESCE(SUM(cash_paid + upi_paid + khata_added), 0) AS total_tendered
+           COALESCE(SUM(khata_added), 0) AS total_khata
          FROM transactions 
-         WHERE transaction_type = 'SALE' 
+         WHERE transaction_type IN ('SALE', 'RETURN') 
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ?`,
         [currentStart],
       );
 
-      const cashPaise = tenderRow?.total_cash || 0;
-      const upiPaise = tenderRow?.total_upi || 0;
-      const khataPaise = tenderRow?.total_khata || 0;
-      const totalTendered = tenderRow?.total_tendered || 0;
+      // More refunds than sales in one way of paying would be below zero, which a chart cannot show
+      const cashPaise = Math.max(0, tenderRow?.total_cash || 0);
+      const upiPaise = Math.max(0, tenderRow?.total_upi || 0);
+      const khataPaise = Math.max(0, tenderRow?.total_khata || 0);
+      const totalTendered = cashPaise + upiPaise + khataPaise;
 
       let cashPct = 0;
       let upiPct = 0;
@@ -225,11 +225,12 @@ export const AnalyticsScreen: React.FC = () => {
            COALESCE(SUM(ti.line_total), 0) AS total_revenue_paise
          FROM transaction_items ti 
          JOIN transactions t ON ti.transaction_id = t.id 
-         WHERE t.transaction_type = 'SALE' 
+         WHERE t.transaction_type IN ('SALE', 'RETURN') 
            AND t.status IN ('COMPLETED', 'Paid') 
            AND t.is_deleted = 0 
            AND t.created_at >= ?
          GROUP BY ti.item_id
+         HAVING total_qty_sold > 0
          ORDER BY total_revenue_paise DESC 
          LIMIT 5`,
         [currentStart],
@@ -364,13 +365,11 @@ export const AnalyticsScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header Row with Quick Share Button */}
-      <View style={styles.headerRow}>
-        <View style={[s.row, s.gap8]}>
-          <View style={s.fill}>
-            <Text style={[styles.headerTitle, s.text]}>Sales Report</Text>
-            <Text style={[styles.headerSub, s.textMuted]}>Based on your completed sales</Text>
-          </View>
+      <HeroCard
+        picture="analytics"
+        title={t.navigation.reports}
+        subtitle={t.hero.reports}
+        action={
           <TouchableOpacity
             style={[s.pill, s.fillElevated, s.row, s.gap6]}
             hitSlop={HIT_SLOP}
@@ -382,8 +381,8 @@ export const AnalyticsScreen: React.FC = () => {
             <IconifyIcon name="lucide:share-2" size={15} color={colors.primary} />
             <Text style={[s.pillText, s.textPrimary]}>Share</Text>
           </TouchableOpacity>
-        </View>
-
+        }
+      >
         <Tabs
           options={[
             { value: '7D', label: '7D' },
@@ -404,7 +403,7 @@ export const AnalyticsScreen: React.FC = () => {
           value={activeTab}
           onChange={setActiveTab}
         />
-      </View>
+      </HeroCard>
 
       {isLoading && <ActivityIndicator size="small" color={colors.primary} style={s.mv4} />}
 

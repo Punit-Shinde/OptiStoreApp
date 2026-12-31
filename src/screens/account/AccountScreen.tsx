@@ -69,7 +69,7 @@ export const AccountScreen: React.FC<Props> = ({ page, backupHealth, onOpen, onB
         {page === 'printer' && <PrinterPage />}
         {page === 'backup' && <BackupPage health={backupHealth} onChanged={onBackupChanged} />}
         {page === 'app' && <AppSettingsPage />}
-        {page === 'features' && <StoreFeaturesPage />}
+        {page === 'features' && <StoreFeaturesPage onLeave={() => onOpen(null)} />}
         {page === 'password' && <PasswordPage />}
         {page === 'testing' && TEST_TOOLS_ALLOWED && <TestingPage onChanged={onBackupChanged} />}
       </KeyboardAwareContainer>

@@ -5,6 +5,10 @@ export const invoicesStyles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  heroWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
   metricsRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -31,6 +35,7 @@ export const invoicesStyles = StyleSheet.create({
   },
   filterBar: {
     paddingHorizontal: 16,
+    paddingTop: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
     gap: 10,
@@ -73,6 +78,8 @@ export const invoicesStyles = StyleSheet.create({
     gap: 10,
   },
   cardTopRow: {
+    flexWrap: 'wrap',
+    gap: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -112,6 +119,8 @@ export const invoicesStyles = StyleSheet.create({
     fontSize: 12,
   },
   cardBottomRow: {
+    flexWrap: 'wrap',
+    gap: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -265,6 +274,13 @@ export const invoicesStyles = StyleSheet.create({
   tenderMethodNote: {
     fontSize: 11,
     marginTop: 4,
+  },
+  noteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
   },
   modalActionButtons: {
     gap: 8,

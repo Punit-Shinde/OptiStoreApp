@@ -34,7 +34,13 @@ export function CounterHeader({ bill, productSearch }: CounterHeaderProps) {
           autoCapitalize="none"
         />
         {searchQuery ? (
-          <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.searchClearBtn}>
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            style={styles.searchClearBtn}
+            hitSlop={HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
             <IconifyIcon name="lucide:x" size={15} color={colors.textSecondary} />
           </TouchableOpacity>
         ) : null}

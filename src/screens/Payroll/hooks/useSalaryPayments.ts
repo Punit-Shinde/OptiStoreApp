@@ -4,12 +4,15 @@ import { customAlert as Alert } from '../../../lib/customAlert';
 import { type StaffWithAttendance, type SalaryPaymentMode, recordSalaryPayment } from '../../../lib/staffData';
 import { useAppStore } from '../../../lib/store';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
+import { parseAmount } from '../../../lib/utils';
 import type { StaffRoster } from './useStaffRoster';
 
 /** Salary advances and settlements. Cash needs an open register shift. */
 export function useSalaryPayments(staffRoster: StaffRoster) {
   const { featureFlags } = useAppStore();
-  const { loadStaffData, monthName } = staffRoster;
+  const { loadStaffData, monthName, selectedDate } = staffRoster;
+  // Payments count for the month on screen, so last month's salary paid today does not reduce this month's
+  const month = selectedDate.slice(0, 7);
 
   const [selectedStaff, setSelectedStaff] = useState<StaffWithAttendance | null>(null);
   const [advanceModalVisible, setAdvanceModalVisible] = useState(false);
@@ -37,7 +40,7 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
 
   const handleDisburseAdvance = async () => {
     if (!selectedStaff) return;
-    const advanceRupees = parseFloat(advanceAmountInput) || 0;
+    const advanceRupees = parseAmount(advanceAmountInput);
     if (advanceRupees <= 0) {
       return failPayment('advance', 'Enter an amount above 0.');
     }
@@ -63,6 +66,7 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
         amountPaise: Math.round(advanceRupees * 100),
         notes: `Salary Advance to ${selectedStaff.name} ${payoutTag}${advanceReason ? ` - ${advanceReason}` : ''}`,
         mode: deductFromTill ? 'CASH' : 'BANK',
+        month,
         shiftId: activeShiftId,
       });
 
@@ -92,7 +96,7 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
 
   const handleDisburseSettlement = async () => {
     if (!selectedStaff) return;
-    const settleRupees = parseFloat(settleAmountInput) || 0;
+    const settleRupees = parseAmount(settleAmountInput);
     if (settleRupees <= 0) {
       return failPayment('settle', 'Enter an amount above 0.');
     }
@@ -118,6 +122,7 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
         amountPaise: Math.round(settleRupees * 100),
         notes: `Salary Settlement for ${selectedStaff.name} - ${monthName} ${payoutTag}`,
         mode: settlePaymentMode,
+        month,
         shiftId: activeShiftId,
       });
 

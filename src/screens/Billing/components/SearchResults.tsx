@@ -1,6 +1,7 @@
 import { View, TouchableOpacity, Image } from 'react-native';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
+import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
 import { useAppStore } from '../../../lib/store';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
@@ -18,7 +19,15 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
   const { colors } = useAppStore();
   const { s } = useStyles();
   const { addToCart } = bill;
-  const { filteredProducts, setSearchQuery } = productSearch;
+  const { filteredProducts, searchQuery, setSearchQuery } = productSearch;
+
+  if (searchQuery.trim() && filteredProducts.length === 0) {
+    return (
+      <View style={[styles.searchMatchesCard, s.fillSurface, s.line]} accessibilityLiveRegion="polite">
+        <Text style={s.emptyLine}>No product matches "{searchQuery.trim()}".</Text>
+      </View>
+    );
+  }
 
   return (
     filteredProducts.length > 0 && (
@@ -40,7 +49,7 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
           >
             <View style={[styles.searchItemImgBox, s.fillRaisedStrong, s.line]}>
               {item.imageUrl ? (
-                <Image source={{ uri: item.imageUrl }} style={styles.searchItemImg} />
+                <Image source={{ uri: getAbsoluteMediaPath(item.imageUrl) }} style={styles.searchItemImg} />
               ) : (
                 <IconifyIcon name="lucide:package" size={16} color={colors.textSecondary} />
               )}

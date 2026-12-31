@@ -10,11 +10,13 @@ import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { HIT_SLOP } from '../styles/global';
 import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
 import { executeSafeCloudBackup } from '../lib/backupEngine';
+import { parseAmount } from '../lib/utils';
 import { useStyles } from '../styles/useStyles';
 import { cashRegisterStyles as styles } from '../styles/screens/cashRegister';
 
@@ -93,7 +95,7 @@ export const CashRegisterScreen: React.FC = () => {
       const salesRow = await db.getFirstAsync<{ total_cash_sales: number }>(
         `SELECT COALESCE(SUM(cash_paid), 0) AS total_cash_sales 
          FROM transactions 
-         WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid', 'PENDING_UPI')
+         WHERE transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid', 'PENDING_UPI')
            AND is_deleted = 0 AND created_at >= ?`,
         [shift.opened_at],
       );
@@ -165,7 +167,7 @@ export const CashRegisterScreen: React.FC = () => {
   const count50 = parseInt(denomCounts[50], 10) || 0;
   const count20 = parseInt(denomCounts[20], 10) || 0;
   const count10 = parseInt(denomCounts[10], 10) || 0;
-  const coinsRupees = parseFloat(denomCounts.coins) || 0;
+  const coinsRupees = parseAmount(denomCounts.coins);
 
   const totalCountedRupees =
     count500 * 500 + count200 * 200 + count100 * 100 + count50 * 50 + count20 * 20 + count10 * 10 + coinsRupees;
@@ -177,7 +179,7 @@ export const CashRegisterScreen: React.FC = () => {
 
   // Open Shift
   const handleOpenShift = async () => {
-    const floatRupees = parseFloat(openingFloatInput) || 0;
+    const floatRupees = parseAmount(openingFloatInput);
     if (floatRupees < 0) {
       return fail('float', 'Enter 0 or more.');
     }
@@ -203,7 +205,7 @@ export const CashRegisterScreen: React.FC = () => {
 
   // Cash In (Float Addition)
   const handleAddCashIn = async () => {
-    const amt = parseFloat(cashInAmount) || 0;
+    const amt = parseAmount(cashInAmount);
     if (amt <= 0) {
       return fail('cashIn', 'Enter an amount above 0.');
     }
@@ -233,7 +235,7 @@ export const CashRegisterScreen: React.FC = () => {
 
   // Cash Out (Petty Expense or Owner Draw)
   const handleAddCashOut = async () => {
-    const amt = parseFloat(cashOutAmount) || 0;
+    const amt = parseAmount(cashOutAmount);
     if (amt <= 0) {
       return fail('cashOut', 'Enter an amount above 0.');
     }
@@ -381,16 +383,17 @@ export const CashRegisterScreen: React.FC = () => {
       keyboardShouldPersistTaps="handled"
     >
       {/* Module Title Header */}
-      <View style={styles.moduleHeader}>
-        <View style={styles.titleRow}>
-          <IconifyIcon name="lucide:wallet" size={24} color={colors.text} />
-          <Text style={[styles.moduleTitle, s.text]}>Cash Register & Drawer</Text>
-        </View>
-        <Badge
-          label={activeShift ? t.register.shiftActive : t.register.noShift}
-          variant={activeShift ? 'success' : 'neutral'}
-        />
-      </View>
+      <HeroCard
+        picture="register"
+        title={t.navigation.register}
+        subtitle={t.hero.register}
+        badge={
+          <Badge
+            label={activeShift ? t.register.shiftActive : t.register.noShift}
+            variant={activeShift ? 'success' : 'neutral'}
+          />
+        }
+      />
 
       {!activeShift ? (
         <Card style={[styles.noShiftCard, s.fillCard]}>
@@ -428,9 +431,12 @@ export const CashRegisterScreen: React.FC = () => {
                 <View style={[s.iconCircleSm, s.softSuccess]}>
                   <IconifyIcon name="lucide:shopping-bag" size={15} color={colors.success} />
                 </View>
-                <Text style={s.metricRowLabel}>Cash Sales (POS)</Text>
+                <Text style={s.metricRowLabel}>Cash Sales Less Refunds</Text>
               </View>
-              <Text style={[s.metricRowVal, s.textSuccess]}>+{formatRupees(cashSalesPaise)}</Text>
+              <Text style={[s.metricRowVal, cashSalesPaise < 0 ? s.textDanger : s.textSuccess]}>
+                {cashSalesPaise < 0 ? '-' : '+'}
+                {formatRupees(Math.abs(cashSalesPaise))}
+              </Text>
             </View>
             <View style={s.metricRowClean}>
               <View style={s.metricRowLeft}>

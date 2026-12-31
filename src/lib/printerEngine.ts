@@ -38,6 +38,21 @@ export function padCenter(text: string, width: number): string {
   return ' '.repeat(leftPad) + text + ' '.repeat(rightPad);
 }
 
+/** Breaks long text, such as an address, between words so nothing is cut off */
+export function wrapText(text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    const last = lines.length - 1;
+    if (last >= 0 && lines[last].length + 1 + word.length <= width) {
+      lines[last] += ` ${word}`;
+      continue;
+    }
+    for (; word.length > width; word = word.slice(width)) lines.push(word.slice(0, width));
+    lines.push(word);
+  }
+  return lines;
+}
+
 export function padBetween(left: string, right: string, width: number): string {
   const total = left.length + right.length;
   if (total >= width) {
@@ -46,6 +61,12 @@ export function padBetween(left: string, right: string, width: number): string {
     return left.slice(0, availableLeft) + ' ' + right;
   }
   return left + ' '.repeat(width - total) + right;
+}
+
+/** Two details on one line, or on separate lines when the paper is too narrow for both */
+function detailLines(left: string, right: string, width: number): string[] {
+  if (left.length + right.length < width) return [padBetween(left, right, width)];
+  return [...wrapText(left, width), ...wrapText(right, width)];
 }
 
 export function formatCurrency(amount: number, rupeeMode: RupeeSymbolMode): string {
@@ -112,9 +133,9 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
   const lines: string[] = [];
 
   // Header
-  lines.push(padCenter(sellerName.toUpperCase(), width));
+  lines.push(...wrapText(sellerName.toUpperCase(), width).map((line) => padCenter(line, width)));
   if (sellerAddress) {
-    lines.push(padCenter(sellerAddress, width));
+    lines.push(...wrapText(sellerAddress, width).map((line) => padCenter(line, width)));
   }
   if (sellerPhone) {
     lines.push(padCenter(`Tel: ${sellerPhone}`, width));
@@ -125,10 +146,18 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
   lines.push(dSep);
 
   // Bill Metadata
-  lines.push(padBetween(`INV: #${invoice.invoiceNumber}`, `DATE: ${invoice.date || localDateString()}`, width));
+  if (invoice.returnOf) lines.push(padCenter('CREDIT NOTE (RETURN)', width));
   lines.push(
-    padBetween(`CUST: ${invoice.customerName || 'Walk-in'}`, `PAY: ${invoice.paymentMethod || 'CASH'}`, width),
+    ...detailLines(
+      `${invoice.returnOf ? 'NOTE' : 'INV'}: #${invoice.invoiceNumber}`,
+      `DATE: ${invoice.date || localDateString()}`,
+      width,
+    ),
   );
+  lines.push(
+    ...detailLines(`CUST: ${invoice.customerName || 'Walk-in'}`, `PAY: ${invoice.paymentMethod || 'CASH'}`, width),
+  );
+  if (invoice.returnOf) lines.push(...wrapText(`AGAINST BILL: #${invoice.returnOf}`, width));
   if (invoice.b2bDetails?.buyerGstin) {
     lines.push(`BUYER GSTIN: ${invoice.b2bDetails.buyerGstin}`);
   }
@@ -151,19 +180,31 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
   // Totals Breakdown
   lines.push(padBetween('SUBTOTAL:', `${currSym}${invoice.subtotal.toFixed(2)}`, width));
   if (invoice.tax > 0) {
-    lines.push(padBetween('TAX (CGST+SGST):', `${currSym}${invoice.tax.toFixed(2)}`, width));
+    lines.push(
+      padBetween(
+        invoice.taxSplit?.isInterState ? 'TAX (IGST):' : 'TAX (CGST+SGST):',
+        `${currSym}${invoice.tax.toFixed(2)}`,
+        width,
+      ),
+    );
   }
   if (invoice.discount > 0) {
     lines.push(padBetween('DISCOUNT:', `-${currSym}${invoice.discount.toFixed(2)}`, width));
   }
   lines.push(dSep);
-  lines.push(padBetween('GRAND TOTAL:', `${currSym}${invoice.totalAmount.toFixed(2)}`, width));
+  lines.push(
+    padBetween(invoice.returnOf ? 'REFUND:' : 'GRAND TOTAL:', `${currSym}${invoice.totalAmount.toFixed(2)}`, width),
+  );
   lines.push(dSep);
 
   // Footer & Compliance Note
-  lines.push(padCenter('THANK YOU FOR YOUR VISIT!', width));
-  lines.push(padCenter('Goods once sold cannot be returned', width));
-  lines.push(padCenter('Computer Generated Tax Invoice', width));
+  if (invoice.returnOf) {
+    lines.push(padCenter('Computer Generated Credit Note', width));
+  } else {
+    lines.push(padCenter('THANK YOU FOR YOUR VISIT!', width));
+    lines.push(...wrapText('Goods once sold cannot be returned', width).map((line) => padCenter(line, width)));
+    lines.push(padCenter('Computer Generated Tax Invoice', width));
+  }
 
   // ESC/POS feed lines
   for (let i = 0; i < Math.max(1, config.feedLines); i++) {

@@ -44,6 +44,17 @@ export const INDIAN_STATES: IndianState[] = [
   { code: '97', name: 'Other Territory' },
 ];
 
+/** The state code inside a GSTIN, or '' when the GSTIN is not in the right format */
+export function getGstinState(gstin: string): string {
+  const clean = gstin.trim().toUpperCase();
+  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(clean)) return '';
+  const code = clean.slice(0, 2);
+  return INDIAN_STATES.some((state) => state.code === code) ? code : '';
+}
+
+/** "7" and " 07" are both Delhi */
+export const cleanStateCode = (code: string): string => (code.trim() ? code.trim().padStart(2, '0') : '');
+
 export interface GSTCalculationParams {
   taxableAmount: number;
   rate: number;

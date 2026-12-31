@@ -1,6 +1,7 @@
 import { View, Image, TouchableOpacity } from 'react-native';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
+import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
 import { useAppStore } from '../../../lib/store';
 import { HIT_SLOP } from '../../../styles/global';
 import { billingStyles as styles } from '../../../styles/screens/billing';
@@ -25,7 +26,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
     <View style={[styles.cartRow, s.lineBottom]}>
       <View style={[styles.cartThumbWrap, s.fillRaisedStrong, s.line]}>
         {productObj?.imageUrl ? (
-          <Image source={{ uri: productObj.imageUrl }} style={styles.cartThumbImg} />
+          <Image source={{ uri: getAbsoluteMediaPath(productObj.imageUrl) }} style={styles.cartThumbImg} />
         ) : (
           <IconifyIcon name="lucide:package" size={16} color={colors.textSecondary} />
         )}

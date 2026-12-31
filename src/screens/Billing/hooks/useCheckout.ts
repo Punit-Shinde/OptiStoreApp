@@ -1,11 +1,13 @@
 import { useState, useRef } from 'react';
+import { DEFAULT_BILL_PREFIX } from '../../../lib/billNumber';
+import { clearBillDraft } from '../../../lib/billDraft';
 import { resolveAtomicBOM } from '../../../lib/bomEngine';
 import { getIndianFinancialYear, executeBulletproofCheckout } from '../../../lib/checkoutEngine';
 import { getCustomerDuePaise, getOpenShiftId } from '../../../lib/counterData';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { getDatabase } from '../../../lib/db';
 import { type InvoiceItem, type Invoice, useAppStore } from '../../../lib/store';
-import { localDateString } from '../../../lib/utils';
+import { localDateString, parseAmount } from '../../../lib/utils';
 import { type TenderMode } from '../types';
 import type { Bill } from './useBill';
 import type { Receipt } from './useReceipt';
@@ -60,9 +62,9 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
   } else if (tenderMode === 'KHATA') {
     khataPaise = totalPaise;
   } else if (tenderMode === 'SPLIT') {
-    cashPaise = Math.round((parseFloat(cashSplit) || 0) * 100);
-    upiPaise = Math.round((parseFloat(upiSplit) || 0) * 100);
-    khataPaise = Math.round((parseFloat(khataSplit) || 0) * 100);
+    cashPaise = Math.round(parseAmount(cashSplit) * 100);
+    upiPaise = Math.round(parseAmount(upiSplit) * 100);
+    khataPaise = Math.round(parseAmount(khataSplit) * 100);
   }
 
   const totalAllocatedPaise = cashPaise + upiPaise + khataPaise;
@@ -88,6 +90,10 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
     }
 
     if (tenderMode === 'SPLIT') {
+      if (Math.min(cashPaise, upiPaise, khataPaise) < 0) {
+        Alert.alert('Invalid Amount', 'Cash, UPI and Khata amounts cannot be less than zero.');
+        return;
+      }
       if (remainingUnallocatedPaise !== 0) {
         Alert.alert(
           'Tender Mismatch',
@@ -105,7 +111,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
 
     if (khataPaise > 0 && selectedCustomer && !limitAccepted) {
       const owedPaise = await getCustomerDuePaise(selectedCustomer.id);
-      const limitPaise = Math.round((selectedCustomer.creditLimit || 20000) * 100);
+      const limitPaise = Math.round((selectedCustomer.creditLimit ?? 20000) * 100);
       if (owedPaise + khataPaise > limitPaise) {
         Alert.alert(
           'Over Credit Limit',
@@ -142,7 +148,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
     // If UPI tender is active, open Dynamic UPI QR Modal
     if (upiPaise > 0) {
       const { fyShort } = getIndianFinancialYear();
-      const previewInv = `CE/${fyShort}/...`;
+      const previewInv = `${businessProfile.invoicePrefix || DEFAULT_BILL_PREFIX}/${fyShort}/...`;
       setActiveUpiTender({
         cashPaise,
         upiPaise,
@@ -245,6 +251,8 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
         featureFlags,
       );
       billed = true;
+      // Leaving the counter now must not bring this bill back to be charged again
+      clearBillDraft();
 
       const createdInvoice: Invoice = {
         id: checkoutResult.transactionId,
@@ -267,7 +275,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
             : tenderMode === 'UPI'
               ? 'UPI'
               : tenderMode === 'KHATA'
-                ? 'Bank Transfer'
+                ? 'Khata'
                 : 'Split Payment',
         channel,
         invoiceType: 'tax-invoice',

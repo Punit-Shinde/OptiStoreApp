@@ -63,6 +63,8 @@ export interface ThemeColors {
   /** Fill of solid buttons. In dark mode `primary` is a paler shade made for text and icons */
   primaryFill: string;
   primaryLight: string;
+  /** Outline of the card at the top of a page */
+  primaryBorder: string;
   primaryDark: string;
   /** Text and icons on primaryFill */
   onPrimary: string;
@@ -109,6 +111,7 @@ export const lightColors: ThemeColors = {
   primary: '#4338CA',
   primaryFill: '#4338CA',
   primaryLight: '#EAEBFD',
+  primaryBorder: '#C9CBF8',
   primaryDark: '#3730A3',
   onPrimary: '#FFFFFF',
   onStatus: '#FFFFFF',
@@ -151,6 +154,7 @@ export const darkColors: ThemeColors = {
   primary: '#A5ABFF',
   primaryFill: '#5753DB',
   primaryLight: '#292B4D',
+  primaryBorder: '#454894',
   primaryDark: '#4338CA',
   onPrimary: '#FFFFFF',
   onStatus: FIXED.ink,
@@ -389,10 +393,10 @@ function createStyles(c: ThemeColors) {
     cardElevated: { backgroundColor: isDark ? c.surfaceElevated : c.card },
 
     // Stat card
-    stat: { flex: 1, minWidth: 140, margin: 4 },
+    stat: { flex: 1, minWidth: 0 },
     statHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
     statTitle: { ...eyebrow, flexShrink: 1, color: c.textSecondary },
-    statValue: { fontSize: 22, fontWeight: '800', color: c.text },
+    statValue: { fontSize: 20, fontWeight: '800', color: c.text },
     statSubtitle: { fontSize: 12, marginTop: 4, color: c.textTertiary },
 
     // Form field
@@ -926,6 +930,22 @@ function createStyles(c: ThemeColors) {
     cropTools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8 },
     cropZoom: { minWidth: 38, textAlign: 'center', fontSize: 14, fontWeight: '700', color: c.text },
     cropFooter: { paddingHorizontal: 16 },
+
+    // Card at the top of a page
+    heroCard: { borderWidth: 1.5, borderColor: c.primaryBorder },
+    heroPicture: {
+      width: 54,
+      height: 54,
+      borderRadius: 15,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.primaryLight,
+    },
+    heroTitle: { fontSize: 18, fontWeight: '800', color: c.text },
+    heroSubtitle: { fontSize: 13, marginTop: 2, color: c.textSecondary },
+    heroBadge: { flexDirection: 'row', marginTop: 6 },
+    heroBody: { gap: 10, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.divider },
 
     // Home
     heroValue: { fontSize: 34, fontWeight: '800', marginVertical: 2, color: c.text },

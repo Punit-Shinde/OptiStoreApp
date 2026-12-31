@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { View, ScrollView, Modal as RNModal } from 'react-native';
 import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { HeroCard } from '../../components/ui/HeroCard';
 import { getAbsoluteMediaPath } from '../../lib/mediaEngine';
 import { useAppStore } from '../../lib/store';
 import { inventoryStyles as styles } from '../../styles/screens/inventory';
@@ -28,7 +29,7 @@ interface InventoryScreenProps {
 
 /** Products, stock levels and supplier bill scanning */
 export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) {
-  const { reloadFromDatabase } = useAppStore();
+  const { reloadFromDatabase, t } = useAppStore();
   const { s } = useStyles();
 
   const stockList = useStockList();
@@ -50,13 +51,17 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
   }, [startWith]);
   return (
     <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
-      <StockTabs stockList={stockList} />
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.heroWrap}>
+          <HeroCard picture="inventory" title={t.navigation.inventory} subtitle={t.hero.stock}>
+            <StockTabs stockList={stockList} />
+          </HeroCard>
+        </View>
+
         {/* Metric Valuation Summary */}
         <StockSummary stockList={stockList} />
 

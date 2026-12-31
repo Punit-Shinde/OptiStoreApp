@@ -4,6 +4,7 @@ import { checkBackupHealth } from './watchdog';
 import { rupees } from './shareSummary';
 import { localDateString } from './utils';
 import { getDrawerCash } from './drawer';
+import { SALARY_MONTH_SQL, salaryMonthValues } from './staffData';
 import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
 import type { PrimaryTab, Product } from './store';
 
@@ -93,7 +94,7 @@ const list = (rows: string[], max = 5) =>
     .map((r) => `• ${r}`)
     .join('\n') + (rows.length > max ? `\n...and ${rows.length - max} more` : '');
 
-const SALE_FILTER = "transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0";
+const SALE_FILTER = "transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0";
 
 /** What is on record for a customer, supplier, staff member or product, when the message is only their name. */
 async function describeByName(
@@ -152,8 +153,8 @@ async function describeByName(
     const row = await db.getFirstAsync<{ status: string | null; paid: number }>(
       `SELECT (SELECT status FROM staff_attendance WHERE staff_id = ? AND date = ?) AS status,
          (SELECT COALESCE(SUM(amount), 0) FROM ledger_entries
-          WHERE staff_id = ? AND account_category = 'SALARY' AND is_deleted = 0 AND created_at >= ?) AS paid`,
-      [s.id, today, s.id, new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime()],
+          WHERE staff_id = ? AND account_category = 'SALARY' AND is_deleted = 0 AND ${SALARY_MONTH_SQL}) AS paid`,
+      [s.id, today, s.id, ...salaryMonthValues(today.slice(0, 7))],
     );
     const rows = [
       `Today: ${row?.status ? row.status.replace('_', ' ').toLowerCase() : 'not marked'}`,
@@ -370,10 +371,10 @@ export async function answerQuestion(
     const staff = await db.getAllAsync<{ name: string; status: string | null; advance: number }>(
       `SELECT s.name, a.status,
          (SELECT COALESCE(SUM(amount), 0) FROM ledger_entries
-          WHERE staff_id = s.id AND account_category = 'SALARY' AND is_deleted = 0 AND created_at >= ?) AS advance
+          WHERE staff_id = s.id AND account_category = 'SALARY' AND is_deleted = 0 AND ${SALARY_MONTH_SQL}) AS advance
        FROM staff s LEFT JOIN staff_attendance a ON a.staff_id = s.id AND a.date = ?
        WHERE s.is_active = 1 ORDER BY s.created_at`,
-      [new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime(), today],
+      [...salaryMonthValues(today.slice(0, 7)), today],
     );
     if (!staff.length) return { text: 'You have not added any staff yet.', source: 'staff records' };
     const label: Record<string, string> = { PRESENT: 'present', HALF_DAY: 'half day', ABSENT: 'absent' };
@@ -429,7 +430,7 @@ export async function answerQuestion(
     const cost = await db.getFirstAsync<{ cost: number }>(
       `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cost
        FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
-       WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
+       WHERE t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?`,
       range,
     );
@@ -450,9 +451,9 @@ export async function answerQuestion(
     const rows = await db.getAllAsync<{ name: string; qty: number }>(
       `SELECT ti.item_name_snapshot AS name, SUM(ti.quantity) AS qty
        FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
-       WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
+       WHERE t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?
-       GROUP BY ti.item_id ORDER BY qty DESC LIMIT ?`,
+       GROUP BY ti.item_id HAVING qty > 0 ORDER BY qty DESC LIMIT ?`,
       [period.start, period.end, limit],
     );
     return {
@@ -486,17 +487,27 @@ export async function answerQuestion(
   if (/\b(analytics|sales?|sold|sell|collect\w*|cash|upi|earn\w*|bikri|kamai|revenue|bills?)\b/.test(q)) {
     const period = parsePeriod(q, /\banalytics\b/.test(q) ? 'month' : 'today');
     if (!period) return UNSUPPORTED_PERIOD;
-    const row = await db.getFirstAsync<{ bills: number; total: number; cash: number; upi: number; khata: number }>(
-      `SELECT COUNT(*) AS bills, COALESCE(SUM(net_payable), 0) AS total, COALESCE(SUM(cash_paid), 0) AS cash,
+    const row = await db.getFirstAsync<{
+      bills: number;
+      returned: number;
+      total: number;
+      cash: number;
+      upi: number;
+      khata: number;
+    }>(
+      `SELECT COALESCE(SUM(transaction_type = 'SALE'), 0) AS bills,
+              COALESCE(SUM(CASE WHEN transaction_type = 'RETURN' THEN -net_payable END), 0) AS returned,
+              COALESCE(SUM(net_payable), 0) AS total, COALESCE(SUM(cash_paid), 0) AS cash,
               COALESCE(SUM(upi_paid), 0) AS upi, COALESCE(SUM(khata_added), 0) AS khata
        FROM transactions WHERE ${SALE_FILTER} AND created_at >= ? AND created_at < ?`,
       [period.start, period.end],
     );
-    if (!row?.bills) return { text: `No sales recorded ${period.label}.`, source: 'completed bills' };
+    if (!row?.bills && !row?.returned) return { text: `No sales recorded ${period.label}.`, source: 'completed bills' };
     return {
       text:
         `You made ${row.bills} ${row.bills === 1 ? 'bill' : 'bills'} ${period.label} worth ${rupees(row.total)} (incl. GST):\n` +
-        `• Cash: ${rupees(row.cash)}\n• UPI: ${rupees(row.upi)}\n• On udhar: ${rupees(row.khata)}\n\n` +
+        `• Cash: ${rupees(row.cash)}\n• UPI: ${rupees(row.upi)}\n• On udhar: ${rupees(row.khata)}\n` +
+        `${row.returned ? `• Returns, already taken off: ${rupees(row.returned)}\n` : ''}\n` +
         'This counts bills only, not old udhar paid back.',
       source: 'completed bills',
       actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],

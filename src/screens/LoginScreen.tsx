@@ -73,12 +73,13 @@ export const LoginScreen: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [storeName, setStoreName] = useState('');
 
+  // These return the save, so the button locks at the first tap
   const handleLoginSubmit = () => {
     if (!email.trim()) {
       setFormError('Please enter your email address.');
       return;
     }
-    submit(() => login(email, password));
+    return submit(() => login(email, password));
   };
 
   const handleSignupSubmit = () => {
@@ -90,7 +91,7 @@ export const LoginScreen: React.FC = () => {
       setFormError('Please enter a valid email address.');
       return;
     }
-    submit(() => signup(email, fullName, storeName, password));
+    return submit(() => signup(email, fullName, storeName, password));
   };
 
   const handleResetSubmit = () => submit(() => resetPassword(email, recoveryCode, password));

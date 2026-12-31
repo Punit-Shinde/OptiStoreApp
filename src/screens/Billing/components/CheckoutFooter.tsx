@@ -15,7 +15,7 @@ interface CheckoutFooterProps {
 
 /** Totals and the Charge button */
 export function CheckoutFooter({ bill, checkout, onFooterHeight }: CheckoutFooterProps) {
-  const { businessProfile, t } = useAppStore();
+  const { t } = useAppStore();
   const { s } = useStyles();
   const { taxableAmount, taxSplit, totalItemsCount, totalAmount, cart } = bill;
   const { handleOpenTenderSheet } = checkout;
@@ -29,9 +29,7 @@ export function CheckoutFooter({ bill, checkout, onFooterHeight }: CheckoutFoote
       <View style={styles.footerTopRow}>
         <Text style={[styles.footerTaxText, s.textMuted]}>Taxable: ₹{taxableAmount.toFixed(2)}</Text>
         <Text style={[styles.footerDividerText, s.textFaint]}>|</Text>
-        <Text style={[styles.footerTaxText, s.textMuted]}>
-          GST ({businessProfile.defaultGstRate || 18}%): ₹{taxSplit.totalTax.toFixed(2)}
-        </Text>
+        <Text style={[styles.footerTaxText, s.textMuted]}>GST: ₹{taxSplit.totalTax.toFixed(2)}</Text>
       </View>
 
       {/* Bottom Row: Net Payable & Primary Charge CTA */}

@@ -85,6 +85,8 @@ export interface TransactionRow {
   seller_gstin_snapshot?: string | null;
   seller_address_snapshot?: string | null;
   seller_phone_snapshot?: string | null;
+  /** The bill, when this is a return */
+  return_of?: string | null;
   is_deleted: number;
   created_at: number;
   updated_at: number;
@@ -105,6 +107,8 @@ export interface TransactionItemRow {
   taxable_amount: number;
   tax_total: number;
   line_total: number;
+  /** The bill line, when this is a return */
+  return_of?: string | null;
 }
 
 export interface LedgerEntryRow {
@@ -456,6 +460,14 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
         console.warn('[SQLite] Seller snapshot column migration notice:', migErr);
       }
 
+      // 14b. The bill, or bill line, that a returned item came from
+      for (const table of ['transactions', 'transaction_items']) {
+        const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table});`);
+        if (!columns.some((c) => c.name === 'return_of')) {
+          await db.execAsync(`ALTER TABLE ${table} ADD COLUMN return_of TEXT;`);
+        }
+      }
+
       // 15. How an entry was paid, and which staff member it was for (staff are not in contacts)
       const ledgerColumns = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(ledger_entries);')).map(
         (c) => c.name,
@@ -465,6 +477,10 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       }
       if (!ledgerColumns.includes('staff_id')) {
         await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT;');
+      }
+      // Which month (YYYY-MM) a salary payment is for. Empty means the month it was paid in.
+      if (!ledgerColumns.includes('salary_month')) {
+        await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN salary_month TEXT;');
       }
     });
 

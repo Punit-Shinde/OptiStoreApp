@@ -19,7 +19,9 @@ export const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon
         <Text style={s.statTitle}>{title}</Text>
         {icon}
       </View>
-      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
       {subtitle ? <Text style={s.statSubtitle}>{subtitle}</Text> : null}
     </Card>
   );

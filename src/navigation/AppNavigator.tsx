@@ -329,9 +329,15 @@ export const AppNavigator: React.FC = () => {
       <View style={[styles.headerWrapper, s.fillSurface, s.lineBottom, computed.padTop(insets.top)]}>
         <View style={styles.topNavbar}>
           {/* Left Brand Cluster (Goes to Home on press) */}
-          <TouchableOpacity style={styles.brandCluster} activeOpacity={0.7} onPress={() => setActiveTab('Home')}>
+          <TouchableOpacity
+            style={styles.brandCluster}
+            activeOpacity={0.7}
+            onPress={() => setActiveTab('Home')}
+            accessibilityRole="button"
+            accessibilityHint="Opens Home"
+          >
             <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
-              {businessProfile.tradeName || 'Choudhary Enterprises'}
+              {businessProfile.tradeName || 'OptiStore'}
             </Text>
             <View style={[styles.verticalBadge, s.fillBorder]}>
               <Text style={[styles.verticalBadgeText, s.textMuted]}>{verticalLabel}</Text>

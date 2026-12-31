@@ -20,7 +20,7 @@ export function useProductSearch(bill: Bill) {
   // Fast-Moving Top 12 Items (Current Stock Descending)
   const fastMovingItems = useMemo(() => {
     return [...products]
-      .filter((p) => p.stockQuantity > 0 || p.stockQuantity !== undefined)
+      .filter((p) => p.itemType !== 'raw_material')
       .sort((a, b) => b.stockQuantity - a.stockQuantity)
       .slice(0, 12);
   }, [products]);

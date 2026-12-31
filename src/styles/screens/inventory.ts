@@ -9,6 +9,9 @@ export const inventoryStyles = StyleSheet.create({
     padding: 16,
     paddingBottom: NAV_CLEARANCE,
   },
+  heroWrap: {
+    marginBottom: 16,
+  },
   metricsRow: {
     flexDirection: 'row',
     gap: 12,

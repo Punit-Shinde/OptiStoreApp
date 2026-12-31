@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { View, ScrollView } from 'react-native';
 import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { DynamicUpiModal } from '../../components/DynamicUpiModal';
+import { HeroCard } from '../../components/ui/HeroCard';
 import { useAppStore } from '../../lib/store';
 import { billingStyles as styles } from '../../styles/screens/billing';
 import { useStyles } from '../../styles/useStyles';
@@ -22,7 +23,7 @@ import { useCheckout } from './hooks/useCheckout';
 
 /** The billing counter: search, cart, customer and payment */
 export function BillingScreen({ onFooterHeight }: { onFooterHeight: (height: number) => void }) {
-  const { businessProfile } = useAppStore();
+  const { businessProfile, t } = useAppStore();
   const { s } = useStyles();
 
   const bill = useBill();
@@ -31,7 +32,7 @@ export function BillingScreen({ onFooterHeight }: { onFooterHeight: (height: num
   const receipt = useReceipt();
   const checkout = useCheckout(bill, receipt);
   const { cart } = bill;
-  const { cameraVisible, isScanningActive, handleBarcodeScanned, setCameraVisible } = productSearch;
+  const { searchQuery, cameraVisible, isScanningActive, handleBarcodeScanned, setCameraVisible } = productSearch;
   const { activeUpiTender, upiModalVisible, setUpiModalVisible, processCheckoutFinal } = checkout;
 
   useEffect(() => () => onFooterHeight(0), [onFooterHeight]);
@@ -46,6 +47,11 @@ export function BillingScreen({ onFooterHeight }: { onFooterHeight: (height: num
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Makes way for the cart as soon as a bill starts */}
+        {cart.length === 0 && !searchQuery ? (
+          <HeroCard picture="billing" title={t.navigation.pos} subtitle={t.hero.billing} />
+        ) : null}
+
         {/* Instant Search Matches Overlay Card */}
         <SearchResults bill={bill} productSearch={productSearch} />
 

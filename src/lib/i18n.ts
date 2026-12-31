@@ -72,6 +72,21 @@ export interface Translations {
   search: {
     placeholder: string;
   };
+  /** The card at the top of each page */
+  hero: {
+    billing: string;
+    bills: string;
+    billsNote: string;
+    stock: string;
+    khata: string;
+    register: string;
+    staff: string;
+    accounts: string;
+    reports: string;
+    morning: string;
+    afternoon: string;
+    evening: string;
+  };
 }
 
 export const TRANSLATIONS: Record<AppLanguage, Translations> = {
@@ -147,6 +162,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     search: {
       placeholder: 'Search all options, settings & modules...',
     },
+    hero: {
+      billing: 'Add items and take payment',
+      bills: 'Bills',
+      billsNote: 'Past bills, returns and dues',
+      stock: 'Products, prices and stock levels',
+      khata: 'Who owes you, and who you owe',
+      register: 'Cash in your drawer',
+      staff: 'Attendance and salaries',
+      accounts: 'Profit, GST and expenses',
+      reports: 'Based on your completed sales',
+      morning: 'Good morning',
+      afternoon: 'Good afternoon',
+      evening: 'Good evening',
+    },
   },
 
   hinglish: {
@@ -220,6 +249,20 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
     },
     search: {
       placeholder: 'Sabhi features, settings aur options khojein...',
+    },
+    hero: {
+      billing: 'Item jodein aur payment lein',
+      bills: 'Bills',
+      billsNote: 'Purane bill, return aur baaki',
+      stock: 'Items, daam aur stock',
+      khata: 'Kisse lena hai, kisko dena hai',
+      register: 'Galle ka cash',
+      staff: 'Hazri aur salary',
+      accounts: 'Munafa, GST aur kharcha',
+      reports: 'Poori hui bikri ke hisab se',
+      morning: 'Suprabhat',
+      afternoon: 'Namaste',
+      evening: 'Shubh sandhya',
     },
   },
 };

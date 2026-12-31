@@ -21,6 +21,11 @@ import {
   updateLocalAccountDetails,
 } from './localAccount';
 import { localDateString } from './utils';
+import { clearBillDraft } from './billDraft';
+import { suggestBillPrefix } from './billNumber';
+import { closeShiftUncounted } from './drawer';
+import { saveReturn, type ReturnRequest } from './returnEngine';
+import { getContactBalances } from './khataEngine';
 import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
 import { type AppLanguage, type Translations, TRANSLATIONS } from './i18n';
 import {
@@ -141,9 +146,15 @@ export interface Invoice {
   discountValue?: number;
   totalAmount: number;
   status: InvoiceStatus;
-  /** Part of the bill put on udhar, in rupees */
+  /** Part of the bill put on udhar, less what was returned, in rupees */
   khataAmount?: number;
-  paymentMethod: 'Cash' | 'Credit Card' | 'Bank Transfer' | 'UPI' | 'Split Payment';
+  wasUdhar?: boolean;
+  /** Given back for returned items, in rupees */
+  refundedAmount?: number;
+  creditNotes?: Invoice[];
+  /** On a credit note, the number of the bill it belongs to */
+  returnOf?: string;
+  paymentMethod: 'Cash' | 'Credit Card' | 'Bank Transfer' | 'UPI' | 'Khata' | 'Split Payment';
   channel?: SalesChannel;
   invoiceType?: 'tax-invoice' | 'standard-bill';
   b2bDetails?: B2BDetails;
@@ -172,6 +183,8 @@ export interface BusinessProfile {
   bankAccountNumber?: string;
   bankIfsc?: string;
   upiId?: string;
+  /** Start of every bill number, such as CE in CE/26-27/0001 */
+  invoicePrefix?: string;
   invoiceTerms?: string;
   invoiceFooterNotes?: string;
   authorizedSignatory?: string;
@@ -265,7 +278,7 @@ interface AppContextType {
 
   createInvoice: (invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }) => Promise<Invoice>;
   updateInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
-  returnInvoiceItems: (invoiceId: string, returns: { productId: string; returnQty: number }[]) => Promise<void>;
+  returnItems: (request: ReturnRequest) => Promise<{ noteNumber: string; refundPaise: number }>;
 
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
@@ -283,6 +296,14 @@ export interface UserSession {
 
 /** The pages in the corner menu */
 export type PrimaryTab = 'Home' | 'POS' | 'Inventory' | 'Khata' | 'Register' | 'Payroll' | 'Accounting' | 'Analytics';
+
+/** How the checkout saves a payment, and how bills show it */
+const PAYMENT_NAMES: Record<string, Invoice['paymentMethod']> = {
+  CASH: 'Cash',
+  UPI: 'UPI',
+  KHATA: 'Khata',
+  SPLIT: 'Split Payment',
+};
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -401,6 +422,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const contactMetaRaw = await getConfigValue('contacts_metadata');
     const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
 
+    // Worked out from the saved bills and Khata entries, so these can never fall behind
+    const salesByCustomer = new Map(
+      (
+        await db.getAllAsync<{ contact_id: string; bills: number; paise: number }>(
+          `SELECT contact_id, SUM(transaction_type = 'SALE') AS bills, SUM(net_payable) AS paise FROM transactions
+           WHERE transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0
+           GROUP BY contact_id`,
+        )
+      ).map((row) => [row.contact_id, row]),
+    );
+    const dues = new Map((await getContactBalances(db, 'CUSTOMER')).map((b) => [b.id, b.calculatedBalance]));
+
     const mappedCustomers: Customer[] = [];
     const mappedSuppliers: Supplier[] = [];
 
@@ -426,20 +459,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           phone: c.phone,
           address: meta.address || '',
           status: meta.status || 'Active',
-          totalSpent: meta.totalSpent || 0,
-          totalOrders: meta.totalOrders || 0,
+          totalSpent: (salesByCustomer.get(c.id)?.paise || 0) / 100,
+          totalOrders: salesByCustomer.get(c.id)?.bills || 0,
           tier: meta.tier || 'Standard',
           gstin: c.gstin || '',
           stateCode: meta.stateCode || undefined,
           creditLimit: c.credit_limit / 100,
-          currentBalance: meta.currentBalance || 0,
+          currentBalance: (dues.get(c.id) || 0) / 100,
         });
       }
     }
 
     // 3. Load Transactions & Scoped Items (Fixes query leak)
     const txRows = await db.getAllAsync<TransactionRow>(
-      "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type = 'SALE' ORDER BY created_at DESC",
+      "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type IN ('SALE', 'RETURN') ORDER BY created_at DESC",
     );
 
     let txItemRows: TransactionItemRow[] = [];
@@ -460,7 +493,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ),
     );
 
-    const mappedInvoices: Invoice[] = txRows.map((tx) => {
+    const billNumbers = new Map(txRows.map((tx) => [tx.id, tx.invoice_number]));
+    const mapTransaction = (tx: TransactionRow): Invoice => {
       const items: InvoiceItem[] = txItemRows
         .filter((ti) => ti.transaction_id === tx.id)
         .map((ti) => ({
@@ -468,14 +502,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           name: ti.item_name_snapshot,
           sku: itemRows.find((row) => row.id === ti.item_id)?.sku || '',
           hsnCode: ti.hsn_code_snapshot || '0000',
-          price: ti.unit_sold_snapshot / 100,
+          // A credit note shows what was given back, after the bill discount
+          price: (tx.return_of ? ti.taxable_amount / ti.quantity : ti.unit_sold_snapshot) / 100,
           originalPrice: ti.unit_cost_snapshot / 100,
-          quantity: ti.quantity,
-          total: ti.taxable_amount / 100,
+          // Returns are saved with minus amounts, and shown without the sign
+          quantity: Math.abs(ti.quantity),
+          // Before any bill discount, like the first print of the bill
+          total: (tx.return_of ? -ti.taxable_amount : Math.round(ti.unit_sold_snapshot * ti.quantity)) / 100,
           unit: 'pcs',
         }));
 
-      const meta = txMeta[tx.id] || {};
+      const isReturn = tx.transaction_type === 'RETURN';
+      const { discount: billDiscount, ...billMeta } = txMeta[tx.return_of || tx.id] || {};
+      const meta = isReturn ? billMeta : { ...billMeta, discount: billDiscount };
       // Older bills did not save the customer's name
       const contact = contactNames.get(tx.contact_id || '');
 
@@ -489,18 +528,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerAddress: meta.customerAddress || '',
         date: localDateString(tx.created_at),
         items,
-        subtotal: tx.total_amount / 100 + (meta.discountBeforeTax ? meta.discount || 0 : 0),
-        tax: tx.tax_amount / 100,
+        subtotal: Math.abs(tx.total_amount) / 100 + (meta.discountBeforeTax ? meta.discount || 0 : 0),
+        tax: Math.abs(tx.tax_amount) / 100,
         discount: meta.discount || 0,
-        totalAmount: tx.net_payable / 100,
+        totalAmount: Math.abs(tx.net_payable) / 100,
         status:
           tx.status === 'PENDING_UPI'
             ? 'Pending'
             : tx.status === 'COMPLETED'
               ? 'Paid'
               : (tx.status as InvoiceStatus) || 'Paid',
-        khataAmount: (tx.khata_added || 0) / 100,
-        paymentMethod: (tx.payment_mode as any) || 'UPI',
+        khataAmount: Math.abs(tx.khata_added || 0) / 100,
+        wasUdhar: tx.khata_added > 0,
+        returnOf: isReturn ? billNumbers.get(tx.return_of || '') : undefined,
+        paymentMethod: PAYMENT_NAMES[tx.payment_mode] || (tx.payment_mode as Invoice['paymentMethod']) || 'UPI',
         channel: meta.channel || 'retail',
         invoiceType: meta.invoiceType || 'tax-invoice',
         b2bDetails: meta.b2bDetails,
@@ -510,7 +551,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sellerAddress: tx.seller_address_snapshot || undefined,
         sellerPhone: tx.seller_phone_snapshot || undefined,
       };
-    });
+    };
+
+    const notesByBill = new Map<string, Invoice[]>();
+    for (const tx of txRows) {
+      if (!tx.return_of) continue;
+      notesByBill.set(tx.return_of, [...(notesByBill.get(tx.return_of) || []), mapTransaction(tx)]);
+    }
+    const mappedInvoices = txRows
+      .filter((tx) => tx.transaction_type === 'SALE')
+      .map((tx) => {
+        const bill = mapTransaction(tx);
+        const creditNotes = notesByBill.get(tx.id);
+        if (!creditNotes) return bill;
+        const count = (list: InvoiceItem[]) => list.reduce((sum, item) => sum + item.quantity, 0);
+        const refundedAmount = creditNotes.reduce((sum, note) => sum + note.totalAmount, 0);
+        const isAllBack = count(creditNotes.flatMap((note) => note.items)) >= count(bill.items) - 0.0005;
+        return {
+          ...bill,
+          creditNotes,
+          refundedAmount,
+          khataAmount: Math.max(0, Math.round(((bill.khataAmount || 0) - refundedAmount) * 100) / 100),
+          status: isAllBack ? ('Returned' as const) : ('Partially Returned' as const),
+        };
+      });
 
     // 4. Load App & Hardware Configurations
     const printerRaw = await getConfigValue('printer_config');
@@ -857,6 +921,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = async () => {
+    clearBillDraft();
     await setConfigValue('auth_session', JSON.stringify({ isAuth: false, session: null }));
     await logAuditEvent('USER_LOGOUT', {});
     setIsAuthenticated(false);
@@ -873,7 +938,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       role: 'Store Owner & Administrator',
     };
     const recoveryCode = await saveLocalAccount(session, password);
-    await updateBusinessProfile({ tradeName: storeName.trim() });
+    await updateBusinessProfile({
+      tradeName: storeName.trim(),
+      // Bills already made on this phone keep their numbering
+      ...(invoices.length ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
+    });
     await logAuditEvent('USER_SIGNUP', { email, storeName });
     await startSession(session);
     return recoveryCode;
@@ -911,6 +980,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loadSampleDataForModel = async (modelId: BusinessTypeId) => {
     const dataset = SAMPLE_DATA_BY_MODEL[modelId];
     if (!dataset) return;
+    clearBillDraft();
     const db = await getDatabase();
 
     await db.withTransactionAsync(async () => {
@@ -1029,6 +1099,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const clearAllData = async () => {
+    clearBillDraft();
     const db = await getDatabase();
     await db.withTransactionAsync(async () => {
       // Children before parents, or the database refuses to delete them
@@ -1072,7 +1143,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Auto-close open shifts when Cash Register is disabled
     if (key === 'enableCashRegister' && !value) {
-      await db.runAsync("UPDATE cash_shifts SET status = 'CLOSED', closed_at = ? WHERE status = 'OPEN'", [Date.now()]);
+      await closeShiftUncounted(db);
     }
 
     // 1. DISK WRITE FIRST (Pessimistic Write Ordering)
@@ -1121,8 +1192,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: newId,
       itemType: productData.itemType || 'trading_good',
       unit: productData.unit || 'pcs',
-      wholesalePrice:
-        typeof productData.wholesalePrice === 'number' ? productData.wholesalePrice : productData.sellingPrice,
       wholesaleMinQty: productData.wholesaleMinQty || 1,
       bom: productData.bom || [],
     };
@@ -1437,7 +1506,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       tier: customerData.tier || (customerData.status === 'VIP' ? 'VIP' : 'Standard'),
       gstin: customerData.gstin || '',
       stateCode: customerData.stateCode || businessProfile.stateCode,
-      creditLimit: customerData.creditLimit || (customerData.status === 'VIP' ? 50000 : 20000),
+      creditLimit: customerData.creditLimit ?? (customerData.status === 'VIP' ? 50000 : 20000),
       currentBalance: customerData.currentBalance || 0,
       totalSpent: 0,
       totalOrders: 0,
@@ -1739,62 +1808,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setInvoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
   };
 
-  const returnInvoiceItems = async (
-    invoiceId: string,
-    returns: { productId: string; returnQty: number }[],
-  ): Promise<void> => {
-    const db = await getDatabase();
-    const now = Date.now();
-
-    // 1. DISK WRITE FIRST
-    await db.withTransactionAsync(async () => {
-      for (const ret of returns) {
-        if (ret.returnQty > 0) {
-          await db.runAsync('UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?', [
-            ret.returnQty,
-            now,
-            ret.productId,
-          ]);
-        }
-      }
-    });
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setInvoices((prev) =>
-      prev.map((inv) => {
-        if (inv.id === invoiceId) {
-          const updatedItems = inv.items.map((item) => {
-            const ret = returns.find((r) => r.productId === item.productId);
-            if (ret && ret.returnQty > 0) {
-              const currentReturned = item.returnedQuantity || 0;
-              const maxReturnable = item.quantity - currentReturned;
-              const actualReturn = Math.min(ret.returnQty, maxReturnable);
-              if (actualReturn > 0) {
-                setProducts((pPrev) =>
-                  pPrev.map((p) =>
-                    p.id === item.productId ? { ...p, stockQuantity: p.stockQuantity + actualReturn } : p,
-                  ),
-                );
-                return {
-                  ...item,
-                  returnedQuantity: currentReturned + actualReturn,
-                };
-              }
-            }
-            return item;
-          });
-
-          const isFullyReturned = updatedItems.every((i) => (i.returnedQuantity || 0) >= i.quantity);
-          const hasAnyReturn = updatedItems.some((i) => (i.returnedQuantity || 0) > 0);
-          let newStatus: InvoiceStatus = inv.status;
-          if (isFullyReturned) newStatus = 'Returned';
-          else if (hasAnyReturn && inv.status !== 'Cancelled') newStatus = 'Partially Returned';
-
-          return { ...inv, items: updatedItems, status: newStatus };
-        }
-        return inv;
-      }),
-    );
+  const returnItems = async (request: ReturnRequest) => {
+    const saved = await saveReturn(await getDatabase(), request);
+    await logAuditEvent('ITEMS_RETURNED', { billId: request.billId, ...saved });
+    // Stock, bills and dues all change, so read them again
+    await reloadFromDatabase().catch((err) => console.warn('[Store] Reload after a return failed:', err));
+    return saved;
   };
 
   return (
@@ -1841,7 +1860,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         executeProductionRun,
         createInvoice,
         updateInvoiceStatus,
-        returnInvoiceItems,
+        returnItems,
         updateBusinessProfile,
         reloadFromDatabase,
         printerConfig,
