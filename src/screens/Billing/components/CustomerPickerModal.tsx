@@ -2,7 +2,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Modal } from '../../../components/ui/Modal';
 import { TextInput, Text } from '../../../components/ui/Text';
-import { useAppStore } from '../../../lib/store';
+import { type Customer, useAppStore } from '../../../lib/store';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
 
@@ -27,11 +27,41 @@ export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModa
     filteredCustomers,
   } = customerPicker;
 
+  const renderCustomer = (cust: Customer) => {
+    const hasDebt = (cust.currentBalance || 0) > 0;
+
+    return (
+      <TouchableOpacity
+        style={[styles.customerModalRow, s.lineBottom]}
+        onPress={() => {
+          setSelectedCustomer(cust);
+          setCustomerModalVisible(false);
+        }}
+      >
+        <View style={s.fill}>
+          <Text style={[styles.custModalName, s.text]}>{cust.name}</Text>
+          <Text style={[styles.custModalPhone, s.textMuted]}>
+            {cust.phone || 'No phone'} • {cust.tier || 'Standard'}
+          </Text>
+        </View>
+
+        {hasDebt ? (
+          <View style={[styles.debtBadge, s.softWarning, s.lineWarning]}>
+            <Text style={[styles.debtBadgeText, s.textWarning]}>Due: ₹{(cust.currentBalance || 0).toFixed(2)}</Text>
+          </View>
+        ) : (
+          <Text style={[styles.debtBadgeText, s.textMuted]}>Due: ₹0.00</Text>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <Modal
       visible={customerModalVisible}
       title="Select Customer / Khata Account"
       onClose={() => setCustomerModalVisible(false)}
+      list={{ items: filteredCustomers, keyOf: (cust) => cust.id, renderItem: renderCustomer }}
     >
       <View style={styles.modalBody}>
         <View style={[styles.modalSearchBox, s.fillSurface, s.line]}>
@@ -51,37 +81,6 @@ export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModa
               {customerSearchQuery.trim() ? 'No customer matches.' : 'Add customers in Khata first.'}
             </Text>
           )}
-          {filteredCustomers.map((cust) => {
-            const hasDebt = (cust.currentBalance || 0) > 0;
-
-            return (
-              <TouchableOpacity
-                key={cust.id}
-                style={[styles.customerModalRow, s.lineBottom]}
-                onPress={() => {
-                  setSelectedCustomer(cust);
-                  setCustomerModalVisible(false);
-                }}
-              >
-                <View style={s.fill}>
-                  <Text style={[styles.custModalName, s.text]}>{cust.name}</Text>
-                  <Text style={[styles.custModalPhone, s.textMuted]}>
-                    {cust.phone || 'No phone'} • {cust.tier || 'Standard'}
-                  </Text>
-                </View>
-
-                {hasDebt ? (
-                  <View style={[styles.debtBadge, s.softWarning, s.lineWarning]}>
-                    <Text style={[styles.debtBadgeText, s.textWarning]}>
-                      Due: ₹{(cust.currentBalance || 0).toFixed(2)}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.debtBadgeText, s.textMuted]}>Due: ₹0.00</Text>
-                )}
-              </TouchableOpacity>
-            );
-          })}
         </View>
       </View>
     </Modal>

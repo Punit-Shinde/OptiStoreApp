@@ -68,6 +68,24 @@ export const SelectField: React.FC<SelectFieldProps> = ({
     close();
   };
 
+  const renderOption = (o: SelectOption) => {
+    const selected = o.value === value;
+    return (
+      <TouchableOpacity
+        style={[s.option, selected && s.optionSelected]}
+        onPress={() => choose(o.value)}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+      >
+        <View style={s.fill}>
+          <Text style={s.optionText}>{o.label}</Text>
+          {o.detail ? <Text style={s.optionDetail}>{o.detail}</Text> : null}
+        </View>
+        {selected ? <IconifyIcon name="lucide:check" size={18} color={colors.primary} /> : null}
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <>
       <Pressable
@@ -92,7 +110,12 @@ export const SelectField: React.FC<SelectFieldProps> = ({
         </View>
       </Pressable>
 
-      <Modal visible={open} title={title} onClose={close}>
+      <Modal
+        visible={open}
+        title={title}
+        onClose={close}
+        list={{ items: matches, keyOf: (o) => o.value, renderItem: renderOption }}
+      >
         {options.length >= SEARCH_FROM || allowNew ? (
           <Input
             label={allowNew ? 'Search or type a new one' : 'Search'}
@@ -107,24 +130,6 @@ export const SelectField: React.FC<SelectFieldProps> = ({
             <Text style={s.optionText}>Use "{typed}"</Text>
           </TouchableOpacity>
         ) : null}
-        {matches.map((o) => {
-          const selected = o.value === value;
-          return (
-            <TouchableOpacity
-              key={o.value}
-              style={[s.option, selected && s.optionSelected]}
-              onPress={() => choose(o.value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-            >
-              <View style={s.fill}>
-                <Text style={s.optionText}>{o.label}</Text>
-                {o.detail ? <Text style={s.optionDetail}>{o.detail}</Text> : null}
-              </View>
-              {selected ? <IconifyIcon name="lucide:check" size={18} color={colors.primary} /> : null}
-            </TouchableOpacity>
-          );
-        })}
         {!matches.length && !canAdd ? (
           <Text style={s.emptyLine}>{options.length ? 'No match.' : emptyText}</Text>
         ) : null}

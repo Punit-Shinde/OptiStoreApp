@@ -2,6 +2,8 @@ import { StyleSheet } from 'react-native';
 import { RADII } from '../global';
 
 export const setupStyles = StyleSheet.create({
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  stepBadge: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6 },
   progress: { flexDirection: 'row', gap: 6, marginBottom: 16 },
   progressPart: { flex: 1, height: 4, borderRadius: 2 },
   title: { fontSize: 22, fontWeight: '800', marginTop: 4, marginBottom: 4 },

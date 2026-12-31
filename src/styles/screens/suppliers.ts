@@ -8,10 +8,15 @@ export const suppliersStyles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     paddingBottom: NAV_CLEARANCE,
+  },
+  listHead: {
     gap: 12,
+    marginBottom: 12,
   },
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 4,
@@ -119,6 +124,7 @@ export const suppliersStyles = StyleSheet.create({
     padding: 10,
     borderRadius: RADII.field,
     borderWidth: 1,
+    marginBottom: 8,
   },
   statementDate: {
     fontSize: 11,

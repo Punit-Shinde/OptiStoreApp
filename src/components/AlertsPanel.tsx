@@ -7,6 +7,7 @@ import { getDatabase } from '../lib/db';
 import { executeSafeCloudBackup } from '../lib/backupEngine';
 import { sendReorderRequest } from '../lib/messaging';
 import type { BackupHealthResult } from '../lib/watchdog';
+import { Button } from './ui/Button';
 import { ActionPill } from './ui/ActionPill';
 import { QtyStepper } from './ui/QtyStepper';
 import { EmptyState } from './ui/EmptyState';
@@ -25,6 +26,8 @@ interface Props {
   onOpenInvoices: () => void;
 }
 
+const PAGE = 20;
+
 export const AlertsPanel: React.FC<Props> = ({
   backupHealth,
   showBackup,
@@ -41,6 +44,8 @@ export const AlertsPanel: React.FC<Props> = ({
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
   const [qty, setQty] = useState('10');
   const [saving, setSaving] = useState(false);
+  const [itemsShown, setItemsShown] = useState(PAGE);
+  const [billsShown, setBillsShown] = useState(PAGE);
 
   const backupNow = async () => {
     setBackingUp(true);
@@ -81,6 +86,10 @@ export const AlertsPanel: React.FC<Props> = ({
   }
 
   const card = [styles.card, s.fillElevated];
+  const showMore = (left: number, show: () => void) =>
+    left > 0 && (
+      <Button title={`Show ${Math.min(PAGE, left)} More (${left} left)`} variant="outline" size="sm" onPress={show} />
+    );
 
   return (
     <View style={styles.container}>
@@ -110,7 +119,7 @@ export const AlertsPanel: React.FC<Props> = ({
       {lowStockItems.length > 0 && (
         <Text style={[styles.heading, s.textMuted]}>Low stock ({lowStockItems.length})</Text>
       )}
-      {lowStockItems.map((p) => (
+      {lowStockItems.slice(0, itemsShown).map((p) => (
         <View key={p.id} style={card}>
           <View style={styles.titleRow}>
             <Text style={[styles.itemTitle, s.text, s.fill]}>{p.name}</Text>
@@ -159,10 +168,12 @@ export const AlertsPanel: React.FC<Props> = ({
         </View>
       ))}
 
+      {showMore(lowStockItems.length - itemsShown, () => setItemsShown((n) => n + PAGE))}
+
       {pendingInvoices.length > 0 && (
         <Text style={[styles.heading, s.textMuted]}>Pending invoices ({pendingInvoices.length})</Text>
       )}
-      {pendingInvoices.map((inv) => (
+      {pendingInvoices.slice(0, billsShown).map((inv) => (
         <TouchableOpacity key={inv.id} style={card} onPress={onOpenInvoices}>
           <View style={styles.titleRow}>
             <Text style={[styles.itemTitle, s.text, s.fill]}>{inv.invoiceNumber}</Text>
@@ -173,6 +184,7 @@ export const AlertsPanel: React.FC<Props> = ({
           </Text>
         </TouchableOpacity>
       ))}
+      {showMore(pendingInvoices.length - billsShown, () => setBillsShown((n) => n + PAGE))}
     </View>
   );
 };

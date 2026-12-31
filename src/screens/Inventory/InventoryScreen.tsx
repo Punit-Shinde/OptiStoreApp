@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { View, ScrollView, Modal as RNModal } from 'react-native';
+import { View, Modal as RNModal } from 'react-native';
 import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { LongList } from '../../components/ui/LongList';
 import { HeroCard } from '../../components/ui/HeroCard';
 import { getAbsoluteMediaPath } from '../../lib/mediaEngine';
 import { useAppStore } from '../../lib/store';
@@ -51,25 +52,46 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
   }, [startWith]);
   return (
     <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.heroWrap}>
-          <HeroCard picture="inventory" title={t.navigation.inventory} subtitle={t.hero.stock}>
-            <StockTabs stockList={stockList} />
-          </HeroCard>
-        </View>
+      <LongList
+        items={filteredProducts}
+        keyOf={(product) => product.id}
+        renderItem={(product) => {
+          const isLowStock = product.stockQuantity <= product.reorderLevel;
+          const isExpanded = expandedProductId === product.id;
+          const resolvedImageUri = product.imageUrl ? getAbsoluteMediaPath(product.imageUrl) : '';
 
-        {/* Metric Valuation Summary */}
-        <StockSummary stockList={stockList} />
-
-        {/* Action Header & Contextual Search */}
-        <StockActions stockList={stockList} productForm={productForm} stockChange={stockChange} billScan={billScan} />
-
-        {/* Product Catalog List */}
-        {filteredProducts.length === 0 ? (
+          return (
+            <ProductCard
+              stockList={stockList}
+              productForm={productForm}
+              stockChange={stockChange}
+              product={product}
+              isLowStock={isLowStock}
+              isExpanded={isExpanded}
+              resolvedImageUri={resolvedImageUri}
+            />
+          );
+        }}
+        contentStyle={styles.scrollContent}
+        header={
+          <>
+            <View style={styles.heroWrap}>
+              <HeroCard picture="inventory" title={t.navigation.inventory} subtitle={t.hero.stock}>
+                <StockTabs stockList={stockList} />
+              </HeroCard>
+            </View>
+            {/* Metric Valuation Summary */}
+            <StockSummary stockList={stockList} />
+            {/* Action Header & Contextual Search */}
+            <StockActions
+              stockList={stockList}
+              productForm={productForm}
+              stockChange={stockChange}
+              billScan={billScan}
+            />
+          </>
+        }
+        empty={
           <EmptyState
             title="No Products Found"
             description={
@@ -82,29 +104,8 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
             actionLabel="+ Add Product"
             onAction={openAddModal}
           />
-        ) : (
-          <View style={styles.list}>
-            {filteredProducts.map((product) => {
-              const isLowStock = product.stockQuantity <= product.reorderLevel;
-              const isExpanded = expandedProductId === product.id;
-              const resolvedImageUri = product.imageUrl ? getAbsoluteMediaPath(product.imageUrl) : '';
-
-              return (
-                <ProductCard
-                  key={product.id}
-                  stockList={stockList}
-                  productForm={productForm}
-                  stockChange={stockChange}
-                  product={product}
-                  isLowStock={isLowStock}
-                  isExpanded={isExpanded}
-                  resolvedImageUri={resolvedImageUri}
-                />
-              );
-            })}
-          </View>
-        )}
-      </ScrollView>
+        }
+      />
 
       {/* Stock Adjustment Modal */}
       <AdjustStockModal stockChange={stockChange} />

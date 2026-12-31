@@ -30,6 +30,8 @@ import { HubSearchPanel } from '../components/HubSearchPanel';
 import { getShiftedDays } from '../devTools/clock';
 import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
+import { BACKUP_EVERY_MS } from '../lib/storeAlerts';
+import { usePhoneAlerts } from '../lib/usePhoneAlerts';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useStyles } from '../styles/useStyles';
 import { appNavigatorStyles as styles } from '../styles/screens/appNavigator';
@@ -43,6 +45,7 @@ export const AppNavigator: React.FC = () => {
     invoices,
     isAuthenticated,
     needsSetup,
+    phoneAlertsOn,
     userSession,
     logout,
     activeTab,
@@ -168,6 +171,27 @@ export const AppNavigator: React.FC = () => {
   const showBackupAlert = !backupHealth.isHealthy && Date.now() >= snoozed.backupUntil;
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
   const alertsCount = lowStockItems.length + pendingInvoices.length + (showBackupAlert ? 1 : 0);
+
+  // The same alerts in the phone's status bar and on the app icon
+  const isSnoozed = !backupHealth.isHealthy && !showBackupAlert;
+  usePhoneAlerts({
+    on: !isLoaded || (isAuthenticated && phoneAlertsOn),
+    wait: !isLoaded || needsSetup || guideVisible,
+    lowStock: lowStockItems.map((p) => p.name),
+    pendingBills: pendingInvoices.length,
+    backupOverdue: showBackupAlert,
+    backupDueAt: isSnoozed
+      ? snoozed.backupUntil
+      : backupHealth.isHealthy && backupHealth.lastBackupTime
+        ? backupHealth.lastBackupTime + BACKUP_EVERY_MS
+        : null,
+    onOpen: () => {
+      closeSearch();
+      setMenuOpen(false);
+      setAssistantVisible(false);
+      setAlertsVisible(true);
+    },
+  });
 
   // Search Navigation Handlers
   const handleNavigateTab = (tab: PrimaryTab) => {

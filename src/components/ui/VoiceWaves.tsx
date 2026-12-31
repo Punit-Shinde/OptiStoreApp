@@ -50,11 +50,23 @@ export const VoiceWaves: React.FC<Props> = ({ size, mode }) => {
       .then((reduce) => {
         if (reduce || !isCurrent) return;
         const swell = (value: Animated.Value, toValue: number, duration: number) =>
-          Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+          Animated.timing(value, {
+            toValue,
+            duration,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+            isInteraction: false,
+          });
         turn.setValue(0);
         loops = [
           Animated.loop(
-            Animated.timing(turn, { toValue: 1, duration: pace.turn, easing: Easing.linear, useNativeDriver: true }),
+            Animated.timing(turn, {
+              toValue: 1,
+              duration: pace.turn,
+              easing: Easing.linear,
+              useNativeDriver: true,
+              isInteraction: false,
+            }),
           ),
           // Slightly different times, so the waves do not move as one
           ...swells.map((value, i) => {

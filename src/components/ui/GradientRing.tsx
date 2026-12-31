@@ -58,7 +58,13 @@ export const GradientRing: React.FC<Props> = ({ size, colors }) => {
       .then((reduce) => {
         if (reduce || !isCurrent) return;
         loop = Animated.loop(
-          Animated.timing(turn, { toValue: 1, duration: 2800, easing: Easing.linear, useNativeDriver: true }),
+          Animated.timing(turn, {
+            toValue: 1,
+            duration: 2800,
+            easing: Easing.linear,
+            useNativeDriver: true,
+            isInteraction: false,
+          }),
         );
         loop.start();
       });

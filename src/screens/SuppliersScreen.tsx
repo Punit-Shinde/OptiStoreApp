@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Platform, Modal as RNModal } from 'react-native';
+import { View, TouchableOpacity, Platform, Modal as RNModal } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { HIT_SLOP } from '../styles/global';
 import { useFieldErrors } from '../lib/useFieldErrors';
+import { LongList } from '../components/ui/LongList';
 import { LoadArea, startLoad, type LoadState } from '../components/ui/LoadArea';
 import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
@@ -220,41 +221,137 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
     }
   };
 
-  return (
-    <View style={[styles.container, s.fillCanvas]}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {hero}
-        <View style={styles.header}>
-          <Text style={[styles.title, s.text]}>Suppliers ({suppliers.length})</Text>
-          <View style={[s.horizontal, s.gap8]}>
-            <Button
-              title="Scan Slip"
-              icon={<IconifyIcon name="lucide:file-scan" size={15} color={colors.text} />}
-              variant="outline"
-              size="sm"
-              onPress={handleScanVendorSlip}
-            />
-            <Button
-              title="Add Supplier"
-              icon={<IconifyIcon name="lucide:plus" size={15} color={colors.onPrimary} />}
-              variant="primary"
-              size="sm"
-              onPress={openAddModal}
-            />
+  const renderEntry = (entry: LedgerEntryItem) => {
+    const isCredit = entry.entry_type === 'CREDIT';
+    const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    return (
+      <View key={entry.id} style={[styles.statementRow, s.fillElevated, s.line]}>
+        <View style={s.fill}>
+          <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
+          <Text style={[styles.statementNotes, s.text]}>
+            {entry.notes || (isCredit ? 'Inward Vendor Bill' : 'Payment made')}
+          </Text>
+        </View>
+        <View style={s.alignEnd}>
+          <Text style={[styles.statementAmount, isCredit ? s.textWarning : s.textSuccess]}>
+            {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
+          </Text>
+          <Badge label={isCredit ? 'BILL DUE' : 'SETTLED'} variant={isCredit ? 'warning' : 'success'} />
+        </View>
+      </View>
+    );
+  };
+  const isShown = load === 'ready' || load === 'updating';
+  const renderSupplier = (supplier: Supplier) => {
+    const suppliedItemsCount = products.filter((p) => p.supplierId === supplier.id).length;
+    const payablePaise = liveBalances.get(supplier.id) || 0;
+    const payableRupees = payablePaise / 100;
+    const hasPayable = payableRupees > 0;
+
+    return (
+      <Card key={supplier.id} style={styles.card}>
+        <View style={styles.cardHeader}>
+          <View style={[s.avatarCircle, s.mr10]}>
+            <Text style={s.avatarText}>{(supplier.name || 'S').slice(0, 1).toUpperCase()}</Text>
+          </View>
+          <View style={[s.fill, s.mr8]}>
+            <Text style={[styles.name, s.text]}>{supplier.name}</Text>
+            <Text style={[styles.company, s.textMuted]} numberOfLines={1}>
+              {supplier.company} • {supplier.category}
+            </Text>
+          </View>
+          <View style={s.alignEnd}>
+            <Text style={[styles.statLabel, s.textMuted]}>
+              {payableRupees < 0 ? t.khata.advanceBalance('') : 'Payable'}
+            </Text>
+            <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
+              ₹{Math.abs(payableRupees).toFixed(2)}
+            </Text>
           </View>
         </View>
 
-        <LoadArea
-          state={load}
-          skeleton={<Skeleton avatar cards={Math.min(suppliers.length, 4)} />}
-          onRetry={loadDynamicBalances}
-          style={s.gap12}
-        >
-          {suppliers.length === 0 ? (
+        {/* Action Buttons: Statement & Pay Vendor */}
+        <View style={styles.quickActionsRow}>
+          <TouchableOpacity
+            style={[styles.actionBtn, s.fillButton, s.line]}
+            activeOpacity={0.8}
+            onPress={() => openStatementModal(supplier)}
+          >
+            <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
+            <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, s.fillPrimary, s.linePrimary]}
+            activeOpacity={0.8}
+            onPress={() => {
+              setSelectedSupplierForPay(supplier);
+              setPaymentAmount(hasPayable ? payableRupees.toFixed(2) : '');
+              setPaymentModalVisible(true);
+            }}
+          >
+            <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.onPrimary} />
+            <Text style={[styles.actionBtnText, s.textOnPrimary]}>{hasPayable ? 'Pay Vendor' : '+ Settlement'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.cardFooter, s.lineTop]}>
+          <Text style={[styles.itemCount, s.textMuted, s.fill]} numberOfLines={1}>
+            {suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}
+            {supplier.phone ? ` • ${supplier.phone}` : ''}
+          </Text>
+          <TouchableOpacity style={[s.pill, s.fillButton]} hitSlop={HIT_SLOP} onPress={() => openEditModal(supplier)}>
+            <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
+          </TouchableOpacity>
+        </View>
+      </Card>
+    );
+  };
+
+  return (
+    <View style={[styles.container, s.fillCanvas]}>
+      <LongList
+        items={isShown ? suppliers : []}
+        keyOf={(supplier) => supplier.id}
+        renderItem={renderSupplier}
+        contentStyle={styles.scrollContent}
+        header={
+          <View style={styles.listHead}>
+            {hero}
+            <View style={styles.header}>
+              <Text style={[styles.title, s.text]}>Suppliers ({suppliers.length})</Text>
+              <View style={[s.horizontal, s.gap8]}>
+                <Button
+                  title="Scan Slip"
+                  icon={<IconifyIcon name="lucide:file-scan" size={15} color={colors.text} />}
+                  variant="outline"
+                  size="sm"
+                  onPress={handleScanVendorSlip}
+                />
+                <Button
+                  title="Add Supplier"
+                  icon={<IconifyIcon name="lucide:plus" size={15} color={colors.onPrimary} />}
+                  variant="primary"
+                  size="sm"
+                  onPress={openAddModal}
+                />
+              </View>
+            </View>
+          </View>
+        }
+        empty={
+          <LoadArea
+            state={load}
+            skeleton={<Skeleton avatar cards={Math.min(suppliers.length, 4)} />}
+            onRetry={loadDynamicBalances}
+          >
             <EmptyState
               icon="lucide:truck"
               illustration="suppliers"
@@ -263,81 +360,9 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
               actionLabel="+ Add Supplier"
               onAction={openAddModal}
             />
-          ) : (
-            suppliers.map((supplier) => {
-              const suppliedItemsCount = products.filter((p) => p.supplierId === supplier.id).length;
-              const payablePaise = liveBalances.get(supplier.id) || 0;
-              const payableRupees = payablePaise / 100;
-              const hasPayable = payableRupees > 0;
-
-              return (
-                <Card key={supplier.id} style={styles.card}>
-                  <View style={styles.cardHeader}>
-                    <View style={[s.avatarCircle, s.mr10]}>
-                      <Text style={s.avatarText}>{(supplier.name || 'S').slice(0, 1).toUpperCase()}</Text>
-                    </View>
-                    <View style={[s.fill, s.mr8]}>
-                      <Text style={[styles.name, s.text]}>{supplier.name}</Text>
-                      <Text style={[styles.company, s.textMuted]} numberOfLines={1}>
-                        {supplier.company} • {supplier.category}
-                      </Text>
-                    </View>
-                    <View style={s.alignEnd}>
-                      <Text style={[styles.statLabel, s.textMuted]}>
-                        {payableRupees < 0 ? t.khata.advanceBalance('') : 'Payable'}
-                      </Text>
-                      <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
-                        ₹{Math.abs(payableRupees).toFixed(2)}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Action Buttons: Statement & Pay Vendor */}
-                  <View style={styles.quickActionsRow}>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, s.fillButton, s.line]}
-                      activeOpacity={0.8}
-                      onPress={() => openStatementModal(supplier)}
-                    >
-                      <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
-                      <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.actionBtn, s.fillPrimary, s.linePrimary]}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        setSelectedSupplierForPay(supplier);
-                        setPaymentAmount(hasPayable ? payableRupees.toFixed(2) : '');
-                        setPaymentModalVisible(true);
-                      }}
-                    >
-                      <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.onPrimary} />
-                      <Text style={[styles.actionBtnText, s.textOnPrimary]}>
-                        {hasPayable ? 'Pay Vendor' : '+ Settlement'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={[styles.cardFooter, s.lineTop]}>
-                    <Text style={[styles.itemCount, s.textMuted, s.fill]} numberOfLines={1}>
-                      {suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}
-                      {supplier.phone ? ` • ${supplier.phone}` : ''}
-                    </Text>
-                    <TouchableOpacity
-                      style={[s.pill, s.fillButton]}
-                      hitSlop={HIT_SLOP}
-                      onPress={() => openEditModal(supplier)}
-                    >
-                      <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
-                    </TouchableOpacity>
-                  </View>
-                </Card>
-              );
-            })
-          )}
-        </LoadArea>
-      </ScrollView>
+          </LoadArea>
+        }
+      />
 
       {/* Add / Edit Supplier Modal */}
       <Modal
@@ -442,6 +467,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         visible={statementModalVisible}
         title={`Vendor Ledger: ${selectedSupplierForStatement?.name || ''}`}
         onClose={() => setStatementModalVisible(false)}
+        list={{ items: statementLoading ? [] : statementEntries, keyOf: (entry) => entry.id, renderItem: renderEntry }}
       >
         {statementLoading ? (
           <Skeleton cards={3} />
@@ -451,37 +477,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             title="No entries yet"
             description="Bills and payments for this vendor will show here."
           />
-        ) : (
-          <View style={[s.gap8, s.pv6]}>
-            {statementEntries.map((entry) => {
-              const isCredit = entry.entry_type === 'CREDIT';
-              const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-
-              return (
-                <View key={entry.id} style={[styles.statementRow, s.fillElevated, s.line]}>
-                  <View style={s.fill}>
-                    <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
-                    <Text style={[styles.statementNotes, s.text]}>
-                      {entry.notes || (isCredit ? 'Inward Vendor Bill' : 'Payment made')}
-                    </Text>
-                  </View>
-                  <View style={s.alignEnd}>
-                    <Text style={[styles.statementAmount, isCredit ? s.textWarning : s.textSuccess]}>
-                      {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
-                    </Text>
-                    <Badge label={isCredit ? 'BILL DUE' : 'SETTLED'} variant={isCredit ? 'warning' : 'success'} />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        )}
+        ) : null}
       </Modal>
 
       {/* Scan Review Staging Fullscreen Modal */}

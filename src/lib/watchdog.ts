@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import { BACKUP_EVERY_MS } from './storeAlerts';
 
 export interface BackupHealthResult {
   isHealthy: boolean;
@@ -29,7 +30,7 @@ export async function checkBackupHealth(db: SQLite.SQLiteDatabase): Promise<Back
 
     // Flag unhealthy if more than 48 hours have passed without a successful backup
     return {
-      isHealthy: hoursElapsed < 48,
+      isHealthy: elapsedMs < BACKUP_EVERY_MS,
       lastBackupTime,
       hoursElapsed,
     };

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  FlatList,
   Modal as RNModal,
   View,
   TouchableOpacity,
@@ -18,7 +19,14 @@ import { animated, computed, HIT_SLOP } from '../../styles/global';
 import { useKeyboardOverlap } from '../../lib/useKeyboardOverlap';
 import { useStyles } from '../../styles/useStyles';
 
-export interface ModalProps {
+/** Rows below the children. Only the ones near the screen are drawn. */
+export interface ModalList<T> {
+  items: readonly T[];
+  keyOf: (item: T) => string;
+  renderItem: (item: T) => React.ReactElement;
+}
+
+export interface ModalProps<T = never> {
   visible: boolean;
   title: string;
   /** Before the title, such as the assistant button */
@@ -26,7 +34,7 @@ export interface ModalProps {
   /** Small line under the title */
   status?: string;
   onClose: () => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   /** Buttons shown before the close button */
   headerActions?: React.ReactNode;
   /** Stays below the scrolling content, such as a message box */
@@ -37,11 +45,13 @@ export interface ModalProps {
   fullScreen?: boolean;
   /** Set false when the child manages its own scrolling/flex layout */
   scrollable?: boolean;
+  /** For lists that can grow long. The children stay above it. */
+  list?: ModalList<T>;
   scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   onContentSizeChange?: () => void;
 }
 
-export const Modal: React.FC<ModalProps> = ({
+export function Modal<T = never>({
   visible,
   title,
   headerIcon,
@@ -53,9 +63,10 @@ export const Modal: React.FC<ModalProps> = ({
   tall = false,
   fullScreen = false,
   scrollable = true,
+  list,
   scrollRef,
   onContentSizeChange,
-}: ModalProps) => {
+}: ModalProps<T>) {
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -140,7 +151,21 @@ export const Modal: React.FC<ModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          {scrollable ? (
+          {list ? (
+            <FlatList
+              data={list.items}
+              keyExtractor={list.keyOf}
+              renderItem={({ item }) => list.renderItem(item)}
+              ListHeaderComponent={<>{children}</>}
+              style={[s.sheetBody, (tall || fullScreen) && s.fill]}
+              contentContainerStyle={s.sheetBodyContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              initialNumToRender={12}
+              windowSize={7}
+              removeClippedSubviews={false}
+            />
+          ) : scrollable ? (
             <ScrollView
               ref={scrollRef}
               onContentSizeChange={onContentSizeChange}
@@ -159,4 +184,4 @@ export const Modal: React.FC<ModalProps> = ({
       </KeyboardAvoidingView>
     </RNModal>
   );
-};
+}

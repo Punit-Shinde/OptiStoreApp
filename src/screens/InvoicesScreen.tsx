@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { ReturnItemsModal } from '../components/ReturnItemsModal';
+import { LongList } from '../components/ui/LongList';
 import { EmptyState } from '../components/ui/EmptyState';
 import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
@@ -190,118 +191,218 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
     return 'lucide:users';
   };
 
-  return (
-    <View style={[styles.container, s.fillCanvas]}>
-      <ScrollView stickyHeaderIndices={[1]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View>
-          <View style={styles.heroWrap}>
-            <HeroCard picture="invoices" title={t.hero.bills} subtitle={t.hero.billsNote}>
-              {tabs}
-            </HeroCard>
-          </View>
-          {/* 1. Quick Stats Summary Strip (2-up for scannability) */}
-          <View style={styles.metricsRow}>
-            <Card style={[styles.metricCard, s.fillSurface]}>
-              <View style={[s.row, s.gap6]}>
-                <IconifyIcon name="lucide:receipt" size={14} color={colors.primary} />
-                <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
-              </View>
-              <Text style={[styles.metricVal, s.text]}>₹{Math.round(totalRevenue).toLocaleString('en-IN')}</Text>
-              <Text style={[styles.metricSub, s.textSuccess]}>
-                {totalCount} {totalCount === 1 ? 'bill' : 'bills'} • {paidCount} settled
-              </Text>
-            </Card>
+  const renderInvoice = (inv: Invoice) => {
+    const itemCount = inv.items.reduce((sum, item) => sum + item.quantity, 0);
+    const itemsSummary = inv.items.map((i) => `${i.name} (${i.quantity})`).join(', ');
 
-            <Card style={[styles.metricCard, s.fillSurface]}>
-              <View style={[s.row, s.gap6]}>
-                <IconifyIcon
-                  name="lucide:clock"
-                  size={14}
-                  color={pendingAmount > 0 ? colors.danger : colors.textSecondary}
-                />
-                <Text style={[styles.metricLabel, s.textMuted]}>PENDING / KHATA</Text>
-              </View>
-              <Text style={[styles.metricVal, pendingAmount > 0 ? s.textDanger : s.textMuted]}>
-                ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
-              </Text>
-              <Text style={[styles.metricSub, pendingCount > 0 ? s.textDanger : s.textMuted]}>
-                {pendingCount} unpaid {pendingCount === 1 ? 'bill' : 'bills'}
-              </Text>
-            </Card>
-          </View>
-        </View>
-
-        {/* 2. Search & Filter Bar. Stays in view while the list scrolls. */}
-        <View style={[styles.filterBar, s.fillCanvas]}>
-          {/* Search Input Box */}
-          <View style={[styles.searchBox, s.fillCard, s.lineInput]}>
-            <IconifyIcon name="lucide:search" size={16} color={colors.textSecondary} />
-            <TextInput
-              placeholder="Search invoice #, customer name, phone..."
-              placeholderTextColor={colors.textSecondary}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              style={[styles.searchInput, s.text]}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => setSearchQuery('')}
-                hitSlop={HIT_SLOP}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-              >
-                <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
-              </TouchableOpacity>
+    return (
+      <Card style={[styles.invoiceCard, s.fillSurface]}>
+        {/* Top Row: Invoice # + Status Badge */}
+        <View style={styles.cardTopRow}>
+          <View style={styles.invNumberCluster}>
+            <IconifyIcon name="lucide:receipt" size={18} color={colors.textSecondary} />
+            <Text style={[styles.invoiceNumText, s.text]}>#{inv.invoiceNumber}</Text>
+            {inv.channel && (
+              <Badge
+                label={inv.channel.toUpperCase()}
+                variant={inv.channel === 'wholesale' ? 'primary' : 'neutral'}
+                style={s.ml4}
+              />
             )}
           </View>
 
-          {/* Filter Pills Scroll */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsScroll}>
-            <TouchableOpacity
-              style={[styles.pillBtn, statusFilter === 'ALL' && s.fillSelected]}
-              onPress={() => setStatusFilter('ALL')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.pillText, statusFilter === 'ALL' ? s.textSelected : s.text]}>
-                All Bills ({totalCount})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.pillBtn, statusFilter === 'TODAY' && s.fillSelected]}
-              onPress={() => setStatusFilter('TODAY')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.pillText, statusFilter === 'TODAY' ? s.textSelected : s.text]}>
-                Today ({todayCount})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.pillBtn, statusFilter === 'PAID' && s.noticeSuccess]}
-              onPress={() => setStatusFilter('PAID')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.pillText, statusFilter === 'PAID' ? s.textSuccess : s.text]}>
-                Paid ({paidCount})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.pillBtn, statusFilter === 'PENDING' && s.noticeDanger]}
-              onPress={() => setStatusFilter('PENDING')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.pillText, statusFilter === 'PENDING' ? s.textDanger : s.text]}>
-                Pending / Khata ({pendingCount})
-              </Text>
-            </TouchableOpacity>
-          </ScrollView>
+          {getStatusBadge(inv)}
         </View>
 
-        {/* 3. Invoices List Feed */}
-        <View style={styles.listContent}>
-          {filteredInvoices.length === 0 ? (
+        {/* Middle Row: Customer info, Date & Payment Mode */}
+        <View style={styles.cardMidRow}>
+          <View style={styles.customerCluster}>
+            <IconifyIcon name="lucide:user" size={14} color={colors.textSecondary} />
+            <Text style={[styles.customerName, s.text]} numberOfLines={1}>
+              {inv.customerName || 'Walk-in Retail Customer'}
+            </Text>
+            {!!inv.customerPhone && <Text style={[styles.customerPhone, s.textMuted]}>• {inv.customerPhone}</Text>}
+          </View>
+
+          <Text style={[styles.invoiceDate, s.textMuted]}>{inv.date}</Text>
+        </View>
+
+        {/* Items preview preview snippet */}
+        <Text style={[styles.itemsSummary, s.textMuted]} numberOfLines={1}>
+          <Text style={[s.weight700, s.text]}>
+            {itemCount} {itemCount === 1 ? 'item' : 'items'}:{' '}
+          </Text>
+          {itemsSummary}
+        </Text>
+
+        {/* Bottom Row: Amount & Action Buttons */}
+        <View style={[styles.cardBottomRow, s.lineTop]}>
+          <View>
+            <View style={[s.row, s.gap4]}>
+              <IconifyIcon name={getModeIcon(inv.paymentMethod)} size={12} color={colors.textSecondary} />
+              <Text style={[styles.totalLabel, s.textMuted]}>{inv.paymentMethod.toUpperCase()}</Text>
+            </View>
+            <Text style={[styles.totalAmount, s.text]}>₹{inv.totalAmount.toFixed(2)}</Text>
+          </View>
+
+          {/* Actions Group */}
+          <View style={styles.actionButtonsRow}>
+            {!!inv.customerPhone && (
+              <TouchableOpacity
+                style={[styles.miniActionBtn, s.softSuccess]}
+                activeOpacity={0.7}
+                onPress={() => handleWhatsApp(inv)}
+                hitSlop={HIT_SLOP}
+                accessibilityLabel="Share on WhatsApp"
+              >
+                <IconifyIcon name="lucide:message-circle" size={16} color={colors.success} />
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={[styles.miniActionBtn, s.fillButton]}
+              activeOpacity={0.7}
+              onPress={() => handlePrint(inv)}
+              hitSlop={HIT_SLOP}
+              accessibilityLabel="Print invoice"
+            >
+              <IconifyIcon name="lucide:printer" size={16} color={colors.text} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.viewReceiptBtn, s.fillPrimary]}
+              activeOpacity={0.8}
+              onPress={() => {
+                setSelectedInvoice(inv);
+                setIsReceiptModalOpen(true);
+              }}
+            >
+              <Text style={[styles.viewReceiptText, s.textOnPrimary]}>Receipt</Text>
+              <IconifyIcon name="lucide:chevron-right" size={14} color={colors.onPrimary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Card>
+    );
+  };
+
+  return (
+    <View style={[styles.container, s.fillCanvas]}>
+      <LongList
+        items={filteredInvoices}
+        keyOf={(inv) => inv.id}
+        renderItem={renderInvoice}
+        contentStyle={styles.listContent}
+        itemStyle={styles.listItem}
+        header={
+          <View>
+            <View style={styles.heroWrap}>
+              <HeroCard picture="invoices" title={t.hero.bills} subtitle={t.hero.billsNote}>
+                {tabs}
+              </HeroCard>
+            </View>
+            {/* 1. Quick Stats Summary Strip (2-up for scannability) */}
+            <View style={styles.metricsRow}>
+              <Card style={[styles.metricCard, s.fillSurface]}>
+                <View style={[s.row, s.gap6]}>
+                  <IconifyIcon name="lucide:receipt" size={14} color={colors.primary} />
+                  <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
+                </View>
+                <Text style={[styles.metricVal, s.text]}>₹{Math.round(totalRevenue).toLocaleString('en-IN')}</Text>
+                <Text style={[styles.metricSub, s.textSuccess]}>
+                  {totalCount} {totalCount === 1 ? 'bill' : 'bills'} • {paidCount} settled
+                </Text>
+              </Card>
+
+              <Card style={[styles.metricCard, s.fillSurface]}>
+                <View style={[s.row, s.gap6]}>
+                  <IconifyIcon
+                    name="lucide:clock"
+                    size={14}
+                    color={pendingAmount > 0 ? colors.danger : colors.textSecondary}
+                  />
+                  <Text style={[styles.metricLabel, s.textMuted]}>PENDING / KHATA</Text>
+                </View>
+                <Text style={[styles.metricVal, pendingAmount > 0 ? s.textDanger : s.textMuted]}>
+                  ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
+                </Text>
+                <Text style={[styles.metricSub, pendingCount > 0 ? s.textDanger : s.textMuted]}>
+                  {pendingCount} unpaid {pendingCount === 1 ? 'bill' : 'bills'}
+                </Text>
+              </Card>
+            </View>
+          </View>
+        }
+        sticky={
+          <View style={[styles.filterBar, s.fillCanvas]}>
+            {/* Search Input Box */}
+            <View style={[styles.searchBox, s.fillCard, s.lineInput]}>
+              <IconifyIcon name="lucide:search" size={16} color={colors.textSecondary} />
+              <TextInput
+                placeholder="Search invoice #, customer name, phone..."
+                placeholderTextColor={colors.textSecondary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                style={[styles.searchInput, s.text]}
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => setSearchQuery('')}
+                  hitSlop={HIT_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                >
+                  <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Filter Pills Scroll */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsScroll}>
+              <TouchableOpacity
+                style={[styles.pillBtn, statusFilter === 'ALL' && s.fillSelected]}
+                onPress={() => setStatusFilter('ALL')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.pillText, statusFilter === 'ALL' ? s.textSelected : s.text]}>
+                  All Bills ({totalCount})
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.pillBtn, statusFilter === 'TODAY' && s.fillSelected]}
+                onPress={() => setStatusFilter('TODAY')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.pillText, statusFilter === 'TODAY' ? s.textSelected : s.text]}>
+                  Today ({todayCount})
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.pillBtn, statusFilter === 'PAID' && s.noticeSuccess]}
+                onPress={() => setStatusFilter('PAID')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.pillText, statusFilter === 'PAID' ? s.textSuccess : s.text]}>
+                  Paid ({paidCount})
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.pillBtn, statusFilter === 'PENDING' && s.noticeDanger]}
+                onPress={() => setStatusFilter('PENDING')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.pillText, statusFilter === 'PENDING' ? s.textDanger : s.text]}>
+                  Pending / Khata ({pendingCount})
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        }
+        empty={
+          <View style={styles.listItem}>
             <EmptyState
               icon="lucide:receipt"
               illustration="invoices"
@@ -316,106 +417,9 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
               actionLabel={searchQuery ? undefined : '+ New Sale (POS)'}
               onAction={searchQuery ? undefined : onNewBill}
             />
-          ) : (
-            filteredInvoices.map((inv) => {
-              const itemCount = inv.items.reduce((sum, item) => sum + item.quantity, 0);
-              const itemsSummary = inv.items.map((i) => `${i.name} (${i.quantity})`).join(', ');
-
-              return (
-                <Card key={inv.id} style={[styles.invoiceCard, s.fillSurface]}>
-                  {/* Top Row: Invoice # + Status Badge */}
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.invNumberCluster}>
-                      <IconifyIcon name="lucide:receipt" size={18} color={colors.textSecondary} />
-                      <Text style={[styles.invoiceNumText, s.text]}>#{inv.invoiceNumber}</Text>
-                      {inv.channel && (
-                        <Badge
-                          label={inv.channel.toUpperCase()}
-                          variant={inv.channel === 'wholesale' ? 'primary' : 'neutral'}
-                          style={s.ml4}
-                        />
-                      )}
-                    </View>
-
-                    {getStatusBadge(inv)}
-                  </View>
-
-                  {/* Middle Row: Customer info, Date & Payment Mode */}
-                  <View style={styles.cardMidRow}>
-                    <View style={styles.customerCluster}>
-                      <IconifyIcon name="lucide:user" size={14} color={colors.textSecondary} />
-                      <Text style={[styles.customerName, s.text]} numberOfLines={1}>
-                        {inv.customerName || 'Walk-in Retail Customer'}
-                      </Text>
-                      {!!inv.customerPhone && (
-                        <Text style={[styles.customerPhone, s.textMuted]}>• {inv.customerPhone}</Text>
-                      )}
-                    </View>
-
-                    <Text style={[styles.invoiceDate, s.textMuted]}>{inv.date}</Text>
-                  </View>
-
-                  {/* Items preview preview snippet */}
-                  <Text style={[styles.itemsSummary, s.textMuted]} numberOfLines={1}>
-                    <Text style={[s.weight700, s.text]}>
-                      {itemCount} {itemCount === 1 ? 'item' : 'items'}:{' '}
-                    </Text>
-                    {itemsSummary}
-                  </Text>
-
-                  {/* Bottom Row: Amount & Action Buttons */}
-                  <View style={[styles.cardBottomRow, s.lineTop]}>
-                    <View>
-                      <View style={[s.row, s.gap4]}>
-                        <IconifyIcon name={getModeIcon(inv.paymentMethod)} size={12} color={colors.textSecondary} />
-                        <Text style={[styles.totalLabel, s.textMuted]}>{inv.paymentMethod.toUpperCase()}</Text>
-                      </View>
-                      <Text style={[styles.totalAmount, s.text]}>₹{inv.totalAmount.toFixed(2)}</Text>
-                    </View>
-
-                    {/* Actions Group */}
-                    <View style={styles.actionButtonsRow}>
-                      {!!inv.customerPhone && (
-                        <TouchableOpacity
-                          style={[styles.miniActionBtn, s.softSuccess]}
-                          activeOpacity={0.7}
-                          onPress={() => handleWhatsApp(inv)}
-                          hitSlop={HIT_SLOP}
-                          accessibilityLabel="Share on WhatsApp"
-                        >
-                          <IconifyIcon name="lucide:message-circle" size={16} color={colors.success} />
-                        </TouchableOpacity>
-                      )}
-
-                      <TouchableOpacity
-                        style={[styles.miniActionBtn, s.fillButton]}
-                        activeOpacity={0.7}
-                        onPress={() => handlePrint(inv)}
-                        hitSlop={HIT_SLOP}
-                        accessibilityLabel="Print invoice"
-                      >
-                        <IconifyIcon name="lucide:printer" size={16} color={colors.text} />
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.viewReceiptBtn, s.fillPrimary]}
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          setSelectedInvoice(inv);
-                          setIsReceiptModalOpen(true);
-                        }}
-                      >
-                        <Text style={[styles.viewReceiptText, s.textOnPrimary]}>Receipt</Text>
-                        <IconifyIcon name="lucide:chevron-right" size={14} color={colors.onPrimary} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </Card>
-              );
-            })
-          )}
-        </View>
-      </ScrollView>
+          </View>
+        }
+      />
 
       {/* 4. Tax Invoice Details & Action Inspector Modal */}
       <Modal

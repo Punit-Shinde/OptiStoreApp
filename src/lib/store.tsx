@@ -186,6 +186,8 @@ export interface BusinessProfile {
   upiId?: string;
   /** Start of every bill number, such as CE in CE/26-27/0001 */
   invoicePrefix?: string;
+  /** Printed at the end of receipts. Empty prints nothing; never set prints DEFAULT_RETURN_POLICY. */
+  returnPolicy?: string;
   invoiceTerms?: string;
   invoiceFooterNotes?: string;
   authorizedSignatory?: string;
@@ -256,6 +258,9 @@ interface AppContextType {
   /** Shows Account > Testing. Has no effect in store builds. */
   testToolsOn: boolean;
   setTestToolsOn: (on: boolean) => Promise<void>;
+  /** Low stock, unpaid UPI bills and backup in the phone's status bar */
+  phoneAlertsOn: boolean;
+  setPhoneAlertsOn: (on: boolean) => Promise<void>;
 
   // Theme & Model
   setThemeMode: (mode: ThemeMode) => Promise<void>;
@@ -370,6 +375,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [testToolsOn, setTestToolsOnState] = useState(false);
+  const [phoneAlertsOn, setPhoneAlertsOnState] = useState(true);
   const [userSession, setUserSession] = useState<UserSession | null>(null);
   const [activeTab, setActiveTab] = useState<PrimaryTab>('Home');
   const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
@@ -620,6 +626,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setNeedsSetup((await getConfigValue('setup_pending')) === '1');
     setTestToolsOnState(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
+    setPhoneAlertsOnState((await getConfigValue('phone_alerts')) !== 'off');
 
     const authRaw = await getConfigValue('auth_session');
     if (authRaw) {
@@ -979,6 +986,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!TEST_TOOLS_ALLOWED) return;
     await setConfigValue('test_tools', on ? '1' : '');
     setTestToolsOnState(on);
+  };
+
+  const setPhoneAlertsOn = async (on: boolean) => {
+    await setConfigValue('phone_alerts', on ? 'on' : 'off');
+    setPhoneAlertsOnState(on);
   };
 
   const startTestSession = async () => {
@@ -1875,6 +1887,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         finishSetup,
         testToolsOn,
         setTestToolsOn,
+        phoneAlertsOn,
+        setPhoneAlertsOn,
         setThemeMode,
         setBusinessType,
         loadSampleStore,

@@ -9,6 +9,7 @@ import { Text } from '../../components/ui/Text';
 import { DEFAULT_BILL_PREFIX, isBillPrefix, MAX_BILL_PREFIX } from '../../lib/billNumber';
 import { getIndianFinancialYear } from '../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../lib/customAlert';
+import { DEFAULT_RETURN_POLICY } from '../../lib/printerEngine';
 import { useAppStore } from '../../lib/store';
 import { getGstinState, INDIAN_STATES } from '../../lib/taxEngine';
 import { useFieldErrors } from '../../lib/useFieldErrors';
@@ -29,6 +30,7 @@ export const StoreDetailsPage: React.FC = () => {
     gstin: businessProfile.gstin || '',
     upiId: businessProfile.upiId || '',
     invoicePrefix: businessProfile.invoicePrefix || DEFAULT_BILL_PREFIX,
+    returnPolicy: businessProfile.returnPolicy ?? DEFAULT_RETURN_POLICY,
     legalName: businessProfile.legalName || '',
     pan: businessProfile.pan || '',
     email: businessProfile.email || '',
@@ -104,6 +106,16 @@ export const StoreDetailsPage: React.FC = () => {
         autoCapitalize="characters"
         maxLength={MAX_BILL_PREFIX}
         helperText={`Next bills look like ${form.invoicePrefix.trim().toUpperCase() || DEFAULT_BILL_PREFIX}/${getIndianFinancialYear().fyShort}/0001. The count carries on when you change this.`}
+      />
+      <Input
+        label="Return Policy on Receipts"
+        value={form.returnPolicy}
+        onChangeText={set('returnPolicy')}
+        multiline
+        numberOfLines={2}
+        maxLength={120}
+        placeholder="Returns accepted within 7 days with bill"
+        helperText="Printed at the end of every receipt. Leave it empty to print nothing."
       />
       <MoreOptions title="Company and bank details">
         <Input label="Legal Company Name" value={form.legalName} onChangeText={set('legalName')} />

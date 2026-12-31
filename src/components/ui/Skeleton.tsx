@@ -36,6 +36,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({ cards = 3, hero, avatar, cha
         duration: 800,
         easing: Easing.inOut(Easing.ease),
         useNativeDriver: Platform.OS !== 'web',
+        isInteraction: false,
       });
     AccessibilityInfo.isReduceMotionEnabled()
       .catch(() => false)

@@ -88,6 +88,13 @@ test('receipts print the whole address and the right GST name', () => {
   assert.ok(full.includes('INV: #CE/26-27/0102'));
   assert.ok(full.split(/\s+/).join(' ').includes('Maharashtra Two-Wheeler Seat Works'));
   assert.ok(full.split(/\s+/).join(' ').includes('Goods once sold cannot be returned'));
+  const withPolicy = (returnPolicy) =>
+    generateReceiptText(bill, { tradeName: 'T', returnPolicy }, DEFAULT_PRINTER_CONFIG).split(/\s+/).join(' ');
+  assert.ok(
+    withPolicy('Returns accepted within 7 days with bill').includes('Returns accepted within 7 days with bill'),
+  );
+  assert.ok(!withPolicy('Returns accepted within 7 days with bill').includes('cannot be returned'));
+  assert.ok(withPolicy('').includes('VISIT! Computer Generated'));
   const words = print({}).split(/\s+/).join(' ');
   assert.ok(words.includes(address));
   assert.ok(print({}).includes('CGST+SGST'));

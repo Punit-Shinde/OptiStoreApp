@@ -28,6 +28,9 @@ export const KEEP_CONFIG = [
   'terms_accepted',
   'setup_pending',
   'test_tools',
+  'phone_alerts',
+  'phone_alerts_asked',
+  'phone_alerts_sent',
 ];
 
 /**

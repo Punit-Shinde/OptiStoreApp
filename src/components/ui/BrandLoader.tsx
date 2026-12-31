@@ -15,6 +15,7 @@ export const BrandLoader: React.FC = () => {
         duration: 950,
         easing: Easing.inOut(Easing.ease),
         useNativeDriver: Platform.OS !== 'web',
+        isInteraction: false,
       });
     const loop = Animated.loop(Animated.sequence([step(1), step(0)]));
     AccessibilityInfo.isReduceMotionEnabled()

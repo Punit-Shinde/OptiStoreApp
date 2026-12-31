@@ -639,6 +639,8 @@ function createStyles(c: ThemeColors) {
     },
     sheetBody: { paddingHorizontal: 20, paddingTop: 16 },
     sheetBodyContent: { paddingBottom: 24 },
+    /** Space between the cards of a long list */
+    listItem: { paddingBottom: 12 },
     fill: { flex: 1 },
 
     // Alert popup

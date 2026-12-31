@@ -39,9 +39,6 @@ export const inventoryStyles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  list: {
-    gap: 12,
-  },
   productCard: {
     padding: 14,
   },

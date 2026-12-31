@@ -68,10 +68,10 @@ export const invoicesStyles = StyleSheet.create({
     fontWeight: '700',
   },
   listContent: {
-    padding: 16,
-    paddingTop: 6,
     paddingBottom: NAV_CLEARANCE,
-    gap: 12,
+  },
+  listItem: {
+    paddingHorizontal: 16,
   },
   invoiceCard: {
     padding: 14,

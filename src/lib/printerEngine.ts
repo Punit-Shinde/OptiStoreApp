@@ -18,6 +18,9 @@ export interface PrinterConfig {
   feedLines: number;
 }
 
+/** Printed until the store sets its own in Store Details */
+export const DEFAULT_RETURN_POLICY = 'Goods once sold cannot be returned';
+
 export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   paperWidth: '58mm',
   columnWidth: 32,
@@ -202,7 +205,7 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
     lines.push(padCenter('Computer Generated Credit Note', width));
   } else {
     lines.push(padCenter('THANK YOU FOR YOUR VISIT!', width));
-    lines.push(...wrapText('Goods once sold cannot be returned', width).map((line) => padCenter(line, width)));
+    lines.push(...wrapText(profile.returnPolicy ?? DEFAULT_RETURN_POLICY, width).map((line) => padCenter(line, width)));
     lines.push(padCenter('Computer Generated Tax Invoice', width));
   }
 

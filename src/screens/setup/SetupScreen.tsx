@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, StatusBar, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareContainer } from '../../components/common/KeyboardAwareContainer';
 import { FeatureSwitches } from '../../components/FeatureSwitches';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { IconifyIcon, type IconifyName } from '../../components/ui/IconifyIcon';
@@ -60,7 +61,7 @@ const STATES = INDIAN_STATES.map((state) => ({ value: state.code, label: state.n
 
 /** Shown once after sign up: the kind of store, the parts of the app it needs, and what goes on its bills. */
 export const SetupScreen: React.FC = () => {
-  const { colors, featureFlags, finishSetup, userSession } = useAppStore();
+  const { colors, featureFlags, finishSetup, logout, userSession } = useAppStore();
   const { s } = useStyles();
   const { fail, field } = useFieldErrors();
   const keyboardHeight = useKeyboardHeight();
@@ -70,15 +71,26 @@ export const SetupScreen: React.FC = () => {
   const [details, setDetails] = useState({ stateCode: '', phone: '', gstin: '', upiId: '' });
   const set = (key: keyof typeof details) => (value: string) => setDetails((prev) => ({ ...prev, [key]: value }));
 
-  // Android's back button goes to the step before
+  const goBack = () => {
+    if (step > 0) return setStep(step - 1);
+    Alert.alert('Leave Setup?', 'You will be logged out. Setup starts again when you log in.', [
+      { text: 'Stay', style: 'cancel' },
+      { text: 'Log Out', style: 'destructive', onPress: logout },
+    ]);
+  };
+
+  // Android's back button does the same as the one at the top
+  const latestGoBack = useRef(goBack);
+  useEffect(() => {
+    latestGoBack.current = goBack;
+  });
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (step === 0) return false;
-      setStep(step - 1);
+      latestGoBack.current();
       return true;
     });
     return () => sub.remove();
-  }, [step]);
+  }, []);
 
   const finish = async () => {
     if (!type) return setStep(0);
@@ -113,14 +125,18 @@ export const SetupScreen: React.FC = () => {
       <StatusBar barStyle={colors.statusBarStyle} />
       <KeyboardAwareContainer key={step} style={s.fill} contentContainerStyle={s.screenContent}>
         <View>
+          <View style={styles.topBar}>
+            <TouchableOpacity style={s.pageBack} onPress={goBack} accessibilityRole="button" accessibilityLabel="Back">
+              <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
+            </TouchableOpacity>
+            <Badge label={`Step ${step + 1} of ${STEPS.length}`} style={styles.stepBadge} />
+          </View>
           <View style={styles.progress}>
             {STEPS.map(({ title }, i) => (
               <View key={title} style={[styles.progressPart, i <= step ? s.fillPrimary : s.fillControl]} />
             ))}
           </View>
-          <Text style={s.menuDetail}>
-            {step === 0 && firstName ? `Welcome, ${firstName}. ` : ''}Step {step + 1} of {STEPS.length}
-          </Text>
+          {step === 0 && firstName ? <Text style={s.menuDetail}>Welcome, {firstName}</Text> : null}
           <Text style={[styles.title, s.text]} accessibilityRole="header">
             {STEPS[step].title}
           </Text>
@@ -199,7 +215,7 @@ export const SetupScreen: React.FC = () => {
 
       {!keyboardHeight && (
         <View style={[styles.footer, s.fillSurface, s.line]}>
-          {step > 0 && <Button title="Back" variant="outline" style={s.fill} onPress={() => setStep(step - 1)} />}
+          {step > 0 && <Button title="Back" variant="outline" style={s.fill} onPress={goBack} />}
           <Button
             title={isLast ? 'Open My Store' : 'Continue'}
             style={s.fill}
