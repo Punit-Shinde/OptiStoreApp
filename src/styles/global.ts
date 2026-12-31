@@ -45,7 +45,7 @@ export const NAV_CLEARANCE = 88;
 /** Width of the waves around the assistant button while it listens */
 export const VOICE_WAVES = 132;
 /** The border around the account picture in the header */
-const AVATAR_RING = 48;
+export const AVATAR_RING = 48;
 /** The menu: its centre (from the right edge), how far out each ring sits, and the size of one item */
 const FAN = { pivot: 14 + CORNER_BUTTON / 2, rings: [112, 206], edge: 46, item: 68 };
 

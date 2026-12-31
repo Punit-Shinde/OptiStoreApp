@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { AVATAR_RING } from '../global';
 
 export const appNavigatorStyles = StyleSheet.create({
   container: {
@@ -42,9 +43,10 @@ export const appNavigatorStyles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.4,
   },
+  /** As tall as the account picture with its border */
   brandLogo: {
-    width: 36,
-    height: 36,
+    width: AVATAR_RING,
+    height: AVATAR_RING,
   },
   brandNote: {
     fontSize: 12,
