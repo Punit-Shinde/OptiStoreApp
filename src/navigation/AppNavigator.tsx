@@ -30,7 +30,7 @@ import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useStyles } from '../styles/useStyles';
-import { appNavigatorStyles as styles } from '../styles/screens';
+import { appNavigatorStyles as styles } from '../styles/screens/appNavigator';
 
 export const AppNavigator: React.FC = () => {
   const {

@@ -24,7 +24,7 @@ import {
 } from '../lib/khataEngine';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 import { useStyles } from '../styles/useStyles';
-import { customersStyles as styles } from '../styles/screens';
+import { customersStyles as styles } from '../styles/screens/customers';
 
 export interface CustomersScreenProps {
   onKhataUpdated?: () => void;

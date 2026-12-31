@@ -5,7 +5,7 @@ import { useAppStore, type PrimaryTab } from '../lib/store';
 import { Button } from './ui/Button';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { computed, HIT_SLOP } from '../styles/global';
-import { coachmarksStyles as styles } from '../styles/screens';
+import { coachmarksStyles as styles } from '../styles/screens/coachmarks';
 import { useStyles } from '../styles/useStyles';
 
 interface Props {

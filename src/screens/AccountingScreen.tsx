@@ -20,7 +20,7 @@ import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
 import { useStyles } from '../styles/useStyles';
-import { accountingStyles as styles } from '../styles/screens';
+import { accountingStyles as styles } from '../styles/screens/accounting';
 
 type PeriodOption = 'today' | 'mtd' | 'ytd' | 'all';
 type AccountingSection = 'pnl' | 'gst' | 'expenses';

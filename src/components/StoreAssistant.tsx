@@ -31,7 +31,7 @@ import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type Assista
 import { ActionPill } from './ui/ActionPill';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Modal } from './ui/Modal';
-import { storeAssistantStyles as styles } from '../styles/screens';
+import { storeAssistantStyles as styles } from '../styles/screens/storeAssistant';
 import { useStyles } from '../styles/useStyles';
 
 const CANCELLED: AssistantAnswer = { text: 'Cancelled. Nothing was changed.' };

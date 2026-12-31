@@ -14,7 +14,7 @@ import { showRecoveryCode } from '../lib/recoveryCodeAlert';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { OnboardingSlideHero } from '../components/Illustrations';
 import { HIT_SLOP } from '../styles/global';
-import { loginStyles as styles } from '../styles/screens';
+import { loginStyles as styles } from '../styles/screens/login';
 import { useStyles } from '../styles/useStyles';
 
 const SLIDES = [

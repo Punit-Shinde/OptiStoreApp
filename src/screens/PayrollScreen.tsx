@@ -17,7 +17,7 @@ import { HIT_SLOP } from '../styles/global';
 import { localDateString } from '../lib/utils';
 import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
-import { payrollStyles as styles } from '../styles/screens';
+import { payrollStyles as styles } from '../styles/screens/payroll';
 
 interface StaffWithAttendance extends StaffRow {
   selectedDateStatus: 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'UNMARKED';

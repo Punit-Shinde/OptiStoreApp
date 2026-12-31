@@ -13,7 +13,7 @@ import { sendInvoiceWhatsApp } from '../lib/messaging';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 import { useStyles } from '../styles/useStyles';
-import { invoicesStyles as styles } from '../styles/screens';
+import { invoicesStyles as styles } from '../styles/screens/invoices';
 
 export interface InvoicesScreenProps {
   onNewBill?: () => void;

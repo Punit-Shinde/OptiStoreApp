@@ -14,7 +14,7 @@ import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { computed, HIT_SLOP } from '../styles/global';
 import { getDatabase } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
-import { analyticsStyles as styles } from '../styles/screens';
+import { analyticsStyles as styles } from '../styles/screens/analytics';
 
 type AnalyticsTab = 'overview' | 'payments' | 'products';
 type BreakdownKind = 'sales' | 'profit' | 'orders' | 'inventory' | null;

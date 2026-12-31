@@ -31,7 +31,7 @@ import { promptProductImageOptions } from '../lib/imagePickerHelper';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
-import { inventoryStyles as styles } from '../styles/screens';
+import { inventoryStyles as styles } from '../styles/screens/inventory';
 
 export type InventorySegment = 'all' | 'low' | 'raw' | 'assemblies';
 

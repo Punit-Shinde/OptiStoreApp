@@ -22,7 +22,7 @@ import {
   getContactLedgerEntries,
   type LedgerEntryItem,
 } from '../lib/khataEngine';
-import { suppliersStyles as styles } from '../styles/screens';
+import { suppliersStyles as styles } from '../styles/screens/suppliers';
 import { useStyles } from '../styles/useStyles';
 
 export interface SuppliersScreenProps {

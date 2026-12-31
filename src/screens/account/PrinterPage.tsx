@@ -14,7 +14,7 @@ import {
   type RupeeSymbolMode,
 } from '../../lib/printerEngine';
 import { useAppStore } from '../../lib/store';
-import { accountStyles as styles } from '../../styles/screens';
+import { accountStyles as styles } from '../../styles/screens/account';
 import { useStyles } from '../../styles/useStyles';
 
 /** Each choice is saved as soon as it is tapped. */

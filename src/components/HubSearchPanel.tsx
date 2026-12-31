@@ -9,7 +9,7 @@ import type { AccountPage } from '../screens/account/AccountScreen';
 import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { useStyles } from '../styles/useStyles';
-import { hubSearchPanelStyles as styles } from '../styles/screens';
+import { hubSearchPanelStyles as styles } from '../styles/screens/hubSearchPanel';
 
 export interface HubSearchItem {
   id: string;

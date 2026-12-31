@@ -4,7 +4,7 @@ import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
 import { BillingScreen } from './BillingScreen';
 import { InvoicesScreen } from './InvoicesScreen';
-import { pOSStyles as styles } from '../styles/screens';
+import { pOSStyles as styles } from '../styles/screens/pos';
 import { useStyles } from '../styles/useStyles';
 
 export type POSSegment = 'billing' | 'invoices';

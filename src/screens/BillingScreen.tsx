@@ -36,7 +36,7 @@ import { getContactBalances } from '../lib/khataEngine';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 import { useStyles } from '../styles/useStyles';
-import { billingStyles as styles } from '../styles/screens';
+import { billingStyles as styles } from '../styles/screens/billing';
 
 export type TenderMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
 

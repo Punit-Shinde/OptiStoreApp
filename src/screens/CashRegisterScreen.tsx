@@ -16,7 +16,7 @@ import { getDatabase, generateUUID, type CashShiftRow } from '../lib/db';
 import { purgeOrphanMediaFiles } from '../lib/mediaEngine';
 import { executeSafeCloudBackup } from '../lib/backupEngine';
 import { useStyles } from '../styles/useStyles';
-import { cashRegisterStyles as styles } from '../styles/screens';
+import { cashRegisterStyles as styles } from '../styles/screens/cashRegister';
 
 interface CashMovement {
   id: string;

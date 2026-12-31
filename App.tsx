@@ -13,7 +13,7 @@ import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular
 import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
-import { appStyles as styles } from './src/styles/screens';
+import { appStyles as styles } from './src/styles/screens/app';
 
 export default function App() {
   const [isDbReady, setIsDbReady] = useState(false);

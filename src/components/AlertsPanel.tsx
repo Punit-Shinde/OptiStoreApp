@@ -11,7 +11,7 @@ import { ActionPill } from './ui/ActionPill';
 import { QtyStepper } from './ui/QtyStepper';
 import { EmptyState } from './ui/EmptyState';
 import { IconifyIcon } from './ui/IconifyIcon';
-import { alertsPanelStyles as styles } from '../styles/screens';
+import { alertsPanelStyles as styles } from '../styles/screens/alertsPanel';
 import { useStyles } from '../styles/useStyles';
 
 interface Props {

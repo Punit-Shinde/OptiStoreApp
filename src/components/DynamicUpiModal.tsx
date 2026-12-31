@@ -7,7 +7,7 @@ import { useAppStore } from '../lib/store';
 import { FIXED, HIT_SLOP } from '../styles/global';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { useStyles } from '../styles/useStyles';
-import { dynamicUpiModalStyles as styles } from '../styles/screens';
+import { dynamicUpiModalStyles as styles } from '../styles/screens/dynamicUpiModal';
 
 export interface DynamicUpiModalProps {
   visible: boolean;

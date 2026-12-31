@@ -8,7 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { keyboardAwareContainerStyles as styles } from '../../styles/screens';
+import { keyboardAwareContainerStyles as styles } from '../../styles/screens/keyboardAwareContainer';
 
 interface Props {
   children: React.ReactNode;

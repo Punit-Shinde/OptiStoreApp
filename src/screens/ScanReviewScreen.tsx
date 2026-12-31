@@ -22,7 +22,7 @@ import type { ScanResult, ParsedBillItem } from '../lib/scannerEngine';
 import { getDatabase, getCurrentFinancialYear } from '../lib/db';
 import * as Crypto from 'expo-crypto';
 import { FIXED, HIT_SLOP } from '../styles/global';
-import { scanReviewStyles as styles } from '../styles/screens';
+import { scanReviewStyles as styles } from '../styles/screens/scanReview';
 import { useStyles } from '../styles/useStyles';
 
 export interface ScanReviewScreenProps {

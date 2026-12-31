@@ -7,7 +7,7 @@ import { CustomersScreen } from './CustomersScreen';
 import { SuppliersScreen } from './SuppliersScreen';
 import { getDatabase } from '../lib/db';
 import { getContactBalances } from '../lib/khataEngine';
-import { khataStyles as styles } from '../styles/screens';
+import { khataStyles as styles } from '../styles/screens/khata';
 import { useStyles } from '../styles/useStyles';
 
 export type KhataSegment = 'customers' | 'suppliers';

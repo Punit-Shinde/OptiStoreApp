@@ -265,7 +265,7 @@ function createStyles(c: ThemeColors) {
 
     row: { flexDirection: 'row', alignItems: 'center' },
 
-    // Small building blocks, one property each. Screens add these to a layout from screens.ts
+    // Small building blocks, one property each. Screens add these to a layout from screens/
     alignCenter: { alignItems: 'center' },
     alignEnd: { alignItems: 'flex-end' },
     border1: { borderWidth: 1 },
