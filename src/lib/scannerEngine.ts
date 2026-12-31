@@ -10,14 +10,14 @@ try {
   const dsPkg = require('react-native-document-scanner-plugin');
   DocumentScanner = dsPkg.default || dsPkg;
   if (dsPkg.ResponseType) ResponseType = dsPkg.ResponseType;
-} catch (err) {
+} catch {
   console.log('[ScannerEngine] DocumentScanner native module unavailable (Running in Expo Go).');
 }
 
 try {
   const trPkg = require('@react-native-ml-kit/text-recognition');
   TextRecognition = trPkg.default || trPkg;
-} catch (err) {
+} catch {
   console.log('[ScannerEngine] TextRecognition native module unavailable (Running in Expo Go).');
 }
 

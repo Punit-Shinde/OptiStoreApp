@@ -10,7 +10,7 @@ import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Notice } from '../components/ui/Notice';
 import { customAlert as Alert } from '../lib/customAlert';
-import { useAppStore, type Product } from '../lib/store';
+import { useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -97,6 +97,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
       });
       setReviewItems(updated);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the scan does not change while it is being checked
   }, [isAutoParsed, products]);
 
   // Mode A calculations

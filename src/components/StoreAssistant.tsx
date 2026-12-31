@@ -137,6 +137,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
     return () => {
       isCurrent = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once each time the assistant opens or closes
   }, [visible]);
 
   // The lists start at the top, even when the chat was scrolled to its end
@@ -167,6 +168,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
     readNext.current = false;
     const { answer } = thread[thread.length - 1];
     if (visible) readAloud.toggle(thread.length - 1, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each new answer
   }, [thread]);
 
   const updateThread = (change: (prev: ChatEntry[]) => ChatEntry[]) => {
@@ -715,7 +717,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
       }
       footer={
         <View style={[styles.footer, s.lineTop]}>
-          {manager && visible && <ModelManager close={() => setManager(false)} useModel={activate} />}
+          {manager && visible && <ModelManager close={() => setManager(false)} onUse={activate} />}
           {!!hint && (
             <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}

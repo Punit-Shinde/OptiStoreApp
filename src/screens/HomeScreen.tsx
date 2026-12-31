@@ -64,6 +64,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   }, [load, invoices, customers]);
 
   // Read again with the numbers, so the days are right after midnight
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- today is what changes the week
   const week = useMemo(() => getPeriod('7D'), [today]);
   const recent = invoices.slice(0, 3);
   const [showChart, setShowChart] = useState(false);

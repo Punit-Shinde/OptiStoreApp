@@ -84,6 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
         if (!visibleRef.current) setRendered(false);
       });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each opening and closing
   }, [visible]);
 
   return (

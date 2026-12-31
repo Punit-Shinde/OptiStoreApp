@@ -91,7 +91,7 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
       if (finished && !open) setRendered(false);
     });
     return () => animation.stop();
-  }, [open]);
+  }, [open, progress]);
 
   const innerCount = items.length > 5 ? 3 : 2;
   const rings = [items.slice(0, innerCount), items.slice(innerCount)];

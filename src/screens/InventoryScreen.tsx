@@ -464,6 +464,7 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
     onStarted?.();
     if (startWith === 'add-product') openAddModal();
     else handleTriggerScan();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each request to open a form
   }, [startWith]);
 
   return (

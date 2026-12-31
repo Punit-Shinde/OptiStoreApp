@@ -18,7 +18,7 @@ interface POSScreenProps {
 }
 
 export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFooterHeight }) => {
-  const { colors, invoices } = useAppStore();
+  const { invoices } = useAppStore();
   const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
 
@@ -26,6 +26,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFoot
     if (!startOn) return;
     setActiveSegment(startOn);
     onStarted?.();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each request to open a tab
   }, [startOn]);
 
 

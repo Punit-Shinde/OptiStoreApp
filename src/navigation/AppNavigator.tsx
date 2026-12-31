@@ -41,7 +41,6 @@ import { appNavigatorStyles as styles } from '../styles/screens';
 export const AppNavigator: React.FC = () => {
   const {
     colors,
-    themeMode,
     businessProfile,
     businessType,
     isLoaded,
@@ -103,6 +102,7 @@ export const AppNavigator: React.FC = () => {
         console.warn('[AppNavigator] Could not load alert and guide settings:', err);
       }
     })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the guide is only offered when the app opens
   }, [isLoaded, isAuthenticated]);
 
   // Search state
@@ -133,7 +133,7 @@ export const AppNavigator: React.FC = () => {
     setAccountPage(null);
     setMenuOpen(false);
     setActiveTab('Home');
-  }, [isAuthenticated]);
+  }, [isAuthenticated, setActiveTab]);
 
   // Safety fallback: redirect disabled tabs to Home
   useEffect(() => {
@@ -146,7 +146,7 @@ export const AppNavigator: React.FC = () => {
     if (activeTab === 'Payroll' && !featureFlags.enableStaffPayroll) {
       setActiveTab('Home');
     }
-  }, [featureFlags, activeTab]);
+  }, [featureFlags, activeTab, setActiveTab]);
 
   // Alerts Calculation (low-stock, pending invoices & backup watchdog)
   const lowStockItems = products.filter(
@@ -161,6 +161,7 @@ export const AppNavigator: React.FC = () => {
     if (kept.length < Object.keys(snoozed.items).length) {
       updateSnoozed({ ...snoozed, items: Object.fromEntries(kept) });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- updateSnoozed only wraps a state setter
   }, [products, snoozed]);
 
   const showBackupAlert = !backupHealth.isHealthy && Date.now() >= snoozed.backupUntil;
@@ -220,6 +221,7 @@ export const AppNavigator: React.FC = () => {
 
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGuide only wraps state setters
   }, [
     guideVisible,
     menuOpen,

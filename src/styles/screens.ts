@@ -1,4 +1,4 @@
-import { Platform, StatusBar, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { FIXED, NAV_CLEARANCE, RADII, darkColors, eyebrow } from './global';
 
 /**

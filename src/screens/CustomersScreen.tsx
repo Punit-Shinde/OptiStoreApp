@@ -31,7 +31,7 @@ export interface CustomersScreenProps {
 }
 
 export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated }) => {
-  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, themeMode, t } = useAppStore();
+  const { customers, addCustomer, updateCustomer, deleteCustomer, businessProfile, colors, t } = useAppStore();
   const { s } = useStyles();
 
   const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());

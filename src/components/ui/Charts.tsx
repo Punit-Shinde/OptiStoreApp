@@ -244,7 +244,7 @@ export const RingChart: React.FC<{ title: string; totalLabel: string; slices: Sl
   slices,
   emptyText,
 }) => {
-  const { s, colors } = useStyles();
+  const { s } = useStyles();
   const [chosen, setChosen] = useState<string | null>(null);
   const total = slices.reduce((sum, x) => sum + x.value, 0);
   const parts = slices.filter((x) => x.value > 0);

@@ -35,6 +35,7 @@ export const DateField: React.FC<DateFieldProps> = ({ label, value, onChangeText
   // The date can also change from outside, such as Prev Day
   useEffect(() => {
     if (value && parseDate(text) !== value) setText(showDate(value));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- typing must not be overwritten, only a change from outside
   }, [value]);
 
   const today = localDateString();

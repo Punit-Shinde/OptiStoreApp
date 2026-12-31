@@ -49,7 +49,7 @@ export const VoiceOverlay: React.FC<Props> = ({ listening, held, heard, error, b
       loop?.stop();
       pulse.setValue(0);
     };
-  }, [listening]);
+  }, [listening, pulse]);
 
   return (
     <View style={s.voiceLayer}>

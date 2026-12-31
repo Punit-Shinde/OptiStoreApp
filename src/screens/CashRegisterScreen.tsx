@@ -48,7 +48,7 @@ const initialDenominations: DenominationState = {
 };
 
 export const CashRegisterScreen: React.FC = () => {
-  const { colors, themeMode, t, language } = useAppStore();
+  const { colors, t } = useAppStore();
   const { s } = useStyles();
 
   const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);

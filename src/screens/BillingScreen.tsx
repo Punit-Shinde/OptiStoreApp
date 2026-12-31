@@ -6,12 +6,11 @@ import {
   TouchableOpacity,
   Share,
   Vibration,
-  Platform,
   Image,
   Modal as RNModal,
 } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
-import { customAlert as Alert, showAlert } from '../lib/customAlert';
+import { customAlert as Alert } from '../lib/customAlert';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import {
   useAppStore,
@@ -22,13 +21,11 @@ import {
   type InvoiceItem,
 } from '../lib/store';
 import { FIXED, HIT_SLOP } from '../styles/global';
-import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
-import { Badge } from '../components/ui/Badge';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
-import { calculateGST } from '../lib/taxEngine';
+
 import { resolveItemPrice } from '../lib/pricingEngine';
 import { DynamicUpiModal } from '../components/DynamicUpiModal';
 import {
@@ -48,7 +45,7 @@ import { billingStyles as styles } from '../styles/screens';
 export type TenderMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
 
 export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void }> = ({ onFooterHeight }) => {
-  useEffect(() => () => onFooterHeight(0), []);
+  useEffect(() => () => onFooterHeight(0), [onFooterHeight]);
 
   const {
     products,
@@ -57,12 +54,10 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
     businessConfig,
     printerConfig,
     colors,
-    themeMode,
     reloadFromDatabase,
     setActiveTab,
     featureFlags,
     t,
-    language,
   } = useAppStore();
   const { s } = useStyles();
 
@@ -204,6 +199,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
         return { ...item, price: price.unitPrice, total: price.lineTotal, isWholesaleApplied: price.isWholesaleApplied };
       })
     );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a price edited in Stock must not change a bill in progress
   }, [channel, selectedCustomer?.tier]);
 
   const updateQuantity = (productId: string, delta: number) => {

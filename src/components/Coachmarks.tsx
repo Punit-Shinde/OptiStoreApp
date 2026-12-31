@@ -32,7 +32,7 @@ export const Coachmarks: React.FC<Props> = ({ bottom, cashRegister, onDone }) =>
   // Show the screen being explained behind the dim layer
   useEffect(() => {
     setActiveTab(step.tab);
-  }, [step.tab]);
+  }, [step.tab, setActiveTab]);
 
   return (
     <View style={styles.overlay}>

@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 export function useFieldErrors(...resetOn: unknown[]) {
   const [current, setCurrent] = useState<{ name: string; message: string; key: number } | null>(null);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what resets the error
   useEffect(() => setCurrent(null), resetOn);
 
   const fail = (name: string, message: string) =>

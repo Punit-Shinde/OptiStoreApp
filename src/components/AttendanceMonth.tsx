@@ -47,6 +47,7 @@ export const AttendanceMonth: React.FC<Props> = ({ staff, selectedDate, onSelect
     return () => {
       current = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the staff id is used
   }, [member?.id, month, refreshKey]);
 
   if (!member) return null;

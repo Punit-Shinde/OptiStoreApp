@@ -10,7 +10,7 @@ import { ModelSetupError, deleteModel, getDownload, installModel, inventory, Mod
 const showError = (error: unknown) =>
   Alert.alert('Local AI', error instanceof ModelSetupError ? error.message : 'Please try again.');
 
-export function ModelManager({ close, useModel }: { close: () => void; useModel?: (m: Model) => void }) {
+export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: Model) => void }) {
   const { s } = useStyles();
   const [data, setData] = useState<Awaited<ReturnType<typeof inventory>>>();
   const [isUpdating, setIsUpdating] = useState(false);
@@ -103,7 +103,7 @@ export function ModelManager({ close, useModel }: { close: () => void; useModel?
           </View>
         </>}
         {download && <Text style={s.textMuted}>You can close this screen while it downloads. Keep the app open.</Text>}
-        {data?.active && useModel && <TouchableOpacity accessibilityRole="button" style={[styles.card, s.softPrimary]} onPress={() => useModel(data.active)}>
+        {data?.active && onUse && <TouchableOpacity accessibilityRole="button" style={[styles.card, s.softPrimary]} onPress={() => onUse(data.active)}>
           <Text style={[styles.title, s.textPrimary]}>Ask {data.active.name}</Text>
         </TouchableOpacity>}
       </View>

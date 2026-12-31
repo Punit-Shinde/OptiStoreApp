@@ -1,0 +1,9 @@
+node_modules
+package-lock.json
+scripts/style-baseline.json
+android
+ios
+dist
+web-build
+.expo
+modules/*/android

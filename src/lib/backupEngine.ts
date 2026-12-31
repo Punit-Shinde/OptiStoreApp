@@ -9,7 +9,7 @@ let GoogleSignin: any = null;
 try {
   const gPkg = require('@react-native-google-signin/google-signin');
   GoogleSignin = gPkg.GoogleSignin;
-} catch (err) {
+} catch {
   console.log('[BackupEngine] GoogleSignin native module unavailable (Running in Expo Go).');
 }
 

@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, TouchableOpacity, Share, Platform } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Share } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
-import { useAppStore, type Invoice, type InvoiceStatus } from '../lib/store';
+import { useAppStore, type Invoice } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -32,7 +32,6 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     businessProfile,
     printerConfig,
     colors,
-    themeMode,
     reloadFromDatabase,
   } = useAppStore();
   const { s } = useStyles();

@@ -1,4 +1,4 @@
-﻿const { withGradleProperties } = require('expo/config-plugins');
+const { withGradleProperties } = require('expo/config-plugins');
 
 module.exports = config => withGradleProperties(config, config => {
   // WorkManager creates Room's WorkDatabase during Android provider startup.

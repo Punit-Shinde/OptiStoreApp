@@ -13,7 +13,7 @@ import { useStyles } from '../styles/useStyles';
 export type KhataSegment = 'customers' | 'suppliers';
 
 export const KhataScreen: React.FC = () => {
-  const { colors, customers, suppliers, t } = useAppStore();
+  const { customers, suppliers, t } = useAppStore();
   const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<KhataSegment>('customers');
 
