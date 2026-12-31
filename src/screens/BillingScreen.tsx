@@ -47,7 +47,9 @@ import { billingStyles as styles } from '../styles/screens';
 
 export type TenderMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
 
-export const BillingScreen: React.FC = () => {
+export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void }> = ({ onFooterHeight }) => {
+  useEffect(() => () => onFooterHeight(0), []);
+
   const {
     products,
     customers,
@@ -952,8 +954,8 @@ export const BillingScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {/* 5. Checkout Action Footer (Sticky above Tab Bar) */}
-      <View style={[styles.footerContainer, s.fillSurface, s.lineTop]}>
+      {/* 5. Checkout Action Footer (always visible) */}
+      <View onLayout={(e) => onFooterHeight(e.nativeEvent.layout.height)} style={[styles.footerContainer, s.fillSurface, s.lineTop]}>
         {/* Top Row: Taxable & GST Split */}
         <View style={styles.footerTopRow}>
           <Text style={[styles.footerTaxText, s.textMuted]}>

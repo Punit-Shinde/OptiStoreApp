@@ -1,11 +1,13 @@
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { KeyboardAwareContainer } from '../../components/common/KeyboardAwareContainer';
+import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { IconifyIcon } from '../../components/ui/IconifyIcon';
 import { MenuList } from '../../components/ui/MenuList';
 import { Text } from '../../components/ui/Text';
+import { TEST_TOOLS_ALLOWED } from '../../devTools/flags';
 import { BUSINESS_CONFIGS } from '../../lib/businessConfig';
 import { useAppStore } from '../../lib/store';
 import type { BackupHealthResult } from '../../lib/watchdog';
@@ -18,8 +20,9 @@ import { PrinterPage } from './PrinterPage';
 import { ProfilePage } from './ProfilePage';
 import { StoreDetailsPage } from './StoreDetailsPage';
 import { StoreFeaturesPage } from './StoreFeaturesPage';
+import { TestingPage } from './TestingPage';
 
-export type AccountPage = 'account' | 'profile' | 'store' | 'printer' | 'backup' | 'app' | 'features' | 'password';
+export type AccountPage = 'account' | 'profile' | 'store' | 'printer' | 'backup' | 'app' | 'features' | 'password' | 'testing';
 
 const TITLES: Record<AccountPage, string> = {
   account: 'Account',
@@ -30,6 +33,7 @@ const TITLES: Record<AccountPage, string> = {
   app: 'App Settings',
   features: 'Store Features',
   password: 'Password',
+  testing: 'Testing',
 };
 
 interface Props {
@@ -59,13 +63,14 @@ export const AccountScreen: React.FC<Props> = ({ page, backupHealth, onOpen, onB
       </View>
       <KeyboardAwareContainer key={page} style={s.fill} contentContainerStyle={s.screenContent}>
         {page === 'account' && <AccountHome backupHealth={backupHealth} onOpen={onOpen} />}
-        {page === 'profile' && <ProfilePage />}
+        {page === 'profile' && <ProfilePage onSaved={() => onOpen('account')} />}
         {page === 'store' && <StoreDetailsPage />}
         {page === 'printer' && <PrinterPage />}
         {page === 'backup' && <BackupPage health={backupHealth} onChanged={onBackupChanged} />}
         {page === 'app' && <AppSettingsPage />}
         {page === 'features' && <StoreFeaturesPage />}
         {page === 'password' && <PasswordPage />}
+        {page === 'testing' && TEST_TOOLS_ALLOWED && <TestingPage onChanged={onBackupChanged} />}
       </KeyboardAwareContainer>
     </View>
   );
@@ -79,9 +84,9 @@ const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupH
   return (
     <>
       <Card style={s.homeRow}>
-        <View style={s.profilePhoto}>
-          <Text style={s.profileInitials}>{name.slice(0, 2).toUpperCase()}</Text>
-        </View>
+        <TouchableOpacity onPress={() => onOpen('profile')} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Edit profile photo">
+          <Avatar value={userSession?.avatar} name={name} />
+        </TouchableOpacity>
         <View style={s.fill}>
           <Text style={s.menuTitle}>{name}</Text>
           {!!userSession?.role && <Text style={s.menuDetail}>{userSession.role}</Text>}
@@ -90,15 +95,27 @@ const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupH
         <Button title="Edit" variant="outline" size="sm" onPress={() => onOpen('profile')} />
       </Card>
       <MenuList
+        title="Store"
         items={[
           { title: TITLES.store, icon: 'lucide:store', detail: businessProfile.tradeName || 'Name, address, GSTIN and UPI ID', onPress: () => onOpen('store') },
-          { title: TITLES.printer, icon: 'lucide:printer', detail: `${printerConfig.paperWidth} paper`, onPress: () => onOpen('printer') },
-          { title: TITLES.backup, icon: 'lucide:cloud', detail: backupStatus(backupHealth), isWarning: !backupHealth.isHealthy, onPress: () => onOpen('backup') },
-          { title: TITLES.app, icon: 'lucide:sliders-horizontal', detail: `${language === 'hinglish' ? 'Hinglish' : 'English'}, ${theme.toLowerCase()}`, onPress: () => onOpen('app') },
           { title: TITLES.features, icon: 'lucide:layers', detail: BUSINESS_CONFIGS[businessType]?.title, onPress: () => onOpen('features') },
-          { title: TITLES.password, icon: 'lucide:lock', detail: 'Set or change it', onPress: () => onOpen('password') },
+          { title: TITLES.printer, icon: 'lucide:printer', detail: `${printerConfig.paperWidth} paper`, onPress: () => onOpen('printer') },
         ]}
       />
+      <MenuList
+        title="App and security"
+        items={[
+          { title: TITLES.app, icon: 'lucide:sliders-horizontal', detail: `${language === 'hinglish' ? 'Hinglish' : 'English'}, ${theme.toLowerCase()}`, onPress: () => onOpen('app') },
+          { title: TITLES.password, icon: 'lucide:lock', detail: 'Set or change it', onPress: () => onOpen('password') },
+          { title: TITLES.backup, icon: 'lucide:cloud', detail: backupStatus(backupHealth), isWarning: !backupHealth.isHealthy, onPress: () => onOpen('backup') },
+        ]}
+      />
+      {TEST_TOOLS_ALLOWED && (
+        <MenuList
+          title="For testing"
+          items={[{ title: TITLES.testing, icon: 'lucide:check-square', detail: 'Sample store and test date', onPress: () => onOpen('testing') }]}
+        />
+      )}
       <Button
         title="Log Out"
         variant="outline"

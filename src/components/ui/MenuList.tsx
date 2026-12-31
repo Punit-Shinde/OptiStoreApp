@@ -14,10 +14,10 @@ export interface MenuItem {
   onPress: () => void;
 }
 
-/** One card of plain rows, each opening another page. */
-export const MenuList: React.FC<{ items: MenuItem[] }> = ({ items }) => {
+/** One card of plain rows, each opening another page. The title names the group. */
+export const MenuList: React.FC<{ title?: string; items: MenuItem[] }> = ({ title, items }) => {
   const { s, colors } = useStyles();
-  return (
+  const list = (
     <Card style={s.menu}>
       {items.map((item, i) => (
         <TouchableOpacity
@@ -42,5 +42,12 @@ export const MenuList: React.FC<{ items: MenuItem[] }> = ({ items }) => {
         </TouchableOpacity>
       ))}
     </Card>
+  );
+  if (!title) return list;
+  return (
+    <View>
+      <Text style={s.menuGroup} accessibilityRole="header">{title}</Text>
+      {list}
+    </View>
   );
 };

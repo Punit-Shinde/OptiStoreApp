@@ -40,13 +40,15 @@ const NOT_SURE: AssistantAnswer = {
 
 interface Props {
   visible: boolean;
+  /** Said while holding the assistant button: asked on opening, and the answer is read aloud */
+  spoken?: string;
   onClose: () => void;
   onNavigate: (action: Extract<AssistantAction, { type: 'tab' | 'account' }>) => void;
   /** Opens the bill details for checking. Nothing is saved before that. */
   onReviewBill: (bill: ScanResult) => void;
 }
 
-export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, onReviewBill }) => {
+export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose, onNavigate, onReviewBill }) => {
   const store = useAppStore();
   const { s } = useStyles();
   const { colors, businessProfile, featureFlags } = store;
@@ -71,6 +73,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const [problem, setProblem] = useState('');
   const isWorking = useRef(false);
   const hasUnsaved = useRef(false);
+  const readNext = useRef(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const voice = useVoiceInput(setInput);
@@ -117,13 +120,20 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       return;
     }
     let isCurrent = true;
-    (async () => {
+    const openLastChat = async () => {
       const db = await getDatabase();
       const chats = await listChats(db);
       if (!isCurrent || isWorking.current || chats.some((c) => c.id === chatId)) return;
       const entries = chats[0] ? await loadChat(db, chats[0].id) : [];
       if (isCurrent && !isWorking.current) showChat(chats[0]?.id || generateUUID(), entries);
-    })().catch((err) => console.warn('[StoreAssistant] Could not open history:', err));
+    };
+    openLastChat()
+      .catch((err) => console.warn('[StoreAssistant] Could not open history:', err))
+      .then(() => {
+        if (!isCurrent || !spoken) return;
+        if (isWorking.current) setInput(spoken);
+        else ask(spoken, undefined, false, false, true);
+      });
     return () => {
       isCurrent = false;
     };
@@ -150,6 +160,14 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       .then((db) => saveChat(db, chatId, thread))
       .catch((err) => console.warn('[StoreAssistant] Could not save chat:', err));
   }, [thread, chatId]);
+
+  // An answer to a spoken question is read aloud
+  useEffect(() => {
+    if (!readNext.current || !thread.length) return;
+    readNext.current = false;
+    const { answer } = thread[thread.length - 1];
+    if (visible) readAloud.toggle(thread.length - 1, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
+  }, [thread]);
 
   const updateThread = (change: (prev: ChatEntry[]) => ChatEntry[]) => {
     hasUnsaved.current = true;
@@ -215,7 +233,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     return command ? { answer: { ...answer, text: `Understood as: ${command}\n\n${answer.text}` }, command } : { answer };
   };
 
-  const ask = (raw: string, photoUri?: string, onWeb = false, local = false) => {
+  const ask = (raw: string, photoUri?: string, onWeb = false, local = false, aloud = false) => {
     const question = (local || onWeb ? raw : raw.replace(/(^|\s)@/g, '$1')).trim();
     if ((!question && !photoUri) || isWorking.current) return;
     voice.cancel();
@@ -238,6 +256,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
         console.warn('[StoreAssistant] Could not answer:', err);
         answer = local ? { text: 'Local AI could not respond. Try a shorter question or free up memory.' } : { text: 'Something went wrong while reading your records. Please try again.' };
       }
+      readNext.current = aloud;
       // Only the newest change can be confirmed, so an old one is never saved by mistake
       updateThread((prev) => [...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)), { question, answer, command, photo: photoUri }]);
       setWriting(null);
@@ -644,6 +663,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     <>
       <Text style={[styles.note, s.textMuted]}>
         Ask about your store, or make a change by typing. Nothing is changed or deleted until you confirm.
+        To speak, close this and hold the assistant button.
       </Text>
       <View style={styles.pills}>
         {SUGGESTED_QUESTIONS.map((q) => (
@@ -661,7 +681,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       visible={visible}
       title="Store Assistant"
       onClose={onClose}
-      tall
+      fullScreen
       scrollRef={scrollRef}
       onContentSizeChange={() => {
         if (!listOpen) scrollRef.current?.scrollToEnd({ animated: true });

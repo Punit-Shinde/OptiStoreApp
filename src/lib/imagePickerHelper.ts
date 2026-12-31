@@ -4,16 +4,16 @@ import { showAlert } from './customAlert';
 /**
  * Request library permission and open system gallery
  */
-export async function pickImageFromGallery(): Promise<string | null> {
+export async function pickImageFromGallery(crop = true): Promise<string | null> {
   try {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      showAlert('Permission Required', 'Permission to access photo gallery is required to choose a product image.');
+      showAlert('Permission Required', 'Permission to access photo gallery is required to choose a photo.');
       return null;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
+      allowsEditing: crop,
       aspect: [1, 1],
       quality: 0.7,
     });
@@ -30,15 +30,15 @@ export async function pickImageFromGallery(): Promise<string | null> {
 /**
  * Request camera permission and launch camera
  */
-export async function capturePhotoFromCamera(): Promise<string | null> {
+export async function capturePhotoFromCamera(crop = true): Promise<string | null> {
   try {
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
     if (!permissionResult.granted) {
-      showAlert('Permission Required', 'Permission to access camera is required to take a product photo.');
+      showAlert('Permission Required', 'Permission to access camera is required to take a photo.');
       return null;
     }
     const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
+      allowsEditing: crop,
       aspect: [1, 1],
       quality: 0.7,
     });

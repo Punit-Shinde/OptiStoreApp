@@ -1,4 +1,4 @@
-import { type Animated, Appearance, Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { type Animated, Appearance, type ImageStyle, Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
  * The one place for OptiStore's look: fonts, sizes, colours, corners, shadows and shared styles.
@@ -29,6 +29,13 @@ export const FIXED = {
   photoBackdrop: '#121212',
   paperBorder: '#E4E4E7',
 } as const;
+
+/** Size of the three bottom buttons */
+export const CORNER_BUTTON = 56;
+/** Empty space a page leaves at its end, so its last row scrolls clear of the corner buttons */
+export const NAV_CLEARANCE = 88;
+/** The menu: its centre (from the right edge), how far out each ring sits, and the size of one item */
+const FAN = { pivot: 14 + CORNER_BUTTON / 2, rings: [112, 206], edge: 46, item: 68 };
 
 export interface ThemeColors {
   background: string;
@@ -511,6 +518,7 @@ function createStyles(c: ThemeColors) {
       backgroundColor: c.surface,
     },
     sheetTall: { height: '92%', maxHeight: '92%' },
+    sheetFull: { flex: 1, maxHeight: '100%', borderTopLeftRadius: 0, borderTopRightRadius: 0 },
     sheetHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -647,9 +655,10 @@ function createStyles(c: ThemeColors) {
 
     // Screens
     screen: { flex: 1, backgroundColor: c.background },
-    screenContent: { padding: 16, paddingBottom: 40, gap: 12 },
+    screenContent: { padding: 16, paddingBottom: NAV_CLEARANCE, gap: 12 },
 
     // Rows that open a page, and the pages themselves
+    menuGroup: { ...eyebrow, marginTop: 8, marginBottom: 8, marginLeft: 4, color: c.textSecondary },
     menu: { padding: 0, paddingHorizontal: 16 },
     menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
     menuDivider: { borderTopWidth: 1, borderTopColor: c.border },
@@ -661,9 +670,30 @@ function createStyles(c: ThemeColors) {
     pageBack: { width: 40, height: 40, borderRadius: RADII.field, alignItems: 'center', justifyContent: 'center', backgroundColor: c.raised },
     pageTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: c.text },
     pageNote: { fontSize: 13, lineHeight: 19, marginBottom: 12, color: c.textSecondary },
+    countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 },
+    testButton: { marginTop: 2, borderStyle: 'dashed' },
+    testBar: { paddingVertical: 4, textAlign: 'center', fontSize: 12, fontWeight: '700', color: c.warning, backgroundColor: c.warningLight },
     fieldTitle: { fontSize: 14, fontWeight: '700', marginBottom: 8, color: c.text },
-    profilePhoto: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryFill },
-    profileInitials: { fontSize: 18, fontWeight: '800', color: c.onPrimary },
+
+    // Profile picture
+    avatar: { alignItems: 'center', justifyContent: 'center' },
+    avatarSmall: { width: 42, height: 42, borderRadius: 21 },
+    avatarMedium: { width: 60, height: 60, borderRadius: 30 },
+    avatarLarge: { width: 92, height: 92, borderRadius: 46 },
+    avatarInitials: { fontSize: 20, fontWeight: '800', color: c.onPrimary },
+    avatarInitialsSmall: { fontSize: 14 },
+    avatarInitialsLarge: { fontSize: 30 },
+    avatarChoices: { flexDirection: 'row', gap: 8, marginTop: 8 },
+    avatarChoice: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: RADII.field, borderWidth: 1.5, borderColor: c.border },
+    avatarChoiceOn: { borderColor: c.primary },
+    photoRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 },
+    photoButtons: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    photoBadge: { position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: c.card, backgroundColor: c.primaryFill },
+    cropStage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 16 },
+    cropFrame: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.raised },
+    cropTools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8 },
+    cropZoom: { minWidth: 38, textAlign: 'center', fontSize: 14, fontWeight: '700', color: c.text },
+    cropFooter: { paddingHorizontal: 16 },
 
     // Home
     heroValue: { fontSize: 34, fontWeight: '800', marginVertical: 2, color: c.text },
@@ -678,19 +708,75 @@ function createStyles(c: ThemeColors) {
     homeLineText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
     homeLineEnd: { alignItems: 'flex-end', gap: 4 },
 
-    // Bottom tabs
-    navBar: {
-      flexDirection: 'row',
-      paddingTop: 6,
-      paddingBottom: 6,
-      paddingHorizontal: 8,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
-      backgroundColor: c.surface,
+    // Bottom buttons: search on the left, the assistant in the centre, the menu on the right
+    cornerLayer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none', overflow: 'hidden', zIndex: 998, elevation: 19 },
+    fanScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+    searchButton: {
+      position: 'absolute',
+      left: 14,
+      width: CORNER_BUTTON,
+      height: CORNER_BUTTON,
+      borderRadius: CORNER_BUTTON / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: c.inputBorder,
+      backgroundColor: c.surfaceElevated,
+      ...shadow(isDark, 12, 0.2, 22, 8),
     },
-    navTab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-    navLabel: { fontSize: 11.5, fontWeight: '600', marginTop: 3, color: c.textSecondary },
-    navLabelActive: { fontWeight: '800', color: c.primary },
+    assistantButton: {
+      position: 'absolute',
+      left: '50%',
+      marginLeft: -CORNER_BUTTON / 2,
+      width: CORNER_BUTTON,
+      height: CORNER_BUTTON,
+      borderRadius: CORNER_BUTTON / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: c.primary,
+      backgroundColor: c.surfaceElevated,
+      ...shadow(isDark, 12, 0.2, 22, 8),
+    },
+    menuButton: {
+      position: 'absolute',
+      right: 14,
+      width: CORNER_BUTTON,
+      height: CORNER_BUTTON,
+      borderRadius: CORNER_BUTTON / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.primaryFill,
+      ...shadow(isDark, 12, 0.2, 22, 8),
+    },
+    // Holding the assistant button to speak
+    voiceLayer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
+    voiceScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+    voiceCard: { position: 'absolute', left: 16, right: 16, padding: 20, gap: 12, alignItems: 'center', borderRadius: RADII.card, backgroundColor: c.surface },
+    voiceText: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center', color: c.text },
+    voiceHint: { fontSize: 13, color: c.textSecondary },
+    voicePulse: {
+      position: 'absolute',
+      left: '50%',
+      marginLeft: -CORNER_BUTTON / 2,
+      width: CORNER_BUTTON,
+      height: CORNER_BUTTON,
+      borderRadius: CORNER_BUTTON / 2,
+      backgroundColor: c.primary,
+    },
+    assistantButtonOn: { backgroundColor: c.primaryFill },
+
+    // The two layers behind the menu items
+    fanDisc: { position: 'absolute', borderWidth: 1, borderColor: c.border },
+    fanDiscInner: { backgroundColor: c.surfaceElevated },
+    fanDiscOuter: { backgroundColor: c.surface },
+    // An icon with its name below
+    fanItem: { position: 'absolute', right: FAN.pivot - FAN.item / 2, width: FAN.item, height: FAN.item },
+    fanItemTouch: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+    fanIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLight },
+    fanIconActive: { backgroundColor: c.primaryFill },
+    fanLabel: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: c.text },
+    fanLabelActive: { color: c.primary },
 
     // Roster day stepper
     dayStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -706,7 +792,32 @@ function createStyles(c: ThemeColors) {
 export const animated = {
   fade: (opacity: Animated.Value) => ({ opacity }),
   grow: (scale: Animated.Value) => ({ transform: [{ scale }] }),
+  /** A ring that grows out of the assistant button and fades */
+  pulse: (progress: Animated.Value) => ({
+    opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
+    transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 2.1] }) }],
+  }),
   slideUp: (translateY: Animated.Value) => ({ transform: [{ translateY }] }),
+  /** Moves a menu item out from the button to its place: ring 0 is the inner one, angle 0 is level with the button. */
+  fanOut: (progress: Animated.Value, ring: number, angle: number) => {
+    const steps = { inputRange: [ring * 0.3, 0.7 + ring * 0.3], extrapolate: 'clamp' as const };
+    const radians = (angle * Math.PI) / 180;
+    return {
+      opacity: progress.interpolate({ ...steps, outputRange: [0, 1] }),
+      transform: [
+        { translateX: progress.interpolate({ ...steps, outputRange: [0, -Math.cos(radians) * FAN.rings[ring]] }) },
+        { translateY: progress.interpolate({ ...steps, outputRange: [0, -Math.sin(radians) * FAN.rings[ring]] }) },
+        { scale: progress.interpolate({ ...steps, outputRange: [0.4, 1] }) },
+      ],
+    };
+  },
+  fanDiscOut: (progress: Animated.Value, ring: number) => {
+    const steps = { inputRange: [ring * 0.3, 0.7 + ring * 0.3], extrapolate: 'clamp' as const };
+    return {
+      opacity: progress.interpolate({ ...steps, outputRange: [0, 1] }),
+      transform: [{ scale: progress.interpolate({ ...steps, outputRange: [0.2, 1] }) }],
+    };
+  },
 };
 
 /** Styles worked out from a number or colour while the app runs. */
@@ -717,7 +828,16 @@ export const computed = {
   flex: (flex: number): ViewStyle => ({ flex }),
   padTop: (paddingTop: number): ViewStyle => ({ paddingTop }),
   padBottom: (paddingBottom: number): ViewStyle => ({ paddingBottom }),
+  bottom: (bottom: number): ViewStyle => ({ bottom }),
+  /** A menu layer, centred on the menu button. `bottom` is where the button starts. */
+  fanDisc: (ring: number, bottom: number): ViewStyle => {
+    const radius = FAN.rings[ring] + FAN.edge;
+    return { width: radius * 2, height: radius * 2, borderRadius: radius, right: FAN.pivot - radius, bottom: bottom + CORNER_BUTTON / 2 - radius };
+  },
+  /** A menu item before it moves out, centred on the menu button. */
+  fanItem: (bottom: number): ViewStyle => ({ bottom: bottom + (CORNER_BUTTON - FAN.item) / 2 }),
   marginLeft: (marginLeft: number): ViewStyle => ({ marginLeft }),
+  box: (left: number, top: number, width: number, height: number): ImageStyle => ({ position: 'absolute', left, top, width, height }),
   fill: (backgroundColor: string): ViewStyle => ({ backgroundColor }),
 };
 

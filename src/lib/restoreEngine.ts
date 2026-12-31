@@ -2,7 +2,7 @@ import type * as SQLite from 'expo-sqlite';
 import { runDataFixes } from './dataFixes';
 
 // Parents before children
-const TABLES = [
+export const TABLES = [
   'app_config',
   'items',
   'bill_of_materials',
@@ -20,7 +20,7 @@ const TABLES = [
 ];
 
 // These belong to this phone, not to the backup
-const KEEP_CONFIG = ['local_account', 'auth_session', 'last_backup_timestamp', 'legacy_migrated'];
+export const KEEP_CONFIG = ['local_account', 'auth_session', 'last_backup_timestamp', 'legacy_migrated'];
 
 /**
  * Replaces all store data with the contents of a backup file.

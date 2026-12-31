@@ -1,3 +1,5 @@
+import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
+import { addPracticeHistory } from '../devTools/practiceData';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { TaxSplit } from './taxEngine';
 import { resolveAtomicBOM, checkProductionFeasibility } from './bomEngine';
@@ -224,19 +226,22 @@ interface AppContextType {
   
   // Auth State & Handlers
   isAuthenticated: boolean;
-  userSession: { name: string; email: string; role: string } | null;
+  userSession: UserSession | null;
   login: (email: string, password: string) => Promise<void>;
   /** These three return the recovery code to show the owner once */
   resetPassword: (email: string, recoveryCode: string, newPassword: string) => Promise<string>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<string>;
   logout: () => Promise<void>;
+  /** Enters without a password. Only in development and preview builds. */
+  startTestSession: () => Promise<void>;
   signup: (email: string, name: string, storeName: string, password: string) => Promise<string>;
-  updateUserDetails: (details: { name: string; role: string }) => Promise<void>;
+  updateUserDetails: (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => Promise<void>;
   
   // Theme & Model
   setThemeMode: (mode: ThemeMode) => Promise<void>;
   setBusinessType: (type: BusinessTypeId) => Promise<void>;
-  loadSampleDataForModel: (modelId: BusinessTypeId) => Promise<void>;
+  /** Sample products and contacts, with past bills, expenses and staff */
+  loadSampleStore: (modelId: BusinessTypeId) => Promise<void>;
   clearAllData: () => Promise<void>;
 
   // Feature Flags
@@ -268,8 +273,16 @@ interface AppContextType {
   updatePrinterConfig: (config: Partial<PrinterConfig>) => Promise<void>;
 }
 
-/** Register has no bottom tab: it opens from Home and More */
-export type PrimaryTab = 'Home' | 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
+export interface UserSession {
+  name: string;
+  email: string;
+  role: string;
+  /** Profile photo, or the id of a ready-made picture */
+  avatar?: string;
+}
+
+/** The pages in the corner menu */
+export type PrimaryTab = 'Home' | 'POS' | 'Inventory' | 'Khata' | 'Register' | 'Payroll' | 'Accounting' | 'Analytics';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -327,7 +340,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
   const [printerConfig, setPrinterConfigState] = useState<PrinterConfig>(DEFAULT_PRINTER_CONFIG);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [userSession, setUserSession] = useState<{ name: string; email: string; role: string } | null>(null);
+  const [userSession, setUserSession] = useState<UserSession | null>(null);
   const [activeTab, setActiveTab] = useState<PrimaryTab>('Home');
   const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
   const [language, setLanguageState] = useState<AppLanguage>('en_simple');
@@ -752,7 +765,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const colors = getThemeColors(themeMode);
 
   // Authentication Handlers
-  const startSession = async (session: { name: string; email: string; role: string }) => {
+  const startSession = async (session: UserSession) => {
     await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
     setUserSession(session);
     setIsAuthenticated(true);
@@ -767,7 +780,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw new Error('The email or password is not correct.');
     }
     await logAuditEvent('USER_LOGIN', { email });
-    await startSession({ name: account.name, email: account.email, role: account.role });
+    await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
   };
 
   const resetPassword = async (email: string, recoveryCode: string, newPassword: string) => {
@@ -777,7 +790,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const newCode = await saveLocalAccount(account, newPassword);
     await logAuditEvent('PASSWORD_RESET', { email });
-    await startSession({ name: account.name, email: account.email, role: account.role });
+    await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
     return newCode;
   };
 
@@ -792,10 +805,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newCode;
   };
 
-  const updateUserDetails = async (details: { name: string; role: string }) => {
+  const updateUserDetails = async (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => {
     if (!userSession) return;
     const session = { ...userSession, ...details };
     await updateLocalAccountDetails(details);
+    if (TEST_TOOLS_ALLOWED && !(await getLocalAccount())) await setConfigValue('test_user', JSON.stringify(session));
     await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
     setUserSession(session);
   };
@@ -821,6 +835,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await logAuditEvent('USER_SIGNUP', { email, storeName });
     await startSession(session);
     return recoveryCode;
+  };
+
+  const startTestSession = async () => {
+    if (!TEST_TOOLS_ALLOWED) return;
+    // An empty phone gets a sample store. Existing data is never replaced.
+    const isEmpty = [products, customers, suppliers, invoices].every((list) => list.length === 0);
+    if (isEmpty) {
+      if (!businessProfile.tradeName) await updateBusinessProfile({ tradeName: 'Test Store' });
+      await loadSampleStore('retail-wholesale');
+    }
+    // The test user has no account, so its name and photo are kept on their own
+    const savedTester = await getConfigValue('test_user');
+    const account: UserSession | null = (await getLocalAccount()) || (savedTester ? JSON.parse(savedTester) : null);
+    await startSession({
+      name: account?.name || 'Test User',
+      email: account?.email || 'test@optistore.local',
+      role: account?.role || 'Store Owner & Administrator',
+      avatar: account?.avatar,
+    });
   };
 
   const setThemeMode = async (mode: ThemeMode) => {
@@ -915,6 +948,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await logAuditEvent('SAMPLE_DATA_LOADED', { modelId });
     });
 
+    await reloadFromDatabase();
+  };
+
+  const loadSampleStore = async (modelId: BusinessTypeId) => {
+    await loadSampleDataForModel(modelId);
+    await addPracticeHistory(await getDatabase());
     await reloadFromDatabase();
   };
 
@@ -1679,7 +1718,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         signup,
         setThemeMode,
         setBusinessType,
-        loadSampleDataForModel,
+        loadSampleStore,
+        startTestSession,
         clearAllData,
         toggleFeatureFlag,
         language,

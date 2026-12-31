@@ -8,7 +8,7 @@ import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type Pending
 import type { PrimaryTab, Product } from './store';
 
 export type AssistantAction =
-  | { label: string; type: 'tab'; tab: PrimaryTab; subRoute?: 'Accounting' | 'Analytics' }
+  | { label: string; type: 'tab'; tab: PrimaryTab }
   | { label: string; type: 'account'; page: 'backup' }
   | { label: string; type: 'remind'; name: string; phone: string; amountRupees: number }
   | { label: string; type: 'share'; text: string }
@@ -77,7 +77,7 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
 
 const UNSUPPORTED_PERIOD: AssistantAnswer = {
   text: 'I can only look up today, yesterday, this or last week, this or last month, the last few days (such as "last 7 days") or this year. For other dates, open Business Analytics.',
-  actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Hub', subRoute: 'Analytics' }],
+  actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
 };
 
 const list = (rows: string[], max = 5) =>
@@ -343,7 +343,7 @@ export async function answerQuestion(
     const period = parsePeriod(q, 'month');
     if (!period) return UNSUPPORTED_PERIOD;
     const range = [period.start, period.end];
-    const actions: AssistantAction[] = [{ label: 'Open Accounting', type: 'tab', tab: 'Hub', subRoute: 'Accounting' }];
+    const actions: AssistantAction[] = [{ label: 'Open Accounting', type: 'tab', tab: 'Accounting' }];
     const spent = await db.getFirstAsync<{ expenses: number; salaries: number }>(
       `SELECT COALESCE(SUM(CASE WHEN account_category = 'EXPENSE' THEN amount END), 0) AS expenses,
               COALESCE(SUM(CASE WHEN account_category = 'SALARY' THEN amount END), 0) AS salaries
@@ -410,7 +410,7 @@ export async function answerQuestion(
         ? `Top sellers ${period.label}:\n${list(rows.map((r) => `${r.name}: ${r.qty} sold`), limit)}`
         : `No sales recorded ${period.label}.`,
       source: 'completed bills',
-      actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Hub', subRoute: 'Analytics' }],
+      actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
     };
   }
 
@@ -444,7 +444,7 @@ export async function answerQuestion(
         `• Cash: ${rupees(row.cash)}\n• UPI: ${rupees(row.upi)}\n• On udhar: ${rupees(row.khata)}\n\n` +
         'This counts bills only, not old udhar paid back.',
       source: 'completed bills',
-      actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Hub', subRoute: 'Analytics' }],
+      actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
     };
   }
 

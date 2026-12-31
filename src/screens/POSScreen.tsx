@@ -13,9 +13,11 @@ interface POSScreenProps {
   /** Opened from a Home button or an alert */
   startOn?: POSSegment;
   onStarted?: () => void;
+  /** Height of the Charge bar, so the corner buttons can sit above it */
+  onFooterHeight: (height: number) => void;
 }
 
-export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
+export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFooterHeight }) => {
   const { colors, invoices } = useAppStore();
   const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
@@ -86,7 +88,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
       {/* Render Active Subpage Viewport */}
       <View style={s.fill}>
         {activeSegment === 'billing' ? (
-          <BillingScreen />
+          <BillingScreen onFooterHeight={onFooterHeight} />
         ) : (
           <InvoicesScreen onNewBill={() => setActiveSegment('billing')} />
         )}

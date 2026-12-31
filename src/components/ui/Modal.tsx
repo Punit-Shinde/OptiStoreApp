@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { IconifyIcon } from './IconifyIcon';
 import { animated, computed, HIT_SLOP } from '../../styles/global';
+import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { useStyles } from '../../styles/useStyles';
 
 export interface ModalProps {
@@ -28,6 +29,8 @@ export interface ModalProps {
   footer?: React.ReactNode;
   /** Fills most of the screen whatever the content height */
   tall?: boolean;
+  /** Fills the whole screen */
+  fullScreen?: boolean;
   /** Set false when the child manages its own scrolling/flex layout */
   scrollable?: boolean;
   scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
@@ -42,6 +45,7 @@ export const Modal: React.FC<ModalProps> = ({
   headerActions,
   footer,
   tall = false,
+  fullScreen = false,
   scrollable = true,
   scrollRef,
   onContentSizeChange,
@@ -49,6 +53,9 @@ export const Modal: React.FC<ModalProps> = ({
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  // Android does not shrink a full screen modal for the keyboard, so make room for it here
+  const keyboard = useKeyboardHeight();
+  const lift = fullScreen && Platform.OS === 'android' ? keyboard : 0;
   const [rendered, setRendered] = useState(visible);
   const slideY = useRef(new Animated.Value(visible ? height : 0)).current;
   const visibleRef = useRef(visible);
@@ -98,7 +105,9 @@ export const Modal: React.FC<ModalProps> = ({
           style={[
             s.sheet,
             tall && s.sheetTall,
-            computed.padBottom(Math.max(insets.bottom, 12)),
+            fullScreen && s.sheetFull,
+            fullScreen && computed.padTop(insets.top),
+            computed.padBottom(lift ? lift + 8 : Math.max(insets.bottom, 12)),
             animated.slideUp(slideY),
           ]}
         >
@@ -120,7 +129,7 @@ export const Modal: React.FC<ModalProps> = ({
             <ScrollView
               ref={scrollRef}
               onContentSizeChange={onContentSizeChange}
-              style={[s.sheetBody, tall && s.fill]}
+              style={[s.sheetBody, (tall || fullScreen) && s.fill]}
               contentContainerStyle={s.sheetBodyContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"

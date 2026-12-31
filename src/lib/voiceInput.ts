@@ -12,8 +12,8 @@ const LOCALE = 'en-IN';
 
 const MESSAGES: Record<string, string> = {
   'not-allowed': 'Allow the microphone for OptiStore in your phone settings to use voice.',
-  'no-speech': 'I did not hear anything. Tap the mic and try again.',
-  'speech-timeout': 'I did not hear anything. Tap the mic and try again.',
+  'no-speech': 'I did not hear anything. Please try again.',
+  'speech-timeout': 'I did not hear anything. Please try again.',
   network: 'Voice needs internet on this phone. You can type instead.',
   'audio-capture': 'The microphone is busy in another app.',
   busy: 'The microphone is busy. Please try again in a moment.',
@@ -69,13 +69,16 @@ export function spokenNumbersToDigits(text: string): string {
   return out.join(' ');
 }
 
-/** Turns speech into text for one message box. The text is never sent on its own. */
-export function useVoiceInput(onText: (text: string) => void) {
+/** Turns speech into text. `onDone` runs when the speaker is finished, not after a cancel or an error. */
+export function useVoiceInput(onText: (text: string) => void, onDone?: () => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
   const endSession = useRef<(() => void) | null>(null);
   const latestOnText = useRef(onText);
   latestOnText.current = onText;
+  const latestOnDone = useRef(onDone);
+  latestOnDone.current = onDone;
+  const started = useRef(false);
 
   /** Ends listening at once. Words still on the way are dropped. */
   const cancel = useCallback(() => {
@@ -84,6 +87,11 @@ export function useVoiceInput(onText: (text: string) => void) {
     Speech?.abort();
   }, []);
   useEffect(() => cancel, [cancel]);
+
+  /** Stops the microphone; the last words still arrive. Does nothing while it is still starting. */
+  const finish = () => {
+    if (endSession.current && started.current) Speech?.stop();
+  };
 
   const toggle = async (textBefore: string) => {
     if (endSession.current) {
@@ -100,6 +108,7 @@ export function useVoiceInput(onText: (text: string) => void) {
     let ended = false;
     const end = () => {
       ended = true;
+      started.current = false;
       subs.forEach((s) => s.remove());
       endSession.current = null;
       setListening(false);
@@ -130,9 +139,13 @@ export function useVoiceInput(onText: (text: string) => void) {
           end();
           if (e.error !== 'aborted') setError(MESSAGES[e.error] || 'Voice did not work. Please try again or type instead.');
         }),
-        speech.addListener('end', end)
+        speech.addListener('end', () => {
+          end();
+          latestOnDone.current?.();
+        })
       );
       speech.start({ lang: LOCALE, interimResults: true, continuous: false });
+      started.current = true;
     } catch (err) {
       console.warn('[VoiceInput] Could not start:', err);
       end();
@@ -140,5 +153,5 @@ export function useVoiceInput(onText: (text: string) => void) {
     }
   };
 
-  return { listening, error, toggle, cancel, clearError: () => setError('') };
+  return { listening, error, toggle, finish, cancel, clearError: () => setError('') };
 }

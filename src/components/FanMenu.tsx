@@ -1,0 +1,208 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, TouchableOpacity, Vibration, View } from 'react-native';
+import { Text } from './ui/Text';
+import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
+import { VoiceOverlay } from './VoiceOverlay';
+import { useVoiceInput } from '../lib/voiceInput';
+import { animated, computed } from '../styles/global';
+import { useStyles } from '../styles/useStyles';
+
+export interface FanMenuItem {
+  id: string;
+  label: string;
+  icon: IconifyName;
+  active: boolean;
+  onPress: () => void;
+}
+
+interface Props {
+  /** In order of use: the first ones go on the inner ring, nearest the thumb */
+  items: FanMenuItem[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSearch: () => void;
+  /** `spoken` is what was said while the button was held */
+  onAssistant: (spoken?: string) => void;
+  /** Space below the buttons */
+  bottom: number;
+  /** The first-time guide shows the buttons without letting them be tapped */
+  locked?: boolean;
+}
+
+/** The three bottom buttons: search on the left, the assistant in the centre, and the menu that opens in two rings on the right. */
+export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, onAssistant, bottom, locked = false }) => {
+  const { s, colors } = useStyles();
+  const progress = useRef(new Animated.Value(0)).current;
+  const [rendered, setRendered] = useState(false);
+  const reduceMotion = useRef(false);
+
+  // Hold the assistant button to speak
+  const [held, setHeld] = useState(false);
+  const [heard, setHeard] = useState('');
+  const [nothingHeard, setNothingHeard] = useState(false);
+  const words = useRef('');
+  const voice = useVoiceInput(
+    (text) => {
+      words.current = text;
+      setHeard(text);
+    },
+    () => (words.current ? onAssistant(words.current) : setNothingHeard(true))
+  );
+  const voiceError = voice.error || (nothingHeard ? 'I did not hear anything. Please try again.' : '');
+  const speaking = voice.listening || !!voiceError;
+  const startSpeaking = () => {
+    if (voice.listening) return;
+    words.current = '';
+    setHeard('');
+    setNothingHeard(false);
+    setHeld(true);
+    Vibration.vibrate(25);
+    voice.toggle('');
+  };
+  const stopSpeaking = () => {
+    if (!held) return;
+    setHeld(false);
+    voice.finish();
+  };
+  const closeVoice = () => {
+    setHeld(false);
+    setNothingHeard(false);
+    voice.cancel();
+    voice.clearError();
+  };
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduce) => {
+        reduceMotion.current = reduce;
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (open) setRendered(true);
+    const animation = Animated.timing(progress, {
+      toValue: open ? 1 : 0,
+      duration: reduceMotion.current ? 0 : open ? 320 : 180,
+      easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished && !open) setRendered(false);
+    });
+    return () => animation.stop();
+  }, [open]);
+
+  const innerCount = items.length > 5 ? 3 : 2;
+  const rings = [items.slice(0, innerCount), items.slice(innerCount)];
+
+  return (
+    <View style={[s.cornerLayer, locked && s.noTouch]}>
+      {rendered && (
+        <Animated.View style={[s.fanScrim, animated.fade(progress)]}>
+          <Pressable style={s.fill} onPress={() => onOpenChange(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+        </Animated.View>
+      )}
+
+      {rendered &&
+        [1, 0].map((ring) => (
+          <Animated.View
+            key={ring}
+            style={[s.fanDisc, ring ? s.fanDiscOuter : s.fanDiscInner, computed.fanDisc(ring, bottom), animated.fanDiscOut(progress, ring)]}
+          />
+        ))}
+
+      {rendered &&
+        rings.map((ringItems, ring) =>
+          ringItems.map((item, i) => (
+            <Animated.View
+              key={item.id}
+              style={[s.fanItem, computed.fanItem(bottom), animated.fanOut(progress, ring, ringItems.length > 1 ? (90 * i) / (ringItems.length - 1) : 45)]}
+            >
+              <TouchableOpacity
+                style={s.fanItemTouch}
+                activeOpacity={0.7}
+                disabled={!open}
+                onPress={() => {
+                  onOpenChange(false);
+                  item.onPress();
+                }}
+                accessibilityRole="menuitem"
+                accessibilityLabel={item.label}
+                accessibilityState={{ selected: item.active }}
+              >
+                <View style={[s.fanIcon, item.active && s.fanIconActive]}>
+                  <IconifyIcon name={item.icon} size={21} color={item.active ? colors.onPrimary : colors.primary} />
+                </View>
+                <Text style={[s.fanLabel, item.active && s.fanLabelActive]} numberOfLines={1}>{item.label}</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          ))
+        )}
+
+      {speaking && (
+        <VoiceOverlay
+          listening={voice.listening}
+          held={held}
+          heard={heard}
+          error={voiceError}
+          bottom={bottom}
+          onCancel={closeVoice}
+          onType={() => {
+            closeVoice();
+            onAssistant();
+          }}
+        />
+      )}
+
+      {!open && !speaking && (
+        <TouchableOpacity
+          style={[s.searchButton, computed.bottom(bottom)]}
+          activeOpacity={0.85}
+          onPress={onSearch}
+          accessibilityRole="button"
+          accessibilityLabel="Search app"
+        >
+          <IconifyIcon name="lucide:search" size={22} color={colors.text} />
+        </TouchableOpacity>
+      )}
+
+      {!open && (
+        <TouchableOpacity
+          style={[s.assistantButton, voice.listening && s.assistantButtonOn, computed.bottom(bottom)]}
+          activeOpacity={0.85}
+          onPress={() => {
+            // A tap while listening means "I am done"
+            if (voice.listening) return voice.finish();
+            closeVoice();
+            onAssistant();
+          }}
+          onLongPress={startSpeaking}
+          delayLongPress={300}
+          onPressOut={stopSpeaking}
+          pressRetentionOffset={400}
+          accessibilityRole="button"
+          accessibilityLabel="Store Assistant"
+          accessibilityHint="Hold to speak"
+        >
+          <IconifyIcon
+            name={voice.listening ? 'lucide:mic' : 'lucide:sparkles'}
+            size={24}
+            color={voice.listening ? colors.onPrimary : colors.primary}
+          />
+        </TouchableOpacity>
+      )}
+
+      {!speaking && <TouchableOpacity
+        style={[s.menuButton, computed.bottom(bottom)]}
+        activeOpacity={0.85}
+        onPress={() => onOpenChange(!open)}
+        accessibilityRole="button"
+        accessibilityLabel={open ? 'Close menu' : 'Menu'}
+        accessibilityState={{ expanded: open }}
+      >
+        <IconifyIcon name={open ? 'lucide:x' : 'lucide:menu'} size={24} color={colors.onPrimary} />
+      </TouchableOpacity>}
+    </View>
+  );
+};

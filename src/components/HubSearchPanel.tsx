@@ -10,9 +10,9 @@ import { Text, TextInput } from './ui/Text';
 import { animated, computed, HIT_SLOP, type ThemeColors } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Badge } from './ui/Badge';
-import { type PrimaryTab, type HubSubRoute } from '../navigation/AppNavigator';
 import type { AccountPage } from '../screens/account/AccountScreen';
-import { useAppStore } from '../lib/store';
+import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
+import { useAppStore, type PrimaryTab } from '../lib/store';
 import { useStyles } from '../styles/useStyles';
 import { hubSearchPanelStyles as styles } from '../styles/screens';
 
@@ -34,7 +34,7 @@ interface HubSearchPanelProps {
   setIsSearchActive: (active: boolean) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  onNavigateTab: (tab: PrimaryTab, subRoute?: HubSubRoute | null) => void;
+  onNavigateTab: (tab: PrimaryTab) => void;
   onOpenAccount: (page: AccountPage) => void;
   onLogout: () => void;
   colors: ThemeColors;
@@ -91,7 +91,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         icon: 'lucide:user-plus',
         keywords: ['staff', 'employee', 'worker', 'salary', 'payroll', 'hire', 'add staff', 'new staff', 'wage', 'team', 'member'],
         isPopular: true,
-        action: () => onNavigateTab('Hub', 'Payroll'),
+        action: () => onNavigateTab('Payroll'),
       },
       {
         id: 'staff-attendance',
@@ -102,7 +102,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         icon: 'lucide:check-square',
         keywords: ['attendance', 'present', 'absent', 'half day', 'punch', 'muster', 'daily attendance', 'roster'],
         isPopular: true,
-        action: () => onNavigateTab('Hub', 'Payroll'),
+        action: () => onNavigateTab('Payroll'),
       },
       {
         id: 'staff-advance',
@@ -112,7 +112,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         desc: 'Record cash advances and deductions from upcoming payroll',
         icon: 'lucide:banknote',
         keywords: ['advance', 'loan', 'salary advance', 'payout', 'deduction', 'cash advance'],
-        action: () => onNavigateTab('Hub', 'Payroll'),
+        action: () => onNavigateTab('Payroll'),
       },
       {
         id: 'staff-directory',
@@ -122,7 +122,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         desc: 'View all staff profiles, monthly totals, and contact cards',
         icon: 'lucide:users',
         keywords: ['staff list', 'directory', 'wages', 'employees', 'payroll list'],
-        action: () => onNavigateTab('Hub', 'Payroll'),
+        action: () => onNavigateTab('Payroll'),
       },
 
       // 2. Inventory & Stock Control
@@ -290,7 +290,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         icon: 'lucide:calculator',
         keywords: ['pnl', 'profit', 'loss', 'revenue', 'margins', 'gross profit', 'net income', 'financial report'],
         isPopular: true,
-        action: () => onNavigateTab('Hub', 'Accounting'),
+        action: () => onNavigateTab('Accounting'),
       },
       {
         id: 'acc-expense',
@@ -301,7 +301,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         icon: 'lucide:file-text',
         keywords: ['add expense', 'expense voucher', 'operating cost', 'rent', 'electricity', 'freight', 'overhead'],
         isPopular: true,
-        action: () => onNavigateTab('Hub', 'Accounting'),
+        action: () => onNavigateTab('Accounting'),
       },
 
       // 7. Account and settings
@@ -392,13 +392,28 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       {
         id: 'settings-clear-storage',
         category: 'Settings',
-        title: 'Sample Data and Delete All Data',
+        title: 'Delete All Data',
         breadcrumb: 'Account > Backup > Advanced',
-        desc: 'Load sample data, or remove everything from this phone',
+        desc: 'Remove all store records from this phone',
         icon: 'lucide:trash-2',
-        keywords: ['clear storage', 'reset', 'sample data', 'demo data', 'wipe data', 'delete all', 'factory reset'],
+        keywords: ['clear storage', 'reset', 'wipe data', 'delete all', 'factory reset'],
         action: () => onOpenAccount('backup'),
       },
+
+      ...(TEST_TOOLS_ALLOWED
+        ? [
+            {
+              id: 'settings-testing',
+              category: 'Settings' as const,
+              title: 'Testing',
+              breadcrumb: 'Account > Testing',
+              desc: 'Sample store, saved copy, test date and erase everything',
+              icon: 'lucide:check-square' as const,
+              keywords: ['test', 'demo', 'dev', 'developer', 'sample data', 'fake date', 'erase'],
+              action: () => onOpenAccount('testing'),
+            },
+          ]
+        : []),
 
       // 8. Analytics & Reports
       {
@@ -410,7 +425,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         icon: 'lucide:bar-chart-2',
         keywords: ['analytics', 'top products', 'best sellers', 'sales report', 'performance', 'charts', 'revenue'],
         isPopular: true,
-        action: () => onNavigateTab('Hub', 'Analytics'),
+        action: () => onNavigateTab('Analytics'),
       },
 
       // 10. User Security & Subscriptions

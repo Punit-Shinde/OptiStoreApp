@@ -16,6 +16,7 @@ import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
+import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { showRecoveryCode } from '../lib/recoveryCodeAlert';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { OnboardingSlideHero } from '../components/Illustrations';
@@ -47,7 +48,7 @@ const SLIDES = [
 ];
 
 export const LoginScreen: React.FC = () => {
-  const { colors, login, signup, resetPassword } = useAppStore();
+  const { colors, login, signup, resetPassword, startTestSession } = useAppStore();
   const { s } = useStyles();
   const { width } = useWindowDimensions();
   const [activeSlide, setActiveSlide] = useState(0);
@@ -113,6 +114,18 @@ export const LoginScreen: React.FC = () => {
     } catch (err: any) {
       setFormError(err?.message || 'Something went wrong. Please try again.');
     } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const skipLogin = async () => {
+    if (isBusy) return;
+    setIsBusy(true);
+    try {
+      await startTestSession();
+    } catch (err: any) {
+      console.warn('[LoginScreen] Could not skip login:', err);
+      Alert.alert('Could Not Skip Login', err?.message || 'Please try again.');
       setIsBusy(false);
     }
   };
@@ -217,6 +230,10 @@ export const LoginScreen: React.FC = () => {
               Log In
             </Text>
           </TouchableOpacity>
+
+          {TEST_TOOLS_ALLOWED && (
+            <Button title={isBusy ? 'Opening...' : 'Skip Login (Testing)'} variant="outline" disabled={isBusy} onPress={skipLogin} style={s.testButton} />
+          )}
 
           <Text style={[styles.trustText, s.textMuted]}>
             Works without internet • Your data is saved on this phone

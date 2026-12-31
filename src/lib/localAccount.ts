@@ -6,6 +6,8 @@ interface LocalAccount {
   email: string;
   name: string;
   role: string;
+  /** Profile photo, or the id of a ready-made picture */
+  avatar?: string;
   salt: string;
   passwordHash: string;
   recoveryHash: string;
@@ -38,7 +40,7 @@ export async function getLocalAccount(): Promise<LocalAccount | null> {
 
 /** Saves the account with a new password and returns the recovery code to show once. */
 export async function saveLocalAccount(
-  who: { email: string; name: string; role: string },
+  who: { email: string; name: string; role: string; avatar?: string },
   password: string
 ): Promise<string> {
   if (password.length < MIN_PASSWORD_LENGTH) {
@@ -50,6 +52,7 @@ export async function saveLocalAccount(
     email: who.email.trim(),
     name: who.name,
     role: who.role,
+    avatar: who.avatar,
     salt,
     passwordHash: await hash(password, salt),
     recoveryHash: await hash(cleanCode(recoveryCode), salt),
@@ -58,7 +61,7 @@ export async function saveLocalAccount(
   return recoveryCode;
 }
 
-export async function updateLocalAccountDetails(details: { name: string; role: string }): Promise<void> {
+export async function updateLocalAccountDetails(details: { name: string; role: string; avatar?: string }): Promise<void> {
   const account = await getLocalAccount();
   if (account) await setConfigValue(KEY, JSON.stringify({ ...account, ...details }));
 }

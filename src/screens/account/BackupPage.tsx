@@ -15,7 +15,6 @@ import {
   restoreFromPickedFile,
   restoreLatestCloudBackup,
 } from '../../lib/backupEngine';
-import { BUSINESS_CONFIGS } from '../../lib/businessConfig';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { getDatabase } from '../../lib/db';
 import { useAppStore } from '../../lib/store';
@@ -30,7 +29,7 @@ export function backupStatus({ hoursElapsed }: BackupHealthResult): string {
 }
 
 export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () => void }> = ({ health, onChanged }) => {
-  const { businessType, clearAllData, loadSampleDataForModel, reloadFromDatabase } = useAppStore();
+  const { clearAllData, reloadFromDatabase } = useAppStore();
   const { s, colors } = useStyles();
   const [googleEmail, setGoogleEmail] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -90,18 +89,6 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
         })
     );
 
-  const loadSample = () =>
-    confirmed(
-      'Load Sample Data?',
-      'This replaces your products, customers, suppliers, bills and Khata with sample data. It cannot be undone.',
-      'Load Sample Data',
-      () =>
-        run('Sample Data Not Loaded', 'Nothing was changed.', async () => {
-          await loadSampleDataForModel(businessType);
-          Alert.alert('Sample Data Loaded', `Sample data for ${BUSINESS_CONFIGS[businessType].title} is ready.`);
-        })
-    );
-
   const closeClear = () => {
     setClearVisible(false);
     setTyped('');
@@ -136,7 +123,6 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
           <Button title="Restore From File" variant="outline" disabled={isBusy} onPress={() => restore('file')} style={s.mb10} />
         </MoreOptions>
         <MoreOptions title="Advanced">
-          <Button title="Load Sample Data" variant="outline" disabled={isBusy} onPress={loadSample} style={s.mb10} />
           <Button title="Delete All Data" variant="outline" textStyle={s.textDanger} disabled={isBusy} onPress={() => setClearVisible(true)} />
         </MoreOptions>
       </Card>

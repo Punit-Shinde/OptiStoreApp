@@ -7,7 +7,9 @@ export interface Translations {
     inventory: string;
     register: string;
     khata: string;
-    hub: string;
+    staff: string;
+    accounts: string;
+    reports: string;
   };
   pos: {
     searchPlaceholder: string;
@@ -80,7 +82,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       inventory: 'Stock',
       register: 'Register',
       khata: 'Khata',
-      hub: 'More',
+      staff: 'Staff',
+      accounts: 'Accounts',
+      reports: 'Reports',
     },
     pos: {
       searchPlaceholder: 'Search products, scan barcode...',
@@ -152,7 +156,9 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       inventory: 'Stock (Inventory)',
       register: 'Galla (Register)',
       khata: 'Khata (CRM)',
-      hub: 'More',
+      staff: 'Staff',
+      accounts: 'Hisab (Accounts)',
+      reports: 'Reports',
     },
     pos: {
       searchPlaceholder: 'Items khojein, barcode scan karein...',

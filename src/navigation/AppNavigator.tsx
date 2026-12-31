@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   TouchableOpacity,
   StatusBar,
-  ScrollView,
   BackHandler,
   Modal as RNModal,
 } from 'react-native';
@@ -11,7 +10,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text } from '../components/ui/Text';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useAppStore, type PrimaryTab } from '../lib/store';
-import { computed, HIT_SLOP } from '../styles/global';
+import { computed, CORNER_BUTTON } from '../styles/global';
 import { HomeScreen, type HomeAction } from '../screens/HomeScreen';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/InventoryScreen';
@@ -23,26 +22,21 @@ import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { AccountScreen, type AccountPage } from '../screens/account/AccountScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
-import { MenuList, type MenuItem } from '../components/ui/MenuList';
+import { Avatar } from '../components/ui/Avatar';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { AlertsPanel } from '../components/AlertsPanel';
 import { Coachmarks } from '../components/Coachmarks';
+import { FanMenu } from '../components/FanMenu';
 import { StoreAssistant } from '../components/StoreAssistant';
 import { ScanReviewScreen } from '../screens/ScanReviewScreen';
 import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
+import { getShiftedDays } from '../devTools/clock';
 import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
+import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useStyles } from '../styles/useStyles';
 import { appNavigatorStyles as styles } from '../styles/screens';
-
-export type { PrimaryTab };
-
-export type HubSubRoute =
-  | 'Accounting'
-  | 'CashRegister'
-  | 'Payroll'
-  | 'Analytics';
 
 export const AppNavigator: React.FC = () => {
   const {
@@ -67,18 +61,13 @@ export const AppNavigator: React.FC = () => {
   const isDarkMode = colors.statusBarStyle === 'light-content';
 
   // Core Navigation State (Phase 2 Spec)
-  const [activeHubSubRoute, setActiveHubSubRoute] = useState<HubSubRoute | null>(null);
-  // Register has no tab of its own, so Back returns to the tab it was opened from
-  const tabBeforeRegister = useRef<PrimaryTab>('Home');
-  useEffect(() => {
-    if (activeTab !== 'Register') tabBeforeRegister.current = activeTab;
-  }, [activeTab]);
   // What a Home button asked the next screen to open
   const [startWith, setStartWith] = useState<'add-product' | 'scan-bill' | 'invoices' | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountPage, setAccountPage] = useState<AccountPage | null>(null);
 
   const [assistantVisible, setAssistantVisible] = useState<boolean>(false);
+  const [spokenQuestion, setSpokenQuestion] = useState<string>('');
   const [billToReview, setBillToReview] = useState<ScanResult | null>(null);
 
   // Alerts hidden by the user: a low stock item stays hidden until its stock changes
@@ -92,7 +81,9 @@ export const AppNavigator: React.FC = () => {
 
   // First-time guide, shown once and only to stores without any bills
   const [guideVisible, setGuideVisible] = useState<boolean>(false);
-  const [tabBarHeight, setTabBarHeight] = useState<number>(0);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [posFooterHeight, setPosFooterHeight] = useState<number>(0);
+  const keyboardHeight = useKeyboardHeight();
   const finishGuide = () => {
     setGuideVisible(false);
     setActiveTab('Home');
@@ -134,13 +125,13 @@ export const AppNavigator: React.FC = () => {
   };
   useEffect(() => {
     refreshBackupHealth();
-  }, [activeTab, activeHubSubRoute]);
+  }, [activeTab]);
 
   // The next login starts on Home, not on the account page
   useEffect(() => {
     if (isAuthenticated) return;
     setAccountPage(null);
-    setActiveHubSubRoute(null);
+    setMenuOpen(false);
     setActiveTab('Home');
   }, [isAuthenticated]);
 
@@ -152,10 +143,10 @@ export const AppNavigator: React.FC = () => {
     if (activeTab === 'Khata' && !featureFlags.enableKhataCRM) {
       setActiveTab('Home');
     }
-    if (activeHubSubRoute === 'Payroll' && !featureFlags.enableStaffPayroll) {
-      setActiveHubSubRoute(null);
+    if (activeTab === 'Payroll' && !featureFlags.enableStaffPayroll) {
+      setActiveTab('Home');
     }
-  }, [featureFlags, activeTab, activeHubSubRoute]);
+  }, [featureFlags, activeTab]);
 
   // Alerts Calculation (low-stock, pending invoices & backup watchdog)
   const lowStockItems = products.filter(
@@ -178,15 +169,12 @@ export const AppNavigator: React.FC = () => {
     lowStockItems.length + pendingInvoices.length + (showBackupAlert ? 1 : 0);
 
   // Search Navigation Handlers
-  const handleNavigateTab = (tab: PrimaryTab, subRoute?: HubSubRoute | null) => {
+  const handleNavigateTab = (tab: PrimaryTab) => {
     setHubSearchActive(false);
     setHubSearchQuery('');
     setStartWith(null);
     setAccountPage(null);
     setActiveTab(tab);
-    if (subRoute !== undefined) {
-      setActiveHubSubRoute(subRoute);
-    }
   };
 
   const openAccount = (page: AccountPage) => {
@@ -200,6 +188,10 @@ export const AppNavigator: React.FC = () => {
     const onBackPress = () => {
       if (guideVisible) {
         finishGuide();
+        return true;
+      }
+      if (menuOpen) {
+        setMenuOpen(false);
         return true;
       }
       if (assistantVisible) {
@@ -219,14 +211,6 @@ export const AppNavigator: React.FC = () => {
         setAccountPage(accountPage === 'account' ? null : 'account');
         return true;
       }
-      if (activeHubSubRoute !== null) {
-        setActiveHubSubRoute(null);
-        return true;
-      }
-      if (activeTab === 'Register') {
-        setActiveTab(tabBeforeRegister.current);
-        return true;
-      }
       if (activeTab !== 'Home') {
         setActiveTab('Home');
         return true;
@@ -238,11 +222,11 @@ export const AppNavigator: React.FC = () => {
     return () => sub.remove();
   }, [
     guideVisible,
+    menuOpen,
     assistantVisible,
     hubSearchActive,
     alertsVisible,
     accountPage,
-    activeHubSubRoute,
     activeTab,
   ]);
 
@@ -271,7 +255,6 @@ export const AppNavigator: React.FC = () => {
 
   const openTab = (tab: PrimaryTab, start: typeof startWith = null) => {
     setStartWith(start);
-    setActiveHubSubRoute(null);
     setActiveTab(tab);
   };
   const handleHomeAction = (action: HomeAction) => {
@@ -283,67 +266,28 @@ export const AppNavigator: React.FC = () => {
     openTab('Inventory', action);
   };
 
-  const tabs = (
-    [
-      { tab: 'Home', label: t.navigation.home, icon: 'lucide:home' },
-      { tab: 'POS', label: t.navigation.pos, icon: 'lucide:shopping-bag' },
-      { tab: 'Inventory', label: t.navigation.inventory, icon: 'lucide:box' },
-      { tab: 'Khata', label: t.navigation.khata, icon: 'lucide:users' },
-      { tab: 'Hub', label: t.navigation.hub, icon: 'lucide:grid' },
-    ] as { tab: PrimaryTab; label: string; icon: IconifyName }[]
-  ).filter((x) => x.tab !== 'Khata' || featureFlags.enableKhataCRM);
-  const highlighted = activeTab === 'Register' ? tabBeforeRegister.current : activeTab;
-
-  const morePages: { id: HubSubRoute; title: string; icon: IconifyName; isOn: boolean }[] = [
-    { id: 'CashRegister', title: t.navigation.register, icon: 'lucide:wallet', isOn: featureFlags.enableCashRegister },
-    { id: 'Payroll', title: 'Staff', icon: 'lucide:users', isOn: featureFlags.enableStaffPayroll },
-    { id: 'Accounting', title: 'Accounts', icon: 'lucide:calculator', isOn: true },
-    { id: 'Analytics', title: 'Reports', icon: 'lucide:bar-chart-2', isOn: true },
+  // In order of use: the menu puts the first ones on its inner ring
+  const pages: { tab: PrimaryTab; label: string; icon: IconifyName; isOn?: boolean }[] = [
+    { tab: 'Home', label: t.navigation.home, icon: 'lucide:home' },
+    { tab: 'POS', label: t.navigation.pos, icon: 'lucide:shopping-bag' },
+    { tab: 'Inventory', label: t.navigation.inventory, icon: 'lucide:box' },
+    { tab: 'Khata', label: t.navigation.khata, icon: 'lucide:users', isOn: featureFlags.enableKhataCRM },
+    { tab: 'Register', label: t.navigation.register, icon: 'lucide:wallet', isOn: featureFlags.enableCashRegister },
+    { tab: 'Payroll', label: t.navigation.staff, icon: 'lucide:user', isOn: featureFlags.enableStaffPayroll },
+    { tab: 'Accounting', label: t.navigation.accounts, icon: 'lucide:calculator' },
+    { tab: 'Analytics', label: t.navigation.reports, icon: 'lucide:bar-chart-2' },
   ];
-  const moreItems: MenuItem[] = [
-    { title: 'Store Assistant', icon: 'lucide:message-circle', onPress: () => setAssistantVisible(true) },
-    ...morePages.filter((page) => page.isOn).map(({ id, title, icon }) => ({ title, icon, onPress: () => setActiveHubSubRoute(id) })),
-  ];
-
-  const renderBackBar = (title: string, onBack: () => void) => (
-    <View style={[styles.subRouteBar, s.fillSurface, s.lineBottom]}>
-      <TouchableOpacity
-        style={[styles.backArrowBtn, s.fillInput, s.line]}
-        onPress={onBack}
-        activeOpacity={0.7}
-        hitSlop={HIT_SLOP}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-      >
-        <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
-      </TouchableOpacity>
-      <Text style={[styles.subRouteTitle, s.text]} numberOfLines={1}>
-        {title}
-      </Text>
-    </View>
-  );
-
-  // The More tab: a short list, or the page opened from it
-  const renderHubContent = () => {
-    if (!activeHubSubRoute) {
-      return (
-        <ScrollView contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
-          <MenuList items={moreItems} />
-        </ScrollView>
-      );
-    }
-    return (
-      <View style={s.fill}>
-        {renderBackBar(morePages.find((page) => page.id === activeHubSubRoute)?.title || '', () => setActiveHubSubRoute(null))}
-        <View style={s.fill}>
-          {activeHubSubRoute === 'Accounting' && <AccountingScreen />}
-          {activeHubSubRoute === 'CashRegister' && <CashRegisterScreen />}
-          {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
-          {activeHubSubRoute === 'Analytics' && <AnalyticsScreen />}
-        </View>
-      </View>
-    );
-  };
+  const menuItems = pages
+    .filter((page) => page.isOn !== false)
+    .map(({ tab, label, icon }) => ({
+      id: tab,
+      // Hinglish names carry the English word in brackets, which does not fit here
+      label: label.replace(/ \(.*/, ''),
+      icon,
+      active: tab === activeTab,
+      onPress: () => openTab(tab),
+    }));
+  const cornerBottom = Math.max(insets.bottom, 4) + 12 + posFooterHeight;
 
   // Render Primary Tab Viewport
   const renderPrimaryContent = () => {
@@ -358,7 +302,7 @@ export const AppNavigator: React.FC = () => {
           />
         );
       case 'POS':
-        return <POSScreen startOn={startWith === 'invoices' ? 'invoices' : undefined} onStarted={() => setStartWith(null)} />;
+        return <POSScreen startOn={startWith === 'invoices' ? 'invoices' : undefined} onStarted={() => setStartWith(null)} onFooterHeight={setPosFooterHeight} />;
       case 'Inventory':
         return (
           <InventoryScreen
@@ -367,16 +311,15 @@ export const AppNavigator: React.FC = () => {
           />
         );
       case 'Register':
-        return (
-          <View style={s.fill}>
-            {renderBackBar(t.navigation.register, () => setActiveTab(tabBeforeRegister.current))}
-            <CashRegisterScreen />
-          </View>
-        );
+        return <CashRegisterScreen />;
       case 'Khata':
         return <KhataScreen />;
-      case 'Hub':
-        return renderHubContent();
+      case 'Payroll':
+        return <PayrollScreen />;
+      case 'Accounting':
+        return <AccountingScreen />;
+      case 'Analytics':
+        return <AnalyticsScreen />;
     }
   };
 
@@ -398,10 +341,7 @@ export const AppNavigator: React.FC = () => {
           <TouchableOpacity
             style={styles.brandCluster}
             activeOpacity={0.7}
-            onPress={() => {
-              setActiveTab('Home');
-              setActiveHubSubRoute(null);
-            }}
+            onPress={() => setActiveTab('Home')}
           >
             <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
               {businessProfile.tradeName || 'Choudhary Enterprises'}
@@ -415,21 +355,6 @@ export const AppNavigator: React.FC = () => {
 
           {/* Right Action Cluster */}
           <View style={styles.rightCluster}>
-            {/* Quick Search Button */}
-            <TouchableOpacity
-              style={[styles.headerIconBtn, s.fillInput]}
-              activeOpacity={0.8}
-              onPress={() => setHubSearchActive(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Search app"
-            >
-              <IconifyIcon
-                name="lucide:search"
-                size={18}
-                color={colors.text}
-              />
-            </TouchableOpacity>
-
             {/* Alerts Bell Button */}
             <TouchableOpacity
               style={[styles.headerIconBtn, s.fillInput]}
@@ -448,56 +373,45 @@ export const AppNavigator: React.FC = () => {
 
             {/* User Avatar Badge */}
             <TouchableOpacity
-              style={[styles.headerAvatarBtn, s.fillPrimary]}
               activeOpacity={0.8}
               onPress={() => openAccount('account')}
               accessibilityRole="button"
               accessibilityLabel="Account and settings"
             >
-              <Text style={[styles.headerAvatarText, s.textOnPrimary]}>
-                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
-              </Text>
+              <Avatar value={userSession?.avatar} name={userSession?.name || businessProfile.tradeName || 'OS'} size="small" />
             </TouchableOpacity>
           </View>
         </View>
       </View>
 
+      {getShiftedDays() !== 0 && (
+        <Text style={s.testBar}>Test date: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+      )}
+
       {/* 2. Main Screen Viewport */}
-      <View style={styles.content}>{renderPrimaryContent()}</View>
+      <View style={[styles.content, computed.padBottom(insets.bottom)]}>{renderPrimaryContent()}</View>
 
-      {/* 3. Fixed Bottom-Anchored 5-Tab Bar */}
-      <View
-        onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
-        style={[s.navBar, computed.padBottom(Math.max(insets.bottom, 10))]}
-      >
-        {tabs.map(({ tab, label, icon }) => {
-          const active = tab === highlighted;
-          return (
-            <TouchableOpacity
-              key={tab}
-              style={s.navTab}
-              onPress={() => openTab(tab)}
-              activeOpacity={0.8}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              <IconifyIcon name={icon} size={20} color={active ? colors.primary : colors.textSecondary} />
-              <Text style={[s.navLabel, active && s.navLabelActive]}>{label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      {guideVisible && (
+        <Coachmarks cashRegister={featureFlags.enableCashRegister} bottom={cornerBottom + CORNER_BUTTON} onDone={finishGuide} />
+      )}
 
-      {guideVisible && tabBarHeight > 0 && (
-        <Coachmarks
-          tabs={tabs.map((x) => x.tab)}
-          cashRegister={featureFlags.enableCashRegister}
-          tabBarHeight={tabBarHeight}
-          onDone={finishGuide}
+      {/* 3. Bottom buttons: search, assistant and menu, out of the way while typing */}
+      {(!keyboardHeight || menuOpen) && (
+        <FanMenu
+          items={menuItems}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          onSearch={() => setHubSearchActive(true)}
+          onAssistant={(spoken = '') => {
+            setSpokenQuestion(spoken);
+            setAssistantVisible(true);
+          }}
+          bottom={cornerBottom}
+          locked={guideVisible}
         />
       )}
 
-      {/* Account and settings, over the tabs */}
+      {/* Account and settings, over the page */}
       {accountPage && (
         <View style={[styles.globalSearchOverlay, s.fillSurface, computed.padTop(insets.top), computed.padBottom(insets.bottom)]}>
           <AccountScreen page={accountPage} backupHealth={backupHealth} onOpen={setAccountPage} onBackupChanged={refreshBackupHealth} />
@@ -545,11 +459,12 @@ export const AppNavigator: React.FC = () => {
       {/* Store Assistant */}
       <StoreAssistant
         visible={assistantVisible}
+        spoken={spokenQuestion}
         onClose={() => setAssistantVisible(false)}
         onNavigate={(action) => {
           setAssistantVisible(false);
           if (action.type === 'account') openAccount(action.page);
-          else handleNavigateTab(action.tab, action.subRoute ?? null);
+          else handleNavigateTab(action.tab);
         }}
         onReviewBill={(bill) => {
           setAssistantVisible(false);

@@ -30,6 +30,8 @@ export interface CheckoutPayload {
   rawMaterials?: { itemId: string; qty: number }[];
   /** Bill details that have no column of their own */
   meta?: Record<string, unknown>;
+  /** When the sale happened. Now, unless practice data is being added. */
+  at?: Date;
   sellerSnapshot?: {
     tradeName: string;
     gstin?: string;
@@ -108,7 +110,7 @@ export async function executeBulletproofCheckout(
   }
 
   // 3. Indian Financial Year Determination
-  const now = new Date();
+  const now = payload.at || new Date();
   const timestamp = now.getTime();
   const { fyString, fyShort } = getIndianFinancialYear(now);
 

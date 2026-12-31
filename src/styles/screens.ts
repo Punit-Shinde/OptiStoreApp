@@ -1,5 +1,5 @@
 import { Platform, StatusBar, StyleSheet } from 'react-native';
-import { FIXED, RADII, darkColors, eyebrow } from './global';
+import { FIXED, NAV_CLEARANCE, RADII, darkColors, eyebrow } from './global';
 
 /**
  * Layout of each screen: sizes, spacing and alignment. Colours come from global.ts, so nothing here
@@ -22,6 +22,7 @@ export const coachmarksStyles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 998, elevation: 19 },
   main: { flex: 1, backgroundColor: FIXED.scrim, justifyContent: 'flex-end', padding: 16 },
   card: { borderRadius: RADII.notice, padding: 18 },
+  pointer: { alignSelf: 'flex-end', paddingTop: 6, marginRight: 16 },
   dots: { flexDirection: 'row', gap: 6, marginBottom: 12 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   title: { fontSize: 17, fontWeight: '800' },
@@ -501,40 +502,7 @@ export const appNavigatorStyles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
   },
-  headerAvatarBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerAvatarText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
   content: {
-    flex: 1,
-  },
-  subRouteBar: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderBottomWidth: 1,
-    gap: 10,
-  },
-  backArrowBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subRouteTitle: {
-    fontSize: 16,
-    fontWeight: '800',
     flex: 1,
   },
 });
@@ -545,7 +513,7 @@ export const accountingStyles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: NAV_CLEARANCE,
     gap: 14,
   },
   headerRow: {
@@ -761,7 +729,7 @@ export const accountStyles = StyleSheet.create({
 
 export const analyticsStyles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 12 },
+  content: { padding: 16, paddingBottom: NAV_CLEARANCE, gap: 12 },
   headerRow: {
     gap: 10,
     marginBottom: 4,
@@ -872,7 +840,7 @@ export const billingStyles = StyleSheet.create({
   },
   scrollBody: {
     padding: 14,
-    paddingBottom: 24,
+    paddingBottom: NAV_CLEARANCE,
     gap: 14,
   },
   searchMatchesCard: {
@@ -1489,7 +1457,7 @@ export const cashRegisterStyles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: NAV_CLEARANCE,
     gap: 16,
   },
   moduleHeader: {
@@ -1759,7 +1727,7 @@ export const customersStyles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: NAV_CLEARANCE,
     gap: 12,
   },
   header: {
@@ -1886,7 +1854,7 @@ export const inventoryStyles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: NAV_CLEARANCE,
   },
   metricsRow: {
     flexDirection: 'row',
@@ -2287,7 +2255,7 @@ export const invoicesStyles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: NAV_CLEARANCE,
     gap: 12,
   },
   invoiceCard: {
@@ -2669,7 +2637,7 @@ export const payrollStyles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: NAV_CLEARANCE,
     gap: 14,
   },
   headerRow: {
@@ -3047,7 +3015,7 @@ export const suppliersStyles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: NAV_CLEARANCE,
     gap: 12,
   },
   header: {
