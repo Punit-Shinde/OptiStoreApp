@@ -162,7 +162,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       saleSuccessToast: (invNum: string, totalAmt: string) => `Sale #${invNum} for ${totalAmt} completed!`,
     },
     search: {
-      placeholder: 'Search all options, settings & modules...',
+      placeholder: 'Search the app',
     },
     hero: {
       app: 'Billing, stock and khata',
@@ -251,7 +251,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       saleSuccessToast: (invNum: string, totalAmt: string) => `Bill #${invNum} (${totalAmt}) safalta se ban gaya!`,
     },
     search: {
-      placeholder: 'Sabhi features, settings aur options khojein...',
+      placeholder: 'App mein khojein',
     },
     hero: {
       app: 'Billing, stock aur khata',

@@ -126,7 +126,9 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
     <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
       <HeroCard
         picture={
-          userSession?.avatar ? (
+          businessProfile.logoUrl ? (
+            <Avatar value={businessProfile.logoUrl} name={businessProfile.tradeName} size="hero" />
+          ) : userSession?.avatar ? (
             <Avatar value={userSession.avatar} name={userSession.name} size="hero" />
           ) : (
             <StoreHero size={54} />

@@ -42,6 +42,10 @@ export const FIXED = {
 export const CORNER_BUTTON = 56;
 /** Empty space a page leaves at its end, so its last row scrolls clear of the corner buttons */
 export const NAV_CLEARANCE = 88;
+/** Width of the waves around the assistant button while it listens */
+export const VOICE_WAVES = 132;
+/** The border around the account picture in the header */
+const AVATAR_RING = 48;
 /** The menu: its centre (from the right edge), how far out each ring sits, and the size of one item */
 const FAN = { pivot: 14 + CORNER_BUTTON / 2, rings: [112, 206], edge: 46, item: 68 };
 
@@ -65,6 +69,8 @@ export interface ThemeColors {
   primaryLight: string;
   /** Outline of the card at the top of a page */
   primaryBorder: string;
+  /** The moving border of the assistant button */
+  ringAssistant: string[];
   primaryDark: string;
   /** Text and icons on primaryFill */
   onPrimary: string;
@@ -112,6 +118,7 @@ export const lightColors: ThemeColors = {
   primaryFill: '#4338CA',
   primaryLight: '#EAEBFD',
   primaryBorder: '#C9CBF8',
+  ringAssistant: ['#4338CA', '#7C3AED', '#C084FC', '#818CF8'],
   primaryDark: '#3730A3',
   onPrimary: '#FFFFFF',
   onStatus: '#FFFFFF',
@@ -155,6 +162,7 @@ export const darkColors: ThemeColors = {
   primaryFill: '#5753DB',
   primaryLight: '#292B4D',
   primaryBorder: '#454894',
+  ringAssistant: ['#6366F1', '#A855F7', '#E9D5FF', '#818CF8'],
   primaryDark: '#4338CA',
   onPrimary: '#FFFFFF',
   onStatus: FIXED.ink,
@@ -893,9 +901,20 @@ function createStyles(c: ThemeColors) {
 
     // Profile picture
     avatar: { alignItems: 'center', justifyContent: 'center' },
-    avatarSmall: { width: 42, height: 42, borderRadius: 21 },
+    avatarSmall: { width: 40, height: 40, borderRadius: 20 },
     avatarMedium: { width: 60, height: 60, borderRadius: 30 },
     avatarLarge: { width: 92, height: 92, borderRadius: 46 },
+    avatarLogo: { width: 92, height: 92, borderRadius: 24 },
+    avatarRing: {
+      borderWidth: 1.5,
+      borderColor: c.primary,
+      borderRadius: AVATAR_RING / 2,
+      width: AVATAR_RING,
+      height: AVATAR_RING,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    ringLine: { pointerEvents: 'none', ...StyleSheet.absoluteFill },
     avatarInitials: { fontSize: 20, fontWeight: '800', color: c.onPrimary },
     avatarInitialsSmall: { fontSize: 14 },
     avatarInitialsLarge: { fontSize: 30 },
@@ -985,7 +1004,7 @@ function createStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: c.inputBorder,
+      borderColor: c.primary,
       backgroundColor: c.surfaceElevated,
       ...shadow(isDark, 12, 0.2, 22, 8),
     },
@@ -998,8 +1017,6 @@ function createStyles(c: ThemeColors) {
       borderRadius: CORNER_BUTTON / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: c.primary,
       backgroundColor: c.surfaceElevated,
       ...shadow(isDark, 12, 0.2, 22, 8),
     },
@@ -1029,16 +1046,10 @@ function createStyles(c: ThemeColors) {
     },
     voiceText: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center', color: c.text },
     voiceHint: { fontSize: 13, color: c.textSecondary },
-    voicePulse: {
-      position: 'absolute',
-      left: '50%',
-      marginLeft: -CORNER_BUTTON / 2,
-      width: CORNER_BUTTON,
-      height: CORNER_BUTTON,
-      borderRadius: CORNER_BUTTON / 2,
-      backgroundColor: c.primary,
-    },
-    assistantButtonOn: { backgroundColor: c.primaryFill },
+    voiceWaves: { position: 'absolute', left: '50%', marginLeft: -VOICE_WAVES / 2, pointerEvents: 'none' },
+    waveLayer: { ...StyleSheet.absoluteFill },
+    // No shadow over the dimmed page: it shows up as a dark square
+    assistantButtonOn: { backgroundColor: c.primaryFill, shadowOpacity: 0, elevation: 0 },
 
     // The two layers behind the menu items
     fanDisc: { position: 'absolute', borderWidth: 1, borderColor: c.border },
@@ -1080,10 +1091,16 @@ function createStyles(c: ThemeColors) {
 export const animated = {
   fade: (opacity: Animated.Value) => ({ opacity }),
   grow: (scale: Animated.Value) => ({ transform: [{ scale }] }),
-  /** A ring that grows out of the assistant button and fades */
-  pulse: (progress: Animated.Value) => ({
-    opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
-    transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 2.1] }) }],
+  /** One wave around the assistant button: it turns and swells */
+  wave: (turn: Animated.Value, swell: Animated.Value, backwards: boolean, from: number, to: number) => ({
+    transform: [
+      { rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', backwards ? '-360deg' : '360deg'] }) },
+      { scale: swell.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) },
+    ],
+  }),
+  /** One full turn */
+  spin: (progress: Animated.Value) => ({
+    transform: [{ rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
   }),
   slideUp: (translateY: Animated.Value) => ({ transform: [{ translateY }] }),
   /** Moves a menu item out from the button to its place: ring 0 is the inner one, angle 0 is level with the button. */

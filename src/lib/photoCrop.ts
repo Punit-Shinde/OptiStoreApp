@@ -4,6 +4,8 @@ export interface Photo {
   uri: string;
   width: number;
   height: number;
+  /** A logo, so see-through parts must not turn black */
+  isLogo?: boolean;
 }
 
 export interface Placement {
@@ -43,31 +45,31 @@ export function cropSquare(photo: Photo, frame: number, placement: Placement) {
   return { originX: start(width, x, photo.width), originY: start(height, y, photo.height), width: side, height: side };
 }
 
-const edit = async (uri: string, actions: Action[]): Promise<Photo> => {
+const edit = async (uri: string, actions: Action[], isLogo = false): Promise<Photo> => {
   const {
     uri: edited,
     width,
     height,
-  } = await manipulateAsync(uri, actions, { compress: 0.95, format: SaveFormat.JPEG });
-  return { uri: edited, width, height };
+  } = await manipulateAsync(uri, actions, { compress: 0.95, format: isLogo ? SaveFormat.PNG : SaveFormat.JPEG });
+  return { uri: edited, width, height, isLogo };
 };
 
 /** Reads the photo the right way up, and makes very large ones smaller */
-export async function openPhoto(uri: string): Promise<Photo> {
-  const photo = await edit(uri, []);
+export async function openPhoto(uri: string, isLogo = false): Promise<Photo> {
+  const photo = await edit(uri, [], isLogo);
   if (Math.max(photo.width, photo.height) <= MAX_SIDE) return photo;
-  return edit(photo.uri, [{ resize: photo.width > photo.height ? { width: MAX_SIDE } : { height: MAX_SIDE } }]);
+  return edit(photo.uri, [{ resize: photo.width > photo.height ? { width: MAX_SIDE } : { height: MAX_SIDE } }], isLogo);
 }
 
-export const rotatePhoto = (photo: Photo): Promise<Photo> => edit(photo.uri, [{ rotate: 90 }]);
+export const rotatePhoto = (photo: Photo): Promise<Photo> => edit(photo.uri, [{ rotate: 90 }], photo.isLogo);
 
-/** A small square JPEG as text, so it is saved together with the account */
+/** A small square picture as text, so it is saved together with the account or store */
 export async function cropProfilePhoto(photo: Photo, frame: number, placement: Placement): Promise<string> {
   const { base64 } = await manipulateAsync(
     photo.uri,
     [{ crop: cropSquare(photo, frame, placement) }, { resize: { width: PROFILE_SIDE, height: PROFILE_SIDE } }],
-    { compress: 0.8, format: SaveFormat.JPEG, base64: true },
+    { compress: 0.8, format: photo.isLogo ? SaveFormat.WEBP : SaveFormat.JPEG, base64: true },
   );
   if (!base64) throw new Error('The photo could not be saved.');
-  return base64.startsWith('data:') ? base64 : `data:image/jpeg;base64,${base64}`;
+  return base64.startsWith('data:') ? base64 : `data:image/${photo.isLogo ? 'webp' : 'jpeg'};base64,${base64}`;
 }

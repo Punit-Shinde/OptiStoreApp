@@ -4,7 +4,8 @@ import { Text } from './ui/Text';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { VoiceOverlay } from './VoiceOverlay';
 import { useVoiceInput } from '../lib/voiceInput';
-import { animated, computed } from '../styles/global';
+import { animated, computed, CORNER_BUTTON } from '../styles/global';
+import { GradientRing } from './ui/GradientRing';
 import { useStyles } from '../styles/useStyles';
 
 export interface FanMenuItem {
@@ -191,7 +192,7 @@ export const FanMenu: React.FC<Props> = ({
           accessibilityRole="button"
           accessibilityLabel="Search app"
         >
-          <IconifyIcon name="lucide:search" size={22} color={colors.text} />
+          <IconifyIcon name="lucide:search" size={22} color={colors.primary} />
         </TouchableOpacity>
       )}
 
@@ -213,6 +214,7 @@ export const FanMenu: React.FC<Props> = ({
           accessibilityLabel="Store Assistant"
           accessibilityHint={assistantReady ? 'Hold to speak' : undefined}
         >
+          <GradientRing size={CORNER_BUTTON} colors={colors.ringAssistant} />
           <IconifyIcon
             name={voice.listening ? 'lucide:mic' : 'lucide:sparkles'}
             size={24}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PhotoField } from '../../components/PhotoField';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -20,6 +21,7 @@ export const StoreDetailsPage: React.FC = () => {
   const { s } = useStyles();
   const { fail, field } = useFieldErrors();
   const [form, setForm] = useState({
+    logoUrl: businessProfile.logoUrl || '',
     tradeName: businessProfile.tradeName || '',
     phone: businessProfile.phone || '',
     address: businessProfile.address || '',
@@ -64,7 +66,8 @@ export const StoreDetailsPage: React.FC = () => {
 
   return (
     <Card>
-      <Text style={s.pageNote}>These details are used on your bills.</Text>
+      <Text style={s.pageNote}>These details are used on your bills. The logo shows on Home.</Text>
+      <PhotoField noun="Logo" value={form.logoUrl} name={form.tradeName} onChange={set('logoUrl')} />
       <Input label="Store Name *" value={form.tradeName} {...field('tradeName', set('tradeName'))} />
       <Input label="Phone Number" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
       <Input label="Address" value={form.address} onChangeText={set('address')} multiline numberOfLines={2} />

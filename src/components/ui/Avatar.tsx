@@ -18,14 +18,20 @@ interface Props {
   /** A photo, one of AVATAR_ICONS, or nothing for the first letters of the name */
   value?: string;
   name: string;
-  size?: 'small' | 'medium' | 'large' | 'hero';
+  size?: 'small' | 'medium' | 'large' | 'logo' | 'hero';
 }
 
 export const Avatar: React.FC<Props> = ({ value, name, size = 'medium' }) => {
   const { s, colors } = useStyles();
-  const box = { small: s.avatarSmall, medium: s.avatarMedium, large: s.avatarLarge, hero: s.heroPicture }[size];
+  const box = {
+    small: s.avatarSmall,
+    medium: s.avatarMedium,
+    large: s.avatarLarge,
+    logo: s.avatarLogo,
+    hero: s.heroPicture,
+  }[size];
   if (isPhoto(value))
-    return <Image source={{ uri: value }} style={box} resizeMode="cover" accessibilityLabel="Profile photo" />;
+    return <Image source={{ uri: value }} style={box} resizeMode="cover" accessibilityLabel={`Photo of ${name}`} />;
 
   const icon = AVATAR_ICONS.find((x) => x.id === value);
   if (icon) {
@@ -33,7 +39,7 @@ export const Avatar: React.FC<Props> = ({ value, name, size = 'medium' }) => {
       <View style={[s.avatar, box, s.softPrimary]}>
         <IconifyIcon
           name={icon.icon}
-          size={{ small: 20, medium: 28, large: 40, hero: 28 }[size]}
+          size={{ small: 20, medium: 28, large: 40, logo: 40, hero: 28 }[size]}
           color={colors.primary}
         />
       </View>
@@ -42,7 +48,11 @@ export const Avatar: React.FC<Props> = ({ value, name, size = 'medium' }) => {
   return (
     <View style={[s.avatar, box, s.fillPrimary]}>
       <Text
-        style={[s.avatarInitials, size === 'small' && s.avatarInitialsSmall, size === 'large' && s.avatarInitialsLarge]}
+        style={[
+          s.avatarInitials,
+          size === 'small' && s.avatarInitialsSmall,
+          (size === 'large' || size === 'logo') && s.avatarInitialsLarge,
+        ]}
       >
         {name.slice(0, 2).toUpperCase()}
       </Text>

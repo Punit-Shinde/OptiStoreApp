@@ -1,6 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { RADII } from '../global';
 
+export const ORB_BUTTON = 48;
+export const ORB_WAVES = 108;
+
 export const storeAssistantStyles = StyleSheet.create({
   container: { gap: 14 },
   flex: { flex: 1, minWidth: 0 },
@@ -61,6 +64,16 @@ export const storeAssistantStyles = StyleSheet.create({
   },
   thumb: { width: 40, height: 40, borderRadius: RADII.field, marginVertical: 6 },
   sentPhoto: { width: 160, height: 160, borderRadius: RADII.field, marginVertical: 4 },
+  orb: { alignItems: 'center', gap: 2 },
+  orbWaves: { width: ORB_WAVES, height: ORB_WAVES, alignItems: 'center', justifyContent: 'center' },
+  orbButton: {
+    position: 'absolute',
+    width: ORB_BUTTON,
+    height: ORB_BUTTON,
+    borderRadius: ORB_BUTTON / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   roundBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   disclaimer: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });

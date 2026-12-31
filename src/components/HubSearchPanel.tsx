@@ -1,13 +1,22 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { View, TouchableOpacity, ScrollView, Animated } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Animated,
+  Easing,
+  Modal,
+  Pressable,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
-import { animated, computed, HIT_SLOP, type ThemeColors } from '../styles/global';
+import { animated, computed, HIT_SLOP } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
-import { Badge } from './ui/Badge';
 import type { AccountPage } from '../screens/account/AccountScreen';
 import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { useAppStore, type PrimaryTab } from '../lib/store';
+import { useKeyboardOverlap } from '../lib/useKeyboardOverlap';
 import { useStyles } from '../styles/useStyles';
 import { hubSearchPanelStyles as styles } from '../styles/screens/hubSearchPanel';
 
@@ -24,53 +33,55 @@ export interface HubSearchItem {
 }
 
 interface HubSearchPanelProps {
-  isSearchActive: boolean;
-  setIsSearchActive: (active: boolean) => void;
+  visible: boolean;
+  /** Where the bottom buttons start: the search box takes their place */
+  bottom: number;
+  onClose: () => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   onNavigateTab: (tab: PrimaryTab) => void;
   onOpenAccount: (page: AccountPage) => void;
   onLogout: () => void;
-  colors: ThemeColors;
-  isDarkMode: boolean;
 }
 
+/** Search for any page or setting: a search box above the keyboard, with the results in a drawer over it. */
 export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
-  isSearchActive,
-  setIsSearchActive,
+  visible,
+  bottom,
+  onClose,
   searchQuery,
   setSearchQuery,
   onNavigateTab,
   onOpenAccount,
   onLogout,
-  colors,
-  isDarkMode,
 }) => {
   const { t } = useAppStore();
-  const { s } = useStyles();
+  const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const { height } = useWindowDimensions();
+  const slideY = useRef(new Animated.Value(0)).current;
+  const layer = useRef<React.ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(layer, visible);
 
-  // Animation when activating search
   useEffect(() => {
-    if (isSearchActive) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }).start(() => {
-        inputRef.current?.focus();
-      });
-    } else {
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 150,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [isSearchActive, fadeAnim]);
+    if (!visible) return;
+    setSelectedCategory('All');
+    slideY.setValue(height);
+    Animated.timing(slideY, {
+      toValue: 0,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each opening
+  }, [visible]);
+
+  // Android opens the keyboard only once the window is on screen
+  const focusSoon = () => {
+    setTimeout(() => inputRef.current?.focus(), 100);
+  };
 
   // Master App Registry of Searchable Features, Options & Deep Settings
   const searchRegistry: HubSearchItem[] = useMemo(
@@ -354,6 +365,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
           'tax',
           'state',
           'address',
+          'logo',
           'phone',
           'upi id',
           'bank',
@@ -537,8 +549,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   const categories = ['All', 'Team', 'Inventory', 'Billing', 'Finance', 'Settings', 'Security', 'Analytics'];
 
   const handleSelectResult = (item: HubSearchItem) => {
-    setIsSearchActive(false);
-    setSearchQuery('');
+    onClose();
     item.action();
   };
 
@@ -547,178 +558,163 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
     inputRef.current?.focus();
   };
 
-  const handleCloseSearch = () => {
-    setIsSearchActive(false);
-    setSearchQuery('');
-  };
-
-  /* ==========================================================================
-   * 1. IDLE STATE: Sleek Bottom Search Bar inside Hub
-   * ========================================================================== */
-  if (!isSearchActive) {
-    return (
-      <TouchableOpacity
-        style={[styles.bottomSearchTrigger, s.shadowDropdown, s.fillSurface, s.line]}
-        activeOpacity={0.85}
-        onPress={() => setIsSearchActive(true)}
-      >
-        <View style={[styles.searchIconBubble, s.softPrimary]}>
-          <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.primary} />
-        </View>
-
-        <View style={styles.searchTriggerTextWrap}>
-          <Text style={[styles.searchTriggerTitle, s.text]}>Jump to any screen or setting</Text>
-          <Text style={[styles.searchTriggerSub, s.textMuted]} numberOfLines={1}>
-            Try &quot;Add staff&quot;, &quot;GST&quot;, &quot;Scan bill&quot;, or &quot;Backup&quot;
-          </Text>
-        </View>
-
-        <View style={[styles.searchShortcutPill, s.fillInput, s.line]}>
-          <IconifyIcon name="lucide:sparkles" size={11} color={colors.primary} />
-          <Text style={[styles.searchShortcutText, s.text]}>Find</Text>
-        </View>
-      </TouchableOpacity>
-    );
-  }
-
-  /* ==========================================================================
-   * 2. ACTIVE SEARCH STATE: Full Hub Search Panel with Top Search Bar
-   * ========================================================================== */
   return (
-    <Animated.View style={[styles.activePanelContainer, s.fillCanvas, animated.fade(fadeAnim)]}>
-      {/* Top Search Header Bar */}
-      <View style={[styles.topSearchBar, s.fillSurface, s.lineBottom, computed.padTop(insets.top + 8)]}>
-        <View style={[styles.topSearchInputWrapper, s.fillInput, s.line]}>
-          <IconifyIcon name="bitcoin-icons:search-outline" size={18} color={colors.textTertiary} />
-          <TextInput
-            ref={inputRef}
-            style={[styles.topSearchInput, s.text]}
-            placeholder={t.search.placeholder}
-            placeholderTextColor={colors.textTertiary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          {!!searchQuery && (
-            <TouchableOpacity
-              onPress={handleClearSearch}
-              style={styles.clearBtn}
-              hitSlop={HIT_SLOP}
-              accessibilityLabel="Clear search"
-            >
-              <IconifyIcon name="lucide:x" size={14} color={colors.textSecondary} />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <TouchableOpacity onPress={handleCloseSearch} style={styles.cancelSearchBtn} hitSlop={HIT_SLOP}>
-          <Text style={[styles.cancelSearchText, s.textPrimary]}>Cancel</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Category Filter Chips */}
-      <View style={styles.categoryScrollWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.categoryScrollView}
-          contentContainerStyle={styles.categoryChipsContainer}
-        >
-          {categories.map((cat) => {
-            const isActive = selectedCategory === cat;
-            return (
-              <TouchableOpacity
-                key={cat}
-                style={[styles.categoryChip, isActive ? s.fillSelected : [s.fillSurface, s.line]]}
-                activeOpacity={0.7}
-                onPress={() => setSelectedCategory(cat)}
-              >
-                <Text
-                  style={[
-                    styles.categoryChipText,
-                    isActive ? [s.textSelected, s.weight800] : [s.textMuted, s.weight600],
-                  ]}
-                >
-                  {cat}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      {/* Results Header Status */}
-      <View style={styles.resultsHeaderRow}>
-        <Text style={[styles.resultsCountText, s.textMuted]}>
-          {searchQuery ? `${filteredResults.length} Matching Actions & Settings` : 'Recommended & Quick Actions'}
-        </Text>
-        {searchQuery ? (
-          <TouchableOpacity onPress={handleClearSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text style={[styles.resetSearchText, s.textPrimary]}>Reset</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
-
-      {/* Results List */}
-      <ScrollView
-        style={styles.resultsScrollView}
-        contentContainerStyle={[styles.resultsContentContainer, computed.padBottom(Math.max(insets.bottom + 16, 28))]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onShow={focusSoon}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <View
+        ref={layer}
+        style={[
+          styles.layer,
+          computed.padTop(insets.top + 8),
+          computed.padBottom(keyboard.isOpen ? keyboard.covered + 8 : bottom),
+        ]}
+        collapsable={false}
       >
-        {filteredResults.length === 0 ? (
-          <View style={styles.emptyResultsWrap}>
-            <View style={[styles.emptyIconCircle, s.fillInput]}>
-              <IconifyIcon name="bitcoin-icons:search-outline" size={32} color={colors.textTertiary} />
-            </View>
-            <Text style={[styles.emptyTitle, s.text]}>No Matching Options</Text>
-            <Text style={[styles.emptySub, s.textMuted]}>
-              We couldn't find anything matching "{searchQuery}". Try searching for keywords like "staff", "product",
-              "gst", "backup", or "theme".
+        <Pressable style={s.fanScrim} onPress={onClose} accessibilityLabel="Close search" />
+
+        <Animated.View style={[styles.drawer, s.fillCanvas, animated.slideUp(slideY)]}>
+          {/* Category Filter Chips */}
+          <View style={styles.categoryScrollWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.categoryScrollView}
+              contentContainerStyle={styles.categoryChipsContainer}
+            >
+              {categories.map((cat) => {
+                const isActive = selectedCategory === cat;
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[styles.categoryChip, isActive ? s.fillSelected : [s.fillSurface, s.line]]}
+                    activeOpacity={0.7}
+                    onPress={() => setSelectedCategory(cat)}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryChipText,
+                        isActive ? [s.textSelected, s.weight800] : [s.textMuted, s.weight600],
+                      ]}
+                    >
+                      {cat}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* Results Header Status */}
+          <View style={styles.resultsHeaderRow}>
+            <Text style={[styles.resultsCountText, s.textMuted]} accessibilityLiveRegion="polite">
+              {searchQuery ? `${filteredResults.length} Matching Actions & Settings` : 'Recommended & Quick Actions'}
             </Text>
           </View>
-        ) : (
-          filteredResults.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={[styles.resultCard, s.fillSurface, s.line]}
-              activeOpacity={0.75}
-              onPress={() => handleSelectResult(item)}
-            >
-              {/* Left Icon */}
-              <View style={[styles.resultIconWrap, s.softPrimary]}>
-                <IconifyIcon name={item.icon} size={20} color={colors.primary} />
-              </View>
 
-              {/* Middle Content */}
-              <View style={styles.resultMainContent}>
-                {/* Breadcrumb Row */}
-                <View style={styles.breadcrumbRow}>
-                  <Text style={[styles.breadcrumbText, s.textPrimary]} numberOfLines={1}>
-                    {item.breadcrumb}
-                  </Text>
-                  <Badge label={item.category} variant="neutral" />
+          {/* Results List */}
+          <ScrollView
+            style={styles.resultsScrollView}
+            contentContainerStyle={[styles.resultsContentContainer, computed.padBottom(16)]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {filteredResults.length === 0 ? (
+              <View style={styles.emptyResultsWrap}>
+                <View style={[styles.emptyIconCircle, s.fillInput]}>
+                  <IconifyIcon name="bitcoin-icons:search-outline" size={32} color={colors.textTertiary} />
                 </View>
-
-                {/* Title */}
-                <Text style={[styles.resultTitle, s.text]}>{item.title}</Text>
-
-                {/* Description */}
-                <Text style={[styles.resultDesc, s.textMuted]} numberOfLines={2}>
-                  {item.desc}
+                <Text style={[styles.emptyTitle, s.text]}>No Matching Options</Text>
+                <Text style={[styles.emptySub, s.textMuted]}>
+                  We couldn't find anything matching "{searchQuery}". Try searching for keywords like "staff",
+                  "product", "gst", "backup", or "theme".
                 </Text>
               </View>
+            ) : (
+              filteredResults.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.resultCard, s.fillSurface, s.line]}
+                  activeOpacity={0.75}
+                  onPress={() => handleSelectResult(item)}
+                >
+                  {/* Left Icon */}
+                  <View style={[styles.resultIconWrap, s.softPrimary]}>
+                    <IconifyIcon name={item.icon} size={20} color={colors.primary} />
+                  </View>
 
-              {/* Right Arrow */}
-              <View style={[styles.resultArrowWrap, s.fillInput]}>
-                <IconifyIcon name="lucide:arrow-right" size={14} color={colors.textSecondary} />
-              </View>
-            </TouchableOpacity>
-          ))
-        )}
-      </ScrollView>
-    </Animated.View>
+                  {/* Middle Content */}
+                  <View style={styles.resultMainContent}>
+                    {/* Breadcrumb Row */}
+                    <View style={styles.breadcrumbRow}>
+                      <Text style={[styles.breadcrumbText, s.textPrimary]} numberOfLines={1}>
+                        {item.breadcrumb}
+                      </Text>
+                    </View>
+
+                    {/* Title */}
+                    <Text style={[styles.resultTitle, s.text]}>{item.title}</Text>
+
+                    {/* Description */}
+                    <Text style={[styles.resultDesc, s.textMuted]} numberOfLines={1}>
+                      {item.desc}
+                    </Text>
+                  </View>
+
+                  {/* Right Arrow */}
+                  <View style={[styles.resultArrowWrap, s.fillInput]}>
+                    <IconifyIcon name="lucide:arrow-right" size={14} color={colors.textSecondary} />
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
+          </ScrollView>
+        </Animated.View>
+
+        <View style={styles.fieldRow}>
+          <View style={[styles.field, s.fillSurface, s.lineInput]}>
+            <IconifyIcon name="lucide:search" size={20} color={colors.textSecondary} />
+            <TextInput
+              ref={inputRef}
+              style={[styles.fieldInput, s.text]}
+              placeholder={t.search.placeholder}
+              placeholderTextColor={colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel={t.search.placeholder}
+            />
+            {!!searchQuery && (
+              <TouchableOpacity
+                onPress={handleClearSearch}
+                style={styles.clearBtn}
+                hitSlop={HIT_SLOP}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <Text style={[styles.clearText, s.textPrimary]}>Clear</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          <TouchableOpacity
+            style={[styles.closeBtn, s.fillPrimary]}
+            activeOpacity={0.85}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <IconifyIcon name="lucide:x" size={24} color={colors.onPrimary} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
   );
 };

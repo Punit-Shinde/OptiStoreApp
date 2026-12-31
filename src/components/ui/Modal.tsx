@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { IconifyIcon } from './IconifyIcon';
 import { animated, computed, HIT_SLOP } from '../../styles/global';
-import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
+import { useKeyboardOverlap } from '../../lib/useKeyboardOverlap';
 import { useStyles } from '../../styles/useStyles';
 
 export interface ModalProps {
@@ -53,9 +53,9 @@ export const Modal: React.FC<ModalProps> = ({
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  // Android does not shrink a full screen modal for the keyboard, so make room for it here
-  const keyboard = useKeyboardHeight();
-  const lift = fullScreen && Platform.OS === 'android' ? keyboard : 0;
+  // iOS makes room for the keyboard with KeyboardAvoidingView below
+  const sheet = useRef<React.ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(sheet, visible && fullScreen && Platform.OS === 'android');
   const [rendered, setRendered] = useState(visible);
   const slideY = useRef(new Animated.Value(visible ? height : 0)).current;
   const visibleRef = useRef(visible);
@@ -100,12 +100,13 @@ export const Modal: React.FC<ModalProps> = ({
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
 
         <Animated.View
+          ref={sheet}
           style={[
             s.sheet,
             tall && s.sheetTall,
             fullScreen && s.sheetFull,
             fullScreen && computed.padTop(insets.top),
-            computed.padBottom(lift ? lift + 8 : Math.max(insets.bottom, 12)),
+            computed.padBottom(keyboard.isOpen ? keyboard.covered + 8 : Math.max(insets.bottom, 12)),
             animated.slideUp(slideY),
           ]}
         >

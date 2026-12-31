@@ -10,7 +10,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import {
   cropProfilePhoto,
   keepCovered,
@@ -28,11 +28,13 @@ import { Text } from './ui/Text';
 
 interface Props {
   uri: string;
+  /** A square with its clear parts kept, instead of a circle */
+  logo?: boolean;
   onCancel: () => void;
   onDone: (photo: string) => void;
 }
 
-/** Full screen: move, zoom and turn a photo inside a circle. */
+/** Full screen: move, zoom and turn a photo inside a circle, or a square for a logo. */
 export const PhotoAdjuster: React.FC<Props> = (props) => (
   <Modal visible animationType="fade" onRequestClose={props.onCancel} statusBarTranslucent navigationBarTranslucent>
     <SafeAreaProvider>
@@ -43,7 +45,7 @@ export const PhotoAdjuster: React.FC<Props> = (props) => (
 
 const CENTRED: Placement = { zoom: 1, x: 0, y: 0 };
 
-const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
+const Editor: React.FC<Props> = ({ uri, logo = false, onCancel, onDone }) => {
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -58,7 +60,7 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
 
   useEffect(() => {
     isOpen.current = true;
-    openPhoto(uri)
+    openPhoto(uri, logo)
       .then((opened) => isOpen.current && setPhoto(opened))
       .catch((err) => {
         console.warn('[PhotoAdjuster] Could not open the photo:', err);
@@ -67,7 +69,7 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
     return () => {
       isOpen.current = false;
     };
-  }, [uri]);
+  }, [uri, logo]);
 
   const place = (next: Placement) => photo && setPlacement(keepCovered(photo, frame, next));
 
@@ -143,7 +145,7 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
         >
           <IconifyIcon name="lucide:x" size={18} color={colors.text} />
         </TouchableOpacity>
-        <Text style={s.pageTitle}>Adjust Photo</Text>
+        <Text style={s.pageTitle}>{logo ? 'Adjust Logo' : 'Adjust Photo'}</Text>
       </View>
 
       <View style={s.cropStage}>
@@ -170,8 +172,22 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
           )}
           <View style={[StyleSheet.absoluteFill, s.noTouch]}>
             <Svg width={frame} height={frame}>
-              <Path d={outsideCircle} fill={colors.background} fillOpacity={0.72} fillRule="evenodd" />
-              <Circle cx={half} cy={half} r={r} fill="none" stroke={colors.primary} strokeWidth={2} />
+              {logo ? (
+                <Rect
+                  x={1}
+                  y={1}
+                  width={frame - 2}
+                  height={frame - 2}
+                  fill="none"
+                  stroke={colors.primary}
+                  strokeWidth={2}
+                />
+              ) : (
+                <>
+                  <Path d={outsideCircle} fill={colors.background} fillOpacity={0.72} fillRule="evenodd" />
+                  <Circle cx={half} cy={half} r={r} fill="none" stroke={colors.primary} strokeWidth={2} />
+                </>
+              )}
             </Svg>
           </View>
         </View>
@@ -201,7 +217,7 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
         </View>
       </View>
       <View style={s.cropFooter}>
-        <Button title={isBusy ? 'Please wait...' : 'Use Photo'} disabled={locked} onPress={done} />
+        <Button title={isBusy ? 'Please wait...' : logo ? 'Use Logo' : 'Use Photo'} disabled={locked} onPress={done} />
       </View>
     </View>
   );

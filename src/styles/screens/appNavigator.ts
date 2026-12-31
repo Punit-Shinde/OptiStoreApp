@@ -26,7 +26,7 @@ export const appNavigatorStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   brandCluster: {
     flexDirection: 'row',

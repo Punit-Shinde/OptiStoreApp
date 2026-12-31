@@ -51,8 +51,6 @@ export const AppNavigator: React.FC = () => {
   const { s } = useStyles();
   const insets = useSafeAreaInsets();
 
-  const isDarkMode = colors.statusBarStyle === 'light-content';
-
   // Core Navigation State (Phase 2 Spec)
   // What a Home button asked the next screen to open
   const [startWith, setStartWith] = useState<'add-product' | 'scan-bill' | 'invoices' | null>(null);
@@ -105,6 +103,10 @@ export const AppNavigator: React.FC = () => {
   // Search state
   const [hubSearchActive, setHubSearchActive] = useState<boolean>(false);
   const [hubSearchQuery, setHubSearchQuery] = useState<string>('');
+  const closeSearch = () => {
+    setHubSearchActive(false);
+    setHubSearchQuery('');
+  };
 
   // Backup Watchdog State (Phase 6 Spec)
   const [backupHealth, setBackupHealth] = useState<BackupHealthResult>({
@@ -351,11 +353,13 @@ export const AppNavigator: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel="Account and settings"
             >
-              <Avatar
-                value={userSession?.avatar}
-                name={userSession?.name || businessProfile.tradeName || 'OS'}
-                size="small"
-              />
+              <View style={s.avatarRing}>
+                <Avatar
+                  value={userSession?.avatar}
+                  name={userSession?.name || businessProfile.tradeName || 'OS'}
+                  size="small"
+                />
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -379,7 +383,7 @@ export const AppNavigator: React.FC = () => {
       )}
 
       {/* 3. Bottom buttons: search, assistant and menu, out of the way while typing */}
-      {(!keyboardHeight || menuOpen) && (
+      {(!keyboardHeight || menuOpen) && !hubSearchActive && (
         <FanMenu
           items={menuItems}
           open={menuOpen}
@@ -414,22 +418,17 @@ export const AppNavigator: React.FC = () => {
         </View>
       )}
 
-      {/* 4. Global Quick Search Overlay */}
-      {hubSearchActive && (
-        <View style={[styles.globalSearchOverlay, s.fillCanvas]}>
-          <HubSearchPanel
-            isSearchActive={hubSearchActive}
-            setIsSearchActive={setHubSearchActive}
-            searchQuery={hubSearchQuery}
-            setSearchQuery={setHubSearchQuery}
-            onNavigateTab={handleNavigateTab}
-            onOpenAccount={openAccount}
-            onLogout={logout}
-            colors={colors}
-            isDarkMode={isDarkMode}
-          />
-        </View>
-      )}
+      {/* 4. Search, in place of the bottom buttons */}
+      <HubSearchPanel
+        visible={hubSearchActive}
+        bottom={cornerBottom}
+        onClose={closeSearch}
+        searchQuery={hubSearchQuery}
+        setSearchQuery={setHubSearchQuery}
+        onNavigateTab={handleNavigateTab}
+        onOpenAccount={openAccount}
+        onLogout={logout}
+      />
 
       {/* System Notifications & Alerts Modal */}
       <Modal

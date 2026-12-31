@@ -28,6 +28,7 @@ import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
 import { spokenNumbersToDigits, useVoiceInput } from '../lib/voiceInput';
 import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type AssistantAnswer } from '../lib/storeAssistant';
+import { VoiceOrb } from './VoiceOrb';
 import { ActionPill } from './ui/ActionPill';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Modal } from './ui/Modal';
@@ -82,6 +83,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const isWorking = useRef(false);
   const hasUnsaved = useRef(false);
   const readNext = useRef(false);
+  /** Working on a question that was spoken */
+  const [isThinkingAloud, setIsThinkingAloud] = useState(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const voice = useVoiceInput(setInput);
@@ -271,6 +274,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     clearExtras();
     // Local AI stays on until it is switched off, so the model is not loaded again for each question
     if (localMode && !photoUri && !onWeb) setLocalMode(true);
+    setIsThinkingAloud(aloud);
     return work(async () => {
       let answer: AssistantAnswer;
       let command: string | undefined;
@@ -291,6 +295,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         { question, answer, command, photo: photoUri },
       ]);
       setWriting(null);
+      setIsThinkingAloud(false);
     });
   };
   const send = () => {
@@ -770,6 +775,12 @@ export const AssistantChat: React.FC<AssistantProps> = ({
             <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}
             </Text>
+          )}
+          {(voice.listening || isThinkingAloud || readAloud.reading >= 0) && (
+            <VoiceOrb
+              state={voice.listening ? 'listening' : isThinkingAloud ? 'thinking' : 'replying'}
+              onPress={voice.listening ? voice.finish : isThinkingAloud ? undefined : readAloud.stop}
+            />
           )}
           {plusOpen && (
             <View style={[styles.plusMenu, s.fillElevated, s.shadowDropdown]}>

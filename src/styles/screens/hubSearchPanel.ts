@@ -1,100 +1,62 @@
 import { StyleSheet } from 'react-native';
-import { RADII } from '../global';
+import { CORNER_BUTTON, RADII } from '../global';
 
 export const hubSearchPanelStyles = StyleSheet.create({
-  bottomSearchTrigger: {
-    marginHorizontal: 16,
-    marginTop: 14,
-    marginBottom: 8,
-    borderRadius: RADII.notice,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    elevation: 3,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
-  searchIconBubble: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchTriggerTextWrap: {
+  layer: {
     flex: 1,
-  },
-  searchTriggerTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  searchTriggerSub: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  searchShortcutPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: RADII.field,
-    borderWidth: 1,
-  },
-  searchShortcutText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  activePanelContainer: {
-    flex: 1,
-  },
-  topSearchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'flex-end',
     paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
     gap: 10,
   },
-  topSearchInputWrapper: {
+  drawer: {
+    flex: 1,
+    paddingTop: 6,
+    borderRadius: RADII.card,
+    overflow: 'hidden',
+  },
+  fieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  field: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    height: 42,
-    borderRadius: RADII.notice,
+    height: CORNER_BUTTON,
+    borderRadius: CORNER_BUTTON / 2,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    gap: 8,
+    paddingHorizontal: 18,
+    gap: 10,
   },
-  topSearchInput: {
+  fieldInput: {
     flex: 1,
-    fontSize: 14,
+    minWidth: 0,
+    height: '100%',
+    fontSize: 15,
     fontWeight: '600',
     padding: 0,
   },
   clearBtn: {
-    padding: 4,
-  },
-  cancelSearchBtn: {
     paddingVertical: 6,
-    paddingHorizontal: 4,
   },
-  cancelSearchText: {
-    fontSize: 14,
+  clearText: {
+    fontSize: 13,
     fontWeight: '800',
+  },
+  closeBtn: {
+    width: CORNER_BUTTON,
+    height: CORNER_BUTTON,
+    borderRadius: CORNER_BUTTON / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   categoryScrollWrap: {
     height: 46,
     flexGrow: 0,
     flexShrink: 0,
     justifyContent: 'center',
-    marginVertical: 4,
+    marginVertical: 2,
   },
   categoryScrollView: {
     flexGrow: 0,
@@ -124,8 +86,8 @@ export const hubSearchPanelStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 8,
+    marginTop: 2,
+    marginBottom: 6,
   },
   resultsCountText: {
     fontSize: 12,
@@ -133,24 +95,21 @@ export const hubSearchPanelStyles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
-  resetSearchText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
   resultsScrollView: {
     flex: 1,
   },
   resultsContentContainer: {
     paddingHorizontal: 14,
     paddingBottom: 28,
-    gap: 10,
+    gap: 8,
   },
   resultCard: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: RADII.notice,
     borderWidth: 1,
-    padding: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     gap: 12,
   },
   resultIconWrap: {
@@ -167,7 +126,7 @@ export const hubSearchPanelStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 3,
+    marginBottom: 1,
   },
   breadcrumbText: {
     fontSize: 12,
@@ -183,7 +142,7 @@ export const hubSearchPanelStyles = StyleSheet.create({
   },
   resultDesc: {
     fontSize: 12,
-    marginTop: 3,
+    marginTop: 1,
     lineHeight: 16,
   },
   resultArrowWrap: {
