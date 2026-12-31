@@ -1,17 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Share,
-  Vibration,
-  Image,
-  Modal as RNModal,
-} from 'react-native';
+import { View, ScrollView, TouchableOpacity, Share, Vibration, Image } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import {
   useAppStore,
   type Product,
@@ -20,9 +11,10 @@ import {
   type SalesChannel,
   type InvoiceItem,
 } from '../lib/store';
-import { FIXED, HIT_SLOP } from '../styles/global';
+import { HIT_SLOP } from '../styles/global';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { BarcodeCamera } from '../components/BarcodeCamera';
 import { Modal } from '../components/ui/Modal';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 
@@ -32,7 +24,7 @@ import { executeBulletproofCheckout, type CheckoutLineItem, getIndianFinancialYe
 import { getDatabase } from '../lib/db';
 import { calculateCartTotals } from '../lib/cartTotals';
 import { resolveAtomicBOM } from '../lib/bomEngine';
-import { getContactBalances } from '../lib/khataEngine';
+import { getCustomerDuePaise, getOpenShiftId, markBillPrinted } from '../lib/counterData';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 import { useStyles } from '../styles/useStyles';
@@ -393,8 +385,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
     }
 
     if (khataPaise > 0 && selectedCustomer && !limitAccepted) {
-      const balances = await getContactBalances(await getDatabase(), 'CUSTOMER');
-      const owedPaise = balances.find((b) => b.id === selectedCustomer.id)?.calculatedBalance || 0;
+      const owedPaise = await getCustomerDuePaise(selectedCustomer.id);
       const limitPaise = Math.round((selectedCustomer.creditLimit || 20000) * 100);
       if (owedPaise + khataPaise > limitPaise) {
         Alert.alert(
@@ -411,10 +402,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
 
     // POS Cash Guard: Verify that a cash register shift is open before taking cash
     if (cashPaise > 0 && featureFlags.enableCashRegister) {
-      const db = await getDatabase();
-      const activeShift = await db.getFirstAsync<{ id: string }>(
-        "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1",
-      );
+      const activeShift = await getOpenShiftId();
       if (!activeShift) {
         Alert.alert(t.alerts.shiftRequiredTitle, t.alerts.shiftRequiredMsg, [
           { text: 'Cancel', style: 'cancel' },
@@ -471,9 +459,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       const db = await getDatabase();
 
       if (params.cashPaise > 0 && featureFlags.enableCashRegister) {
-        const activeShift = await db.getFirstAsync<{ id: string }>(
-          "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1",
-        );
+        const activeShift = await getOpenShiftId();
         if (!activeShift) {
           Alert.alert(t.alerts.shiftRequiredTitle, t.alerts.shiftRequiredMsg, [
             { text: 'Cancel', style: 'cancel' },
@@ -603,12 +589,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       const text = generateReceiptText(receiptInvoice, businessProfile, printerConfig);
       const result = await executePrintOrSpool(text, printerConfig);
       if (!result.success) return;
-      const db = await getDatabase();
-      await db.runAsync('UPDATE transactions SET print_status = ?, updated_at = ? WHERE id = ?', [
-        'PRINTED',
-        Date.now(),
-        receiptInvoice.id,
-      ]);
+      await markBillPrinted(receiptInvoice.id);
       setPrintStatus('PRINTED');
     } catch (err: any) {
       Alert.alert('Printer Error', err?.message || 'Failed to communicate with printer driver.');
@@ -1012,36 +993,12 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       </Modal>
 
       {/* 7. Camera Barcode Scanner Modal */}
-      <RNModal visible={cameraVisible} animationType="slide" onRequestClose={() => setCameraVisible(false)}>
-        <View style={[styles.cameraModalContainer, s.fillCamera]}>
-          <View style={styles.cameraHeader}>
-            <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
-            <TouchableOpacity style={styles.cameraCloseBtn} onPress={() => setCameraVisible(false)}>
-              <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
-            </TouchableOpacity>
-          </View>
-
-          <CameraView
-            style={StyleSheet.absoluteFill}
-            facing="back"
-            barcodeScannerSettings={{
-              barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'],
-            }}
-            onBarcodeScanned={isScanningActive ? handleBarcodeScanned : undefined}
-          />
-
-          {/* Monochromatic Barcode Framing Overlay */}
-          <View style={styles.scannerOverlay}>
-            <View style={styles.scannerTargetBox}>
-              <View style={[styles.targetCorner, styles.targetTopLeft]} />
-              <View style={[styles.targetCorner, styles.targetTopRight]} />
-              <View style={[styles.targetCorner, styles.targetBottomLeft]} />
-              <View style={[styles.targetCorner, styles.targetBottomRight]} />
-            </View>
-            <Text style={styles.scannerInstructionText}>Align barcode inside the frame</Text>
-          </View>
-        </View>
-      </RNModal>
+      <BarcodeCamera
+        visible={cameraVisible}
+        scanning={isScanningActive}
+        onScanned={handleBarcodeScanned}
+        onClose={() => setCameraVisible(false)}
+      />
 
       {/* 8. Split-Tender Payment Sheet Modal */}
       <Modal visible={tenderSheetVisible} title="Payment Tender Breakdown" onClose={() => setTenderSheetVisible(false)}>

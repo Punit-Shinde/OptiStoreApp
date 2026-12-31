@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { FIXED, NAV_CLEARANCE, RADII } from '../global';
+import { NAV_CLEARANCE, RADII } from '../global';
 
 export const inventoryStyles = StyleSheet.create({
   container: {
@@ -270,76 +270,5 @@ export const inventoryStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  cameraModalContainer: {
-    flex: 1,
-  },
-  cameraHeader: {
-    position: 'absolute',
-    top: 50,
-    left: 20,
-    right: 20,
-    zIndex: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cameraTitle: {
-    color: FIXED.white,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  cameraCloseBtn: {
-    padding: 8,
-  },
-  scannerOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scannerTargetBox: {
-    width: 260,
-    height: 160,
-    position: 'relative',
-  },
-  targetCorner: {
-    position: 'absolute',
-    width: 24,
-    height: 24,
-    borderColor: FIXED.white,
-  },
-  targetTopLeft: {
-    top: 0,
-    left: 0,
-    borderTopWidth: 3,
-    borderLeftWidth: 3,
-  },
-  targetTopRight: {
-    top: 0,
-    right: 0,
-    borderTopWidth: 3,
-    borderRightWidth: 3,
-  },
-  targetBottomLeft: {
-    bottom: 0,
-    left: 0,
-    borderBottomWidth: 3,
-    borderLeftWidth: 3,
-  },
-  targetBottomRight: {
-    bottom: 0,
-    right: 0,
-    borderBottomWidth: 3,
-    borderRightWidth: 3,
-  },
-  scannerInstructionText: {
-    color: FIXED.white,
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 24,
-    backgroundColor: FIXED.photoLabel,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADII.field,
   },
 });

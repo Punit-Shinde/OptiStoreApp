@@ -15,20 +15,20 @@ import { AttendanceMonth } from '../components/AttendanceMonth';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { HIT_SLOP } from '../styles/global';
 import { localDateString } from '../lib/utils';
-import { getDatabase, generateUUID, type StaffRow } from '../lib/db';
+import { getOpenShiftId } from '../lib/counterData';
+import {
+  deactivateStaff,
+  loadStaffForDate,
+  markAttendance,
+  recordSalaryPayment,
+  saveStaff,
+  type AttendanceStatus,
+  type SalaryPaymentMode,
+  type SalaryType,
+  type StaffWithAttendance,
+} from '../lib/staffData';
 import { useStyles } from '../styles/useStyles';
 import { payrollStyles as styles } from '../styles/screens/payroll';
-
-interface StaffWithAttendance extends StaffRow {
-  selectedDateStatus: 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'UNMARKED';
-  fullDays: number;
-  halfDays: number;
-  absentDays: number;
-  effectiveDays: number;
-  accruedWagesPaise: number;
-  totalAdvancesPaise: number;
-  netPayablePaise: number;
-}
 
 export const PayrollScreen: React.FC = () => {
   const { colors, featureFlags, t } = useAppStore();
@@ -52,7 +52,7 @@ export const PayrollScreen: React.FC = () => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState('Sales Assistant');
-  const [salaryType, setSalaryType] = useState<'MONTHLY' | 'DAILY'>('DAILY');
+  const [salaryType, setSalaryType] = useState<SalaryType>('DAILY');
   const [baseSalaryInput, setBaseSalaryInput] = useState('500');
 
   // Advance Form State
@@ -62,7 +62,7 @@ export const PayrollScreen: React.FC = () => {
 
   // Settlement Form State
   const [settleAmountInput, setSettleAmountInput] = useState('');
-  const [settlePaymentMode, setSettlePaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('CASH');
+  const [settlePaymentMode, setSettlePaymentMode] = useState<SalaryPaymentMode>('CASH');
 
   // Date Stepper Handlers
   const handlePrevDate = () => {
@@ -85,11 +85,8 @@ export const PayrollScreen: React.FC = () => {
   };
 
   // Month parameters derived from selected date
-  const currentMonthPrefix = selectedDate.slice(0, 7); // YYYY-MM
   const selectedYear = parseInt(selectedDate.slice(0, 4), 10);
   const selectedMonth = parseInt(selectedDate.slice(5, 7), 10);
-  const daysInSelectedMonth = new Date(selectedYear, selectedMonth, 0).getDate();
-  const monthStartTimestamp = new Date(selectedYear, selectedMonth - 1, 1).getTime();
   const monthName = new Date(selectedYear, selectedMonth - 1, 1).toLocaleDateString('en-IN', {
     month: 'long',
     year: 'numeric',
@@ -98,121 +95,20 @@ export const PayrollScreen: React.FC = () => {
   // Load Staff, Attendance & Advances from SQLite
   const loadStaffData = useCallback(async () => {
     try {
-      const db = await getDatabase();
-
-      // 1. Fetch active staff
-      const rows = await db.getAllAsync<StaffRow>('SELECT * FROM staff WHERE is_active = 1 ORDER BY created_at ASC');
-
-      // 2. Fetch selected date attendance
-      const dateAttendance = await db.getAllAsync<{ staff_id: string; status: string }>(
-        'SELECT staff_id, status FROM staff_attendance WHERE date = ?',
-        [selectedDate],
-      );
-      const dateAttendanceMap = new Map(dateAttendance.map((a) => [a.staff_id, a.status]));
-
-      // 3. Fetch monthly attendance breakdown
-      const monthlyAttendanceRows = await db.getAllAsync<{
-        staff_id: string;
-        status: string;
-        stat_count: number;
-      }>(
-        `SELECT staff_id, status, COUNT(*) AS stat_count 
-         FROM staff_attendance 
-         WHERE date LIKE ? 
-         GROUP BY staff_id, status`,
-        [`${currentMonthPrefix}%`],
-      );
-
-      // Group attendance counts by staff
-      const staffAttendanceBreakdown: Record<string, { full: number; half: number; absent: number }> = {};
-      for (const att of monthlyAttendanceRows) {
-        if (!staffAttendanceBreakdown[att.staff_id]) {
-          staffAttendanceBreakdown[att.staff_id] = { full: 0, half: 0, absent: 0 };
-        }
-        if (att.status === 'PRESENT') {
-          staffAttendanceBreakdown[att.staff_id].full += att.stat_count;
-        } else if (att.status === 'HALF_DAY') {
-          staffAttendanceBreakdown[att.staff_id].half += att.stat_count;
-        } else if (att.status === 'ABSENT') {
-          staffAttendanceBreakdown[att.staff_id].absent += att.stat_count;
-        }
-      }
-
-      // 4. Fetch current month salary advances & disbursements from ledger_entries
-      const salaryDisbursements = await db.getAllAsync<{
-        staff_id: string | null;
-        amount: number;
-      }>(
-        `SELECT staff_id, amount 
-         FROM ledger_entries 
-         WHERE account_category = 'SALARY' 
-           AND is_deleted = 0 
-           AND created_at >= ?`,
-        [monthStartTimestamp],
-      );
-
-      // 5. Build StaffWithAttendance objects with weighted pro-rated wages
-      const staffWithStats: StaffWithAttendance[] = rows.map((s) => {
-        const selectedStatus = (dateAttendanceMap.get(s.id) as any) || 'UNMARKED';
-        const breakdown = staffAttendanceBreakdown[s.id] || { full: 0, half: 0, absent: 0 };
-
-        const fullDays = breakdown.full;
-        const halfDays = breakdown.half;
-        const absentDays = breakdown.absent;
-        const effectiveDays = fullDays + 0.5 * halfDays;
-
-        // Wage Math
-        let accruedPaise = 0;
-        if (s.salary_type === 'DAILY') {
-          accruedPaise = Math.round(s.base_salary * effectiveDays);
-        } else {
-          const dailyRatePaise = s.base_salary / daysInSelectedMonth;
-          accruedPaise = Math.round(dailyRatePaise * effectiveDays);
-        }
-
-        // Sum advances and disbursements for this staff member in this calendar month
-        const staffAdvances = salaryDisbursements
-          .filter((a) => a.staff_id === s.id)
-          .reduce((sum, a) => sum + a.amount, 0);
-
-        const netPayablePaise = accruedPaise - staffAdvances;
-
-        return {
-          ...s,
-          selectedDateStatus: selectedStatus,
-          fullDays,
-          halfDays,
-          absentDays,
-          effectiveDays,
-          accruedWagesPaise: accruedPaise,
-          totalAdvancesPaise: staffAdvances,
-          netPayablePaise,
-        };
-      });
-
-      setStaffList(staffWithStats);
+      setStaffList(await loadStaffForDate(selectedDate));
     } catch (err) {
       console.error('[PayrollScreen] Failed to load staff data:', err);
     }
-  }, [selectedDate, currentMonthPrefix, daysInSelectedMonth, monthStartTimestamp]);
+  }, [selectedDate]);
 
   useEffect(() => {
     loadStaffData();
   }, [loadStaffData]);
 
   // Mark Daily Attendance (Atomic UPSERT)
-  const handleMarkAttendance = async (staffId: string, status: 'PRESENT' | 'HALF_DAY' | 'ABSENT') => {
+  const handleMarkAttendance = async (staffId: string, status: AttendanceStatus) => {
     try {
-      const db = await getDatabase();
-      const attendanceId = generateUUID();
-
-      await db.runAsync(
-        `INSERT INTO staff_attendance (id, staff_id, date, status) 
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT(staff_id, date) DO UPDATE SET status = excluded.status`,
-        [attendanceId, staffId, selectedDate, status],
-      );
-
+      await markAttendance(staffId, selectedDate, status);
       await loadStaffData();
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to update attendance.');
@@ -235,7 +131,7 @@ export const PayrollScreen: React.FC = () => {
     setName(member.name);
     setPhone(member.phone);
     setRole(member.role);
-    setSalaryType(member.salary_type as any);
+    setSalaryType(member.salary_type as SalaryType);
     setBaseSalaryInput((member.base_salary / 100).toFixed(0));
     setEditStaffModalVisible(true);
   };
@@ -257,43 +153,17 @@ export const PayrollScreen: React.FC = () => {
     }
 
     try {
-      const db = await getDatabase();
-      const baseSalaryPaise = Math.round(wageNum * 100);
-      const now = Date.now();
-
+      await saveStaff(staffFormId, {
+        name,
+        phone,
+        role,
+        salaryType,
+        baseSalaryPaise: Math.round(wageNum * 100),
+      });
       if (staffFormId) {
-        // Update existing staff
-        await db.runAsync(
-          `UPDATE staff 
-           SET name = ?, phone = ?, role = ?, salary_type = ?, base_salary = ? 
-           WHERE id = ?`,
-          [
-            name.trim(),
-            phone.trim() || '+91 00000 00000',
-            role.trim() || 'Staff',
-            salaryType,
-            baseSalaryPaise,
-            staffFormId,
-          ],
-        );
         setEditStaffModalVisible(false);
         Alert.alert('Staff Updated', `${name}'s profile and wage parameters were updated.`);
       } else {
-        // Create new staff
-        const newStaffId = generateUUID();
-        await db.runAsync(
-          `INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) 
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-          [
-            newStaffId,
-            name.trim(),
-            phone.trim() || '+91 00000 00000',
-            role.trim() || 'Staff',
-            salaryType,
-            baseSalaryPaise,
-            now,
-          ],
-        );
         setNewStaffModalVisible(false);
         Alert.alert('Staff Added', `${name} successfully added to the staff directory.`);
       }
@@ -316,8 +186,7 @@ export const PayrollScreen: React.FC = () => {
           style: 'destructive',
           onPress: async () => {
             try {
-              const db = await getDatabase();
-              await db.runAsync('UPDATE staff SET is_active = 0 WHERE id = ?', [member.id]);
+              await deactivateStaff(member.id);
               await loadStaffData();
               Alert.alert('Staff Deactivated', `${member.name} has been archived.`);
             } catch (err: any) {
@@ -346,53 +215,27 @@ export const PayrollScreen: React.FC = () => {
     }
 
     try {
-      const db = await getDatabase();
-      const advancePaise = Math.round(advanceRupees * 100);
-      const now = Date.now();
       let activeShiftId: string | null = null;
 
       // Cash Drawer Shift Guard
       if (deductFromTill && featureFlags.enableCashRegister) {
-        const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
-          "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
-        );
-        if (!activeShift) {
+        activeShiftId = await getOpenShiftId();
+        if (!activeShiftId) {
           Alert.alert(
             'Active Cash Shift Required',
             'You cannot pay a cash advance from the drawer without an open register shift. Open a cash shift with float or uncheck till deduction.',
           );
           return;
         }
-        activeShiftId = activeShift.id;
       }
 
-      const ledgerId = generateUUID();
       const payoutTag = deductFromTill ? '[Cash Till Payout]' : '[Bank Transfer]';
-
-      await db.withTransactionAsync(async () => {
-        // 1. Insert salary advance into ledger_entries
-        await db.runAsync(
-          `INSERT INTO ledger_entries (
-            id, staff_id, transaction_id, account_category, entry_type,
-            amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
-          ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?)`,
-          [
-            ledgerId,
-            selectedStaff.id,
-            advancePaise,
-            `Salary Advance to ${selectedStaff.name} ${payoutTag}${advanceReason ? ` - ${advanceReason}` : ''}`,
-            now,
-            deductFromTill ? 'CASH' : 'BANK',
-          ],
-        );
-
-        // 2. If deducting from active till cash, decrement cash_shifts expected_cash
-        if (deductFromTill && activeShiftId) {
-          await db.runAsync('UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?', [
-            advancePaise,
-            activeShiftId,
-          ]);
-        }
+      await recordSalaryPayment({
+        staffId: selectedStaff.id,
+        amountPaise: Math.round(advanceRupees * 100),
+        notes: `Salary Advance to ${selectedStaff.name} ${payoutTag}${advanceReason ? ` - ${advanceReason}` : ''}`,
+        mode: deductFromTill ? 'CASH' : 'BANK',
+        shiftId: activeShiftId,
       });
 
       setAdvanceModalVisible(false);
@@ -427,47 +270,27 @@ export const PayrollScreen: React.FC = () => {
     }
 
     try {
-      const db = await getDatabase();
-      const settlePaise = Math.round(settleRupees * 100);
-      const now = Date.now();
       let activeShiftId: string | null = null;
 
       // Cash Drawer Shift Guard
       if (settlePaymentMode === 'CASH' && featureFlags.enableCashRegister) {
-        const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
-          "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
-        );
-        if (!activeShift) {
+        activeShiftId = await getOpenShiftId();
+        if (!activeShiftId) {
           Alert.alert(
             'Active Cash Shift Required',
             'Cannot disburse cash settlement without an open cash register shift. Please open a shift first or choose Bank/UPI.',
           );
           return;
         }
-        activeShiftId = activeShift.id;
       }
 
-      const ledgerId = generateUUID();
       const payoutTag = settlePaymentMode === 'CASH' ? '[Cash Till Payout]' : `[${settlePaymentMode}]`;
-      const notes = `Salary Settlement for ${selectedStaff.name} - ${monthName} ${payoutTag}`;
-
-      await db.withTransactionAsync(async () => {
-        // 1. Insert settlement entry into ledger_entries
-        await db.runAsync(
-          `INSERT INTO ledger_entries (
-            id, staff_id, transaction_id, account_category, entry_type,
-            amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
-          ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?)`,
-          [ledgerId, selectedStaff.id, settlePaise, notes, now, settlePaymentMode],
-        );
-
-        // 2. Decrement cash register shift if cash was disbursed
-        if (settlePaymentMode === 'CASH' && activeShiftId) {
-          await db.runAsync('UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?', [
-            settlePaise,
-            activeShiftId,
-          ]);
-        }
+      await recordSalaryPayment({
+        staffId: selectedStaff.id,
+        amountPaise: Math.round(settleRupees * 100),
+        notes: `Salary Settlement for ${selectedStaff.name} - ${monthName} ${payoutTag}`,
+        mode: settlePaymentMode,
+        shiftId: activeShiftId,
       });
 
       setSettleModalVisible(false);

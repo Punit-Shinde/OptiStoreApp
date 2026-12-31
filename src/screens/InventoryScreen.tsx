@@ -1,18 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  PanResponder,
-  Modal as RNModal,
-  Platform,
-} from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, PanResponder, Modal as RNModal, Platform } from 'react-native';
 import { Text, TextInput } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Tabs } from '../components/ui/Tabs';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Product, type ItemType, type BOMItem } from '../lib/store';
 import { Card } from '../components/ui/Card';
@@ -22,6 +13,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { SelectField } from '../components/ui/SelectField';
 import { QtyStepper } from '../components/ui/QtyStepper';
+import { BarcodeCamera } from '../components/BarcodeCamera';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -29,7 +21,6 @@ import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
-import { FIXED } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
 import { inventoryStyles as styles } from '../styles/screens/inventory';
 
@@ -1111,35 +1102,12 @@ export const InventoryScreen: React.FC<InventoryScreenProps> = ({ startWith, onS
       )}
 
       {/* Dedicated Fullscreen Camera Barcode Scanner Modal */}
-      <RNModal visible={cameraVisible} animationType="slide" onRequestClose={() => setCameraVisible(false)}>
-        <View style={[styles.cameraModalContainer, s.fillCamera]}>
-          <View style={styles.cameraHeader}>
-            <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
-            <TouchableOpacity style={styles.cameraCloseBtn} onPress={() => setCameraVisible(false)}>
-              <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
-            </TouchableOpacity>
-          </View>
-
-          <CameraView
-            style={StyleSheet.absoluteFill}
-            facing="back"
-            barcodeScannerSettings={{
-              barcodeTypes: ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'],
-            }}
-            onBarcodeScanned={isScanningActive ? handleBarcodeScanned : undefined}
-          />
-
-          <View style={styles.scannerOverlay}>
-            <View style={styles.scannerTargetBox}>
-              <View style={[styles.targetCorner, styles.targetTopLeft]} />
-              <View style={[styles.targetCorner, styles.targetTopRight]} />
-              <View style={[styles.targetCorner, styles.targetBottomLeft]} />
-              <View style={[styles.targetCorner, styles.targetBottomRight]} />
-            </View>
-            <Text style={styles.scannerInstructionText}>Align barcode inside frame to scan</Text>
-          </View>
-        </View>
-      </RNModal>
+      <BarcodeCamera
+        visible={cameraVisible}
+        scanning={isScanningActive}
+        onScanned={handleBarcodeScanned}
+        onClose={() => setCameraVisible(false)}
+      />
     </View>
   );
 };
