@@ -649,6 +649,22 @@ function createStyles(c: ThemeColors) {
     screen: { flex: 1, backgroundColor: c.background },
     screenContent: { padding: 16, paddingBottom: 40, gap: 12 },
 
+    // Rows that open a page, and the pages themselves
+    menu: { padding: 0, paddingHorizontal: 16 },
+    menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
+    menuDivider: { borderTopWidth: 1, borderTopColor: c.border },
+    menuIcon: { width: 40, height: 40, borderRadius: RADII.field, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLight },
+    menuTitle: { fontSize: 15, fontWeight: '700', color: c.text },
+    menuDetail: { fontSize: 12.5, marginTop: 2, color: c.textSecondary },
+    moreOptions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+    pageBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.border },
+    pageBack: { width: 40, height: 40, borderRadius: RADII.field, alignItems: 'center', justifyContent: 'center', backgroundColor: c.raised },
+    pageTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: c.text },
+    pageNote: { fontSize: 13, lineHeight: 19, marginBottom: 12, color: c.textSecondary },
+    fieldTitle: { fontSize: 14, fontWeight: '700', marginBottom: 8, color: c.text },
+    profilePhoto: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryFill },
+    profileInitials: { fontSize: 18, fontWeight: '800', color: c.onPrimary },
+
     // Home
     heroValue: { fontSize: 34, fontWeight: '800', marginVertical: 2, color: c.text },
     quickRow: { flexDirection: 'row', gap: 8 },

@@ -8,7 +8,8 @@ import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type Pending
 import type { PrimaryTab, Product } from './store';
 
 export type AssistantAction =
-  | { label: string; type: 'tab'; tab: PrimaryTab; subRoute?: 'Accounting' | 'Analytics' | 'Settings' }
+  | { label: string; type: 'tab'; tab: PrimaryTab; subRoute?: 'Accounting' | 'Analytics' }
+  | { label: string; type: 'account'; page: 'backup' }
   | { label: string; type: 'remind'; name: string; phone: string; amountRupees: number }
   | { label: string; type: 'share'; text: string }
   /** Asks again with this text, for example after picking one of two matching names */
@@ -253,7 +254,7 @@ export async function answerQuestion(
           ? 'No backup recorded yet.'
           : `Your last backup was ${health.hoursElapsed} hours ago.${health.isHealthy ? '' : ' It is time for a new one.'}`,
       source: 'backup history',
-      actions: [{ label: 'Open Settings', type: 'tab', tab: 'Hub', subRoute: 'Settings' }],
+      actions: [{ label: 'Open Backup', type: 'account', page: 'backup' }],
     };
   }
 

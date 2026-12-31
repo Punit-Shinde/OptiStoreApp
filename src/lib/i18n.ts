@@ -9,12 +9,6 @@ export interface Translations {
     khata: string;
     hub: string;
   };
-  settings: {
-    languageSection: string;
-    languageSubtitle: string;
-    englishSimple: string;
-    hinglish: string;
-  };
   pos: {
     searchPlaceholder: string;
     quickAdd: string;
@@ -86,13 +80,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       inventory: 'Stock',
       register: 'Register',
       khata: 'Khata',
-      hub: 'Hub',
-    },
-    settings: {
-      languageSection: 'App Language / Bhasha',
-      languageSubtitle: 'Select interface language for buttons, alerts, and navigation',
-      englishSimple: 'Simple English',
-      hinglish: 'Hinglish (Hindi + English)',
+      hub: 'More',
     },
     pos: {
       searchPlaceholder: 'Search products, scan barcode...',
@@ -164,13 +152,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       inventory: 'Stock (Inventory)',
       register: 'Galla (Register)',
       khata: 'Khata (CRM)',
-      hub: 'Hub (Menu)',
-    },
-    settings: {
-      languageSection: 'App Language / भाषा',
-      languageSubtitle: 'Dukaan ki bhasha chunein: Simple English ya Hinglish',
-      englishSimple: 'Simple English',
-      hinglish: 'Hinglish (Hindi + English)',
+      hub: 'More',
     },
     pos: {
       searchPlaceholder: 'Items khojein, barcode scan karein...',

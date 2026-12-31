@@ -41,7 +41,7 @@ const NOT_SURE: AssistantAnswer = {
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onNavigate: (action: Extract<AssistantAction, { type: 'tab' }>) => void;
+  onNavigate: (action: Extract<AssistantAction, { type: 'tab' | 'account' }>) => void;
   /** Opens the bill details for checking. Nothing is saved before that. */
   onReviewBill: (bill: ScanResult) => void;
 }
@@ -351,7 +351,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       setInput(`${PRODUCT_PHOTO_PREFIX}@`);
       inputRef.current?.focus();
     }
-    if (action.type === 'tab') onNavigate(action);
+    if (action.type === 'tab' || action.type === 'account') onNavigate(action);
     if (action.type === 'share') shareText(action.text);
     if (action.type === 'remind') {
       sendKhataReminderWhatsApp({

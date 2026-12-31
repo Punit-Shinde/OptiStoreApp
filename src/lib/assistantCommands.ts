@@ -168,8 +168,8 @@ async function buildChange(
 
   // ---------- Things only the owner should do by hand ----------
   if (is(/^(?:delete|clear|erase|remove|reset) (?:all|everything|every)\b/i) || is(/^restore\b/i)) {
-    return stop('I only change one record at a time. To clear or restore everything, use Store Settings.', [
-      { label: 'Open Settings', type: 'tab', tab: 'Hub', subRoute: 'Settings' },
+    return stop('I only change one record at a time. To clear or restore everything, tap your profile picture and open Backup.', [
+      { label: 'Open Backup', type: 'account', page: 'backup' },
     ]);
   }
   if (is(/^(?:delete|cancel|remove|undo) (?:the )?(?:last )?(?:bill|invoice|sale)\b/i)) {

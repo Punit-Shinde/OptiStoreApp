@@ -60,7 +60,7 @@ export function formatCurrency(amount: number, rupeeMode: RupeeSymbolMode): stri
  * Line 2: `  ${qty} x ${rate}           ${total}` (32 cols, total right-aligned)
  *
  * 48 cols (80mm):
- * Tabular: `Item Name (20) Qty (4) Rate (8) Tax (6) Total (10)`
+ * Tabular: `Item Name (16) HSN (6) Qty (4) Rate (8) Total (10)`
  */
 export function formatReceiptItem(
   name: string,
@@ -83,14 +83,16 @@ export function formatReceiptItem(
   }
 
   // 48 cols (80mm) wide tabular layout
-  // Layout: Name(18) HSN(6) Qty(4) Rate(8) Total(10) + spaces = 48
-  const truncatedName = name.length > 18 ? name.slice(0, 16) + '..' : name.padEnd(18, ' ');
-  const hsnStr = (hsn || '0000').slice(0, 6).padEnd(6, ' ');
-  const qtyStr = String(qty).padStart(4, ' ');
-  const rateStr = `${unitPrice.toFixed(2)}`.padStart(8, ' ');
-  const totStr = `${currSym}${total.toFixed(2)}`.padStart(10, ' ');
-
-  return `${truncatedName} ${hsnStr} ${qtyStr} ${rateStr} ${totStr}`;
+  // Name(16) HSN(6) Qty(4) Rate(8) Total(10) + 4 spaces = 48. Long numbers take space from the name.
+  const numbers = [
+    (hsn || '0000').slice(0, 6).padEnd(6, ' '),
+    String(qty).padStart(4, ' '),
+    unitPrice.toFixed(2).padStart(8, ' '),
+    total.toFixed(2).padStart(10, ' '),
+  ].join(' ');
+  const nameWidth = width - numbers.length - 1;
+  const shortName = name.length > nameWidth ? `${name.slice(0, nameWidth - 2)}..` : name.padEnd(nameWidth, ' ');
+  return `${shortName} ${numbers}`;
 }
 
 /**
@@ -138,7 +140,7 @@ export function generateReceiptText(
   if (width === 32) {
     lines.push(padBetween('ITEM & QTY x RATE', 'TOTAL', width));
   } else {
-    lines.push('ITEM               HSN    QTY     RATE      TOTAL');
+    lines.push('ITEM             HSN     QTY     RATE      TOTAL');
   }
   lines.push(sep);
 

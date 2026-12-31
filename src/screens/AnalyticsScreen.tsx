@@ -356,7 +356,7 @@ export const AnalyticsScreen: React.FC = () => {
       <View style={styles.headerRow}>
         <View style={[s.row, s.gap8]}>
           <View style={s.fill}>
-            <Text style={[styles.headerTitle, s.text]}>Store Intelligence</Text>
+            <Text style={[styles.headerTitle, s.text]}>Sales Report</Text>
             <Text style={[styles.headerSub, s.textMuted]}>
               Based on your completed sales
             </Text>

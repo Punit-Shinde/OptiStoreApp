@@ -96,7 +96,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   </View>
                 ) : (
                   <Text style={[styles.invoiceNotice, s.textWarning, s.textCentre]}>
-                    Add your UPI ID in Store Settings to show a QR code here. Until then, use your own shop QR.
+                    Add your UPI ID in Account, under Store Details, to show a QR code here. Until then, use your own shop QR.
                   </Text>
                 )}
                 <Text style={[styles.invoiceNotice, s.textMuted]}>

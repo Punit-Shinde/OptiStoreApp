@@ -268,7 +268,7 @@ interface AppContextType {
   updatePrinterConfig: (config: Partial<PrinterConfig>) => Promise<void>;
 }
 
-/** Register has no bottom tab: it opens from Home and Hub */
+/** Register has no bottom tab: it opens from Home and More */
 export type PrimaryTab = 'Home' | 'POS' | 'Inventory' | 'Register' | 'Khata' | 'Hub';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);

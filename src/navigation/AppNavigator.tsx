@@ -20,11 +20,10 @@ import { AccountingScreen } from '../screens/AccountingScreen';
 import { CashRegisterScreen } from '../screens/CashRegisterScreen';
 import { PayrollScreen } from '../screens/PayrollScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
-import { SettingsScreen } from '../screens/SettingsScreen';
-import { AccountScreen } from '../screens/AccountScreen';
+import { AccountScreen, type AccountPage } from '../screens/account/AccountScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { Modal } from '../components/ui/Modal';
-import { Badge } from '../components/ui/Badge';
+import { MenuList, type MenuItem } from '../components/ui/MenuList';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { AlertsPanel } from '../components/AlertsPanel';
 import { Coachmarks } from '../components/Coachmarks';
@@ -43,8 +42,7 @@ export type HubSubRoute =
   | 'Accounting'
   | 'CashRegister'
   | 'Payroll'
-  | 'Analytics'
-  | 'Settings';
+  | 'Analytics';
 
 export const AppNavigator: React.FC = () => {
   const {
@@ -78,7 +76,7 @@ export const AppNavigator: React.FC = () => {
   // What a Home button asked the next screen to open
   const [startWith, setStartWith] = useState<'add-product' | 'scan-bill' | 'invoices' | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
-  const [accountVisible, setAccountVisible] = useState<boolean>(false);
+  const [accountPage, setAccountPage] = useState<AccountPage | null>(null);
 
   const [assistantVisible, setAssistantVisible] = useState<boolean>(false);
   const [billToReview, setBillToReview] = useState<ScanResult | null>(null);
@@ -116,7 +114,7 @@ export const AppNavigator: React.FC = () => {
     })();
   }, [isLoaded, isAuthenticated]);
 
-  // Hub Universal Search State
+  // Search state
   const [hubSearchActive, setHubSearchActive] = useState<boolean>(false);
   const [hubSearchQuery, setHubSearchQuery] = useState<string>('');
 
@@ -127,28 +125,24 @@ export const AppNavigator: React.FC = () => {
     hoursElapsed: 0,
   });
 
-  // Secondary sub-modals for Avatar Sheet actions
-  const [profileModalVisible, setProfileModalVisible] = useState<boolean>(false);
-  const [pinModalVisible, setPinModalVisible] = useState<boolean>(false);
-
-  // Run Watchdog on mount and tab/subroute change
+  const refreshBackupHealth = async () => {
+    try {
+      setBackupHealth(await checkBackupHealth(await getDatabase()));
+    } catch (err) {
+      console.warn('[AppNavigator] Watchdog check error:', err);
+    }
+  };
   useEffect(() => {
-    let isSubscribed = true;
-    (async () => {
-      try {
-        const db = await getDatabase();
-        const health = await checkBackupHealth(db);
-        if (isSubscribed) {
-          setBackupHealth(health);
-        }
-      } catch (err) {
-        console.warn('[AppNavigator] Watchdog check error:', err);
-      }
-    })();
-    return () => {
-      isSubscribed = false;
-    };
+    refreshBackupHealth();
   }, [activeTab, activeHubSubRoute]);
+
+  // The next login starts on Home, not on the account page
+  useEffect(() => {
+    if (isAuthenticated) return;
+    setAccountPage(null);
+    setActiveHubSubRoute(null);
+    setActiveTab('Home');
+  }, [isAuthenticated]);
 
   // Safety fallback: redirect disabled tabs to Home
   useEffect(() => {
@@ -158,7 +152,10 @@ export const AppNavigator: React.FC = () => {
     if (activeTab === 'Khata' && !featureFlags.enableKhataCRM) {
       setActiveTab('Home');
     }
-  }, [featureFlags.enableCashRegister, featureFlags.enableKhataCRM, activeTab]);
+    if (activeHubSubRoute === 'Payroll' && !featureFlags.enableStaffPayroll) {
+      setActiveHubSubRoute(null);
+    }
+  }, [featureFlags, activeTab, activeHubSubRoute]);
 
   // Alerts Calculation (low-stock, pending invoices & backup watchdog)
   const lowStockItems = products.filter(
@@ -185,17 +182,17 @@ export const AppNavigator: React.FC = () => {
     setHubSearchActive(false);
     setHubSearchQuery('');
     setStartWith(null);
+    setAccountPage(null);
     setActiveTab(tab);
     if (subRoute !== undefined) {
       setActiveHubSubRoute(subRoute);
     }
   };
 
-  const handleOpenModal = (modal: 'profile' | 'pin') => {
+  const openAccount = (page: AccountPage) => {
     setHubSearchActive(false);
     setHubSearchQuery('');
-    if (modal === 'profile') setProfileModalVisible(true);
-    if (modal === 'pin') setPinModalVisible(true);
+    setAccountPage(page);
   };
 
   // Hardware Android Back Button Handler
@@ -214,20 +211,12 @@ export const AppNavigator: React.FC = () => {
         setHubSearchQuery('');
         return true;
       }
-      if (profileModalVisible) {
-        setProfileModalVisible(false);
-        return true;
-      }
-      if (pinModalVisible) {
-        setPinModalVisible(false);
-        return true;
-      }
       if (alertsVisible) {
         setAlertsVisible(false);
         return true;
       }
-      if (accountVisible) {
-        setAccountVisible(false);
+      if (accountPage) {
+        setAccountPage(accountPage === 'account' ? null : 'account');
         return true;
       }
       if (activeHubSubRoute !== null) {
@@ -251,10 +240,8 @@ export const AppNavigator: React.FC = () => {
     guideVisible,
     assistantVisible,
     hubSearchActive,
-    profileModalVisible,
-    pinModalVisible,
     alertsVisible,
-    accountVisible,
+    accountPage,
     activeHubSubRoute,
     activeTab,
   ]);
@@ -307,53 +294,15 @@ export const AppNavigator: React.FC = () => {
   ).filter((x) => x.tab !== 'Khata' || featureFlags.enableKhataCRM);
   const highlighted = activeTab === 'Register' ? tabBeforeRegister.current : activeTab;
 
-  // Hub Action Items (2-Column Grid)
-  const hubActions: {
-    id: HubSubRoute;
-    title: string;
-    desc: string;
-    icon: IconifyName;
-    badge?: string;
-  }[] = [
-    ...(featureFlags.enableCashRegister
-      ? [
-          {
-            id: 'CashRegister' as const,
-            title: t.navigation.register,
-            desc: 'Open or close a shift, cash in and cash out',
-            icon: 'lucide:wallet' as const,
-            badge: 'Cash',
-          },
-        ]
-      : []),
-    {
-      id: 'Accounting',
-      title: 'Accounting & P&L',
-      desc: 'Profit and loss, expenses and GST',
-      icon: 'lucide:calculator',
-      badge: 'Finance',
-    },
-    {
-      id: 'Payroll',
-      title: 'Staff & Payroll',
-      desc: 'Wages, daily attendance tracking & salary advances',
-      icon: 'lucide:user',
-      badge: 'Team',
-    },
-    {
-      id: 'Analytics',
-      title: 'Business Analytics',
-      desc: 'Sales performance, top SKUs & revenue insights',
-      icon: 'lucide:bar-chart-2',
-      badge: 'Reports',
-    },
-    {
-      id: 'Settings',
-      title: 'Store Settings',
-      desc: 'GST rates, trade profile, business model & storage',
-      icon: 'bitcoin-icons:settings-outline',
-      badge: 'Config',
-    },
+  const morePages: { id: HubSubRoute; title: string; icon: IconifyName; isOn: boolean }[] = [
+    { id: 'CashRegister', title: t.navigation.register, icon: 'lucide:wallet', isOn: featureFlags.enableCashRegister },
+    { id: 'Payroll', title: 'Staff', icon: 'lucide:users', isOn: featureFlags.enableStaffPayroll },
+    { id: 'Accounting', title: 'Accounts', icon: 'lucide:calculator', isOn: true },
+    { id: 'Analytics', title: 'Reports', icon: 'lucide:bar-chart-2', isOn: true },
+  ];
+  const moreItems: MenuItem[] = [
+    { title: 'Store Assistant', icon: 'lucide:message-circle', onPress: () => setAssistantVisible(true) },
+    ...morePages.filter((page) => page.isOn).map(({ id, title, icon }) => ({ title, icon, onPress: () => setActiveHubSubRoute(id) })),
   ];
 
   const renderBackBar = (title: string, onBack: () => void) => (
@@ -374,80 +323,24 @@ export const AppNavigator: React.FC = () => {
     </View>
   );
 
-  // Render Sub-Screen inside Hub
+  // The More tab: a short list, or the page opened from it
   const renderHubContent = () => {
-    if (activeHubSubRoute) {
-      // Standardized Sub-route Renderer with "Back to Hub" Button
-      const activeItem = hubActions.find((a) => a.id === activeHubSubRoute);
-
+    if (!activeHubSubRoute) {
       return (
-        <View style={s.fill}>
-          {/* Standardized Sub-route Navigation Top Bar */}
-          {renderBackBar(activeItem?.title || activeHubSubRoute, () => setActiveHubSubRoute(null))}
-
-          {/* Render Sub-Screen */}
-          <View style={s.fill}>
-            {activeHubSubRoute === 'Accounting' && <AccountingScreen />}
-            {activeHubSubRoute === 'CashRegister' && <CashRegisterScreen />}
-            {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
-            {activeHubSubRoute === 'Analytics' && <AnalyticsScreen />}
-            {activeHubSubRoute === 'Settings' && <SettingsScreen />}
-          </View>
-        </View>
+        <ScrollView contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
+          <MenuList items={moreItems} />
+        </ScrollView>
       );
     }
-
     return (
       <View style={s.fill}>
-        <ScrollView contentContainerStyle={styles.hubScroll} showsVerticalScrollIndicator={false}>
-          <View style={styles.hubHeaderSection}>
-            <Text style={[styles.hubMainTitle, s.text]}>Operations & Management Hub</Text>
-            <Text style={[styles.hubMainSub, s.textMuted]}>
-              Access administrative modules, cash shifts, accounting, and compliance.
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.assistantCard, s.softPrimary]}
-            activeOpacity={0.8}
-            onPress={() => setAssistantVisible(true)}
-            accessibilityRole="button"
-          >
-            <IconifyIcon name="lucide:message-circle" size={22} color={colors.primary} />
-            <View style={s.fill}>
-              <Text style={[styles.hubCardTitle, s.text, s.mb2]}>Store Assistant</Text>
-              <Text style={[s.size12, s.textMuted]}>Ask a question or make a change by typing</Text>
-            </View>
-            <IconifyIcon name="lucide:chevron-right" size={18} color={colors.primary} />
-          </TouchableOpacity>
-
-          {/* 2-Column Action Grid */}
-          <View style={styles.hubGrid}>
-            {hubActions.map((action) => (
-              <TouchableOpacity
-                key={action.id}
-                style={[
-                  styles.hubGridCard,
-                  s.fillSurface,
-                ]}
-                activeOpacity={0.8}
-                onPress={() => setActiveHubSubRoute(action.id)}
-              >
-                <View style={styles.hubCardTop}>
-                  <View style={[styles.hubIconBadge, s.fillElevated]}>
-                    <IconifyIcon name={action.icon} size={22} color={colors.text} />
-                  </View>
-                  {action.badge && <Badge label={action.badge} variant="neutral" />}
-                </View>
-
-                <Text style={[styles.hubCardTitle, s.text]}>{action.title}</Text>
-                <Text style={[styles.hubCardDesc, s.textMuted]}>
-                  {action.desc}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
+        {renderBackBar(morePages.find((page) => page.id === activeHubSubRoute)?.title || '', () => setActiveHubSubRoute(null))}
+        <View style={s.fill}>
+          {activeHubSubRoute === 'Accounting' && <AccountingScreen />}
+          {activeHubSubRoute === 'CashRegister' && <CashRegisterScreen />}
+          {activeHubSubRoute === 'Payroll' && <PayrollScreen />}
+          {activeHubSubRoute === 'Analytics' && <AnalyticsScreen />}
+        </View>
       </View>
     );
   };
@@ -557,9 +450,9 @@ export const AppNavigator: React.FC = () => {
             <TouchableOpacity
               style={[styles.headerAvatarBtn, s.fillPrimary]}
               activeOpacity={0.8}
-              onPress={() => setAccountVisible(true)}
+              onPress={() => openAccount('account')}
               accessibilityRole="button"
-              accessibilityLabel="Account and security"
+              accessibilityLabel="Account and settings"
             >
               <Text style={[styles.headerAvatarText, s.textOnPrimary]}>
                 {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
@@ -604,6 +497,13 @@ export const AppNavigator: React.FC = () => {
         />
       )}
 
+      {/* Account and settings, over the tabs */}
+      {accountPage && (
+        <View style={[styles.globalSearchOverlay, s.fillSurface, computed.padTop(insets.top), computed.padBottom(insets.bottom)]}>
+          <AccountScreen page={accountPage} backupHealth={backupHealth} onOpen={setAccountPage} onBackupChanged={refreshBackupHealth} />
+        </View>
+      )}
+
       {/* 4. Global Quick Search Overlay */}
       {hubSearchActive && (
         <View style={[styles.globalSearchOverlay, s.fillCanvas]}>
@@ -613,95 +513,13 @@ export const AppNavigator: React.FC = () => {
             searchQuery={hubSearchQuery}
             setSearchQuery={setHubSearchQuery}
             onNavigateTab={handleNavigateTab}
-            onOpenModal={handleOpenModal}
+            onOpenAccount={openAccount}
             onLogout={logout}
             colors={colors}
             isDarkMode={isDarkMode}
           />
         </View>
       )}
-
-      {/* User Avatar Sheet (Profile, Subscriptions, PIN Settings, Logout) */}
-      <Modal
-        visible={accountVisible}
-        title="Account & Security"
-        onClose={() => setAccountVisible(false)}
-      >
-        <View style={s.pb8}>
-          {/* User Profile Card */}
-          <View style={styles.drawerUserSection}>
-            <View style={[styles.drawerAvatarCircle, s.fillPrimary]}>
-              <Text style={[styles.drawerAvatarText, s.textOnPrimary]}>
-                {userSession?.name ? userSession.name.slice(0, 2).toUpperCase() : (businessProfile.tradeName ? businessProfile.tradeName.slice(0, 2).toUpperCase() : 'OS')}
-              </Text>
-              <View style={[styles.drawerOnlineDot, s.fillSuccess]} />
-            </View>
-            <Text style={[styles.drawerUserName, s.text]}>
-              {userSession?.name || businessProfile.tradeName || 'Store Manager'}
-            </Text>
-            <Text style={[styles.drawerUserEmail, s.textMuted]}>
-              {userSession?.email || businessProfile.email || 'counter@store.local'}
-            </Text>
-            <Badge label={userSession?.role || 'Store Administrator'} variant="primary" style={s.mt6} />
-          </View>
-
-          <View style={[styles.drawerDivider, s.fillBorder]} />
-
-          {/* User Navigation Options (Operational store settings strictly removed) */}
-          <View style={styles.drawerNavList}>
-            {/* 1. User Profile */}
-            <TouchableOpacity
-              style={[styles.drawerNavRow, s.fillInput]}
-              onPress={() => {
-                setAccountVisible(false);
-                setProfileModalVisible(true);
-              }}
-            >
-              <View style={[styles.actionIconWrap, s.softPrimary]}>
-                <IconifyIcon name="lucide:user" size={18} color={colors.primary} />
-              </View>
-              <View style={s.fill}>
-                <Text style={[styles.drawerNavText, s.text]}>User Profile</Text>
-                <Text style={[styles.drawerNavSub, s.textMuted]}>Personal details & role</Text>
-              </View>
-              <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
-
-            {/* 2. Password */}
-            <TouchableOpacity
-              style={[styles.drawerNavRow, s.fillInput]}
-              onPress={() => {
-                setAccountVisible(false);
-                setPinModalVisible(true);
-              }}
-            >
-              <View style={[styles.actionIconWrap, s.softWarning]}>
-                <IconifyIcon name="lucide:lock" size={18} color={colors.warning} />
-              </View>
-              <View style={s.fill}>
-                <Text style={[styles.drawerNavText, s.text]}>Password & Security</Text>
-                <Text style={[styles.drawerNavSub, s.textMuted]}>Set or change your password</Text>
-              </View>
-              <IconifyIcon name="lucide:arrow-right" size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={[styles.drawerDivider, s.fillBorder]} />
-
-          {/* Logout Button */}
-          <TouchableOpacity
-            style={[styles.logoutBtn, s.softDanger]}
-            activeOpacity={0.8}
-            onPress={() => {
-              setAccountVisible(false);
-              logout();
-            }}
-          >
-            <IconifyIcon name="lucide:log-out" size={18} color={colors.danger} />
-            <Text style={[styles.logoutBtnText, s.textDanger]}>Log Out from Device</Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
 
       {/* System Notifications & Alerts Modal */}
       <Modal
@@ -714,7 +532,7 @@ export const AppNavigator: React.FC = () => {
           showBackup={showBackupAlert}
           lowStockItems={lowStockItems}
           pendingInvoices={pendingInvoices}
-          onBackupDone={async () => setBackupHealth(await checkBackupHealth(await getDatabase()))}
+          onBackupDone={refreshBackupHealth}
           onRemindLater={() => updateSnoozed({ ...snoozed, backupUntil: Date.now() + 24 * 60 * 60 * 1000 })}
           onDismissItem={(p) => updateSnoozed({ ...snoozed, items: { ...snoozed.items, [p.id]: p.stockQuantity } })}
           onOpenInvoices={() => {
@@ -730,7 +548,8 @@ export const AppNavigator: React.FC = () => {
         onClose={() => setAssistantVisible(false)}
         onNavigate={(action) => {
           setAssistantVisible(false);
-          handleNavigateTab(action.tab, action.subRoute ?? null);
+          if (action.type === 'account') openAccount(action.page);
+          else handleNavigateTab(action.tab, action.subRoute ?? null);
         }}
         onReviewBill={(bill) => {
           setAssistantVisible(false);
@@ -745,23 +564,6 @@ export const AppNavigator: React.FC = () => {
         </RNModal>
       )}
 
-      {/* User Profile View Modal */}
-      <Modal
-        visible={profileModalVisible}
-        title="User Profile & Credentials"
-        onClose={() => setProfileModalVisible(false)}
-      >
-        <AccountScreen section="profile" />
-      </Modal>
-
-      {/* Password Modal */}
-      <Modal
-        visible={pinModalVisible}
-        title="Password & Security"
-        onClose={() => setPinModalVisible(false)}
-      >
-        <AccountScreen section="security" />
-      </Modal>
     </SafeAreaView>
   );
 };

@@ -103,7 +103,7 @@ export async function executeSafeCloudBackup(
   db: SQLite.SQLiteDatabase
 ): Promise<{ fileName: string; sizeBytes: number }> {
   if (!isGoogleSignInAvailable()) {
-    throw new Error('Google Drive backup is not available in this version of the app. Use "Export / Share Backup File" in Store Settings instead.');
+    throw new Error('Google Drive backup is not available in this version of the app. Use "Share Backup File" on the Backup page instead.');
   }
 
   configureGoogleSignIn();
