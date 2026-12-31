@@ -22,6 +22,7 @@ import { AlertsPanel } from '../components/AlertsPanel';
 import { Coachmarks } from '../components/Coachmarks';
 import { FanMenu } from '../components/FanMenu';
 import { StoreAssistant } from '../components/StoreAssistant';
+import { useHasModel } from '../lib/useHasModel';
 import { ScanReviewScreen } from '../screens/ScanReviewScreen';
 import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
@@ -59,6 +60,7 @@ export const AppNavigator: React.FC = () => {
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountPage, setAccountPage] = useState<AccountPage | null>(null);
 
+  const hasModel = useHasModel();
   const [assistantVisible, setAssistantVisible] = useState<boolean>(false);
   const [spokenQuestion, setSpokenQuestion] = useState<string>('');
   const [billToReview, setBillToReview] = useState<ScanResult | null>(null);
@@ -395,6 +397,7 @@ export const AppNavigator: React.FC = () => {
             setSpokenQuestion(spoken);
             setAssistantVisible(true);
           }}
+          assistantReady={!!hasModel}
           bottom={cornerBottom}
           locked={guideVisible}
         />

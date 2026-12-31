@@ -270,3 +270,20 @@ test('downloads: lost connection, pause, bad file and finish', async () => {
   };
   assert.equal(await ai.installModel(model), true);
 });
+
+test('the assistant is unlocked only while a whole model is on the phone', async () => {
+  const { fake, ai } = createLocalAI();
+  const [model] = ai.models;
+  let changes = 0;
+  ai.watchDownload(() => changes++);
+  assert.equal(await ai.hasModel(), false);
+  fake.files[`file:///d/${model.file}.part`] = 1000;
+  assert.equal(await ai.hasModel(), false);
+  fake.files[`file:///d/${model.file}`] = 1000;
+  assert.equal(await ai.hasModel(), false);
+  fake.files[`file:///d/${model.file}`] = model.bytes;
+  assert.equal(await ai.hasModel(), true);
+  await ai.deleteModel(model);
+  assert.equal(changes, 1);
+  assert.equal(await ai.hasModel(), false);
+});

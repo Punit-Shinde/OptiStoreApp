@@ -5,7 +5,7 @@ import { useAppStore } from '../../../lib/store';
 import { HIT_SLOP } from '../../../styles/global';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
-import type { Product , InvoiceItem } from '../../../lib/store';
+import type { Product, InvoiceItem } from '../../../lib/store';
 
 import type { Bill } from '../hooks/useBill';
 

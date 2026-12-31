@@ -70,11 +70,15 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
   function confirm(m: Model, remove: boolean) {
     const have = data?.partial[m.file] ?? 0;
     const action = remove ? 'Delete' : 'Download';
+    const isLast = data?.installed.length === 1 && data.installed[0] === m;
     const warning = ram && ram < m.ram ? ' This phone may run out of memory.' : '';
     Alert.alert(
       action + ' ' + m.name + '?',
       remove
-        ? 'Frees ' + size(have || m.bytes) + '. Your chats will stay on this device.'
+        ? 'Frees ' +
+            size(have || m.bytes) +
+            '. Your chats will stay on this device.' +
+            (isLast ? ' The Store Assistant stays locked until you download a model again.' : '')
         : size(m.bytes) +
             ' from Hugging Face. Wi-Fi recommended. Keep the app open. This will become your active model.' +
             warning,

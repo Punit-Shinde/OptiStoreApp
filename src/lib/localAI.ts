@@ -65,6 +65,13 @@ const fileSize = async (file: string) => {
   return info.exists ? info.size : 0;
 };
 
+/** True when at least one model is fully downloaded and this phone can run it */
+export async function hasModel(): Promise<boolean> {
+  if (!getLiteRTLM()) return false;
+  for (const m of models) if ((await fileSize(uri(m))) === m.bytes) return true;
+  return false;
+}
+
 export async function inventory() {
   const installed: Model[] = [];
   /** Bytes already downloaded of the unfinished models, by file name */
@@ -85,6 +92,7 @@ export async function deleteModel(m: Model) {
   await FS.deleteAsync(uri(m), { idempotent: true });
   await FS.deleteAsync(partUri(m), { idempotent: true });
   if ((await AsyncStorage.getItem(selectedKey)) === m.file) await AsyncStorage.removeItem(selectedKey);
+  notifyWatchers();
 }
 
 export class ModelSetupError extends Error {}
@@ -105,9 +113,10 @@ export const watchDownload = (watcher: () => void) => {
     watchers.delete(watcher);
   };
 };
+const notifyWatchers = () => watchers.forEach((watcher) => watcher());
 const setDownload = (next: DownloadState | null) => {
   download = next;
-  watchers.forEach((watcher) => watcher());
+  notifyWatchers();
 };
 export const pauseDownload = () => pause?.();
 
