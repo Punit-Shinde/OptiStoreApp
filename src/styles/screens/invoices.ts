@@ -7,14 +7,14 @@ export const invoicesStyles = StyleSheet.create({
   },
   heroWrap: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 16,
   },
   metricsRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 8,
+    paddingTop: 16,
+    paddingBottom: 6,
+    gap: 12,
   },
   metricCard: {
     flex: 1,
@@ -37,13 +37,12 @@ export const invoicesStyles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 10,
-    borderBottomWidth: 1,
     gap: 10,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 40,
+    height: 42,
     borderRadius: RADII.field,
     borderWidth: 1,
     paddingHorizontal: 12,
@@ -70,6 +69,7 @@ export const invoicesStyles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
+    paddingTop: 6,
     paddingBottom: NAV_CLEARANCE,
     gap: 12,
   },

@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { View, ScrollView } from 'react-native';
 import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { DynamicUpiModal } from '../../components/DynamicUpiModal';
 import { HeroCard } from '../../components/ui/HeroCard';
+import { Tabs } from '../../components/ui/Tabs';
 import { useAppStore } from '../../lib/store';
 import { billingStyles as styles } from '../../styles/screens/billing';
 import { useStyles } from '../../styles/useStyles';
@@ -21,9 +22,14 @@ import { useCustomerPicker } from './hooks/useCustomerPicker';
 import { useReceipt } from './hooks/useReceipt';
 import { useCheckout } from './hooks/useCheckout';
 
+interface BillingScreenProps {
+  /** Counter / invoices switch, shown in the top card */
+  tabs: ReactNode;
+}
+
 /** The billing counter: search, cart, customer and payment */
-export function BillingScreen({ onFooterHeight }: { onFooterHeight: (height: number) => void }) {
-  const { businessProfile, t } = useAppStore();
+export function BillingScreen({ tabs }: BillingScreenProps) {
+  const { businessProfile, businessConfig, t } = useAppStore();
   const { s } = useStyles();
 
   const bill = useBill();
@@ -31,44 +37,79 @@ export function BillingScreen({ onFooterHeight }: { onFooterHeight: (height: num
   const customerPicker = useCustomerPicker();
   const receipt = useReceipt();
   const checkout = useCheckout(bill, receipt);
-  const { cart } = bill;
+  const { cart, channel, setChannel } = bill;
   const { searchQuery, cameraVisible, isScanningActive, handleBarcodeScanned, setCameraVisible } = productSearch;
   const { activeUpiTender, upiModalVisible, setUpiModalVisible, processCheckoutFinal } = checkout;
 
-  useEffect(() => () => onFooterHeight(0), [onFooterHeight]);
+  // While searching, the search box moves to the top so the matches are not behind the keyboard
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const topHeight = useRef(0);
+  const searching = !!searchQuery;
+  useEffect(() => {
+    page.current?.scrollTo({ y: searching ? topHeight.current : 0, animated: false });
+  }, [searching]);
+
+  const switches = (
+    <>
+      {tabs}
+      {businessConfig.showPOSChannelToggle ? (
+        <Tabs
+          options={[
+            { value: 'retail', label: 'Retail' },
+            { value: 'wholesale', label: 'Wholesale' },
+          ]}
+          value={channel}
+          onChange={setChannel}
+        />
+      ) : null}
+    </>
+  );
+
   return (
     <View style={[styles.container, s.fillCanvas]}>
-      {/* 1. Header Search Bar with Embedded Camera Barcode Trigger */}
-      <CounterHeader bill={bill} productSearch={productSearch} />
-
       <ScrollView
+        ref={page}
         style={s.fill}
         contentContainerStyle={styles.scrollBody}
+        stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Makes way for the cart as soon as a bill starts */}
-        {cart.length === 0 && !searchQuery ? (
-          <HeroCard picture="billing" title={t.navigation.pos} subtitle={t.hero.billing} />
-        ) : null}
+        {/* 1. Top card */}
+        <View
+          style={styles.pageTop}
+          onLayout={(e) => {
+            topHeight.current = e.nativeEvent.layout.height;
+          }}
+        >
+          <HeroCard picture="billing" title={t.navigation.pos} subtitle={t.hero.billing}>
+            {switches}
+          </HeroCard>
+        </View>
 
-        {/* Instant Search Matches Overlay Card */}
-        <SearchResults bill={bill} productSearch={productSearch} />
+        {/* Search and barcode. Stays in view while the page scrolls. */}
+        <CounterHeader productSearch={productSearch} />
 
-        {/* 2. Customer Selector (Compact Walk-in vs Khata Account) */}
-        <CustomerCard bill={bill} customerPicker={customerPicker} />
+        <View style={styles.pageBody}>
+          {/* Instant Search Matches Overlay Card */}
+          <SearchResults bill={bill} productSearch={productSearch} />
 
-        {/* 3. Fast-Moving Items Grid (When Cart is Empty) */}
-        {cart.length === 0 ? (
-          <QuickItems bill={bill} productSearch={productSearch} />
-        ) : (
-          /* 4. Cart Item Rows & Inline Controls (When Items in Cart) */
-          <CartCard bill={bill} />
-        )}
+          {/* 2. Customer Selector (Compact Walk-in vs Khata Account) */}
+          <CustomerCard bill={bill} customerPicker={customerPicker} />
+
+          {/* 3. Fast-Moving Items Grid (When Cart is Empty) */}
+          {cart.length === 0 ? (
+            <QuickItems bill={bill} productSearch={productSearch} />
+          ) : (
+            /* 4. Cart Item Rows & Inline Controls (When Items in Cart) */
+            <>
+              <CartCard bill={bill} />
+              {/* 5. Total and Charge, under the cart */}
+              <CheckoutFooter bill={bill} checkout={checkout} />
+            </>
+          )}
+        </View>
       </ScrollView>
-
-      {/* 5. Checkout Action Footer (always visible) */}
-      <CheckoutFooter bill={bill} checkout={checkout} onFooterHeight={onFooterHeight} />
 
       {/* 6. Customer Account Selection Modal */}
       <CustomerPickerModal bill={bill} customerPicker={customerPicker} />

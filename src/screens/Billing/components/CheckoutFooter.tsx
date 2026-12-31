@@ -1,4 +1,5 @@
 import { View, TouchableOpacity } from 'react-native';
+import { Card } from '../../../components/ui/Card';
 import { Text } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
 import { billingStyles as styles } from '../../../styles/screens/billing';
@@ -10,21 +11,17 @@ import type { Checkout } from '../hooks/useCheckout';
 interface CheckoutFooterProps {
   bill: Bill;
   checkout: Checkout;
-  onFooterHeight: (height: number) => void;
 }
 
 /** Totals and the Charge button */
-export function CheckoutFooter({ bill, checkout, onFooterHeight }: CheckoutFooterProps) {
+export function CheckoutFooter({ bill, checkout }: CheckoutFooterProps) {
   const { t } = useAppStore();
   const { s } = useStyles();
-  const { taxableAmount, taxSplit, totalItemsCount, totalAmount, cart } = bill;
+  const { taxableAmount, taxSplit, totalItemsCount, totalAmount } = bill;
   const { handleOpenTenderSheet } = checkout;
 
   return (
-    <View
-      onLayout={(e) => onFooterHeight(e.nativeEvent.layout.height)}
-      style={[styles.footerContainer, s.fillSurface, s.lineTop]}
-    >
+    <Card>
       {/* Top Row: Taxable & GST Split */}
       <View style={styles.footerTopRow}>
         <Text style={[styles.footerTaxText, s.textMuted]}>Taxable: ₹{taxableAmount.toFixed(2)}</Text>
@@ -38,20 +35,19 @@ export function CheckoutFooter({ bill, checkout, onFooterHeight }: CheckoutFoote
           <Text style={[styles.footerTotalQty, s.textMuted]}>
             {totalItemsCount} {totalItemsCount === 1 ? 'unit' : 'units'}
           </Text>
-          <Text style={[styles.footerTotalAmount, s.text]}>₹{totalAmount.toFixed(2)}</Text>
+          <Text style={[styles.footerTotalAmount, s.text]} numberOfLines={1} adjustsFontSizeToFit>
+            ₹{totalAmount.toFixed(2)}
+          </Text>
         </View>
 
         <TouchableOpacity
-          style={[styles.primaryChargeButton, cart.length === 0 ? s.fillBorder : s.fillPrimary]}
-          disabled={cart.length === 0}
+          style={[styles.primaryChargeButton, s.fillPrimary]}
           onPress={handleOpenTenderSheet}
           activeOpacity={0.85}
         >
-          <Text style={[styles.primaryChargeButtonText, cart.length === 0 ? s.textMuted : s.textOnPrimary]}>
-            {t.pos.chargeButton(`₹${totalAmount.toFixed(2)}`)}
-          </Text>
+          <Text style={[styles.primaryChargeButtonText, s.textOnPrimary]}>{t.pos.chargeButton}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </Card>
   );
 }

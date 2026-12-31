@@ -29,9 +29,10 @@ export const appNavigatorStyles = StyleSheet.create({
     paddingVertical: 6,
   },
   brandCluster: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    gap: 10,
     flex: 1,
     marginRight: 8,
   },
@@ -40,14 +41,14 @@ export const appNavigatorStyles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.4,
   },
-  verticalBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+  brandLogo: {
+    width: 36,
+    height: 36,
     borderRadius: RADII.field,
   },
-  verticalBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
+  brandNote: {
+    fontSize: 12,
+    marginTop: 1,
   },
   rightCluster: {
     flexDirection: 'row',

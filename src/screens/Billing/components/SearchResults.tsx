@@ -1,4 +1,5 @@
 import { View, TouchableOpacity, Image } from 'react-native';
+import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
@@ -23,15 +24,17 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
 
   if (searchQuery.trim() && filteredProducts.length === 0) {
     return (
-      <View style={[styles.searchMatchesCard, s.fillSurface, s.line]} accessibilityLiveRegion="polite">
-        <Text style={s.emptyLine}>No product matches "{searchQuery.trim()}".</Text>
-      </View>
+      <Card>
+        <Text style={s.emptyLine} accessibilityLiveRegion="polite">
+          No product matches "{searchQuery.trim()}".
+        </Text>
+      </Card>
     );
   }
 
   return (
     filteredProducts.length > 0 && (
-      <View style={[styles.searchMatchesCard, s.fillSurface, s.line]}>
+      <Card>
         <View style={[s.row, s.mb8]}>
           <Text style={[styles.sectionHeading, s.textMuted, s.mb0, s.fill]}>
             Search Results ({filteredProducts.length})
@@ -66,7 +69,7 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
             </View>
           </TouchableOpacity>
         ))}
-      </View>
+      </Card>
     )
   );
 }

@@ -1,4 +1,5 @@
 import { View, TouchableOpacity, Image } from 'react-native';
+import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
@@ -22,7 +23,7 @@ export function QuickItems({ bill, productSearch }: QuickItemsProps) {
   const { fastMovingItems } = productSearch;
 
   return (
-    <View style={[styles.cardContainer, s.fillSurface]}>
+    <Card>
       <View style={styles.fastMovingHeaderRow}>
         <Text style={[styles.sectionHeading, s.textMuted, s.mb0]}>{t.pos.quickAdd}</Text>
         <Text style={[styles.fastMovingSubText, s.textMuted]}>{t.pos.quickAddHint}</Text>
@@ -68,6 +69,6 @@ export function QuickItems({ bill, productSearch }: QuickItemsProps) {
           );
         })}
       </View>
-    </View>
+    </Card>
   );
 }

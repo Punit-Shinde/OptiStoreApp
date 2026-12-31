@@ -18,6 +18,8 @@ import { useStyles } from '../styles/useStyles';
 import { invoicesStyles as styles } from '../styles/screens/invoices';
 
 export interface InvoicesScreenProps {
+  /** Counter / invoices switch, shown in the top card */
+  tabs?: React.ReactNode;
   onNewBill?: () => void;
 }
 
@@ -28,7 +30,7 @@ const isSettled = (inv: Invoice) => inv.status === 'Paid' || inv.status === 'Par
 const isUnpaid = (inv: Invoice) => inv.status === 'Pending' || (isSettled(inv) && !!inv.khataAmount);
 const isPaid = (inv: Invoice) => isSettled(inv) && !inv.khataAmount;
 
-export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => {
+export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill }) => {
   const { invoices, updateInvoiceStatus, businessProfile, printerConfig, colors, t, reloadFromDatabase } =
     useAppStore();
   const { s } = useStyles();
@@ -193,7 +195,9 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
       <ScrollView stickyHeaderIndices={[1]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View>
           <View style={styles.heroWrap}>
-            <HeroCard picture="invoices" title={t.hero.bills} subtitle={t.hero.billsNote} />
+            <HeroCard picture="invoices" title={t.hero.bills} subtitle={t.hero.billsNote}>
+              {tabs}
+            </HeroCard>
           </View>
           {/* 1. Quick Stats Summary Strip (2-up for scannability) */}
           <View style={styles.metricsRow}>
@@ -228,9 +232,9 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
         </View>
 
         {/* 2. Search & Filter Bar. Stays in view while the list scrolls. */}
-        <View style={[styles.filterBar, s.fillSurface, s.lineBottom]}>
+        <View style={[styles.filterBar, s.fillCanvas]}>
           {/* Search Input Box */}
-          <View style={[styles.searchBox, s.fillInput, s.line]}>
+          <View style={[styles.searchBox, s.fillCard, s.lineInput]}>
             <IconifyIcon name="lucide:search" size={16} color={colors.textSecondary} />
             <TextInput
               placeholder="Search invoice #, customer name, phone..."

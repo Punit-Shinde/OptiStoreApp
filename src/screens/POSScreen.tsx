@@ -13,11 +13,9 @@ interface POSScreenProps {
   /** Opened from a Home button or an alert */
   startOn?: POSSegment;
   onStarted?: () => void;
-  /** Height of the Charge bar, so the corner buttons can sit above it */
-  onFooterHeight: (height: number) => void;
 }
 
-export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFooterHeight }) => {
+export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
   const { invoices } = useAppStore();
   const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
@@ -63,30 +61,32 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFoot
     [activeSegment],
   );
 
+  // Shown inside the card at the top of each page
+  const tabs = (
+    <Tabs
+      options={[
+        { value: 'billing', label: 'Counter POS', icon: 'lucide:shopping-bag' },
+        {
+          value: 'invoices',
+          label: 'Invoices History',
+          icon: 'lucide:receipt',
+          badge: totalInvoicesCount > 0 ? String(totalInvoicesCount) : undefined,
+          badgeTone: pendingInvoicesCount > 0 ? 'danger' : undefined,
+        },
+      ]}
+      value={activeSegment}
+      onChange={setActiveSegment}
+    />
+  );
+
   return (
     <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
-      <Tabs
-        bar
-        options={[
-          { value: 'billing', label: 'Counter POS', icon: 'lucide:shopping-bag' },
-          {
-            value: 'invoices',
-            label: 'Invoices History',
-            icon: 'lucide:receipt',
-            badge: totalInvoicesCount > 0 ? String(totalInvoicesCount) : undefined,
-            badgeTone: pendingInvoicesCount > 0 ? 'danger' : undefined,
-          },
-        ]}
-        value={activeSegment}
-        onChange={setActiveSegment}
-      />
-
       {/* Render Active Subpage Viewport */}
       <View style={s.fill}>
         {activeSegment === 'billing' ? (
-          <BillingScreen onFooterHeight={onFooterHeight} />
+          <BillingScreen tabs={tabs} />
         ) : (
-          <InvoicesScreen onNewBill={() => setActiveSegment('billing')} />
+          <InvoicesScreen tabs={tabs} onNewBill={() => setActiveSegment('billing')} />
         )}
       </View>
     </View>

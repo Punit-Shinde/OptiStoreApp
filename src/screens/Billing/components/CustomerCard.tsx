@@ -1,4 +1,5 @@
 import { View, TouchableOpacity } from 'react-native';
+import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
@@ -22,7 +23,7 @@ export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
   const { setCustomerModalVisible } = customerPicker;
 
   return (
-    <View style={[styles.cardContainer, s.fillSurface]}>
+    <Card>
       <View style={[s.row, s.gap8]}>
         <View style={s.iconCircleSm}>
           <IconifyIcon name="lucide:user" size={16} color={selectedCustomer ? colors.primary : colors.textSecondary} />
@@ -57,6 +58,6 @@ export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </Card>
   );
 }

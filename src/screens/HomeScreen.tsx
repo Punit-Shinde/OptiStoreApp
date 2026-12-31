@@ -36,7 +36,7 @@ interface Today {
 }
 
 export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backupOverdue, onAction }) => {
-  const { invoices, customers, featureFlags, userSession, t } = useAppStore();
+  const { businessProfile, businessConfig, invoices, customers, featureFlags, userSession, t } = useAppStore();
   const { s, colors } = useStyles();
   const [today, setToday] = useState<Today | null>(null);
 
@@ -132,8 +132,10 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
             <StoreHero size={54} />
           )
         }
-        title={[greeting, userSession?.name].filter(Boolean).join(', ')}
-        subtitle={now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+        title={businessProfile.tradeName || 'My Store'}
+        wholeTitle
+        subtitle={`${[greeting, userSession?.name].filter(Boolean).join(', ')}\n${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+        badge={<Badge label={businessConfig.title.split(' (')[0]} variant="neutral" />}
       >
         <View>
           <Text style={s.statTitle}>Today&apos;s sales (excl. GST)</Text>

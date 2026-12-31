@@ -1,4 +1,5 @@
 import { View, TouchableOpacity } from 'react-native';
+import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text, TextInput } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
@@ -29,7 +30,7 @@ export function CartCard({ bill }: CartCardProps) {
   } = bill;
 
   return (
-    <View style={[styles.cardContainer, s.fillSurface]}>
+    <Card>
       <View style={styles.cartHeaderRow}>
         <Text style={[styles.sectionHeading, s.textMuted]}>
           Cart ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
@@ -63,6 +64,6 @@ export function CartCard({ bill }: CartCardProps) {
           <Text style={s.detailsToggleText}>Add bill discount</Text>
         </TouchableOpacity>
       )}
-    </View>
+    </Card>
   );
 }

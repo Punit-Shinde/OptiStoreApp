@@ -15,7 +15,7 @@ export interface Translations {
     searchPlaceholder: string;
     quickAdd: string;
     quickAddHint: string;
-    chargeButton: (formattedTotal: string) => string;
+    chargeButton: string;
     cashTendered: string;
     upiTendered: string;
     khataCredit: string;
@@ -74,6 +74,8 @@ export interface Translations {
   };
   /** The card at the top of each page */
   hero: {
+    /** Under the app name in the header */
+    app: string;
     billing: string;
     bills: string;
     billsNote: string;
@@ -105,7 +107,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       searchPlaceholder: 'Search products, scan barcode...',
       quickAdd: 'Quick Items',
       quickAddHint: 'Tap any item to start a bill',
-      chargeButton: (formattedTotal: string) => `Charge ${formattedTotal}`,
+      chargeButton: 'Charge',
       cashTendered: 'Cash Tendered',
       upiTendered: 'UPI / Online',
       khataCredit: 'Customer Khata',
@@ -163,6 +165,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       placeholder: 'Search all options, settings & modules...',
     },
     hero: {
+      app: 'Billing, stock and khata',
       billing: 'Add items and take payment',
       bills: 'Bills',
       billsNote: 'Past bills, returns and dues',
@@ -193,7 +196,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       searchPlaceholder: 'Items khojein, barcode scan karein...',
       quickAdd: 'Jaldi Bikne Wale Items',
       quickAddHint: 'Bill shuru karne ke liye kisi item par tap karein',
-      chargeButton: (formattedTotal: string) => `Payment Lein ${formattedTotal}`,
+      chargeButton: 'Payment Lein',
       cashTendered: 'Cash Mila',
       upiTendered: 'UPI / Online Payment',
       khataCredit: 'Udhar Khata (Credit)',
@@ -251,6 +254,7 @@ export const TRANSLATIONS: Record<AppLanguage, Translations> = {
       placeholder: 'Sabhi features, settings aur options khojein...',
     },
     hero: {
+      app: 'Billing, stock aur khata',
       billing: 'Item jodein aur payment lein',
       bills: 'Bills',
       billsNote: 'Purane bill, return aur baaki',

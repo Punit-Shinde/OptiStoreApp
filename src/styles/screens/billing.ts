@@ -5,12 +5,14 @@ export const billingStyles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  pageTop: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 6,
+  },
   headerContainer: {
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    gap: 8,
+    paddingVertical: 10,
   },
   searchBarWrapper: {
     flexDirection: 'row',
@@ -39,30 +41,13 @@ export const billingStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  channelSegmentRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  channelBtn: {
-    minHeight: 38,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: RADII.field,
-    justifyContent: 'center',
-  },
-  channelBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
   scrollBody: {
-    padding: 14,
     paddingBottom: NAV_CLEARANCE,
-    gap: 14,
   },
-  searchMatchesCard: {
-    padding: 14,
-    borderRadius: RADII.notice,
-    borderWidth: 1,
+  pageBody: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    gap: 16,
   },
   searchResultRow: {
     flexDirection: 'row',
@@ -106,10 +91,6 @@ export const billingStyles = StyleSheet.create({
   addBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-  },
-  cardContainer: {
-    padding: 14,
-    borderRadius: RADII.notice,
   },
   sectionHeading: {
     ...eyebrow,
@@ -381,12 +362,6 @@ export const billingStyles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'right',
   },
-  footerContainer: {
-    borderTopWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
-  },
   footerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -406,6 +381,8 @@ export const billingStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   footerTotalsLeft: {
+    flex: 1,
+    marginRight: 12,
     justifyContent: 'center',
   },
   footerTotalQty: {

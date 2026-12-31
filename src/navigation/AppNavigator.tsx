@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, StatusBar, BackHandler, Modal as RNModal } from 'react-native';
+import { View, Image, TouchableOpacity, StatusBar, BackHandler, Modal as RNModal } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -37,7 +37,6 @@ export const AppNavigator: React.FC = () => {
   const {
     colors,
     businessProfile,
-    businessType,
     isLoaded,
     products,
     invoices,
@@ -80,7 +79,6 @@ export const AppNavigator: React.FC = () => {
   // First-time guide, shown once and only to stores without any bills
   const [guideVisible, setGuideVisible] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
-  const [posFooterHeight, setPosFooterHeight] = useState<number>(0);
   const keyboardHeight = useKeyboardHeight();
   const finishGuide = () => {
     setGuideVisible(false);
@@ -234,17 +232,6 @@ export const AppNavigator: React.FC = () => {
     return <LoginScreen />;
   }
 
-  const verticalLabel =
-    businessType === 'manufacturing'
-      ? 'Manufacturing'
-      : businessType === 'wholesale'
-        ? 'Wholesale'
-        : businessType === 'cafe-restaurant'
-          ? 'Cafe & F&B'
-          : businessType === 'retail-wholesale'
-            ? 'Retail / B2B'
-            : 'Retail Counter';
-
   const openTab = (tab: PrimaryTab, start: typeof startWith = null) => {
     setStartWith(start);
     setActiveTab(tab);
@@ -279,7 +266,7 @@ export const AppNavigator: React.FC = () => {
       active: tab === activeTab,
       onPress: () => openTab(tab),
     }));
-  const cornerBottom = Math.max(insets.bottom, 4) + 12 + posFooterHeight;
+  const cornerBottom = Math.max(insets.bottom, 4) + 12;
 
   // Render Primary Tab Viewport
   const renderPrimaryContent = () => {
@@ -295,11 +282,7 @@ export const AppNavigator: React.FC = () => {
         );
       case 'POS':
         return (
-          <POSScreen
-            startOn={startWith === 'invoices' ? 'invoices' : undefined}
-            onStarted={() => setStartWith(null)}
-            onFooterHeight={setPosFooterHeight}
-          />
+          <POSScreen startOn={startWith === 'invoices' ? 'invoices' : undefined} onStarted={() => setStartWith(null)} />
         );
       case 'Inventory':
         return (
@@ -328,7 +311,7 @@ export const AppNavigator: React.FC = () => {
       {/* 1. Header Bar Reorganization */}
       <View style={[styles.headerWrapper, s.fillSurface, s.lineBottom, computed.padTop(insets.top)]}>
         <View style={styles.topNavbar}>
-          {/* Left Brand Cluster (Goes to Home on press) */}
+          {/* App logo and name. Opens Home. */}
           <TouchableOpacity
             style={styles.brandCluster}
             activeOpacity={0.7}
@@ -336,11 +319,14 @@ export const AppNavigator: React.FC = () => {
             accessibilityRole="button"
             accessibilityHint="Opens Home"
           >
-            <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
-              {businessProfile.tradeName || 'OptiStore'}
-            </Text>
-            <View style={[styles.verticalBadge, s.fillBorder]}>
-              <Text style={[styles.verticalBadgeText, s.textMuted]}>{verticalLabel}</Text>
+            <Image source={require('../../assets/logo.png')} style={styles.brandLogo} accessible={false} />
+            <View style={s.fill}>
+              <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
+                OptiStore
+              </Text>
+              <Text style={[styles.brandNote, s.textMuted]} numberOfLines={1}>
+                {t.hero.app}
+              </Text>
             </View>
           </TouchableOpacity>
 
