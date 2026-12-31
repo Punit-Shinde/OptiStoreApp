@@ -1,5 +1,4 @@
 import { StyleSheet } from 'react-native';
-import { RADII } from '../global';
 
 export const appNavigatorStyles = StyleSheet.create({
   container: {
@@ -44,7 +43,6 @@ export const appNavigatorStyles = StyleSheet.create({
   brandLogo: {
     width: 36,
     height: 36,
-    borderRadius: RADII.field,
   },
   brandNote: {
     fontSize: 12,

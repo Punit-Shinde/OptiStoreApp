@@ -70,7 +70,7 @@ export function TaxSection({ productForm }: TaxSectionProps) {
           {TAX_SLABS.map((slab) => (
             <TouchableOpacity
               key={slab}
-              style={[styles.slabBtn, taxSlab === slab ? s.fillSelected : [s.fillInput, s.lineInput]]}
+              style={[styles.slabBtn, taxSlab === slab ? s.fillSelected : [s.fillButton, s.lineInput]]}
               onPress={() => setTaxSlab(slab)}
             >
               <Text style={[s.size12, s.weight700, taxSlab === slab ? s.textSelected : s.text]}>{slab}</Text>

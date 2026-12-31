@@ -79,7 +79,7 @@ export function CostSection({ productForm }: CostSectionProps) {
           {(['trading_good', 'manufactured', 'raw_material'] as ItemType[]).map((t) => (
             <TouchableOpacity
               key={t}
-              style={[styles.typeBtn, itemType === t ? s.fillSelected : [s.fillInput, s.lineInput]]}
+              style={[styles.typeBtn, itemType === t ? s.fillSelected : [s.fillButton, s.lineInput]]}
               onPress={() => setItemType(t)}
             >
               <Text style={[s.size12, s.weight700, itemType === t ? s.textSelected : s.text]}>

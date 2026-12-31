@@ -208,7 +208,7 @@ export const LoginScreen: React.FC = () => {
 
           {/* 2. Secondary White/Dark Pill Button: Log In */}
           <TouchableOpacity
-            style={[styles.secondaryBtn, s.fillRaised, s.line]}
+            style={[styles.secondaryBtn, s.fillButton, s.line]}
             activeOpacity={0.85}
             onPress={() => openForm('login')}
           >

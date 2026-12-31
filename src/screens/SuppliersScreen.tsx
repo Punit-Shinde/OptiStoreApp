@@ -284,7 +284,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
                 {/* Action Buttons: Statement & Pay Vendor */}
                 <View style={styles.quickActionsRow}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, s.fillElevated, s.line]}
+                    style={[styles.actionBtn, s.fillButton, s.line]}
                     activeOpacity={0.8}
                     onPress={() => openStatementModal(supplier)}
                   >
@@ -314,7 +314,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
                     {supplier.phone ? ` • ${supplier.phone}` : ''}
                   </Text>
                   <TouchableOpacity
-                    style={[s.pill, s.fillElevated]}
+                    style={[s.pill, s.fillButton]}
                     hitSlop={HIT_SLOP}
                     onPress={() => openEditModal(supplier)}
                   >
@@ -400,7 +400,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
           {(['BANK', 'UPI', 'CASH'] as const).map((m) => (
             <TouchableOpacity
               key={m}
-              style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillInput]}
+              style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillButton, s.border1]}
               onPress={() => setPaymentMode(m)}
             >
               <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>

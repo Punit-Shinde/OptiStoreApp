@@ -73,7 +73,6 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   const now = new Date();
   const greeting = now.getHours() < 12 ? t.hero.morning : now.getHours() < 17 ? t.hero.afternoon : t.hero.evening;
   const recent = invoices.slice(0, 3);
-  const [showChart, setShowChart] = useState(false);
 
   const quick: { action: HomeAction; label: string; icon: IconifyName }[] = [
     { action: 'new-bill', label: 'New Bill', icon: 'lucide:shopping-bag' },
@@ -268,29 +267,15 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
         ))}
       </Card>
 
-      <TouchableOpacity style={s.sectionGroupToggle} onPress={() => setShowChart((v) => !v)} accessibilityRole="button">
-        <View style={[s.row, s.gap8]}>
-          <IconifyIcon name="lucide:bar-chart-2" size={18} color={colors.primary} />
-          <Text style={s.sectionGroupTitle}>7-day sales chart</Text>
-        </View>
-        <IconifyIcon
-          name={showChart ? 'lucide:chevron-up' : 'lucide:chevron-down'}
-          size={18}
-          color={colors.textSecondary}
-        />
-      </TouchableOpacity>
-
-      {showChart && (
-        <SeriesChart
-          title="Sales, last 7 days (excl. GST)"
-          kind="column"
-          labels={week.labels}
-          titles={week.titles}
-          series={[{ name: 'Sales', color: colors.chart1, values: week.labels.map((_, i) => today.trend[i] ?? 0) }]}
-          summary="Total for 7 days"
-          emptyText="No sales in the last 7 days."
-        />
-      )}
+      <SeriesChart
+        title="Sales, last 7 days (excl. GST)"
+        kind="column"
+        labels={week.labels}
+        titles={week.titles}
+        series={[{ name: 'Sales', color: colors.chart1, values: week.labels.map((_, i) => today.trend[i] ?? 0) }]}
+        summary="Total for 7 days"
+        emptyText="No sales in the last 7 days."
+      />
     </ScrollView>
   );
 };

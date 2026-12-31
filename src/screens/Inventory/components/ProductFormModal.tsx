@@ -108,7 +108,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
         {UNIT_OPTIONS.map((u) => (
           <TouchableOpacity
             key={u}
-            style={[styles.slabBtn, unit.toUpperCase() === u ? s.fillSelected : [s.fillInput, s.lineInput]]}
+            style={[styles.slabBtn, unit.toUpperCase() === u ? s.fillSelected : [s.fillButton, s.lineInput]]}
             onPress={() => setUnit(u)}
           >
             <Text style={[s.size12, s.weight700, unit.toUpperCase() === u ? s.textSelected : s.text]}>{u}</Text>

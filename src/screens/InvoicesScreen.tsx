@@ -388,7 +388,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                       )}
 
                       <TouchableOpacity
-                        style={[styles.miniActionBtn, s.fillInput]}
+                        style={[styles.miniActionBtn, s.fillButton]}
                         activeOpacity={0.7}
                         onPress={() => handlePrint(inv)}
                         hitSlop={HIT_SLOP}
@@ -535,7 +535,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                   </Text>
                 </View>
                 <TouchableOpacity
-                  style={[styles.miniActionBtn, s.fillInput]}
+                  style={[styles.miniActionBtn, s.fillButton]}
                   onPress={() => handlePrint(note)}
                   hitSlop={HIT_SLOP}
                   accessibilityRole="button"
@@ -562,7 +562,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
 
               {/* Thermal Print */}
               <TouchableOpacity
-                style={[styles.modalBtn, s.fillInput, s.line, s.border1]}
+                style={[styles.modalBtn, s.fillButton, s.line, s.border1]}
                 activeOpacity={0.85}
                 onPress={() => handlePrint(selectedInvoice)}
               >
@@ -572,7 +572,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
 
               {/* Share Text */}
               <TouchableOpacity
-                style={[styles.modalBtn, s.fillInput, s.line, s.border1]}
+                style={[styles.modalBtn, s.fillButton, s.line, s.border1]}
                 activeOpacity={0.85}
                 onPress={() => handleShareText(selectedInvoice)}
               >
@@ -582,7 +582,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
 
               {isSettled(selectedInvoice) && (
                 <TouchableOpacity
-                  style={[styles.modalBtn, s.fillInput, s.line, s.border1]}
+                  style={[styles.modalBtn, s.fillButton, s.line, s.border1]}
                   activeOpacity={0.85}
                   onPress={() => {
                     setIsReceiptModalOpen(false);

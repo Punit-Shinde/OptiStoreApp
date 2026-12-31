@@ -129,7 +129,7 @@ export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
             {max > 0 && (
               <View style={billingStyles.stepperContainer}>
                 <TouchableOpacity
-                  style={[billingStyles.returnStep, s.fillControl, s.line]}
+                  style={[billingStyles.returnStep, s.fillButton, s.line]}
                   onPress={() => choose(line, Math.ceil(qty) - 1)}
                   accessibilityRole="button"
                   accessibilityLabel={`Return fewer ${line.name}`}
@@ -138,7 +138,7 @@ export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
                 </TouchableOpacity>
                 <Text style={[billingStyles.stepperQtyText, s.text]}>{qty}</Text>
                 <TouchableOpacity
-                  style={[billingStyles.returnStep, s.fillControl, s.line]}
+                  style={[billingStyles.returnStep, s.fillButton, s.line]}
                   onPress={() => choose(line, qty + 1)}
                   accessibilityRole="button"
                   accessibilityLabel={`Return more ${line.name}`}

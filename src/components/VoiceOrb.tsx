@@ -29,7 +29,7 @@ export const VoiceOrb: React.FC<Props> = ({ state, onPress }) => {
       <View style={styles.orbWaves}>
         <VoiceWaves size={ORB_WAVES} mode={isListening ? 'listening' : 'replying'} />
         <TouchableOpacity
-          style={[styles.orbButton, isListening ? s.fillPrimary : s.fillElevated]}
+          style={[styles.orbButton, isListening ? s.fillAssistant : s.fillButtonPlain]}
           onPress={onPress}
           disabled={!onPress}
           activeOpacity={0.85}
@@ -40,7 +40,7 @@ export const VoiceOrb: React.FC<Props> = ({ state, onPress }) => {
           <IconifyIcon
             name={isListening ? 'lucide:mic' : 'lucide:sparkles'}
             size={22}
-            color={isListening ? colors.onPrimary : colors.primary}
+            color={isListening ? colors.onPrimary : colors.assistantIcon}
           />
         </TouchableOpacity>
       </View>

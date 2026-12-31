@@ -218,7 +218,7 @@ export const FanMenu: React.FC<Props> = ({
           <IconifyIcon
             name={voice.listening ? 'lucide:mic' : 'lucide:sparkles'}
             size={24}
-            color={voice.listening ? colors.onPrimary : colors.primary}
+            color={voice.listening ? colors.onPrimary : colors.assistantIcon}
           />
         </TouchableOpacity>
       )}

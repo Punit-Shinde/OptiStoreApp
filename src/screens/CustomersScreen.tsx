@@ -357,7 +357,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
                 {/* Focused Primary Actions */}
                 <View style={styles.quickKhataActions}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, s.fillElevated, s.line]}
+                    style={[styles.actionBtn, s.fillButton, s.line]}
                     activeOpacity={0.8}
                     onPress={() => openStatementModal(c)}
                   >
@@ -424,7 +424,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
                         </TouchableOpacity>
                       )}
                       <TouchableOpacity
-                        style={[styles.actionBtn, s.fillElevated, s.line]}
+                        style={[styles.actionBtn, s.fillButton, s.line]}
                         activeOpacity={0.8}
                         onPress={() => {
                           const action = hasDue ? 'CREDIT' : 'PAYMENT';
@@ -461,11 +461,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
                       color={colors.primary}
                     />
                   </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[s.pill, s.fillElevated]}
-                    hitSlop={HIT_SLOP}
-                    onPress={() => openEditModal(c)}
-                  >
+                  <TouchableOpacity style={[s.pill, s.fillButton]} hitSlop={HIT_SLOP} onPress={() => openEditModal(c)}>
                     <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
                   </TouchableOpacity>
                 </View>
@@ -536,7 +532,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           ].map((t) => (
             <TouchableOpacity
               key={t.id}
-              style={[styles.tierChip, tier === t.id ? s.fillSelected : s.fillInput]}
+              style={[styles.tierChip, tier === t.id ? s.fillSelected : s.fillButton, s.border1]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
               <Text style={[tier === t.id ? s.textSelected : s.text, s.size11, s.weight700]}>{t.label}</Text>
@@ -584,7 +580,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
               {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
                 <TouchableOpacity
                   key={m}
-                  style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillInput]}
+                  style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillButton, s.border1]}
                   onPress={() => setPaymentMode(m)}
                 >
                   <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>

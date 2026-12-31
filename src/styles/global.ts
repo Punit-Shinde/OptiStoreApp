@@ -56,6 +56,8 @@ export interface ThemeColors {
   /** Raised box inside a surface: white in light mode, a lighter grey in dark mode */
   raised: string;
   raisedStrong: string;
+  /** Plain buttons, as opposed to the solid main ones */
+  button: string;
   /** Neutral fill for round controls and dots */
   control: string;
   card: string;
@@ -69,8 +71,11 @@ export interface ThemeColors {
   primaryLight: string;
   /** Outline of the card at the top of a page */
   primaryBorder: string;
-  /** The moving border of the assistant button */
+  /** The moving border and waves of the assistant button, in the logo's colours */
   ringAssistant: string[];
+  /** Icon of the assistant button, and its fill while it listens. Both are logo colours. */
+  assistantIcon: string;
+  assistantFill: string;
   primaryDark: string;
   /** Text and icons on primaryFill */
   onPrimary: string;
@@ -102,15 +107,19 @@ export interface ThemeColors {
   statusBarStyle: 'light-content' | 'dark-content';
 }
 
+/** Blue, violet, purple and light purple, taken from the logo */
+const LOGO_COLORS = ['#6462F2', '#6A2CD9', '#A759F8', '#C297FC'];
+
 export const lightColors: ThemeColors = {
-  background: '#F1F2F5',
+  background: '#FDFCFF',
   surface: '#FFFFFF',
-  surfaceElevated: '#F4F5F7',
-  raised: '#F4F5F7',
-  raisedStrong: '#E9EBEF',
-  control: '#E4E6EB',
+  surfaceElevated: '#F7F4FD',
+  raised: '#F7F4FD',
+  raisedStrong: '#EEE8FB',
+  button: '#FFFFFF',
+  control: '#EAE2FA',
   card: '#FFFFFF',
-  cardBorder: '#E4E6EB',
+  cardBorder: '#EAE2FA',
   text: '#14161A',
   textSecondary: '#525966',
   textTertiary: '#646C7B',
@@ -118,11 +127,13 @@ export const lightColors: ThemeColors = {
   primaryFill: '#4338CA',
   primaryLight: '#EAEBFD',
   primaryBorder: '#C9CBF8',
-  ringAssistant: ['#4338CA', '#7C3AED', '#C084FC', '#818CF8'],
+  ringAssistant: LOGO_COLORS,
+  assistantIcon: '#6A2CD9',
+  assistantFill: '#6A2CD9',
   primaryDark: '#3730A3',
   onPrimary: '#FFFFFF',
   onStatus: '#FFFFFF',
-  accent: '#E4E6EB',
+  accent: '#EAE2FA',
   // The darker shades: `dark` is too pale for small text on our greys (below 4.5:1), except red
   success: PALETTE.success.darker,
   successLight: PALETTE.success.lighter,
@@ -132,29 +143,30 @@ export const lightColors: ThemeColors = {
   dangerLight: PALETTE.error.lighter,
   info: PALETTE.info.darker,
   infoLight: PALETTE.info.lighter,
-  border: '#DFE2E8',
-  divider: '#E9EBEF',
-  inputBg: '#F4F5F7',
-  inputBorder: '#D5D9E0',
+  border: '#E7DEFA',
+  divider: '#EEE8FB',
+  inputBg: '#F7F4FD',
+  inputBorder: '#DFD3F8',
   fieldOutline: '#868D9A',
   chart1: '#4F46E5',
   chart2: '#C77700',
   chart3: '#00938F',
   chartPast: '#8E8E98',
   tabBarBg: '#FFFFFF',
-  tabBarBorder: '#DFE2E8',
+  tabBarBorder: '#E7DEFA',
   statusBarStyle: 'dark-content',
 };
 
 export const darkColors: ThemeColors = {
-  background: '#0D0E11',
-  surface: '#191B20',
-  surfaceElevated: '#24272E',
-  raised: '#24272E',
-  raisedStrong: '#30343D',
-  control: '#30343D',
-  card: '#191B20',
-  cardBorder: '#2A2D35',
+  background: '#1E182C',
+  surface: '#100C17',
+  surfaceElevated: '#2B223F',
+  raised: '#2B223F',
+  raisedStrong: '#3A2D54',
+  button: '#2B223F',
+  control: '#3A2D54',
+  card: '#100C17',
+  cardBorder: '#322749',
   text: '#F1F2F5',
   textSecondary: '#A9AFBB',
   textTertiary: '#8B92A0',
@@ -162,11 +174,13 @@ export const darkColors: ThemeColors = {
   primaryFill: '#5753DB',
   primaryLight: '#292B4D',
   primaryBorder: '#454894',
-  ringAssistant: ['#6366F1', '#A855F7', '#E9D5FF', '#818CF8'],
+  ringAssistant: LOGO_COLORS,
+  assistantIcon: '#C297FC',
+  assistantFill: '#6A2CD9',
   primaryDark: '#4338CA',
   onPrimary: '#FFFFFF',
   onStatus: FIXED.ink,
-  accent: '#24272E',
+  accent: '#2B223F',
   success: PALETTE.success.main,
   successLight: '#16301F',
   warning: PALETTE.warning.main,
@@ -175,17 +189,17 @@ export const darkColors: ThemeColors = {
   dangerLight: '#3A201B',
   info: PALETTE.info.main,
   infoLight: '#14302F',
-  border: '#30343D',
-  divider: '#2A2D35',
-  inputBg: '#24272E',
-  inputBorder: '#3B404A',
+  border: '#3A2D54',
+  divider: '#322749',
+  inputBg: '#2B223F',
+  inputBorder: '#473867',
   fieldOutline: '#6B7280',
   chart1: '#818CF8',
   chart2: '#C77700',
   chart3: '#00A09B',
   chartPast: '#85858F',
-  tabBarBg: '#191B20',
-  tabBarBorder: '#2A2D35',
+  tabBarBg: '#100C17',
+  tabBarBorder: '#322749',
   statusBarStyle: 'light-content',
 };
 
@@ -291,6 +305,9 @@ function createStyles(c: ThemeColors) {
     fillControl: { backgroundColor: c.control },
     fillElevated: { backgroundColor: c.surfaceElevated },
     fillInput: { backgroundColor: c.inputBg },
+    fillButtonPlain: { backgroundColor: c.button },
+    // White needs a thin border to show on a white card
+    fillButton: { backgroundColor: c.button, ...(isDark ? {} : { borderWidth: 1, borderColor: c.inputBorder }) },
     fillNone: { backgroundColor: 'transparent' },
     fillPrimary: { backgroundColor: c.primaryFill },
     // The chosen option in a row of choices. Solid primary is only for the main action
@@ -427,7 +444,7 @@ function createStyles(c: ThemeColors) {
     buttonMd: { minHeight: 46, paddingVertical: 10, paddingHorizontal: 16 },
     buttonLg: { minHeight: 52, paddingVertical: 13, paddingHorizontal: 20 },
     buttonPrimary: { backgroundColor: c.primaryFill, borderColor: c.primaryFill },
-    buttonSecondary: { backgroundColor: c.surfaceElevated, borderColor: c.border },
+    buttonSecondary: { backgroundColor: c.button, borderColor: c.border },
     buttonOutline: { backgroundColor: 'transparent', borderColor: c.fieldOutline },
     buttonDestructive: { backgroundColor: c.danger, borderColor: c.danger },
     buttonGhost: { backgroundColor: 'transparent', borderColor: 'transparent' },
@@ -883,7 +900,9 @@ function createStyles(c: ThemeColors) {
       borderRadius: RADII.field,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: c.raised,
+      backgroundColor: c.button,
+      borderWidth: isDark ? 0 : 1,
+      borderColor: c.inputBorder,
     },
     pageTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: c.text },
     pageNote: { fontSize: 13, lineHeight: 19, marginBottom: 12, color: c.textSecondary },
@@ -1005,7 +1024,7 @@ function createStyles(c: ThemeColors) {
       justifyContent: 'center',
       borderWidth: 1,
       borderColor: c.primary,
-      backgroundColor: c.surfaceElevated,
+      backgroundColor: c.button,
       ...shadow(isDark, 12, 0.2, 22, 8),
     },
     assistantButton: {
@@ -1017,7 +1036,7 @@ function createStyles(c: ThemeColors) {
       borderRadius: CORNER_BUTTON / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: c.surfaceElevated,
+      backgroundColor: c.button,
       ...shadow(isDark, 12, 0.2, 22, 8),
     },
     menuButton: {
@@ -1047,9 +1066,10 @@ function createStyles(c: ThemeColors) {
     voiceText: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center', color: c.text },
     voiceHint: { fontSize: 13, color: c.textSecondary },
     voiceWaves: { position: 'absolute', left: '50%', marginLeft: -VOICE_WAVES / 2, pointerEvents: 'none' },
+    fillAssistant: { backgroundColor: c.assistantFill },
     waveLayer: { ...StyleSheet.absoluteFill },
     // No shadow over the dimmed page: it shows up as a dark square
-    assistantButtonOn: { backgroundColor: c.primaryFill, shadowOpacity: 0, elevation: 0 },
+    assistantButtonOn: { backgroundColor: c.assistantFill, shadowOpacity: 0, elevation: 0 },
 
     // The two layers behind the menu items
     fanDisc: { position: 'absolute', borderWidth: 1, borderColor: c.border },

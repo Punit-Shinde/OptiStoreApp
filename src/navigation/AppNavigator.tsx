@@ -336,7 +336,7 @@ export const AppNavigator: React.FC = () => {
           <View style={styles.rightCluster}>
             {/* Alerts Bell Button */}
             <TouchableOpacity
-              style={[styles.headerIconBtn, s.fillInput]}
+              style={[styles.headerIconBtn, s.fillButton]}
               activeOpacity={0.8}
               onPress={() => setAlertsVisible(true)}
               accessibilityRole="button"

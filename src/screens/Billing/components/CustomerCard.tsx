@@ -41,7 +41,7 @@ export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
           )}
         </View>
         <TouchableOpacity
-          style={[s.pill, s.fillElevated]}
+          style={[s.pill, s.fillButton]}
           onPress={() => setCustomerModalVisible(true)}
           accessibilityRole="button"
         >

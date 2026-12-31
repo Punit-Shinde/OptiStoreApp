@@ -371,7 +371,7 @@ export const AnalyticsScreen: React.FC = () => {
         subtitle={t.hero.reports}
         action={
           <TouchableOpacity
-            style={[s.pill, s.fillElevated, s.row, s.gap6]}
+            style={[s.pill, s.fillButton, s.row, s.gap6]}
             hitSlop={HIT_SLOP}
             disabled={isLoading}
             onPress={handleShareSummary}

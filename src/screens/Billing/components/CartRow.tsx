@@ -58,7 +58,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
           {/* Monochromatic Squared Numeric Stepper */}
           <View style={styles.stepperContainer}>
             <TouchableOpacity
-              style={[styles.stepperSquareBtn, s.fillControl, s.line]}
+              style={[styles.stepperSquareBtn, s.fillButton, s.line]}
               onPress={() => updateQuantity(item.productId, -1)}
               accessibilityLabel={`Decrease ${item.name}`}
             >
@@ -68,7 +68,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
             <Text style={[styles.stepperQtyText, s.text]}>{item.quantity}</Text>
 
             <TouchableOpacity
-              style={[styles.stepperSquareBtn, s.fillControl, s.line]}
+              style={[styles.stepperSquareBtn, s.fillButton, s.line]}
               onPress={() => updateQuantity(item.productId, 1)}
               accessibilityLabel={`Increase ${item.name}`}
             >
