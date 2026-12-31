@@ -14,7 +14,6 @@ import { Text, TextInput } from './ui/Text';
 import { animated, computed, HIT_SLOP } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import type { AccountPage } from '../screens/account/AccountScreen';
-import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { useKeyboardOverlap } from '../lib/useKeyboardOverlap';
 import { useStyles } from '../styles/useStyles';
@@ -55,7 +54,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   onOpenAccount,
   onLogout,
 }) => {
-  const { t } = useAppStore();
+  const { t, testToolsOn } = useAppStore();
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -459,7 +458,28 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         action: () => onOpenAccount('backup'),
       },
 
-      ...(TEST_TOOLS_ALLOWED
+      {
+        id: 'settings-help',
+        category: 'Settings',
+        title: 'Help',
+        breadcrumb: 'Account > Help',
+        desc: 'Guide and common questions',
+        icon: 'lucide:help-circle',
+        keywords: ['help', 'guide', 'how to', 'faq', 'question', 'support', 'tour', 'madad'],
+        action: () => onOpenAccount('help'),
+      },
+      {
+        id: 'settings-about',
+        category: 'Settings',
+        title: 'About OptiStore',
+        breadcrumb: 'Account > About',
+        desc: 'Version, privacy and terms',
+        icon: 'lucide:info',
+        keywords: ['about', 'version', 'privacy', 'terms', 'conditions', 'legal'],
+        action: () => onOpenAccount('about'),
+      },
+
+      ...(testToolsOn
         ? [
             {
               id: 'settings-testing',
@@ -520,7 +540,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         action: () => onLogout(),
       },
     ],
-    [onNavigateTab, onOpenAccount, onLogout],
+    [onNavigateTab, onOpenAccount, onLogout, testToolsOn],
   );
 
   // Filter Search Items based on Query and Category Chip

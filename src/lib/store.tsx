@@ -1,4 +1,5 @@
 import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
+import { TERMS_VERSION } from './terms';
 import { addPracticeHistory } from '../devTools/practiceData';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { TaxSplit } from './taxEngine';
@@ -249,6 +250,12 @@ interface AppContextType {
   startTestSession: () => Promise<void>;
   signup: (email: string, name: string, storeName: string, password: string) => Promise<string>;
   updateUserDetails: (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => Promise<void>;
+  /** True from sign up until the store setup is finished, even if the app is closed in between */
+  needsSetup: boolean;
+  finishSetup: (type: BusinessTypeId, flags: AppFeatureFlags, details: Partial<BusinessProfile>) => Promise<void>;
+  /** Shows Account > Testing. Has no effect in store builds. */
+  testToolsOn: boolean;
+  setTestToolsOn: (on: boolean) => Promise<void>;
 
   // Theme & Model
   setThemeMode: (mode: ThemeMode) => Promise<void>;
@@ -361,6 +368,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
   const [printerConfig, setPrinterConfigState] = useState<PrinterConfig>(DEFAULT_PRINTER_CONFIG);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [testToolsOn, setTestToolsOnState] = useState(false);
   const [userSession, setUserSession] = useState<UserSession | null>(null);
   const [activeTab, setActiveTab] = useState<PrimaryTab>('Home');
   const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
@@ -608,6 +617,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (langRaw === 'hinglish' || langRaw === 'en_simple') {
       setLanguageState(langRaw);
     }
+
+    setNeedsSetup((await getConfigValue('setup_pending')) === '1');
+    setTestToolsOnState(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
 
     const authRaw = await getConfigValue('auth_session');
     if (authRaw) {
@@ -943,9 +955,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Bills already made on this phone keep their numbering
       ...(invoices.length ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
     });
+    // Sign up is not possible without agreeing
+    await setConfigValue('terms_accepted', JSON.stringify({ version: TERMS_VERSION, at: Date.now() }));
+    await setConfigValue('setup_pending', '1');
+    setNeedsSetup(true);
     await logAuditEvent('USER_SIGNUP', { email, storeName });
     await startSession(session);
     return recoveryCode;
+  };
+
+  const finishSetup = async (type: BusinessTypeId, flags: AppFeatureFlags, details: Partial<BusinessProfile>) => {
+    await updateBusinessProfile(details);
+    await setBusinessType(type);
+    if (!flags.enableCashRegister) await closeShiftUncounted(await getDatabase());
+    await setConfigValue('feature_flags', JSON.stringify(flags));
+    await setConfigValue('setup_pending', '');
+    await logAuditEvent('SETUP_FINISHED', { type, flags });
+    setFeatureFlags(flags);
+    setNeedsSetup(false);
+  };
+
+  const setTestToolsOn = async (on: boolean) => {
+    if (!TEST_TOOLS_ALLOWED) return;
+    await setConfigValue('test_tools', on ? '1' : '');
+    setTestToolsOnState(on);
   };
 
   const startTestSession = async () => {
@@ -1838,6 +1871,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateUserDetails,
         logout,
         signup,
+        needsSetup,
+        finishSetup,
+        testToolsOn,
+        setTestToolsOn,
         setThemeMode,
         setBusinessType,
         loadSampleStore,

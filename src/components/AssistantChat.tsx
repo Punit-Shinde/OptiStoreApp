@@ -28,7 +28,7 @@ import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
 import { spokenNumbersToDigits, useVoiceInput } from '../lib/voiceInput';
 import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type AssistantAnswer } from '../lib/storeAssistant';
-import { VoiceOrb } from './VoiceOrb';
+import { VOICE_STATUS, VoiceOrb, type VoiceState } from './VoiceOrb';
 import { ActionPill } from './ui/ActionPill';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Modal } from './ui/Modal';
@@ -731,10 +731,31 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const hint =
     error || (voice.listening ? 'Listening. Check the text before you send it.' : example ? `Example: ${example}` : '');
 
+  const toggleMic = () => {
+    setHistory(null);
+    readAloud.stop(); // the mic must not hear the answer
+    voice.toggle(menuOpen ? '' : input);
+  };
+  const voiceState: VoiceState = voice.listening
+    ? 'listening'
+    : isThinkingAloud
+      ? 'thinking'
+      : readAloud.reading >= 0
+        ? 'replying'
+        : 'idle';
+  const orbAction = {
+    idle: busy ? undefined : toggleMic,
+    listening: voice.finish,
+    thinking: undefined,
+    replying: readAloud.stop,
+  };
+
   return (
     <Modal
       visible={visible}
       title="Store Assistant"
+      headerIcon={<VoiceOrb state={voiceState} onPress={orbAction[voiceState]} />}
+      status={VOICE_STATUS[voiceState]}
       onClose={onClose}
       fullScreen
       scrollRef={scrollRef}
@@ -775,12 +796,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
             <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}
             </Text>
-          )}
-          {(voice.listening || isThinkingAloud || readAloud.reading >= 0) && (
-            <VoiceOrb
-              state={voice.listening ? 'listening' : isThinkingAloud ? 'thinking' : 'replying'}
-              onPress={voice.listening ? voice.finish : isThinkingAloud ? undefined : readAloud.stop}
-            />
           )}
           {plusOpen && (
             <View style={[styles.plusMenu, s.fillElevated, s.shadowDropdown]}>
@@ -871,11 +886,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
               <TouchableOpacity
                 style={[styles.roundBtn, voice.listening && s.fillDanger]}
                 hitSlop={HIT_SLOP}
-                onPress={() => {
-                  setHistory(null);
-                  readAloud.stop(); // the mic must not hear the answer
-                  voice.toggle(menuOpen ? '' : input);
-                }}
+                onPress={toggleMic}
                 disabled={busy}
                 accessibilityRole="button"
                 accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak'}

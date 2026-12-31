@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, TouchableOpacity, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { Text } from './Text';
+import { ChartPopover } from './ChartPopover';
 import { Card } from './Card';
 import { FONT, computed } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
@@ -46,10 +47,10 @@ export interface SeriesChartProps {
   kind: 'line' | 'column';
   /** Short names under the chart */
   labels: string[];
-  /** Full names, shown when a point is chosen */
+  /** Full names, shown beside a chosen point */
   titles: string[];
   series: ChartSeries[];
-  /** What the numbers cover until a point is chosen, such as "Last 30 days" */
+  /** What the totals above the chart cover, such as "Last 30 days" */
   summary: string;
   emptyText: string;
 }
@@ -60,7 +61,7 @@ const RIGHT = 10;
 const TOP = 10;
 const BOTTOM = 22;
 
-/** Lines or side-by-side bars. Tap or slide to read a point; "Table" lists every number. */
+/** Lines or side-by-side bars. Tap or slide to read a point beside it, tap it again to close; "Table" lists every number. */
 export const SeriesChart: React.FC<SeriesChartProps> = ({
   title,
   kind,
@@ -90,9 +91,19 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({
   const labelWidth = Math.max(0, ...labels.map((name) => name.length)) * 6 + 8;
   const labelEvery = Math.max(1, Math.ceil(labelWidth / slot));
 
-  const readAt = (e: GestureResponderEvent) => {
-    const i = Math.floor((e.nativeEvent.locationX - LEFT) / slot);
-    setChosen(Math.max(0, Math.min(count - 1, i)));
+  const touched = useRef<number | null>(null);
+  const pointAt = (e: GestureResponderEvent) =>
+    Math.max(0, Math.min(count - 1, Math.floor((e.nativeEvent.locationX - LEFT) / slot)));
+  const startReading = (e: GestureResponderEvent) => {
+    touched.current = pointAt(e);
+    setChosen(touched.current === picked ? null : touched.current);
+  };
+  const keepReading = (e: GestureResponderEvent) => {
+    const point = pointAt(e);
+    // A small wobble of the finger must not open the box that this tap closed
+    if (point === touched.current) return;
+    touched.current = point;
+    setChosen(point);
   };
 
   return (
@@ -131,15 +142,13 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({
         </View>
       ) : (
         <>
-          <Text style={s.chartPoint}>{picked === null ? summary : titles[picked]}</Text>
+          <Text style={s.chartPoint}>{summary}</Text>
           <View style={s.legend}>
             {series.map((x) => (
               <View key={x.name} style={s.legendItem}>
                 <View style={[s.legendDot, computed.fill(x.color)]} />
                 <Text style={s.legendName}>{x.name}</Text>
-                <Text style={s.legendValue}>
-                  {rupees(picked === null ? x.values.reduce((a, b) => a + b, 0) : x.values[picked])}
-                </Text>
+                <Text style={s.legendValue}>{rupees(x.values.reduce((a, b) => a + b, 0))}</Text>
               </View>
             ))}
           </View>
@@ -148,8 +157,8 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({
             onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
             onStartShouldSetResponder={() => true}
             onMoveShouldSetResponder={() => true}
-            onResponderGrant={readAt}
-            onResponderMove={readAt}
+            onResponderGrant={startReading}
+            onResponderMove={keepReading}
             accessible
             accessibilityRole="image"
             accessibilityLabel={`${title}. ${titles
@@ -258,6 +267,14 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({
                   ) : null}
                 </Svg>
               </View>
+            ) : null}
+            {width > 0 && picked !== null ? (
+              <ChartPopover
+                x={centre(picked)}
+                chartWidth={width}
+                title={titles[picked]}
+                rows={series.map((x) => ({ name: x.name, color: x.color, value: rupees(x.values[picked]) }))}
+              />
             ) : null}
           </View>
         </>

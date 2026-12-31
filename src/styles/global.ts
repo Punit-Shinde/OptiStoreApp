@@ -611,6 +611,8 @@ function createStyles(c: ThemeColors) {
       borderBottomColor: c.border,
     },
     sheetTitle: { flexShrink: 1, fontSize: 18, fontWeight: '700', color: c.text },
+    sheetTitleAfterIcon: { marginLeft: 14 },
+    sheetStatus: { fontSize: 12, lineHeight: 16, color: c.textSecondary },
     sheetActions: { flexDirection: 'row', gap: 4, marginLeft: 'auto', marginRight: 8 },
     sheetClose: { fontSize: 20, fontWeight: '600', color: c.textSecondary },
     sheetCloseBtn: {
@@ -655,6 +657,19 @@ function createStyles(c: ThemeColors) {
       backgroundColor: c.primaryLight,
     },
     dialogTitle: { fontSize: 18, fontWeight: '800', textAlign: 'center', color: c.text },
+    dialogCode: {
+      alignSelf: 'stretch',
+      marginTop: 12,
+      paddingVertical: 14,
+      borderRadius: RADII.notice,
+      overflow: 'hidden',
+      fontSize: 22,
+      fontWeight: '800',
+      letterSpacing: 1.5,
+      textAlign: 'center',
+      color: c.text,
+      backgroundColor: c.primaryLight,
+    },
     dialogMessage: {
       fontSize: 14,
       lineHeight: 21,
@@ -677,6 +692,7 @@ function createStyles(c: ThemeColors) {
     dialogOptionText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
 
     noTouch: { pointerEvents: 'none' },
+    shrink: { flexShrink: 1 },
     halfRow: { flexDirection: 'row', gap: 12 },
 
     // Choice list
@@ -737,6 +753,22 @@ function createStyles(c: ThemeColors) {
       paddingHorizontal: 8,
     },
     linkText: { fontSize: 13, fontWeight: '700', color: c.primary },
+    /** Beside the touched point, over the chart */
+    chartPopover: {
+      position: 'absolute',
+      top: 10,
+      maxWidth: 190,
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: RADII.field,
+      backgroundColor: isDark ? c.surfaceElevated : c.card,
+      pointerEvents: 'none',
+      ...shadow(isDark, 3, 0.2, 8, 4),
+    },
+    chartPopoverTitle: { fontSize: 12.5, fontWeight: '700', color: c.text },
     chartPoint: { fontSize: 12.5, color: c.textSecondary },
     legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -883,6 +915,10 @@ function createStyles(c: ThemeColors) {
     },
     menuTitle: { fontSize: 15, fontWeight: '700', color: c.text },
     menuDetail: { fontSize: 12.5, marginTop: 2, color: c.textSecondary },
+    helpRow: { paddingVertical: 4 },
+    bodyText: { fontSize: 13.5, lineHeight: 20, marginTop: 4, color: c.textSecondary },
+    checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+    checkText: { flex: 1, fontSize: 13.5, lineHeight: 19, color: c.text },
     moreOptions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
     pageBar: {
       flexDirection: 'row',
@@ -1168,6 +1204,8 @@ export const computed = {
   /** A menu item before it moves out, centred on the menu button. */
   fanItem: (bottom: number): ViewStyle => ({ bottom: bottom + (CORNER_BUTTON - FAN.item) / 2 }),
   marginLeft: (marginLeft: number): ViewStyle => ({ marginLeft }),
+  /** Right of a point, or left of it in the second half */
+  beside: (x: number, width: number): ViewStyle => (x > width / 2 ? { right: width - x + 10 } : { left: x + 10 }),
   box: (left: number, top: number, width: number, height: number): ImageStyle => ({
     position: 'absolute',
     left,

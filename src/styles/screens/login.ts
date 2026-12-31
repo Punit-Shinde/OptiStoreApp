@@ -75,6 +75,7 @@ export const loginStyles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
   },
+  termsLink: { alignSelf: 'flex-start', marginLeft: 30, marginBottom: 12 },
   infoLinkText: {
     fontSize: 14,
     fontWeight: '600',
@@ -116,16 +117,5 @@ export const loginStyles = StyleSheet.create({
     width: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  infoHeading: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  infoParagraph: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 10,
   },
 });

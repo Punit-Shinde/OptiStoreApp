@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { FeatureSwitches } from '../../components/FeatureSwitches';
 import { Card } from '../../components/ui/Card';
 import { SelectField } from '../../components/ui/SelectField';
 import { Text } from '../../components/ui/Text';
@@ -14,16 +14,17 @@ const TYPES = Object.values(BUSINESS_CONFIGS).map((config) => ({ value: config.i
 
 const showError = (err: any) => Alert.alert('Not Changed', err?.message || 'Please try again.');
 
-const FEATURES: { key: keyof AppFeatureFlags; label: string; detail: string }[] = [
-  { key: 'enableKhataCRM', label: 'Khata', detail: 'Udhar for customers and suppliers' },
-  { key: 'enableCashRegister', label: 'Cash Register', detail: 'Count the cash in your drawer' },
-  { key: 'enableStaffPayroll', label: 'Staff', detail: 'Attendance and salaries' },
-  { key: 'enableInventoryBOM', label: 'Recipes and raw materials', detail: 'For items you make yourself' },
-];
-
 export const StoreFeaturesPage: React.FC<{ onLeave: () => void }> = ({ onLeave }) => {
   const { businessType, featureFlags, setBusinessType, toggleFeatureFlag, setActiveTab } = useAppStore();
-  const { s, colors } = useStyles();
+  const { s } = useStyles();
+
+  // A store that starts making its own items needs recipes, which setup leaves off for other stores
+  const changeType = async (type: BusinessTypeId) => {
+    const startsMaking =
+      BUSINESS_CONFIGS[type].allowManufacturedItems && !BUSINESS_CONFIGS[businessType].allowManufacturedItems;
+    await setBusinessType(type);
+    if (startsMaking && !featureFlags.enableInventoryBOM) await toggleFeatureFlag('enableInventoryBOM', true);
+  };
 
   const change = async (key: keyof AppFeatureFlags, on: boolean) => {
     try {
@@ -59,32 +60,12 @@ export const StoreFeaturesPage: React.FC<{ onLeave: () => void }> = ({ onLeave }
           label="Business Type"
           value={businessType}
           options={TYPES}
-          onChangeText={(type) => setBusinessType(type as BusinessTypeId)}
+          onChangeText={(type) => changeType(type as BusinessTypeId).catch(showError)}
           helperText="Changes which prices and stock tabs you see"
           containerStyle={s.mb0}
         />
       </Card>
-      <Card style={s.menu}>
-        {FEATURES.map(({ key, label, detail }, i) => (
-          <Pressable
-            key={key}
-            style={[s.menuRow, i > 0 && s.menuDivider]}
-            onPress={() => change(key, !featureFlags[key])}
-          >
-            <View style={s.fill}>
-              <Text style={s.menuTitle}>{label}</Text>
-              <Text style={s.menuDetail}>{detail}</Text>
-            </View>
-            <Switch
-              accessibilityLabel={label}
-              value={featureFlags[key]}
-              onValueChange={(on) => change(key, on)}
-              thumbColor={featureFlags[key] ? colors.primary : colors.textTertiary}
-              trackColor={{ false: colors.border, true: colors.primaryLight }}
-            />
-          </Pressable>
-        ))}
-      </Card>
+      <FeatureSwitches flags={featureFlags} onChange={change} />
       <Text style={s.pageNote}>Turning one off only hides it. Your records are kept.</Text>
     </>
   );

@@ -107,60 +107,65 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
               {ram ? 'About ' + ram + ' GB RAM / ' : ''}
               {size(data.free)} free
             </Text>
-            {models.map((m) => {
-              const installed = data.installed.includes(m);
-              const active = data.active === m;
-              const have = data.partial[m.file] ?? 0;
-              const isThis = download?.model === m;
-              return (
-                <View key={m.file} style={[styles.card, active ? s.softPrimary : s.fillElevated]}>
-                  <Text style={[styles.title, s.text]}>
-                    {m.name}
-                    {active ? ' (active)' : ''}
-                  </Text>
-                  <Text style={s.textMuted}>
-                    {size(m.bytes)} / {m.ram} GB RAM suggested
-                  </Text>
-                  {recommended === m && ram >= m.ram && <Text style={s.textPrimary}>Recommended for this phone</Text>}
-                  {isThis && (
-                    <Text accessibilityLiveRegion="polite" style={s.textPrimary}>
-                      {download.status}
+            {/* One download at a time, so the others would only be in the way */}
+            {models
+              .filter((m) => !download || download.model === m)
+              .map((m) => {
+                const installed = data.installed.includes(m);
+                const active = data.active === m;
+                const have = data.partial[m.file] ?? 0;
+                const isThis = download?.model === m;
+                return (
+                  <View key={m.file} style={[styles.card, active ? s.softPrimary : s.fillElevated]}>
+                    <Text style={[styles.title, s.text]}>
+                      {m.name}
+                      {active ? ' (active)' : ''}
                     </Text>
-                  )}
-                  {!isThis && !installed && have > 0 && <Text style={s.textMuted}>{size(have)} downloaded so far</Text>}
-                  <View style={styles.row}>
-                    {isThis ? (
-                      download.canPause && (
-                        <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={pauseDownload}>
-                          <Text style={s.textPrimary}>Pause</Text>
+                    <Text style={s.textMuted}>
+                      {size(m.bytes)} / {m.ram} GB RAM suggested
+                    </Text>
+                    {recommended === m && ram >= m.ram && <Text style={s.textPrimary}>Recommended for this phone</Text>}
+                    {isThis && (
+                      <Text accessibilityLiveRegion="polite" style={s.textPrimary}>
+                        {download.status}
+                      </Text>
+                    )}
+                    {!isThis && !installed && have > 0 && (
+                      <Text style={s.textMuted}>{size(have)} downloaded so far</Text>
+                    )}
+                    <View style={styles.row}>
+                      {isThis ? (
+                        download.canPause && (
+                          <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={pauseDownload}>
+                            <Text style={s.textPrimary}>Pause</Text>
+                          </TouchableOpacity>
+                        )
+                      ) : (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          disabled={isBusy}
+                          style={[styles.action, isBusy && s.dimmed]}
+                          onPress={() => (installed ? run(() => selectModel(m)) : have ? start(m) : confirm(m, false))}
+                        >
+                          <Text style={s.textPrimary}>
+                            {installed ? (active ? 'Selected' : 'Select') : have ? 'Resume' : 'Download'}
+                          </Text>
                         </TouchableOpacity>
-                      )
-                    ) : (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        disabled={isBusy}
-                        style={[styles.action, isBusy && s.dimmed]}
-                        onPress={() => (installed ? run(() => selectModel(m)) : have ? start(m) : confirm(m, false))}
-                      >
-                        <Text style={s.textPrimary}>
-                          {installed ? (active ? 'Selected' : 'Select') : have ? 'Resume' : 'Download'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                    {!isThis && (installed || have > 0) && (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        disabled={isBusy}
-                        style={[styles.action, isBusy && s.dimmed]}
-                        onPress={() => confirm(m, true)}
-                      >
-                        <Text style={s.textDanger}>Delete</Text>
-                      </TouchableOpacity>
-                    )}
+                      )}
+                      {!isThis && (installed || have > 0) && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          disabled={isBusy}
+                          style={[styles.action, isBusy && s.dimmed]}
+                          onPress={() => confirm(m, true)}
+                        >
+                          <Text style={s.textDanger}>Delete</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
                   </View>
-                </View>
-              );
-            })}
+                );
+              })}
             <View style={styles.row}>
               <Text style={s.text}>Prefer GPU with CPU fallback</Text>
               <Switch

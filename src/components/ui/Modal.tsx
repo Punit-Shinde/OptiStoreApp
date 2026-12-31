@@ -21,6 +21,10 @@ import { useStyles } from '../../styles/useStyles';
 export interface ModalProps {
   visible: boolean;
   title: string;
+  /** Before the title, such as the assistant button */
+  headerIcon?: React.ReactNode;
+  /** Small line under the title */
+  status?: string;
   onClose: () => void;
   children: React.ReactNode;
   /** Buttons shown before the close button */
@@ -40,6 +44,8 @@ export interface ModalProps {
 export const Modal: React.FC<ModalProps> = ({
   visible,
   title,
+  headerIcon,
+  status,
   onClose,
   children,
   headerActions,
@@ -111,9 +117,17 @@ export const Modal: React.FC<ModalProps> = ({
           ]}
         >
           <View style={s.sheetHeader}>
-            <Text style={s.sheetTitle} numberOfLines={2}>
-              {title}
-            </Text>
+            {headerIcon}
+            <View style={[s.shrink, !!headerIcon && s.sheetTitleAfterIcon]}>
+              <Text style={s.sheetTitle} numberOfLines={2}>
+                {title}
+              </Text>
+              {!!status && (
+                <Text style={s.sheetStatus} accessibilityLiveRegion="polite">
+                  {status}
+                </Text>
+              )}
+            </View>
             {headerActions && <View style={s.sheetActions}>{headerActions}</View>}
             <TouchableOpacity
               style={s.sheetCloseBtn}

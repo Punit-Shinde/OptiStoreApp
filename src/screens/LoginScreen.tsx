@@ -11,7 +11,8 @@ import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { showRecoveryCode } from '../lib/recoveryCodeAlert';
-import { IconifyIcon } from '../components/ui/IconifyIcon';
+import { CheckRow } from '../components/ui/CheckRow';
+import { TermsText } from '../components/TermsText';
 import { OnboardingSlideHero } from '../components/Illustrations';
 import { HIT_SLOP } from '../styles/global';
 import { loginStyles as styles } from '../styles/screens/login';
@@ -72,6 +73,9 @@ export const LoginScreen: React.FC = () => {
   const [isBusy, setIsBusy] = useState(false);
   const [fullName, setFullName] = useState('');
   const [storeName, setStoreName] = useState('');
+  const [hasAgreed, setHasAgreed] = useState(false);
+  // The terms open inside the sign up form, because iOS cannot show one popup over another
+  const [readingTerms, setReadingTerms] = useState(false);
 
   // These return the save, so the button locks at the first tap
   const handleLoginSubmit = () => {
@@ -89,6 +93,10 @@ export const LoginScreen: React.FC = () => {
     }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setFormError('Please enter a valid email address.');
+      return;
+    }
+    if (!hasAgreed) {
+      setFormError('Please read and agree to the Terms and Conditions.');
       return;
     }
     return submit(() => signup(email, fullName, storeName, password));
@@ -127,6 +135,7 @@ export const LoginScreen: React.FC = () => {
     setFormError('');
     setPassword('');
     setIsResetting(false);
+    setReadingTerms(false);
     if (form === 'login') setLoginModalVisible(true);
     else setSignupModalVisible(true);
   };
@@ -227,9 +236,9 @@ export const LoginScreen: React.FC = () => {
 
           <Text style={[styles.trustText, s.textMuted]}>Works without internet • Your data is saved on this phone</Text>
 
-          {/* 3. Text Link: Privacy Info */}
+          {/* 3. Text Link: Terms and Privacy */}
           <TouchableOpacity style={styles.infoLinkBtn} activeOpacity={0.7} onPress={() => setInfoModalVisible(true)}>
-            <Text style={[styles.infoLinkText, s.textMuted]}>Privacy Info</Text>
+            <Text style={[styles.infoLinkText, s.textMuted]}>Terms and Privacy</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -284,61 +293,81 @@ export const LoginScreen: React.FC = () => {
       </Modal>
 
       {/* Sign Up Modal */}
-      <Modal visible={signupModalVisible} title="Create OptiStore Account" onClose={() => setSignupModalVisible(false)}>
-        <View style={styles.modalBody}>
-          <Text style={[styles.modalSubtitle, s.textMuted]}>
-            Set up your store on this phone and start billing in a minute.
-          </Text>
+      <Modal
+        visible={signupModalVisible}
+        title={readingTerms ? 'Terms and Conditions' : 'Create OptiStore Account'}
+        onClose={() => (readingTerms ? setReadingTerms(false) : setSignupModalVisible(false))}
+      >
+        {readingTerms ? (
+          <>
+            <TermsText />
+            <Button
+              title="I Agree"
+              onPress={() => {
+                setHasAgreed(true);
+                setFormError('');
+                setReadingTerms(false);
+              }}
+              style={s.mt16}
+            />
+          </>
+        ) : (
+          <View style={styles.modalBody}>
+            <Text style={[styles.modalSubtitle, s.textMuted]}>
+              Set up your store on this phone and start billing in a minute.
+            </Text>
 
-          <Input label="Full Name *" placeholder="e.g. Rajesh Sharma" value={fullName} onChangeText={setFullName} />
+            <Input label="Full Name *" placeholder="e.g. Rajesh Sharma" value={fullName} onChangeText={setFullName} />
 
-          <Input
-            label="Store / Business Name *"
-            placeholder="e.g. Sharma General Store"
-            value={storeName}
-            onChangeText={setStoreName}
-          />
+            <Input
+              label="Store / Business Name *"
+              placeholder="e.g. Sharma General Store"
+              value={storeName}
+              onChangeText={setStoreName}
+            />
 
-          <Input
-            label="Email Address *"
-            placeholder="e.g. manager@store.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
+            <Input
+              label="Email Address *"
+              placeholder="e.g. manager@store.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+            />
 
-          {renderPasswordField('Password * (at least 6 characters)')}
-          {renderFormError()}
+            {renderPasswordField('Password * (at least 6 characters)')}
+            <CheckRow
+              label="I agree to the Terms and Conditions, and to my store data being saved on this phone."
+              checked={hasAgreed}
+              onChange={(checked) => {
+                setHasAgreed(checked);
+                setFormError('');
+              }}
+            />
+            <TouchableOpacity
+              style={styles.termsLink}
+              hitSlop={HIT_SLOP}
+              onPress={() => setReadingTerms(true)}
+              accessibilityRole="button"
+            >
+              <Text style={s.linkText}>Read the Terms and Conditions</Text>
+            </TouchableOpacity>
+            {renderFormError()}
 
-          <Button
-            title={isBusy ? 'Please wait...' : 'Create Store Account'}
-            disabled={isBusy}
-            onPress={handleSignupSubmit}
-            style={s.mt8}
-          />
-        </View>
+            <Button
+              title={isBusy ? 'Please wait...' : 'Create Store Account'}
+              disabled={isBusy}
+              onPress={handleSignupSubmit}
+              style={s.mt8}
+            />
+          </View>
+        )}
       </Modal>
 
-      {/* Subscription & Privacy Info Modal */}
-      <Modal visible={infoModalVisible} title="Privacy & Terms" onClose={() => setInfoModalVisible(false)}>
-        <View style={[s.row, s.gap6, s.mt4, s.mb4]}>
-          <IconifyIcon name="lucide:shield" size={16} color={colors.textSecondary} />
-          <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Data Security & Local Privacy</Text>
-        </View>
-        <Text style={[styles.infoParagraph, s.textMuted]}>
-          OptiStore stores your catalog, sales, invoices, and customer records locally on your device.
-        </Text>
-
-        <View style={[s.row, s.gap6, s.mt10, s.mb4]}>
-          <IconifyIcon name="lucide:receipt" size={16} color={colors.textSecondary} />
-          <Text style={[styles.infoHeading, s.text, s.mt0, s.mb0]}>Compliance & Terms</Text>
-        </View>
-        <Text style={[styles.infoParagraph, s.textMuted]}>
-          Invoices show CGST, SGST and IGST. Please check them with your CA before filing.
-        </Text>
-
-        <Button title="Got it, Continue" onPress={() => setInfoModalVisible(false)} style={s.mt16} />
+      {/* Terms, for reading only */}
+      <Modal visible={infoModalVisible} title="Terms and Privacy" onClose={() => setInfoModalVisible(false)}>
+        <TermsText />
+        <Button title="Close" onPress={() => setInfoModalVisible(false)} style={s.mt16} />
       </Modal>
     </SafeAreaView>
   );

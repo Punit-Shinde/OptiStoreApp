@@ -1,8 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { RADII } from '../global';
 
-export const ORB_BUTTON = 48;
-export const ORB_WAVES = 108;
+/** The assistant button in the header, and the waves around it. The waves fit the header's height. */
+export const ORB_BUTTON = 36;
+export const ORB_WAVES = 62;
 
 export const storeAssistantStyles = StyleSheet.create({
   container: { gap: 14 },
@@ -64,10 +65,10 @@ export const storeAssistantStyles = StyleSheet.create({
   },
   thumb: { width: 40, height: 40, borderRadius: RADII.field, marginVertical: 6 },
   sentPhoto: { width: 160, height: 160, borderRadius: RADII.field, marginVertical: 4 },
-  orb: { alignItems: 'center', gap: 2 },
-  orbWaves: { width: ORB_WAVES, height: ORB_WAVES, alignItems: 'center', justifyContent: 'center' },
+  orb: { width: ORB_BUTTON, height: ORB_BUTTON },
+  // Reaches past the button on every side, without moving the title
+  orbWaves: { position: 'absolute', left: (ORB_BUTTON - ORB_WAVES) / 2, top: (ORB_BUTTON - ORB_WAVES) / 2 },
   orbButton: {
-    position: 'absolute',
     width: ORB_BUTTON,
     height: ORB_BUTTON,
     borderRadius: ORB_BUTTON / 2,

@@ -13,8 +13,9 @@ import { AccountingScreen } from '../screens/AccountingScreen';
 import { CashRegisterScreen } from '../screens/CashRegisterScreen';
 import { PayrollScreen } from '../screens/Payroll';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
-import { AccountScreen, type AccountPage } from '../screens/account/AccountScreen';
+import { AccountScreen, pageBefore, type AccountPage } from '../screens/account/AccountScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { SetupScreen } from '../screens/setup/SetupScreen';
 import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
@@ -41,6 +42,7 @@ export const AppNavigator: React.FC = () => {
     products,
     invoices,
     isAuthenticated,
+    needsSetup,
     userSession,
     logout,
     activeTab,
@@ -184,6 +186,8 @@ export const AppNavigator: React.FC = () => {
 
   // Hardware Android Back Button Handler
   useEffect(() => {
+    // The setup after sign up has its own steps to go back through
+    if (needsSetup) return;
     const onBackPress = () => {
       if (guideVisible) {
         finishGuide();
@@ -207,7 +211,7 @@ export const AppNavigator: React.FC = () => {
         return true;
       }
       if (accountPage) {
-        setAccountPage(accountPage === 'account' ? null : 'account');
+        setAccountPage(pageBefore(accountPage));
         return true;
       }
       if (activeTab !== 'Home') {
@@ -220,7 +224,7 @@ export const AppNavigator: React.FC = () => {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGuide only wraps state setters
-  }, [guideVisible, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
+  }, [needsSetup, guideVisible, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
 
   if (!isLoaded) {
     return (
@@ -232,6 +236,10 @@ export const AppNavigator: React.FC = () => {
 
   if (!isAuthenticated) {
     return <LoginScreen />;
+  }
+
+  if (needsSetup) {
+    return <SetupScreen />;
   }
 
   const openTab = (tab: PrimaryTab, start: typeof startWith = null) => {
@@ -414,6 +422,15 @@ export const AppNavigator: React.FC = () => {
             backupHealth={backupHealth}
             onOpen={setAccountPage}
             onBackupChanged={refreshBackupHealth}
+            onShowGuide={() => {
+              setAccountPage(null);
+              setGuideVisible(true);
+            }}
+            onAskAssistant={() => {
+              setAccountPage(null);
+              setSpokenQuestion('');
+              setAssistantVisible(true);
+            }}
           />
         </View>
       )}

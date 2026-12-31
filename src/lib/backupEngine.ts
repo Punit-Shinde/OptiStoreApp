@@ -83,12 +83,24 @@ export async function createLocalSnapshot(db: SQLite.SQLiteDatabase): Promise<st
 }
 
 async function getDriveAccessToken(): Promise<string> {
-  await GoogleSignin.hasPlayServices();
-  const currentUser = await GoogleSignin.getCurrentUser();
-  if (!currentUser) {
-    await GoogleSignin.signIn();
+  let accessToken: string | undefined;
+  try {
+    await GoogleSignin.hasPlayServices();
+    if (!(await GoogleSignin.getCurrentUser())) {
+      const result = await GoogleSignin.signIn();
+      if (result?.type === 'cancelled') throw new Error('Google sign in was cancelled.');
+    }
+    ({ accessToken } = await GoogleSignin.getTokens());
+  } catch (err: any) {
+    // Google does not know this build: its package name and signing key are not in the Google Cloud project
+    if (String(err?.code) === '10' || String(err?.message).includes('DEVELOPER_ERROR')) {
+      console.warn('[BackupEngine] Google sign in is not set up for this build:', err);
+      throw new Error(
+        'Google Drive is not set up for this version of the app yet. For now, use Account > Backup > Use a backup file > Share Backup File.',
+      );
+    }
+    throw err;
   }
-  const { accessToken } = await GoogleSignin.getTokens();
   if (!accessToken) {
     throw new Error('Could not connect to Google Drive. Please try signing in again.');
   }

@@ -7,14 +7,16 @@ import { Card } from '../../components/ui/Card';
 import { IconifyIcon } from '../../components/ui/IconifyIcon';
 import { MenuList } from '../../components/ui/MenuList';
 import { Text } from '../../components/ui/Text';
-import { TEST_TOOLS_ALLOWED } from '../../devTools/flags';
 import { BUSINESS_CONFIGS } from '../../lib/businessConfig';
 import { useAppStore } from '../../lib/store';
 import type { BackupHealthResult } from '../../lib/watchdog';
 import { HIT_SLOP } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
+import { TermsText } from '../../components/TermsText';
+import { AboutPage } from './AboutPage';
 import { AppSettingsPage } from './AppSettingsPage';
 import { BackupPage, backupStatus } from './BackupPage';
+import { HelpPage } from './HelpPage';
 import { PasswordPage } from './PasswordPage';
 import { PrinterPage } from './PrinterPage';
 import { ProfilePage } from './ProfilePage';
@@ -23,7 +25,18 @@ import { StoreFeaturesPage } from './StoreFeaturesPage';
 import { TestingPage } from './TestingPage';
 
 export type AccountPage =
-  'account' | 'profile' | 'store' | 'printer' | 'backup' | 'app' | 'features' | 'password' | 'testing';
+  | 'account'
+  | 'profile'
+  | 'store'
+  | 'printer'
+  | 'backup'
+  | 'app'
+  | 'features'
+  | 'password'
+  | 'help'
+  | 'about'
+  | 'terms'
+  | 'testing';
 
 const TITLES: Record<AccountPage, string> = {
   account: 'Account',
@@ -34,6 +47,9 @@ const TITLES: Record<AccountPage, string> = {
   app: 'App Settings',
   features: 'Store Features',
   password: 'Password',
+  help: 'Help',
+  about: 'About',
+  terms: 'Terms and Privacy',
   testing: 'Testing',
 };
 
@@ -43,17 +59,31 @@ interface Props {
   /** null closes the account */
   onOpen: (page: AccountPage | null) => void;
   onBackupChanged: () => void;
+  onShowGuide: () => void;
+  onAskAssistant: () => void;
 }
 
+/** The page that Back opens. null closes the account. */
+export const pageBefore = (page: AccountPage): AccountPage | null =>
+  page === 'account' ? null : page === 'terms' ? 'about' : 'account';
+
 /** Everything about the owner, the store and the app, one short page at a time. */
-export const AccountScreen: React.FC<Props> = ({ page, backupHealth, onOpen, onBackupChanged }) => {
+export const AccountScreen: React.FC<Props> = ({
+  page,
+  backupHealth,
+  onOpen,
+  onBackupChanged,
+  onShowGuide,
+  onAskAssistant,
+}) => {
+  const { testToolsOn } = useAppStore();
   const { s, colors } = useStyles();
   return (
     <View style={[s.fill, s.fillCanvas]}>
       <View style={s.pageBar}>
         <TouchableOpacity
           style={s.pageBack}
-          onPress={() => onOpen(page === 'account' ? null : 'account')}
+          onPress={() => onOpen(pageBefore(page))}
           hitSlop={HIT_SLOP}
           accessibilityRole="button"
           accessibilityLabel="Back"
@@ -71,14 +101,22 @@ export const AccountScreen: React.FC<Props> = ({ page, backupHealth, onOpen, onB
         {page === 'app' && <AppSettingsPage />}
         {page === 'features' && <StoreFeaturesPage onLeave={() => onOpen(null)} />}
         {page === 'password' && <PasswordPage />}
-        {page === 'testing' && TEST_TOOLS_ALLOWED && <TestingPage onChanged={onBackupChanged} />}
+        {page === 'help' && <HelpPage onShowGuide={onShowGuide} onAskAssistant={onAskAssistant} />}
+        {page === 'about' && <AboutPage onTerms={() => onOpen('terms')} />}
+        {page === 'terms' && (
+          <Card>
+            <TermsText />
+          </Card>
+        )}
+        {page === 'testing' && testToolsOn && <TestingPage onChanged={onBackupChanged} />}
       </KeyboardAwareContainer>
     </View>
   );
 };
 
 const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupHealth, onOpen }) => {
-  const { businessProfile, businessType, language, logout, printerConfig, themeMode, userSession } = useAppStore();
+  const { businessProfile, businessType, language, logout, printerConfig, testToolsOn, themeMode, userSession } =
+    useAppStore();
   const { s, colors } = useStyles();
   const name = userSession?.name || businessProfile.tradeName || 'Store Owner';
   const theme = { light: 'Light', dark: 'Dark', system: 'Same as phone' }[themeMode];
@@ -151,7 +189,24 @@ const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupH
           },
         ]}
       />
-      {TEST_TOOLS_ALLOWED && (
+      <MenuList
+        title="Help and about"
+        items={[
+          {
+            title: TITLES.help,
+            icon: 'lucide:help-circle',
+            detail: 'Guide and common questions',
+            onPress: () => onOpen('help'),
+          },
+          {
+            title: TITLES.about,
+            icon: 'lucide:info',
+            detail: 'Version, privacy and terms',
+            onPress: () => onOpen('about'),
+          },
+        ]}
+      />
+      {testToolsOn && (
         <MenuList
           title="For testing"
           items={[

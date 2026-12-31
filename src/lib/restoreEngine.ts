@@ -20,7 +20,15 @@ export const TABLES = [
 ];
 
 // These belong to this phone, not to the backup
-export const KEEP_CONFIG = ['local_account', 'auth_session', 'last_backup_timestamp', 'legacy_migrated'];
+export const KEEP_CONFIG = [
+  'local_account',
+  'auth_session',
+  'last_backup_timestamp',
+  'legacy_migrated',
+  'terms_accepted',
+  'setup_pending',
+  'test_tools',
+];
 
 /**
  * Replaces all store data with the contents of a backup file.
