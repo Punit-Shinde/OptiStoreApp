@@ -36,10 +36,6 @@ import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useStyles } from '../styles/useStyles';
 import { appNavigatorStyles as styles } from '../styles/screens/appNavigator';
 
-const LOGO = require('../../assets/logo.png');
-/** The same logo with dark gaps. White showing through them makes the ribbons look thin at this size. */
-const LOGO_ON_LIGHT = require('../../assets/logo-light.png');
-
 export const AppNavigator: React.FC = () => {
   const {
     colors,
@@ -357,11 +353,7 @@ export const AppNavigator: React.FC = () => {
             accessibilityRole="button"
             accessibilityHint="Opens Home"
           >
-            <Image
-              source={colors.statusBarStyle === 'light-content' ? LOGO : LOGO_ON_LIGHT}
-              style={styles.brandLogo}
-              accessible={false}
-            />
+            <Image source={require('../../assets/logo.png')} style={styles.brandLogo} accessible={false} />
             <View style={s.fill}>
               <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
                 OptiStore
