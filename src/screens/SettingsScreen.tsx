@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, TouchableOpacity, Switch, Pressable } from 'react-native';
+import { Platform, View, TouchableOpacity, Switch, Pressable } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { KeyboardAwareContainer } from '../components/common/KeyboardAwareContainer';
 import { customAlert as Alert } from '../lib/customAlert';
@@ -11,6 +11,8 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { ModelManager } from '../components/ModelManager';
+import { deviceCannotRunAi, isOnDeviceAiSupported } from '../lib/LiteRTLM';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import type { ThemeMode } from '../styles/global';
 import { getDatabase } from '../lib/db';
@@ -42,7 +44,17 @@ type SettingSectionKey =
   | 'hardware_printer'
   | 'database_cloud'
   | 'store_modules'
+  | 'local_ai'
   | 'integrations';
+
+/** Empty when Local AI can run here */
+const LOCAL_AI_PROBLEM = isOnDeviceAiSupported()
+  ? ''
+  : deviceCannotRunAi
+  ? 'This phone cannot run it'
+  : Platform.OS === 'ios'
+  ? 'Only on Android phones'
+  : 'Needs the Android app';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -68,6 +80,7 @@ export const SettingsScreen: React.FC = () => {
 
   // Accordion State
   const [expandedSection, setExpandedSection] = useState<SettingSectionKey | null>(null);
+  const [modelsVisible, setModelsVisible] = useState(false);
 
   const toggleSection = (section: SettingSectionKey) => {
     setExpandedSection((prev) => (prev === section ? null : section));
@@ -776,6 +789,46 @@ export const SettingsScreen: React.FC = () => {
           </View>
         )}
       </Card>
+
+      {/* Local AI models */}
+      <Card style={styles.sectionCard}>
+        <TouchableOpacity
+          style={styles.accordionHeader}
+          onPress={() => toggleSection('local_ai')}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: expandedSection === 'local_ai' }}
+        >
+          <View style={[styles.accordionIconWrap, s.fillElevated]}>
+            <IconifyIcon name="lucide:sparkles" size={18} color={colors.text} />
+          </View>
+          <View style={[s.fill, s.ml12]}>
+            <Text style={[styles.accordionTitle, s.text]}>Local AI</Text>
+            <Text style={[styles.accordionSubtitle, s.textMuted]}>
+              {LOCAL_AI_PROBLEM || 'Download and choose a model'}
+            </Text>
+          </View>
+          <IconifyIcon
+            name={expandedSection === 'local_ai' ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+            size={18}
+            color={colors.textSecondary}
+          />
+        </TouchableOpacity>
+
+        {expandedSection === 'local_ai' && (
+          <View style={[styles.accordionBody, s.lineTop]}>
+            <Text style={[s.size13, s.textMuted, s.mb12]}>
+              {!LOCAL_AI_PROBLEM
+                ? 'Lets the Store Assistant understand questions in your own words, without internet. To use it, open Store Assistant, tap + and choose Local AI.'
+                : deviceCannotRunAi
+                ? 'Local AI needs a 64-bit phone. The Store Assistant still works without it.'
+                : 'Local AI does not run in Expo Go, a browser or on iPhone. Install the OptiStore Android app to download a model. The Store Assistant still works without it.'}
+            </Text>
+            <Button title="Manage Models" disabled={!!LOCAL_AI_PROBLEM} onPress={() => setModelsVisible(true)} />
+          </View>
+        )}
+      </Card>
+      {modelsVisible && <ModelManager close={() => setModelsVisible(false)} />}
 
       {/* 4b. Store Modules & Capabilities Accordion Card */}
       <Card style={styles.sectionCard}>

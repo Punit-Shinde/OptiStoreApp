@@ -1,69 +1,96 @@
 import { modelManagerStyles as styles } from '../styles/global';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Switch, TouchableOpacity, View } from 'react-native';
 import { Modal } from './ui/Modal';
 import { Text } from './ui/Text';
 import { useStyles } from '../styles/useStyles';
 import { getLiteRTLM } from '../lib/LiteRTLM';
-import { ModelSetupError, deleteModel, installModel, inventory, Model, models, selectModel, setCpu, size } from '../lib/localAI';
+import { ModelSetupError, deleteModel, getDownload, installModel, inventory, Model, models, pauseDownload, selectModel, setCpu, size, watchDownload } from '../lib/localAI';
 
-export function ModelManager({ close, useModel }: { close: () => void; useModel: (m: Model) => void }) {
+const showError = (error: unknown) =>
+  Alert.alert('Local AI', error instanceof ModelSetupError ? error.message : 'Please try again.');
+
+export function ModelManager({ close, useModel }: { close: () => void; useModel?: (m: Model) => void }) {
   const { s } = useStyles();
   const [data, setData] = useState<Awaited<ReturnType<typeof inventory>>>();
-  const [status, setStatus] = useState('');
-  const [cancel, setCancel] = useState<() => void>();
+  const [isUpdating, setIsUpdating] = useState(false);
+  const download = useSyncExternalStore(watchDownload, getDownload);
+  const isOpen = useRef(true);
   const lock = useRef(false);
   const ram = Math.round((getLiteRTLM()?.totalRamBytes?.() ?? 0) / 1e9);
   const recommended = ram >= 8 ? models[3] : ram >= 7 ? models[2] : ram >= 6 ? models[1] : models[0];
 
+  const refresh = async () => {
+    const next = await inventory();
+    if (isOpen.current) setData(next);
+  };
+
   async function run(task: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
-    setStatus('Updating...');
+    setIsUpdating(true);
     try {
       await task();
-      setData(await inventory());
+      await refresh();
     } catch (error) {
-      Alert.alert('Local AI', error instanceof ModelSetupError ? error.message : 'Please try again.');
+      showError(error);
     } finally {
-      setCancel(undefined);
       lock.current = false;
-      setStatus('');
+      setIsUpdating(false);
     }
   }
-  useEffect(() => { void run(async () => {}); }, []);
+
+  const isDownloading = !!download;
+  useEffect(() => {
+    isOpen.current = true;
+    // Also runs when a download ends, even one that was started before this screen was opened
+    refresh().catch(showError);
+    return () => { isOpen.current = false; };
+  }, [isDownloading]);
+
+  const start = (m: Model) => {
+    installModel(m).catch(showError);
+  };
 
   function confirm(m: Model, remove: boolean) {
+    const have = data?.partial[m.file] ?? 0;
     const action = remove ? 'Delete' : 'Download';
     const warning = ram && ram < m.ram ? ' This phone may run out of memory.' : '';
-    Alert.alert(action + ' ' + m.name + '?', remove ? 'Frees ' + size(m.bytes) + '. Your chats will stay on this device.'
-      : size(m.bytes) + ' from Hugging Face. Wi-Fi recommended. This will become your active model.' + warning, [
+    Alert.alert(action + ' ' + m.name + '?', remove ? 'Frees ' + size(have || m.bytes) + '. Your chats will stay on this device.'
+      : size(m.bytes) + ' from Hugging Face. Wi-Fi recommended. Keep the app open. This will become your active model.' + warning, [
       { text: 'Cancel', style: 'cancel' },
       { text: action, style: remove ? 'destructive' : 'default',
-        onPress: () => run(() => remove ? deleteModel(m) : installModel(m, setStatus, stop => setCancel(() => stop))) },
+        onPress: () => remove ? run(() => deleteModel(m)) : start(m) },
     ]);
   }
 
+  const isBusy = isUpdating || isDownloading;
   return (
-    <Modal visible title="Local AI models" onClose={() => { if (!lock.current) close(); }}>
+    <Modal visible title="Local AI models" onClose={close}>
       <View style={styles.stack}>
-        <Text style={s.textMuted}>Ask one question at a time offline. Models cannot read or change store records.</Text>
+        <Text style={s.textMuted}>Understands questions about your store in your own words, without internet. Figures come from your records. Nothing is changed or deleted until you confirm.</Text>
         {data && <>
           <Text style={s.text}>{ram ? 'About ' + ram + ' GB RAM / ' : ''}{size(data.free)} free</Text>
           {models.map(m => {
             const installed = data.installed.includes(m);
             const active = data.active === m;
+            const have = data.partial[m.file] ?? 0;
+            const isThis = download?.model === m;
             return (
               <View key={m.file} style={[styles.card, active ? s.softPrimary : s.fillElevated]}>
                 <Text style={[styles.title, s.text]}>{m.name}{active ? ' (active)' : ''}</Text>
                 <Text style={s.textMuted}>{size(m.bytes)} / {m.ram} GB RAM suggested</Text>
                 {recommended === m && ram >= m.ram && <Text style={s.textPrimary}>Recommended for this phone</Text>}
+                {isThis && <Text accessibilityLiveRegion="polite" style={s.textPrimary}>{download.status}</Text>}
+                {!isThis && !installed && have > 0 && <Text style={s.textMuted}>{size(have)} downloaded so far</Text>}
                 <View style={styles.row}>
-                  <TouchableOpacity accessibilityRole="button" disabled={!!status} style={styles.action}
-                    onPress={() => installed ? run(() => selectModel(m)) : confirm(m, false)}>
-                    <Text style={s.textPrimary}>{installed ? active ? 'Selected' : 'Select' : 'Download'}</Text>
-                  </TouchableOpacity>
-                  {installed && <TouchableOpacity accessibilityRole="button" disabled={!!status} style={styles.action} onPress={() => confirm(m, true)}>
+                  {isThis ? download.canPause && <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={pauseDownload}>
+                    <Text style={s.textPrimary}>Pause</Text>
+                  </TouchableOpacity> : <TouchableOpacity accessibilityRole="button" disabled={isBusy} style={[styles.action, isBusy && s.dimmed]}
+                    onPress={() => installed ? run(() => selectModel(m)) : have ? start(m) : confirm(m, false)}>
+                    <Text style={s.textPrimary}>{installed ? active ? 'Selected' : 'Select' : have ? 'Resume' : 'Download'}</Text>
+                  </TouchableOpacity>}
+                  {!isThis && (installed || have > 0) && <TouchableOpacity accessibilityRole="button" disabled={isBusy} style={[styles.action, isBusy && s.dimmed]} onPress={() => confirm(m, true)}>
                     <Text style={s.textDanger}>Delete</Text>
                   </TouchableOpacity>}
                 </View>
@@ -72,14 +99,11 @@ export function ModelManager({ close, useModel }: { close: () => void; useModel:
           })}
           <View style={styles.row}>
             <Text style={s.text}>Prefer GPU with CPU fallback</Text>
-            <Switch accessibilityLabel="Prefer GPU" disabled={!!status} value={!data.cpu} onValueChange={gpu => run(() => setCpu(!gpu))} />
+            <Switch accessibilityLabel="Prefer GPU" disabled={isUpdating} value={!data.cpu} onValueChange={gpu => run(() => setCpu(!gpu))} />
           </View>
         </>}
-        {!!status && <Text accessibilityLiveRegion="polite" style={s.textPrimary}>{status}</Text>}
-        {cancel && <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={cancel}>
-          <Text style={s.textDanger}>Cancel download</Text>
-        </TouchableOpacity>}
-        {data?.active && !status && <TouchableOpacity accessibilityRole="button" style={[styles.card, s.softPrimary]} onPress={() => useModel(data.active)}>
+        {download && <Text style={s.textMuted}>You can close this screen while it downloads. Keep the app open.</Text>}
+        {data?.active && useModel && <TouchableOpacity accessibilityRole="button" style={[styles.card, s.softPrimary]} onPress={() => useModel(data.active)}>
           <Text style={[styles.title, s.textPrimary]}>Ask {data.active.name}</Text>
         </TouchableOpacity>}
       </View>

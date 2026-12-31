@@ -358,6 +358,16 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         action: () => onNavigateTab('Hub', 'Settings'),
       },
       {
+        id: 'settings-local-ai',
+        category: 'Settings',
+        title: 'Local AI Models',
+        breadcrumb: 'Store Settings > Local AI',
+        desc: 'Download and choose the AI model that runs on this phone',
+        icon: 'lucide:sparkles',
+        keywords: ['local ai', 'offline ai', 'model', 'download model', 'lite', 'balanced', 'assistant'],
+        action: () => onNavigateTab('Hub', 'Settings'),
+      },
+      {
         id: 'settings-integrations',
         category: 'Settings',
         title: 'Integrations & API Channels',

@@ -1,4 +1,5 @@
-import { assistantText, localAnswer, type Model } from '../lib/localAI';
+import { assistantText, localReply, noteAppAnswer, releaseLocalAI, stopLocalReply, type Model } from '../lib/localAI';
+import { groundCommand } from '../lib/localPrompt';
 import { isOnDeviceAiSupported } from '../lib/LiteRTLM';
 import { ModelManager } from './ModelManager';
 import React, { useEffect, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ import { findMentions, mentionSearch, type Mention } from '../lib/assistantMenti
 import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPhoto';
 import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
-import { useVoiceInput } from '../lib/voiceInput';
+import { spokenNumbersToDigits, useVoiceInput } from '../lib/voiceInput';
 import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type AssistantAnswer } from '../lib/storeAssistant';
 import { ActionPill } from './ui/ActionPill';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
@@ -33,6 +34,9 @@ import { storeAssistantStyles as styles } from '../styles/screens';
 import { useStyles } from '../styles/useStyles';
 
 const CANCELLED: AssistantAnswer = { text: 'Cancelled. Nothing was changed.' };
+const NOT_SURE: AssistantAnswer = {
+  text: 'I was not sure what you meant, so nothing was changed. Please say it again with the full name and amount, such as "received 200 from Ravi cash".',
+};
 
 interface Props {
   visible: boolean;
@@ -60,6 +64,8 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const [localMode, setLocalMode] = useState(false);
   const [manager, setManager] = useState(false);
   const [chosen, setChosen] = useState<Model>();
+  /** The Local AI reply that is still being written */
+  const [writing, setWriting] = useState<{ question: string; text: string } | null>(null);
   const [webMode, setWebMode] = useState(false);
   const [staff, setStaff] = useState<{ name: string; role: string }[]>([]);
   const [problem, setProblem] = useState('');
@@ -74,6 +80,12 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
   const mention = localMode || webMode || menuOpen ? null : mentionSearch(input);
   const mentionOpen = mention !== null;
   const canSend = (!!input.trim() || !!photo) && !menuOpen && !busy;
+
+  // The model takes a lot of memory, so it is only kept while Local AI is open
+  const isLocalOpen = visible && localMode;
+  useEffect(() => {
+    if (isLocalOpen) return releaseLocalAI;
+  }, [isLocalOpen]);
 
   const clearExtras = () => {
     setPlusOpen(false);
@@ -173,6 +185,36 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     }
   };
 
+  /** The model works out what is meant. The figures always come from the records, never from the model. */
+  const askLocal = async (question: string, model: Model): Promise<Pick<ChatEntry, 'answer' | 'command'>> => {
+    const spoken = spokenNumbersToDigits(question);
+    // A message the assistant already knows needs no model
+    const known = await answerFor(spoken);
+    if (known.confirm || known.actions?.some((a) => a.type === 'ask')) {
+      noteAppAnswer(question, known.text);
+      return { answer: known, command: spoken };
+    }
+    setWriting({ question, text: '' });
+    const reply = await localReply({
+      model,
+      question,
+      chatId,
+      past: thread.map((e) => ({ question: e.question, answer: e.answer.text })),
+      flags: featureFlags,
+      onText: (text) => setWriting({ question, text }),
+    });
+    if (reply.isStopped) return { answer: { text: reply.text ? `${reply.text}\n\n(Stopped)` : 'Stopped.' } };
+    if (reply.command === undefined) {
+      return { answer: { text: reply.text, source: `${model.name}, general advice, not your records` } };
+    }
+    const recent = thread.slice(-3);
+    const said = [...recent.map((e) => spokenNumbersToDigits(e.question)), spoken].join('\n');
+    const command = groundCommand(reply.command, said, recent.map((e) => e.answer.text).join('\n'));
+    const answer = command ? await answerFor(command) : NOT_SURE;
+    noteAppAnswer('', answer.text);
+    return command ? { answer: { ...answer, text: `Understood as: ${command}\n\n${answer.text}` }, command } : { answer };
+  };
+
   const ask = (raw: string, photoUri?: string, onWeb = false, local = false) => {
     const question = (local || onWeb ? raw : raw.replace(/(^|\s)@/g, '$1')).trim();
     if ((!question && !photoUri) || isWorking.current) return;
@@ -183,24 +225,31 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     setExample('');
     setHistory(null);
     clearExtras();
+    // Local AI stays on until it is switched off, so the model is not loaded again for each question
+    if (localMode && !photoUri && !onWeb) setLocalMode(true);
     return work(async () => {
       let answer: AssistantAnswer;
+      let command: string | undefined;
       try {
-        answer = local && chosen ? { text: chosen.name + ' - ' + await localAnswer(question, chosen) } : onWeb ? await searchWeb(question) : await answerFor(question, photoUri);
+        if (local && chosen) ({ answer, command } = await askLocal(question, chosen));
+        else answer = onWeb ? await searchWeb(question) : await answerFor(question, photoUri);
+        if (localMode && !local) noteAppAnswer(question, answer.text);
       } catch (err) {
         console.warn('[StoreAssistant] Could not answer:', err);
         answer = local ? { text: 'Local AI could not respond. Try a shorter question or free up memory.' } : { text: 'Something went wrong while reading your records. Please try again.' };
       }
       // Only the newest change can be confirmed, so an old one is never saved by mistake
-      updateThread((prev) => [...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)), { question, answer, photo: photoUri }]);
+      updateThread((prev) => [...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)), { question, answer, command, photo: photoUri }]);
+      setWriting(null);
     });
   };
   const send = () => {
     if (canSend) ask(input, photo || undefined, webMode, localMode);
   };
 
-  const confirmChange = ({ question, photo: photoUri }: ChatEntry, shown: PendingChange) =>
+  const confirmChange = ({ question: words, command, photo: photoUri }: ChatEntry, shown: PendingChange) =>
     work(async () => {
+      const question = command ?? words;
       try {
         // Work it out again, in case stock or balances moved since the card was shown
         const fresh = await answerFor(question, photoUri);
@@ -211,6 +260,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
         }
         const done = await change.run();
         replaceNewest({ text: done });
+        if (localMode) noteAppAnswer('', done);
         await logAuditEvent('ASSISTANT_CHANGE', { command: question });
         await store.reloadFromDatabase();
       } catch (err: any) {
@@ -508,7 +558,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
     { label: 'Take a Photo', icon: 'lucide:camera', onPress: () => attachPhoto('camera') },
     { label: 'Choose a Photo', icon: 'lucide:image', onPress: () => attachPhoto('gallery') },
     { label: 'Mention a Name or Data', icon: 'lucide:at-sign', onPress: startMention },
-    ...(isOnDeviceAiSupported() ? [{ label: 'Local AI', icon: 'lucide:globe' as const, onPress: startLocal }] : []),
+    ...(isOnDeviceAiSupported() ? [{ label: 'Local AI', icon: 'lucide:sparkles' as const, onPress: startLocal }] : []),
     { label: 'Search the Web', icon: 'lucide:globe', onPress: startWebSearch },
   ];
 
@@ -575,6 +625,18 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
           </View>
         </View>
       ))}
+      {writing && (
+        <View style={s.gap8}>
+          <View style={[styles.question, s.softPrimary]}>
+            <Text style={[styles.answerText, s.text]}>{writing.question}</Text>
+          </View>
+          <View style={[styles.card, s.fillElevated]}>
+            <Text style={[styles.answerText, writing.text ? s.text : s.textMuted]}>
+              {writing.text || 'Thinking... The first reply takes longer.'}
+            </Text>
+          </View>
+        </View>
+      )}
     </>
   );
 
@@ -655,7 +717,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 {photo ? (
                   <Image source={{ uri: photo }} style={styles.thumb} />
                 ) : (
-                  <IconifyIcon name="lucide:globe" size={18} color={colors.primary} />
+                  <IconifyIcon name={localMode ? 'lucide:sparkles' : 'lucide:globe'} size={18} color={colors.primary} />
                 )}
                 <Text style={[styles.small, s.text]}>{photo ? 'Photo attached' : localMode ? chosen?.name : 'Web search'}</Text>
                 <TouchableOpacity
@@ -671,7 +733,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
             <TextInput
               ref={inputRef}
               style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
-              placeholder={localMode ? 'Ask offline · no store records' : webMode ? 'What do you want to search?' : photo ? 'Add a message, or just send' : 'Ask, or type / for all options'}
+              placeholder={localMode ? 'Ask in your own words' : webMode ? 'What do you want to search?' : photo ? 'Add a message, or just send' : 'Ask, or type / for all options'}
               placeholderTextColor={colors.textTertiary}
               value={input}
               onChangeText={typeText}
@@ -726,14 +788,18 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
                 <IconifyIcon name="lucide:mic" size={20} color={voice.listening ? colors.onStatus : colors.textSecondary} />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.roundBtn, canSend ? s.fillPrimary : s.fillBorder]}
+                style={[styles.roundBtn, canSend || writing ? s.fillPrimary : s.fillBorder]}
                 hitSlop={HIT_SLOP}
-                onPress={send}
-                disabled={!canSend}
+                onPress={writing ? stopLocalReply : send}
+                disabled={!canSend && !writing}
                 accessibilityRole="button"
-                accessibilityLabel="Send"
+                accessibilityLabel={writing ? 'Stop reply' : 'Send'}
               >
-                <IconifyIcon name="lucide:arrow-up" size={20} color={canSend ? colors.onPrimary : colors.textTertiary} />
+                <IconifyIcon
+                  name={writing ? 'lucide:square' : 'lucide:arrow-up'}
+                  size={writing ? 16 : 20}
+                  color={canSend || writing ? colors.onPrimary : colors.textTertiary}
+                />
               </TouchableOpacity>
             </View>
           </View>
@@ -744,7 +810,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, onClose, onNavigate, 
       }
     >
       <View style={styles.container}>
-        {menuOpen ? renderMenu() : mention !== null ? renderMentions(mention) : history ? renderHistory(history) : thread.length ? renderThread() : renderEmptyChat()}
+        {menuOpen ? renderMenu() : mention !== null ? renderMentions(mention) : history ? renderHistory(history) : thread.length || writing ? renderThread() : renderEmptyChat()}
       </View>
     </Modal>
   );

@@ -42,7 +42,7 @@ export const COMMAND_HELP =
   '• add expense 150 tea cash\n• mark Asha present\n• advance 500 to Asha cash\n' +
   '• delete product Bell\n• delete last expense';
 
-const WRITE_VERB =
+export const WRITE_VERB =
   /^(add|new|create|remove|reduce|set|change|update|rename|sell|make|mark|give|got|received?|pay|paid|spent|log|advance|delete|undo|clear|erase|cancel|restore)\b/i;
 
 export const wordsOf = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);

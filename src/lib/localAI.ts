@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
-import { getLiteRTLM } from './LiteRTLM';
+import type { AppFeatureFlags } from './businessConfig';
+import { getLiteRTLM, type LiteRTLMNative } from './LiteRTLM';
+import { buildPrompt, clip, estimateTokens, readReply, visibleReply, type PastTurn } from './localPrompt';
 
 export const models = [
   {
@@ -32,6 +34,7 @@ export function assistantText(text: string) {
 
 export type Model = typeof models[number];
 const uri = (m: Model) => FS.documentDirectory + m.file;
+const partUri = (m: Model) => uri(m) + '.part';
 const path = (value: string) => decodeURIComponent(value.slice('file://'.length));
 export const size = (bytes: number) => bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : Math.round(bytes / 1e6) + ' MB';
 const selectedKey = 'localAI.selected';
@@ -39,95 +42,255 @@ const cpuKey = 'localAI.cpu';
 export const selectModel = (m: Model) => AsyncStorage.setItem(selectedKey, m.file);
 export const setCpu = (cpu: boolean) => AsyncStorage.setItem(cpuKey, String(cpu));
 
+const fileSize = async (file: string) => {
+  const info = await FS.getInfoAsync(file);
+  return info.exists ? info.size : 0;
+};
+
 export async function inventory() {
-  const installed = [];
+  const installed: Model[] = [];
+  /** Bytes already downloaded of the unfinished models, by file name */
+  const partial: Record<string, number> = {};
   for (const m of models) {
-    const info = await FS.getInfoAsync(uri(m));
-    if (info.exists && info.size === m.bytes) installed.push(m);
+    if (await fileSize(uri(m)) === m.bytes) installed.push(m);
+    else partial[m.file] = await fileSize(partUri(m));
   }
   const selected = await AsyncStorage.getItem(selectedKey);
   const active = installed.find(m => m.file === selected) ?? installed[0];
   const cpu = await AsyncStorage.getItem(cpuKey) === 'true';
-  return { installed, active, cpu, free: await FS.getFreeDiskStorageAsync() };
+  return { installed, partial, active, cpu, free: await FS.getFreeDiskStorageAsync() };
 }
 
+/** Removes the model, or what was downloaded of it so far. */
 export async function deleteModel(m: Model) {
+  releaseLocalAI();
   await FS.deleteAsync(uri(m), { idempotent: true });
+  await FS.deleteAsync(partUri(m), { idempotent: true });
   if (await AsyncStorage.getItem(selectedKey) === m.file) await AsyncStorage.removeItem(selectedKey);
 }
 
 export class ModelSetupError extends Error {}
 
-export async function installModel(m: Model, progress: (status: string) => void, onCancel: (stop?: () => void) => void) {
+/** The one running download. It lives here so it goes on when the models screen is closed. */
+export interface DownloadState {
+  model: Model;
+  status: string;
+  canPause: boolean;
+}
+let download: DownloadState | null = null;
+let pause: (() => void) | null = null;
+const watchers = new Set<() => void>();
+export const getDownload = () => download;
+export const watchDownload = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => { watchers.delete(watcher); };
+};
+const setDownload = (next: DownloadState | null) => {
+  download = next;
+  watchers.forEach(watcher => watcher());
+};
+export const pauseDownload = () => pause?.();
+
+/** Downloads the model, going on from where an earlier try stopped. False when it was paused. */
+export async function installModel(m: Model): Promise<boolean> {
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI requires a supported Android build.');
-  const temp = uri(m) + '.part';
+  if (download) throw new ModelSetupError('Another model is downloading. Wait for it, or pause it first.');
+  const temp = partUri(m);
+  setDownload({ model: m, status: 'Starting ' + m.name, canPause: false });
   try {
-    await FS.deleteAsync(temp, { idempotent: true });
-    if (await FS.getFreeDiskStorageAsync() < m.bytes + 100000000)
-      throw new ModelSetupError('You need ' + size(m.bytes + 100000000) + ' of free space.');
-    progress('Downloading ' + m.name);
-    const url = 'https://huggingface.co/litert-community/' + m.repo + '/' + m.file;
-    const download = FS.createDownloadResumable(url, temp, {}, event => {
-      progress(m.name + '  ' + Math.floor(event.totalBytesWritten * 100 / m.bytes) + '%');
-    });
-    let cancelled = false;
-    onCancel(() => {
-      cancelled = true;
-      void download.cancelAsync().catch(() => {});
-    });
-    const result = await download.downloadAsync().catch(error => {
-      if (!cancelled) throw error;
-    });
-    onCancel();
-    if (cancelled) return;
-    if (result?.status !== 200) throw new ModelSetupError('Download failed. Check your connection and retry.');
-    progress('Verifying ' + m.name);
-    if (await engine.sha256File(path(temp)) !== m.digest) throw new ModelSetupError('Model verification failed. Download again.');
+    let have = await fileSize(temp);
+    if (have > m.bytes) {
+      await FS.deleteAsync(temp, { idempotent: true });
+      have = 0;
+    }
+    if (have < m.bytes) {
+      const needed = m.bytes - have + 100000000;
+      if (await FS.getFreeDiskStorageAsync() < needed) throw new ModelSetupError('You need ' + size(needed) + ' of free space.');
+      const url = 'https://huggingface.co/litert-community/' + m.repo + '/' + m.file;
+      let paused = false;
+      const task = FS.createDownloadResumable(url, temp, {}, event => {
+        if (paused) return;
+        setDownload({ model: m, status: m.name + '  ' + Math.min(100, Math.floor(event.totalBytesWritten * 100 / m.bytes)) + '%', canPause: true });
+      }, have ? String(have) : undefined);
+      pause = () => {
+        paused = true;
+        setDownload({ model: m, status: 'Pausing', canPause: false });
+        void task.cancelAsync().catch(() => {});
+      };
+      setDownload({ model: m, status: 'Downloading ' + m.name, canPause: true });
+      let result;
+      try {
+        result = await (have ? task.resumeAsync() : task.downloadAsync());
+      } catch {
+        if (!paused) throw new ModelSetupError('The connection was lost. What was downloaded is kept. Tap Resume to go on.');
+      }
+      pause = null;
+      if (paused) return false;
+      // 206 is the rest of the file, 200 the whole file. An error page must not stay in the file.
+      if (result?.status !== (have ? 206 : 200)) {
+        await FS.deleteAsync(temp, { idempotent: true });
+        throw new ModelSetupError('The download server refused. Please try again later.');
+      }
+    }
+    setDownload({ model: m, status: 'Checking ' + m.name, canPause: false });
+    if (await engine.sha256File(path(temp)) !== m.digest) {
+      await FS.deleteAsync(temp, { idempotent: true });
+      throw new ModelSetupError('The downloaded file was damaged and has been removed. Please download it again.');
+    }
     await FS.moveAsync({ from: temp, to: uri(m) });
     await selectModel(m);
+    return true;
   } finally {
-    await FS.deleteAsync(temp, { idempotent: true });
+    pause = null;
+    setDownload(null);
   }
 }
 
-export async function localAnswer(question: string, m: Model) {
+// The model stays loaded while Local AI is open, so only the first reply has to wait for it.
+const MAX_TOKENS = 2048;
+/** A new session starts above this, which leaves room for the reply */
+const FULL = 1450;
+const MAX_REPLY = 420;
+const SILENCE_MS = 120000;
+
+let session: { id: string; key: string; chatId: string; used: number } | null = null;
+let isLoaded = false;
+/** What the app itself answered since the model last spoke, so that follow-up questions make sense */
+let notes = '';
+let stopReply: (() => void) | null = null;
+
+export const noteAppAnswer = (question: string, answer: string) => {
+  notes += (question ? 'Owner: ' + clip(question, 50) + '\n' : '') + 'App showed: ' + clip(answer, 80) + '\n';
+};
+
+const endSession = async (engine: LiteRTLMNative) => {
+  const old = session;
+  session = null;
+  if (old) await engine.destroySession(old.id).catch(() => {});
+};
+
+export const stopLocalReply = () => stopReply?.();
+
+/** Frees the memory. Call when the assistant or Local AI is closed. */
+export function releaseLocalAI() {
+  stopReply?.();
+  session = null;
+  notes = '';
+  if (!isLoaded) return;
+  isLoaded = false;
+  void getLiteRTLM()?.releaseEngine().catch(() => {});
+}
+
+export interface LocalRequest {
+  model: Model;
+  question: string;
+  chatId: string;
+  /** The chat so far, used when a new session has to start */
+  past: PastTurn[];
+  flags: AppFeatureFlags;
+  onText: (text: string) => void;
+}
+
+export interface LocalReply {
+  /** A request for the store records, to be checked and run by the app */
+  command?: string;
+  text: string;
+  isStopped: boolean;
+}
+
+export async function localReply({ model, question, chatId, past, flags, onText }: LocalRequest): Promise<LocalReply> {
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI unavailable');
-  try {
+  let isStopped = false;
+  let interrupt: (() => void) | undefined;
+  const stop = () => {
+    isStopped = true;
+    interrupt?.();
+  };
+  stopReply = stop;
+
+  const run = async (): Promise<string> => {
     const cpu = await AsyncStorage.getItem(cpuKey) === 'true';
-    await engine.initializeEngine({ modelPath: path(uri(m)), preferGpu: !cpu, maxNumTokens: 2048 });
-    const id = await engine.createSession({
-      systemPrompt: 'You are OptiStore’s offline retail helper. Identify yourself only as OptiStore Assistant. Never mention the underlying model. Give brief practical advice in the user’s language. You cannot access records or take actions. Never invent store data.',
-      toolsJson: '[]', temperature: 0.4, topK: 40, topP: 0.9,
-    });
+    if (isStopped) return '';
+    isLoaded = true;
+    await engine.initializeEngine({ modelPath: path(uri(model)), preferGpu: !cpu, maxNumTokens: MAX_TOKENS });
+    if (isStopped) return '';
+    const key = model.file + cpu;
+    let message = question + (model.noThink ? '\n/no_think' : '');
+    const cost = estimateTokens(notes + message);
+    if (!session || session.key !== key || session.chatId !== chatId || session.used + cost > FULL) {
+      await endSession(engine);
+      notes = ''; // the new session is told about the whole chat
+      const systemPrompt = buildPrompt(flags, past);
+      const id = await engine.createSession({ systemPrompt, toolsJson: '[]', temperature: 0.2, topK: 40, topP: 0.9 });
+      session = { id, key, chatId, used: estimateTokens(systemPrompt) };
+      if (isStopped) return '';
+    }
+    const current = session;
+    if (notes) message = notes + 'Owner: ' + message;
+    notes = '';
+    current.used += estimateTokens(message);
+
     let output = '';
     const listeners: { remove(): void }[] = [];
-    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let silence: ReturnType<typeof setTimeout> | undefined;
+    let isFinished = false;
     try {
       return await new Promise<string>((resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error('Timed out')), 120000);
+        const waitForMore = () => {
+          clearTimeout(silence);
+          silence = setTimeout(() => reject(new Error('Timed out')), SILENCE_MS);
+        };
+        interrupt = () => resolve(output);
+        waitForMore();
         listeners.push(engine.addListener('onToken', e => {
-          if (e.sessionId === id) output += e.text;
+          if (e.sessionId !== current.id) return;
+          output += e.text;
+          waitForMore();
+          onText(assistantText(visibleReply(output)));
+          // Small models can repeat themselves without end
+          if (estimateTokens(output) > MAX_REPLY) resolve(output);
         }));
         listeners.push(engine.addListener('onError', e => {
-          if (e.sessionId === id) reject(new Error(e.message));
+          if (e.sessionId === current.id) reject(new Error(e.message));
         }));
         listeners.push(engine.addListener('onComplete', e => {
-          if (e.sessionId !== id) return;
-          const answer = output.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').trim();
-          if (answer) resolve(assistantText(answer));
-          else reject(new Error('Empty response'));
+          if (e.sessionId !== current.id) return;
+          isFinished = true;
+          resolve(output);
         }));
-        engine.sendMessage(id, m.noThink ? question + '\n/no_think' : question).catch(reject);
+        engine.sendMessage(current.id, message).catch(reject);
       });
     } finally {
-      clearTimeout(timeout);
+      interrupt = undefined;
+      clearTimeout(silence);
       listeners.forEach(listener => listener.remove());
-      await engine.cancelGeneration(id).catch(() => {});
-      await engine.destroySession(id);
+      current.used += estimateTokens(output);
+      // A session that was cut off is not used again. Closing it also ends the reply still being written.
+      if (!isFinished && session === current) await endSession(engine);
     }
+  };
+
+  try {
+    const hadSession = !!session;
+    let raw: string;
+    try {
+      raw = await run();
+    } catch (error) {
+      if (isStopped) raw = '';
+      else {
+        // The chat may have become too long for the model, so try once more with a new session
+        if (!hadSession || session || String(error).includes('Timed out')) throw error;
+        onText('');
+        raw = await run();
+      }
+    }
+    const reply = readReply(raw);
+    if (isStopped) return { text: assistantText(visibleReply(raw)).trim(), isStopped };
+    if (reply.command === undefined && !reply.text) throw new Error('Empty response');
+    return { command: reply.command, text: assistantText(reply.text), isStopped };
   } finally {
-    await engine.releaseEngine();
+    if (stopReply === stop) stopReply = null;
   }
 }

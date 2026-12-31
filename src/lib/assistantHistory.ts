@@ -4,6 +4,8 @@ import type { AssistantAnswer } from './storeAssistant';
 export interface ChatEntry {
   question: string;
   answer: AssistantAnswer;
+  /** What Local AI understood. Confirming runs this instead of the owner's own words. */
+  command?: string;
   /** The attached photo. Kept only while the app is open, not in the saved chat. */
   photo?: string;
 }
