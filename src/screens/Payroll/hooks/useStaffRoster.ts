@@ -6,6 +6,7 @@ import {
   type AttendanceStatus,
   markAttendance,
 } from '../../../lib/staffData';
+import { startLoad, type LoadState } from '../../../components/ui/LoadArea';
 import { localDateString } from '../../../lib/utils';
 
 /** The chosen date, and the staff with their attendance and wages for it */
@@ -14,6 +15,7 @@ export function useStaffRoster() {
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
 
   const [staffList, setStaffList] = useState<StaffWithAttendance[]>([]);
+  const [load, setLoad] = useState<LoadState>('loading');
 
   // Date Stepper Handlers
   const handlePrevDate = () => {
@@ -45,10 +47,13 @@ export function useStaffRoster() {
 
   // Load Staff, Attendance & Advances from SQLite
   const loadStaffData = useCallback(async () => {
+    setLoad(startLoad);
     try {
       setStaffList(await loadStaffForDate(selectedDate));
+      setLoad('ready');
     } catch (err) {
       console.error('[PayrollScreen] Failed to load staff data:', err);
+      setLoad('failed');
     }
   }, [selectedDate]);
 
@@ -71,6 +76,7 @@ export function useStaffRoster() {
     selectedDate,
     setSelectedDate,
     staffList,
+    load,
     handlePrevDate,
     handleNextDate,
     handleSnapToToday,

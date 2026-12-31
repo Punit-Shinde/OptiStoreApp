@@ -15,6 +15,8 @@ export const appNavigatorStyles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerWrapper: {
     borderBottomWidth: 1,

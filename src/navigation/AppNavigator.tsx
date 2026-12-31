@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Image, TouchableOpacity, StatusBar, BackHandler, Modal as RNModal } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
-import { Skeleton } from '../components/ui/Skeleton';
+import { BrandLoader } from '../components/ui/BrandLoader';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { computed, CORNER_BUTTON } from '../styles/global';
 import { HomeScreen, type HomeAction } from '../screens/HomeScreen';
@@ -228,9 +228,9 @@ export const AppNavigator: React.FC = () => {
 
   if (!isLoaded) {
     return (
-      <SafeAreaView style={[styles.loadingContainer, s.fillCanvas]} edges={['top', 'bottom', 'left', 'right']}>
-        <Skeleton page />
-      </SafeAreaView>
+      <View style={[styles.loadingContainer, s.fillCanvas]}>
+        <BrandLoader />
+      </View>
     );
   }
 

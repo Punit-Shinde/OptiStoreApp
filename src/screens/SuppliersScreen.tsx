@@ -3,6 +3,7 @@ import { View, ScrollView, TouchableOpacity, Platform, Modal as RNModal } from '
 import { Text } from '../components/ui/Text';
 import { HIT_SLOP } from '../styles/global';
 import { useFieldErrors } from '../lib/useFieldErrors';
+import { LoadArea, startLoad, type LoadState } from '../components/ui/LoadArea';
 import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
@@ -58,6 +59,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
   const [statementModalVisible, setStatementModalVisible] = useState(false);
   const [selectedSupplierForStatement, setSelectedSupplierForStatement] = useState<Supplier | null>(null);
   const [statementEntries, setStatementEntries] = useState<LedgerEntryItem[]>([]);
+  const [load, setLoad] = useState<LoadState>('loading');
   const [statementLoading, setStatementLoading] = useState(false);
   const { fail, field } = useFieldErrors(modalVisible, paymentModalVisible);
 
@@ -70,6 +72,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
   const [address, setAddress] = useState('');
 
   const loadDynamicBalances = useCallback(async () => {
+    setLoad(startLoad);
     try {
       const db = await getDatabase();
       const balances = await getContactBalances(db, 'SUPPLIER');
@@ -78,9 +81,11 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         map.set(b.id, b.calculatedBalance);
       });
       setLiveBalances(map);
+      setLoad('ready');
       onKhataUpdated?.();
     } catch (err) {
       console.error('[SuppliersScreen] Failed to load supplier balances:', err);
+      setLoad('failed');
     }
   }, [onKhataUpdated]);
 
@@ -243,88 +248,95 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
           </View>
         </View>
 
-        {suppliers.length === 0 ? (
-          <EmptyState
-            icon="lucide:truck"
-            illustration="suppliers"
-            title="No suppliers registered"
-            description="Add vendor profiles to link inventory items to suppliers and scan procurement slips."
-            actionLabel="+ Add Supplier"
-            onAction={openAddModal}
-          />
-        ) : (
-          suppliers.map((supplier) => {
-            const suppliedItemsCount = products.filter((p) => p.supplierId === supplier.id).length;
-            const payablePaise = liveBalances.get(supplier.id) || 0;
-            const payableRupees = payablePaise / 100;
-            const hasPayable = payableRupees > 0;
+        <LoadArea
+          state={load}
+          skeleton={<Skeleton avatar cards={Math.min(suppliers.length, 4)} />}
+          onRetry={loadDynamicBalances}
+          style={s.gap12}
+        >
+          {suppliers.length === 0 ? (
+            <EmptyState
+              icon="lucide:truck"
+              illustration="suppliers"
+              title="No suppliers registered"
+              description="Add vendor profiles to link inventory items to suppliers and scan procurement slips."
+              actionLabel="+ Add Supplier"
+              onAction={openAddModal}
+            />
+          ) : (
+            suppliers.map((supplier) => {
+              const suppliedItemsCount = products.filter((p) => p.supplierId === supplier.id).length;
+              const payablePaise = liveBalances.get(supplier.id) || 0;
+              const payableRupees = payablePaise / 100;
+              const hasPayable = payableRupees > 0;
 
-            return (
-              <Card key={supplier.id} style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <View style={[s.avatarCircle, s.mr10]}>
-                    <Text style={s.avatarText}>{(supplier.name || 'S').slice(0, 1).toUpperCase()}</Text>
+              return (
+                <Card key={supplier.id} style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <View style={[s.avatarCircle, s.mr10]}>
+                      <Text style={s.avatarText}>{(supplier.name || 'S').slice(0, 1).toUpperCase()}</Text>
+                    </View>
+                    <View style={[s.fill, s.mr8]}>
+                      <Text style={[styles.name, s.text]}>{supplier.name}</Text>
+                      <Text style={[styles.company, s.textMuted]} numberOfLines={1}>
+                        {supplier.company} • {supplier.category}
+                      </Text>
+                    </View>
+                    <View style={s.alignEnd}>
+                      <Text style={[styles.statLabel, s.textMuted]}>
+                        {payableRupees < 0 ? t.khata.advanceBalance('') : 'Payable'}
+                      </Text>
+                      <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
+                        ₹{Math.abs(payableRupees).toFixed(2)}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={[s.fill, s.mr8]}>
-                    <Text style={[styles.name, s.text]}>{supplier.name}</Text>
-                    <Text style={[styles.company, s.textMuted]} numberOfLines={1}>
-                      {supplier.company} • {supplier.category}
-                    </Text>
+
+                  {/* Action Buttons: Statement & Pay Vendor */}
+                  <View style={styles.quickActionsRow}>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, s.fillButton, s.line]}
+                      activeOpacity={0.8}
+                      onPress={() => openStatementModal(supplier)}
+                    >
+                      <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
+                      <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.actionBtn, s.fillPrimary, s.linePrimary]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        setSelectedSupplierForPay(supplier);
+                        setPaymentAmount(hasPayable ? payableRupees.toFixed(2) : '');
+                        setPaymentModalVisible(true);
+                      }}
+                    >
+                      <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.onPrimary} />
+                      <Text style={[styles.actionBtnText, s.textOnPrimary]}>
+                        {hasPayable ? 'Pay Vendor' : '+ Settlement'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
-                  <View style={s.alignEnd}>
-                    <Text style={[styles.statLabel, s.textMuted]}>
-                      {payableRupees < 0 ? t.khata.advanceBalance('') : 'Payable'}
+
+                  <View style={[styles.cardFooter, s.lineTop]}>
+                    <Text style={[styles.itemCount, s.textMuted, s.fill]} numberOfLines={1}>
+                      {suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}
+                      {supplier.phone ? ` • ${supplier.phone}` : ''}
                     </Text>
-                    <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
-                      ₹{Math.abs(payableRupees).toFixed(2)}
-                    </Text>
+                    <TouchableOpacity
+                      style={[s.pill, s.fillButton]}
+                      hitSlop={HIT_SLOP}
+                      onPress={() => openEditModal(supplier)}
+                    >
+                      <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
+                    </TouchableOpacity>
                   </View>
-                </View>
-
-                {/* Action Buttons: Statement & Pay Vendor */}
-                <View style={styles.quickActionsRow}>
-                  <TouchableOpacity
-                    style={[styles.actionBtn, s.fillButton, s.line]}
-                    activeOpacity={0.8}
-                    onPress={() => openStatementModal(supplier)}
-                  >
-                    <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
-                    <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.actionBtn, s.fillPrimary, s.linePrimary]}
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      setSelectedSupplierForPay(supplier);
-                      setPaymentAmount(hasPayable ? payableRupees.toFixed(2) : '');
-                      setPaymentModalVisible(true);
-                    }}
-                  >
-                    <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.onPrimary} />
-                    <Text style={[styles.actionBtnText, s.textOnPrimary]}>
-                      {hasPayable ? 'Pay Vendor' : '+ Settlement'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                <View style={[styles.cardFooter, s.lineTop]}>
-                  <Text style={[styles.itemCount, s.textMuted, s.fill]} numberOfLines={1}>
-                    {suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}
-                    {supplier.phone ? ` • ${supplier.phone}` : ''}
-                  </Text>
-                  <TouchableOpacity
-                    style={[s.pill, s.fillButton]}
-                    hitSlop={HIT_SLOP}
-                    onPress={() => openEditModal(supplier)}
-                  >
-                    <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
-                  </TouchableOpacity>
-                </View>
-              </Card>
-            );
-          })
-        )}
+                </Card>
+              );
+            })
+          )}
+        </LoadArea>
       </ScrollView>
 
       {/* Add / Edit Supplier Modal */}

@@ -9,6 +9,8 @@ import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { LoadArea, startLoad, type LoadState } from '../components/ui/LoadArea';
+import { Bone, Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -54,6 +56,7 @@ export const CashRegisterScreen: React.FC = () => {
   const { s } = useStyles();
 
   const [activeShift, setActiveShift] = useState<CashShiftRow | null>(null);
+  const [load, setLoad] = useState<LoadState>('loading');
   const [movements, setMovements] = useState<CashMovement[]>([]);
   const [cashSalesPaise, setCashSalesPaise] = useState(0);
 
@@ -76,6 +79,7 @@ export const CashRegisterScreen: React.FC = () => {
 
   // Load active shift & movements from SQLite
   const loadActiveShift = useCallback(async () => {
+    setLoad(startLoad);
     try {
       const db = await getDatabase();
       const shift = await db.getFirstAsync<CashShiftRow>(
@@ -86,6 +90,7 @@ export const CashRegisterScreen: React.FC = () => {
         setActiveShift(null);
         setMovements([]);
         setCashSalesPaise(0);
+        setLoad('ready');
         return;
       }
 
@@ -145,8 +150,10 @@ export const CashRegisterScreen: React.FC = () => {
       }));
 
       setMovements(mapped);
+      setLoad('ready');
     } catch (err) {
       console.error('[CashRegister] Failed to load shift:', err);
+      setLoad('failed');
     }
   }, []);
 
@@ -388,180 +395,186 @@ export const CashRegisterScreen: React.FC = () => {
         title={t.navigation.register}
         subtitle={t.hero.register}
         badge={
-          <Badge
-            label={activeShift ? t.register.shiftActive : t.register.noShift}
-            variant={activeShift ? 'success' : 'neutral'}
-          />
+          load === 'loading' ? (
+            <Bone />
+          ) : load === 'failed' ? null : (
+            <Badge
+              label={activeShift ? t.register.shiftActive : t.register.noShift}
+              variant={activeShift ? 'success' : 'neutral'}
+            />
+          )
         }
       />
 
-      {!activeShift ? (
-        <Card style={[styles.noShiftCard, s.fillCard]}>
-          <EmptyState
-            icon="lucide:lock"
-            illustration="register"
-            title="No Open Cash Register Shift"
-            description="Open a counter session with an opening float to log cash sales, petty expenses, and drawer payouts."
-            actionLabel={t.register.openShiftBtn}
-            onAction={() => setOpenShiftModalVisible(true)}
-          />
-        </Card>
-      ) : (
-        <>
-          {/* CURRENT CASH POSITION CARD - Icon-anchored, clean rows */}
-          <Card style={[styles.cashCard, s.fillCard]}>
-            <View style={styles.cardHeaderRow}>
-              <Text style={[styles.cashCardTitle, s.textMuted]}>CURRENT CASH IN DRAWER</Text>
-              <Text style={[styles.cardHeaderTime, s.textFaint]}>
-                Since {new Date(activeShift.opened_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-            </View>
-
-            <View style={s.metricRowClean}>
-              <View style={s.metricRowLeft}>
-                <View style={s.iconCircleSm}>
-                  <IconifyIcon name="lucide:wallet" size={15} color={colors.textSecondary} />
-                </View>
-                <Text style={s.metricRowLabel}>Opening Float</Text>
-              </View>
-              <Text style={s.metricRowVal}>{formatRupees(openingPaise)}</Text>
-            </View>
-            <View style={s.metricRowClean}>
-              <View style={s.metricRowLeft}>
-                <View style={[s.iconCircleSm, s.softSuccess]}>
-                  <IconifyIcon name="lucide:shopping-bag" size={15} color={colors.success} />
-                </View>
-                <Text style={s.metricRowLabel}>Cash Sales Less Refunds</Text>
-              </View>
-              <Text style={[s.metricRowVal, cashSalesPaise < 0 ? s.textDanger : s.textSuccess]}>
-                {cashSalesPaise < 0 ? '-' : '+'}
-                {formatRupees(Math.abs(cashSalesPaise))}
-              </Text>
-            </View>
-            <View style={s.metricRowClean}>
-              <View style={s.metricRowLeft}>
-                <View style={[s.iconCircleSm, s.softSuccess]}>
-                  <IconifyIcon name="lucide:arrow-down-left" size={15} color={colors.success} />
-                </View>
-                <Text style={s.metricRowLabel}>Float Additions (Cash In)</Text>
-              </View>
-              <Text style={[s.metricRowVal, s.textSuccess]}>+{formatRupees(totalInPaise)}</Text>
-            </View>
-            <View style={s.metricRowClean}>
-              <View style={s.metricRowLeft}>
-                <View style={[s.iconCircleSm, s.softDanger]}>
-                  <IconifyIcon name="lucide:arrow-up-right" size={15} color={colors.danger} />
-                </View>
-                <Text style={s.metricRowLabel}>Payouts & Expenses (Out)</Text>
-              </View>
-              <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(totalOutPaise)}</Text>
-            </View>
-            <View style={[styles.cashDivider, s.fillBorder]} />
-            <View style={s.metricRowClean}>
-              <Text style={s.metricRowLabelStrong}>{t.register.expectedCash}</Text>
-              <Text style={[styles.cashVal, s.text, s.weight800, s.size20]}>{formatRupees(expectedCashPaise)}</Text>
-            </View>
+      <LoadArea state={load} skeleton={<Skeleton cards={3} />} onRetry={loadActiveShift} style={s.gap16}>
+        {!activeShift ? (
+          <Card style={[styles.noShiftCard, s.fillCard]}>
+            <EmptyState
+              icon="lucide:lock"
+              illustration="register"
+              title="No Open Cash Register Shift"
+              description="Open a counter session with an opening float to log cash sales, petty expenses, and drawer payouts."
+              actionLabel={t.register.openShiftBtn}
+              onAction={() => setOpenShiftModalVisible(true)}
+            />
           </Card>
-
-          {/* QUICK ACTION BUTTONS - Monochromatic Elevated Cards */}
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              style={[styles.actionBtn, s.fillCard]}
-              activeOpacity={0.7}
-              onPress={() => setCashInModalVisible(true)}
-            >
-              <View style={styles.actionBtnHeader}>
-                <View style={[styles.actionDot, s.fillSuccess]} />
-                <IconifyIcon name="lucide:arrow-down-circle" size={18} color={colors.text} />
+        ) : (
+          <>
+            {/* CURRENT CASH POSITION CARD - Icon-anchored, clean rows */}
+            <Card style={[styles.cashCard, s.fillCard]}>
+              <View style={styles.cardHeaderRow}>
+                <Text style={[styles.cashCardTitle, s.textMuted]}>CURRENT CASH IN DRAWER</Text>
+                <Text style={[styles.cardHeaderTime, s.textFaint]}>
+                  Since {new Date(activeShift.opened_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </Text>
               </View>
-              <Text style={[styles.actionBtnText, s.text]}>Cash In</Text>
-              <Text style={[styles.actionBtnSub, s.textMuted]}>+ Float</Text>
-            </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.actionBtn, s.fillCard]}
-              activeOpacity={0.7}
-              onPress={() => setCashOutModalVisible(true)}
-            >
-              <View style={styles.actionBtnHeader}>
-                <View style={[styles.actionDot, s.fillDanger]} />
-                <IconifyIcon name="lucide:arrow-up-circle" size={18} color={colors.text} />
-              </View>
-              <Text style={[styles.actionBtnText, s.text]}>Cash Out</Text>
-              <Text style={[styles.actionBtnSub, s.textMuted]}>- Expense / Draw</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Kept on its own row so it is not tapped by mistake while logging cash */}
-          <TouchableOpacity
-            style={[styles.closeShiftBtn, s.lineStrong]}
-            activeOpacity={0.7}
-            onPress={() => setReconcileModalVisible(true)}
-          >
-            <IconifyIcon name="lucide:check-square" size={18} color={colors.text} />
-            <Text style={[styles.actionBtnText, s.text]}>{t.register.reconcileBtn}</Text>
-          </TouchableOpacity>
-
-          {/* CASH MOVEMENTS LOG (latest 5 by default) */}
-          <Card style={[styles.txnsCard, s.fillCard]}>
-            <View style={styles.txnsHeader}>
-              <Text style={[styles.txnsTitle, s.text]}>Today&apos;s Cash Movements</Text>
-              <Badge label={`${movements.length} logged`} variant="neutral" />
-            </View>
-
-            {movements.length === 0 ? (
-              <Text style={[styles.emptyText, s.textMuted]}>No cash movements logged yet for this shift.</Text>
-            ) : (
-              <>
-                {(showAllMovements ? movements : movements.slice(0, 5)).map((txn) => (
-                  <View key={txn.id} style={[styles.txnRow, s.lineBottom]}>
-                    <View style={[styles.typeIconWrap, s.fillElevated]}>
-                      <IconifyIcon
-                        name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
-                        size={16}
-                        color={txn.type === 'in' ? colors.success : colors.danger}
-                      />
-                    </View>
-
-                    <View style={[s.fill, s.ml10]}>
-                      <Text style={[styles.txnCategory, s.text]}>{txn.category}</Text>
-                      <Text style={[styles.txnDesc, s.textMuted]} numberOfLines={1}>
-                        {txn.notes}
-                      </Text>
-                    </View>
-
-                    <View style={s.alignEnd}>
-                      <Text style={[styles.txnAmount, s.text]}>
-                        {txn.type === 'in' ? '+' : '-'}
-                        {formatRupees(txn.amountPaise)}
-                      </Text>
-                      <Text style={[styles.txnTime, s.textFaint]}>
-                        {new Date(txn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Text>
-                    </View>
+              <View style={s.metricRowClean}>
+                <View style={s.metricRowLeft}>
+                  <View style={s.iconCircleSm}>
+                    <IconifyIcon name="lucide:wallet" size={15} color={colors.textSecondary} />
                   </View>
-                ))}
-                {movements.length > 5 && (
-                  <TouchableOpacity
-                    style={s.detailsToggle}
-                    hitSlop={HIT_SLOP}
-                    onPress={() => setShowAllMovements((v) => !v)}
-                  >
-                    <Text style={s.detailsToggleText}>
-                      {showAllMovements ? 'Show latest 5' : `Show all ${movements.length} movements`}
-                    </Text>
-                    <IconifyIcon
-                      name={showAllMovements ? 'lucide:chevron-up' : 'lucide:chevron-down'}
-                      size={14}
-                      color={colors.primary}
-                    />
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
-          </Card>
-        </>
-      )}
+                  <Text style={s.metricRowLabel}>Opening Float</Text>
+                </View>
+                <Text style={s.metricRowVal}>{formatRupees(openingPaise)}</Text>
+              </View>
+              <View style={s.metricRowClean}>
+                <View style={s.metricRowLeft}>
+                  <View style={[s.iconCircleSm, s.softSuccess]}>
+                    <IconifyIcon name="lucide:shopping-bag" size={15} color={colors.success} />
+                  </View>
+                  <Text style={s.metricRowLabel}>Cash Sales Less Refunds</Text>
+                </View>
+                <Text style={[s.metricRowVal, cashSalesPaise < 0 ? s.textDanger : s.textSuccess]}>
+                  {cashSalesPaise < 0 ? '-' : '+'}
+                  {formatRupees(Math.abs(cashSalesPaise))}
+                </Text>
+              </View>
+              <View style={s.metricRowClean}>
+                <View style={s.metricRowLeft}>
+                  <View style={[s.iconCircleSm, s.softSuccess]}>
+                    <IconifyIcon name="lucide:arrow-down-left" size={15} color={colors.success} />
+                  </View>
+                  <Text style={s.metricRowLabel}>Float Additions (Cash In)</Text>
+                </View>
+                <Text style={[s.metricRowVal, s.textSuccess]}>+{formatRupees(totalInPaise)}</Text>
+              </View>
+              <View style={s.metricRowClean}>
+                <View style={s.metricRowLeft}>
+                  <View style={[s.iconCircleSm, s.softDanger]}>
+                    <IconifyIcon name="lucide:arrow-up-right" size={15} color={colors.danger} />
+                  </View>
+                  <Text style={s.metricRowLabel}>Payouts & Expenses (Out)</Text>
+                </View>
+                <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(totalOutPaise)}</Text>
+              </View>
+              <View style={[styles.cashDivider, s.fillBorder]} />
+              <View style={s.metricRowClean}>
+                <Text style={s.metricRowLabelStrong}>{t.register.expectedCash}</Text>
+                <Text style={[styles.cashVal, s.text, s.weight800, s.size20]}>{formatRupees(expectedCashPaise)}</Text>
+              </View>
+            </Card>
+
+            {/* QUICK ACTION BUTTONS - Monochromatic Elevated Cards */}
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                style={[styles.actionBtn, s.fillCard]}
+                activeOpacity={0.7}
+                onPress={() => setCashInModalVisible(true)}
+              >
+                <View style={styles.actionBtnHeader}>
+                  <View style={[styles.actionDot, s.fillSuccess]} />
+                  <IconifyIcon name="lucide:arrow-down-circle" size={18} color={colors.text} />
+                </View>
+                <Text style={[styles.actionBtnText, s.text]}>Cash In</Text>
+                <Text style={[styles.actionBtnSub, s.textMuted]}>+ Float</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionBtn, s.fillCard]}
+                activeOpacity={0.7}
+                onPress={() => setCashOutModalVisible(true)}
+              >
+                <View style={styles.actionBtnHeader}>
+                  <View style={[styles.actionDot, s.fillDanger]} />
+                  <IconifyIcon name="lucide:arrow-up-circle" size={18} color={colors.text} />
+                </View>
+                <Text style={[styles.actionBtnText, s.text]}>Cash Out</Text>
+                <Text style={[styles.actionBtnSub, s.textMuted]}>- Expense / Draw</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Kept on its own row so it is not tapped by mistake while logging cash */}
+            <TouchableOpacity
+              style={[styles.closeShiftBtn, s.lineStrong]}
+              activeOpacity={0.7}
+              onPress={() => setReconcileModalVisible(true)}
+            >
+              <IconifyIcon name="lucide:check-square" size={18} color={colors.text} />
+              <Text style={[styles.actionBtnText, s.text]}>{t.register.reconcileBtn}</Text>
+            </TouchableOpacity>
+
+            {/* CASH MOVEMENTS LOG (latest 5 by default) */}
+            <Card style={[styles.txnsCard, s.fillCard]}>
+              <View style={styles.txnsHeader}>
+                <Text style={[styles.txnsTitle, s.text]}>Today&apos;s Cash Movements</Text>
+                <Badge label={`${movements.length} logged`} variant="neutral" />
+              </View>
+
+              {movements.length === 0 ? (
+                <Text style={[styles.emptyText, s.textMuted]}>No cash movements logged yet for this shift.</Text>
+              ) : (
+                <>
+                  {(showAllMovements ? movements : movements.slice(0, 5)).map((txn) => (
+                    <View key={txn.id} style={[styles.txnRow, s.lineBottom]}>
+                      <View style={[styles.typeIconWrap, s.fillElevated]}>
+                        <IconifyIcon
+                          name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
+                          size={16}
+                          color={txn.type === 'in' ? colors.success : colors.danger}
+                        />
+                      </View>
+
+                      <View style={[s.fill, s.ml10]}>
+                        <Text style={[styles.txnCategory, s.text]}>{txn.category}</Text>
+                        <Text style={[styles.txnDesc, s.textMuted]} numberOfLines={1}>
+                          {txn.notes}
+                        </Text>
+                      </View>
+
+                      <View style={s.alignEnd}>
+                        <Text style={[styles.txnAmount, s.text]}>
+                          {txn.type === 'in' ? '+' : '-'}
+                          {formatRupees(txn.amountPaise)}
+                        </Text>
+                        <Text style={[styles.txnTime, s.textFaint]}>
+                          {new Date(txn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                  {movements.length > 5 && (
+                    <TouchableOpacity
+                      style={s.detailsToggle}
+                      hitSlop={HIT_SLOP}
+                      onPress={() => setShowAllMovements((v) => !v)}
+                    >
+                      <Text style={s.detailsToggleText}>
+                        {showAllMovements ? 'Show latest 5' : `Show all ${movements.length} movements`}
+                      </Text>
+                      <IconifyIcon
+                        name={showAllMovements ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+                        size={14}
+                        color={colors.primary}
+                      />
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+            </Card>
+          </>
+        )}
+      </LoadArea>
 
       {/* Start Shift Modal */}
       <Modal

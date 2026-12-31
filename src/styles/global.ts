@@ -327,6 +327,8 @@ function createStyles(c: ThemeColors) {
     gap8: { gap: 8 },
     gap10: { gap: 10 },
     gap12: { gap: 12 },
+    gap14: { gap: 14 },
+    gap16: { gap: 16 },
     h1: { height: 1 },
     h1_5: { height: 1.5 },
     h5: { height: 5 },
@@ -576,10 +578,22 @@ function createStyles(c: ThemeColors) {
     boneTitle: { width: '55%', height: 14 },
     boneLine: { width: '90%', height: 10 },
     boneShort: { width: '35%', height: 10 },
-    boneHero: { width: '100%', height: 140, borderRadius: RADII.card },
-    skeleton: { gap: 14 },
-    skeletonPage: { flex: 1, gap: 14, padding: 16 },
-    skeletonCard: { gap: 10, padding: 16, borderRadius: RADII.card, backgroundColor: c.card },
+    boneHero: { width: '100%', height: 220, borderRadius: RADII.card },
+    boneValue: { width: '60%', height: 20, marginVertical: 4 },
+    boneShortcut: { width: 52, height: 52, borderRadius: 26 },
+    boneAvatar: { width: 40, height: 40, borderRadius: 20 },
+    boneChart: { width: '100%', height: 150, borderRadius: RADII.field },
+    boneRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    boneText: { flex: 1, gap: 8 },
+    skeleton: { gap: 12 },
+    skeletonCard: {
+      gap: 14,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: c.cardBorder,
+      borderRadius: RADII.card,
+      backgroundColor: c.card,
+    },
 
     // Bottom sheet
     sheetOverlay: {
@@ -1147,6 +1161,14 @@ function createStyles(c: ThemeColors) {
 export const animated = {
   fade: (opacity: Animated.Value) => ({ opacity }),
   grow: (scale: Animated.Value) => ({ transform: [{ scale }] }),
+  /** The logo and the halo behind it while the app opens */
+  breathe: (pulse: Animated.Value) => ({
+    transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.06] }) }],
+  }),
+  halo: (pulse: Animated.Value) => ({
+    opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.65, 0.16] }),
+    transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.24] }) }],
+  }),
   /** One wave around the assistant button: it turns and swells */
   wave: (turn: Animated.Value, swell: Animated.Value, backwards: boolean, from: number, to: number) => ({
     transform: [

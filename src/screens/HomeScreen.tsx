@@ -4,6 +4,7 @@ import { Text } from '../components/ui/Text';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { LoadArea } from '../components/ui/LoadArea';
 import { Skeleton } from '../components/ui/Skeleton';
 import { SeriesChart, rupees } from '../components/ui/Charts';
 import { Avatar } from '../components/ui/Avatar';
@@ -39,8 +40,10 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   const { businessProfile, businessConfig, invoices, customers, featureFlags, userSession, t } = useAppStore();
   const { s, colors } = useStyles();
   const [today, setToday] = useState<Today | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
+    setFailed(false);
     try {
       const db = await getDatabase();
       const midnight = new Date().setHours(0, 0, 0, 0);
@@ -60,6 +63,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
       });
     } catch (err) {
       console.error('[HomeScreen] Could not load today:', err);
+      setFailed(true);
     }
   }, []);
 
@@ -116,166 +120,172 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   if (!today) {
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
-        <Skeleton page cards={3} />
+        <LoadArea state={failed ? 'failed' : 'loading'} skeleton={<Skeleton hero cards={3} />} onRetry={load} />
       </ScrollView>
     );
   }
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
-      <HeroCard
-        picture={
-          businessProfile.logoUrl ? (
-            <Avatar value={businessProfile.logoUrl} name={businessProfile.tradeName} size="hero" />
-          ) : userSession?.avatar ? (
-            <Avatar value={userSession.avatar} name={userSession.name} size="hero" />
-          ) : (
-            <StoreHero size={54} />
-          )
-        }
-        title={businessProfile.tradeName || 'My Store'}
-        wholeTitle
-        subtitle={`${[greeting, userSession?.name].filter(Boolean).join(', ')}\n${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`}
-        badge={<Badge label={businessConfig.title.split(' (')[0]} variant="neutral" />}
-      >
-        <View>
-          <Text style={s.statTitle}>Today&apos;s sales (excl. GST)</Text>
-          <Text style={s.heroValue}>{rupees(today.trend[6])}</Text>
-          <Text style={s.chartPoint}>
-            {today.bills} {today.bills === 1 ? 'bill' : 'bills'} today • Yesterday: {rupees(today.trend[5])}
-          </Text>
-        </View>
-      </HeroCard>
-
-      <View style={s.quickRow}>
-        {quick.map((q) => (
-          <TouchableOpacity
-            key={q.action}
-            style={s.quickButton}
-            activeOpacity={0.8}
-            onPress={() => onAction(q.action)}
-            accessibilityRole="button"
-          >
-            <View style={s.quickIcon}>
-              <IconifyIcon name={q.icon} size={22} color={colors.primary} />
-            </View>
-            <Text style={s.quickLabel} numberOfLines={2}>
-              {q.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {featureFlags.enableCashRegister ? (
-        <Card style={s.homeRow}>
-          <View style={[s.iconCircle, !today.drawer && s.fillElevated]}>
-            <IconifyIcon name="lucide:wallet" size={18} color={today.drawer ? colors.primary : colors.textSecondary} />
-          </View>
-          <View style={s.fill}>
-            <Text style={s.statTitle}>Cash drawer</Text>
-            <Text style={s.homeValue}>{today.drawer ? rupees(today.drawer.expected) : 'Not open'}</Text>
+      <LoadArea state="ready" skeleton={null} onRetry={load} style={s.gap12}>
+        <HeroCard
+          picture={
+            businessProfile.logoUrl ? (
+              <Avatar value={businessProfile.logoUrl} name={businessProfile.tradeName} size="hero" />
+            ) : userSession?.avatar ? (
+              <Avatar value={userSession.avatar} name={userSession.name} size="hero" />
+            ) : (
+              <StoreHero size={54} />
+            )
+          }
+          title={businessProfile.tradeName || 'My Store'}
+          wholeTitle
+          subtitle={`${[greeting, userSession?.name].filter(Boolean).join(', ')}\n${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+          badge={<Badge label={businessConfig.title.split(' (')[0]} variant="neutral" />}
+        >
+          <View>
+            <Text style={s.statTitle}>Today&apos;s sales (excl. GST)</Text>
+            <Text style={s.heroValue}>{rupees(today.trend[6])}</Text>
             <Text style={s.chartPoint}>
-              {today.drawer
-                ? `Since ${new Date(today.drawer.openedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
-                : 'Cash bills need an open shift'}
+              {today.bills} {today.bills === 1 ? 'bill' : 'bills'} today • Yesterday: {rupees(today.trend[5])}
             </Text>
           </View>
-          <Button
-            title={today.drawer ? 'Close' : 'Open'}
-            variant={today.drawer ? 'outline' : 'primary'}
-            size="sm"
-            onPress={() => onAction('register')}
-          />
-        </Card>
-      ) : null}
+        </HeroCard>
 
-      {attention.length ? (
-        <Card style={s.homeList}>
-          <Text style={s.chartTitle}>Needs attention</Text>
-          {attention.map((a) => (
+        <View style={s.quickRow}>
+          {quick.map((q) => (
             <TouchableOpacity
-              key={a.key}
-              style={s.homeLine}
-              onPress={() => onAction(a.action)}
+              key={q.action}
+              style={s.quickButton}
+              activeOpacity={0.8}
+              onPress={() => onAction(q.action)}
               accessibilityRole="button"
             >
-              <View style={[s.iconCircleSm, a.tone === 'danger' ? s.softDanger : s.softWarning]}>
-                <IconifyIcon name={a.icon} size={16} color={colors[a.tone]} />
+              <View style={s.quickIcon}>
+                <IconifyIcon name={q.icon} size={22} color={colors.primary} />
               </View>
-              <Text style={s.homeLineText}>{a.text}</Text>
-              <IconifyIcon name="lucide:chevron-right" size={16} color={colors.textSecondary} />
+              <Text style={s.quickLabel} numberOfLines={2}>
+                {q.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {featureFlags.enableCashRegister ? (
+          <Card style={s.homeRow}>
+            <View style={[s.iconCircle, !today.drawer && s.fillElevated]}>
+              <IconifyIcon
+                name="lucide:wallet"
+                size={18}
+                color={today.drawer ? colors.primary : colors.textSecondary}
+              />
+            </View>
+            <View style={s.fill}>
+              <Text style={s.statTitle}>Cash drawer</Text>
+              <Text style={s.homeValue}>{today.drawer ? rupees(today.drawer.expected) : 'Not open'}</Text>
+              <Text style={s.chartPoint}>
+                {today.drawer
+                  ? `Since ${new Date(today.drawer.openedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+                  : 'Cash bills need an open shift'}
+              </Text>
+            </View>
+            <Button
+              title={today.drawer ? 'Close' : 'Open'}
+              variant={today.drawer ? 'outline' : 'primary'}
+              size="sm"
+              onPress={() => onAction('register')}
+            />
+          </Card>
+        ) : null}
+
+        {attention.length ? (
+          <Card style={s.homeList}>
+            <Text style={s.chartTitle}>Needs attention</Text>
+            {attention.map((a) => (
+              <TouchableOpacity
+                key={a.key}
+                style={s.homeLine}
+                onPress={() => onAction(a.action)}
+                accessibilityRole="button"
+              >
+                <View style={[s.iconCircleSm, a.tone === 'danger' ? s.softDanger : s.softWarning]}>
+                  <IconifyIcon name={a.icon} size={16} color={colors[a.tone]} />
+                </View>
+                <Text style={s.homeLineText}>{a.text}</Text>
+                <IconifyIcon name="lucide:chevron-right" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            ))}
+          </Card>
+        ) : null}
+
+        {featureFlags.enableKhataCRM ? (
+          <TouchableOpacity activeOpacity={0.8} onPress={() => onAction('khata')} accessibilityRole="button">
+            <Card style={s.homeRow}>
+              <View style={[s.iconCircle, today.udhar > 0 ? s.softWarning : s.softSuccess]}>
+                <IconifyIcon name="lucide:users" size={18} color={today.udhar > 0 ? colors.warning : colors.success} />
+              </View>
+              <View style={s.fill}>
+                <Text style={s.statTitle}>Total udhar to receive</Text>
+                <Text style={s.homeValue}>{rupees(today.udhar)}</Text>
+                <Text style={s.chartPoint}>
+                  {today.owingCount
+                    ? `From ${today.owingCount} ${today.owingCount === 1 ? 'customer' : 'customers'}`
+                    : 'Nobody owes you anything'}
+                </Text>
+              </View>
+              <IconifyIcon name="lucide:chevron-right" size={18} color={colors.textSecondary} />
+            </Card>
+          </TouchableOpacity>
+        ) : null}
+
+        <Card style={s.homeList}>
+          <View style={s.chartHeader}>
+            <Text style={s.chartTitle}>Recent bills (incl. GST)</Text>
+            {recent.length ? (
+              <TouchableOpacity style={s.chartToggle} onPress={() => onAction('invoices')} accessibilityRole="button">
+                <Text style={s.linkText}>See all</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          {recent.length === 0 ? <Text style={s.emptyLine}>Your bills will show here.</Text> : null}
+          {recent.map((inv) => (
+            <TouchableOpacity
+              key={inv.id}
+              style={s.homeLine}
+              onPress={() => onAction('invoices')}
+              accessibilityRole="button"
+            >
+              <View style={s.avatarCircle}>
+                <Text style={s.avatarText}>{(inv.customerName || 'W').slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={s.fill}>
+                <Text style={s.optionText} numberOfLines={1}>
+                  {inv.customerName}
+                </Text>
+                <Text style={s.optionDetail}>
+                  {inv.invoiceNumber} • {inv.paymentMethod} • {inv.date}
+                </Text>
+              </View>
+              <View style={s.homeLineEnd}>
+                <Text style={s.legendValue}>{rupees(inv.totalAmount * 100)}</Text>
+                {inv.status !== 'Paid' ? (
+                  <Badge label={inv.status} variant={inv.status === 'Pending' ? 'warning' : 'neutral'} />
+                ) : null}
+              </View>
             </TouchableOpacity>
           ))}
         </Card>
-      ) : null}
 
-      {featureFlags.enableKhataCRM ? (
-        <TouchableOpacity activeOpacity={0.8} onPress={() => onAction('khata')} accessibilityRole="button">
-          <Card style={s.homeRow}>
-            <View style={[s.iconCircle, today.udhar > 0 ? s.softWarning : s.softSuccess]}>
-              <IconifyIcon name="lucide:users" size={18} color={today.udhar > 0 ? colors.warning : colors.success} />
-            </View>
-            <View style={s.fill}>
-              <Text style={s.statTitle}>Total udhar to receive</Text>
-              <Text style={s.homeValue}>{rupees(today.udhar)}</Text>
-              <Text style={s.chartPoint}>
-                {today.owingCount
-                  ? `From ${today.owingCount} ${today.owingCount === 1 ? 'customer' : 'customers'}`
-                  : 'Nobody owes you anything'}
-              </Text>
-            </View>
-            <IconifyIcon name="lucide:chevron-right" size={18} color={colors.textSecondary} />
-          </Card>
-        </TouchableOpacity>
-      ) : null}
-
-      <Card style={s.homeList}>
-        <View style={s.chartHeader}>
-          <Text style={s.chartTitle}>Recent bills (incl. GST)</Text>
-          {recent.length ? (
-            <TouchableOpacity style={s.chartToggle} onPress={() => onAction('invoices')} accessibilityRole="button">
-              <Text style={s.linkText}>See all</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-        {recent.length === 0 ? <Text style={s.emptyLine}>Your bills will show here.</Text> : null}
-        {recent.map((inv) => (
-          <TouchableOpacity
-            key={inv.id}
-            style={s.homeLine}
-            onPress={() => onAction('invoices')}
-            accessibilityRole="button"
-          >
-            <View style={s.avatarCircle}>
-              <Text style={s.avatarText}>{(inv.customerName || 'W').slice(0, 1).toUpperCase()}</Text>
-            </View>
-            <View style={s.fill}>
-              <Text style={s.optionText} numberOfLines={1}>
-                {inv.customerName}
-              </Text>
-              <Text style={s.optionDetail}>
-                {inv.invoiceNumber} • {inv.paymentMethod} • {inv.date}
-              </Text>
-            </View>
-            <View style={s.homeLineEnd}>
-              <Text style={s.legendValue}>{rupees(inv.totalAmount * 100)}</Text>
-              {inv.status !== 'Paid' ? (
-                <Badge label={inv.status} variant={inv.status === 'Pending' ? 'warning' : 'neutral'} />
-              ) : null}
-            </View>
-          </TouchableOpacity>
-        ))}
-      </Card>
-
-      <SeriesChart
-        title="Sales, last 7 days (excl. GST)"
-        kind="column"
-        labels={week.labels}
-        titles={week.titles}
-        series={[{ name: 'Sales', color: colors.chart1, values: week.labels.map((_, i) => today.trend[i] ?? 0) }]}
-        summary="Total for 7 days"
-        emptyText="No sales in the last 7 days."
-      />
+        <SeriesChart
+          title="Sales, last 7 days (excl. GST)"
+          kind="column"
+          labels={week.labels}
+          titles={week.titles}
+          series={[{ name: 'Sales', color: colors.chart1, values: week.labels.map((_, i) => today.trend[i] ?? 0) }]}
+          summary="Total for 7 days"
+          emptyText="No sales in the last 7 days."
+        />
+      </LoadArea>
     </ScrollView>
   );
 };

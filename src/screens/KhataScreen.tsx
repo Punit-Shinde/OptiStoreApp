@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { View, PanResponder } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { HeroCard } from '../components/ui/HeroCard';
+import { Bone } from '../components/ui/Skeleton';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
 import { CustomersScreen } from './CustomersScreen';
@@ -19,8 +20,8 @@ export const KhataScreen: React.FC = () => {
   const [activeSegment, setActiveSegment] = useState<KhataSegment>('customers');
 
   // Live calculated balances from SQLite covering index
-  const [totalReceivablesPaise, setTotalReceivablesPaise] = useState(0);
-  const [totalPayablesPaise, setTotalPayablesPaise] = useState(0);
+  const [totalReceivablesPaise, setTotalReceivablesPaise] = useState<number | null>(null);
+  const [totalPayablesPaise, setTotalPayablesPaise] = useState<number | null>(null);
 
   const refreshLiveTotals = useCallback(async () => {
     try {
@@ -41,8 +42,8 @@ export const KhataScreen: React.FC = () => {
     refreshLiveTotals();
   }, [refreshLiveTotals, customers, suppliers]);
 
-  const totalReceivablesRupees = totalReceivablesPaise / 100;
-  const totalPayablesRupees = totalPayablesPaise / 100;
+  const showTotal = (paise: number | null) =>
+    paise === null ? <Bone /> : <Text style={s.homeValue}>₹{Math.round(paise / 100).toLocaleString('en-IN')}</Text>;
 
   // Swipe Left / Right to switch between Customers and Suppliers subpages
   const panResponder = useMemo(
@@ -80,11 +81,11 @@ export const KhataScreen: React.FC = () => {
       <View style={[s.horizontal, s.gap8]}>
         <View style={s.fill}>
           <Text style={s.statTitle}>{t.khata.toReceive}</Text>
-          <Text style={s.homeValue}>₹{Math.round(totalReceivablesRupees).toLocaleString('en-IN')}</Text>
+          {showTotal(totalReceivablesPaise)}
         </View>
         <View style={s.fill}>
           <Text style={s.statTitle}>{t.khata.toPay}</Text>
-          <Text style={s.homeValue}>₹{Math.round(totalPayablesRupees).toLocaleString('en-IN')}</Text>
+          {showTotal(totalPayablesPaise)}
         </View>
       </View>
       <Tabs

@@ -3,6 +3,8 @@ import { ScrollView, View } from 'react-native';
 import { AttendanceMonth } from '../../components/AttendanceMonth';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadArea } from '../../components/ui/LoadArea';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { HeroCard } from '../../components/ui/HeroCard';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
@@ -27,7 +29,7 @@ export function PayrollScreen() {
   const staffRoster = useStaffRoster();
   const staffForm = useStaffForm(staffRoster);
   const salaryPayments = useSalaryPayments(staffRoster);
-  const { staffList, selectedDate, setSelectedDate } = staffRoster;
+  const { staffList, load, loadStaffData, selectedDate, setSelectedDate } = staffRoster;
   const { handleOpenNewStaffModal } = staffForm;
 
   return (
@@ -59,38 +61,40 @@ export function PayrollScreen() {
       )}
 
       {/* 2. Staff Roster Cards */}
-      <View style={styles.rosterList}>
-        {staffList.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Text style={[styles.emptyText, s.textMuted]}>
-              No staff yet. Tap &quot;+ Add Staff&quot; to add the first one.
-            </Text>
-          </Card>
-        ) : (
-          staffList.map((member) => (
-            <StaffCard
-              key={member.id}
-              staffRoster={staffRoster}
-              staffForm={staffForm}
-              salaryPayments={salaryPayments}
-              activeView={activeView}
-              member={member}
-            />
-          ))
-        )}
-      </View>
+      <LoadArea state={load} skeleton={<Skeleton avatar cards={3} />} onRetry={loadStaffData} style={s.gap14}>
+        <View style={styles.rosterList}>
+          {staffList.length === 0 ? (
+            <Card style={styles.emptyCard}>
+              <Text style={[styles.emptyText, s.textMuted]}>
+                No staff yet. Tap &quot;+ Add Staff&quot; to add the first one.
+              </Text>
+            </Card>
+          ) : (
+            staffList.map((member) => (
+              <StaffCard
+                key={member.id}
+                staffRoster={staffRoster}
+                staffForm={staffForm}
+                salaryPayments={salaryPayments}
+                activeView={activeView}
+                member={member}
+              />
+            ))
+          )}
+        </View>
 
-      {activeView === 'payroll' && (
-        <AttendanceMonth
-          staff={staffList}
-          selectedDate={selectedDate}
-          onSelectDate={(iso) => {
-            setSelectedDate(iso);
-            setActiveView('attendance');
-          }}
-          refreshKey={staffList}
-        />
-      )}
+        {activeView === 'payroll' && (
+          <AttendanceMonth
+            staff={staffList}
+            selectedDate={selectedDate}
+            onSelectDate={(iso) => {
+              setSelectedDate(iso);
+              setActiveView('attendance');
+            }}
+            refreshKey={staffList}
+          />
+        )}
+      </LoadArea>
 
       {/* Add / Edit Staff Modal */}
       <StaffFormModal staffForm={staffForm} />

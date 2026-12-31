@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StatusBar } from 'react-native';
+import { View, StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './src/components/ui/Text';
 import { AppProvider } from './src/lib/store';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { CustomAlertModal } from './src/components/ui/CustomAlertModal';
 import { initDatabaseSchema } from './src/lib/db';
-import { darkColors } from './src/styles/global';
 import { PaperTheme } from './src/styles/PaperTheme';
 import { useFonts } from 'expo-font';
 import { PublicSans_400Regular } from '@expo-google-fonts/public-sans/400Regular';
 import { PublicSans_600SemiBold } from '@expo-google-fonts/public-sans/600SemiBold';
 import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
-import { appStyles as styles } from './src/styles/screens/app';
+import { BrandLoader } from './src/components/ui/BrandLoader';
+import { appStyles } from './src/styles/screens/app';
 
 export default function App() {
+  const isDark = useColorScheme() === 'dark';
+  const styles = isDark ? appStyles.dark : appStyles.light;
   const [isDbReady, setIsDbReady] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fontsLoaded, fontError] = useFonts({
@@ -42,24 +44,19 @@ export default function App() {
     };
   }, []);
 
-  // If the font cannot load, carry on with the phone's own font
-  if (!fontsLoaded && !fontError) return <View style={styles.center} />;
-
   return (
     <SafeAreaProvider>
       {errorMsg ? (
         <SafeAreaView style={styles.center}>
-          <StatusBar barStyle="light-content" />
+          <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
           <Text style={styles.errorTitle}>Could not open your store data</Text>
           <Text style={styles.errorSub}>{errorMsg}</Text>
         </SafeAreaView>
-      ) : !isDbReady ? (
-        <SafeAreaView style={styles.center}>
-          <StatusBar barStyle="light-content" />
-          <ActivityIndicator size="large" color={darkColors.primary} />
-          <Text style={styles.loadingText}>Opening your store...</Text>
-          <Text style={styles.loadingSub}>This only takes a moment</Text>
-        </SafeAreaView>
+      ) : !isDbReady || (!fontsLoaded && !fontError) ? ( // If the font cannot load, carry on with the phone's own
+        <View style={styles.center}>
+          <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+          <BrandLoader />
+        </View>
       ) : (
         <AppProvider>
           <PaperTheme>

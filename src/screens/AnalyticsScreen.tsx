@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Tabs } from '../components/ui/Tabs';
 import { RankChart, RingChart, SeriesChart } from '../components/ui/Charts';
@@ -9,6 +9,8 @@ import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
+import { LoadArea, startLoad, type LoadState } from '../components/ui/LoadArea';
+import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -61,7 +63,8 @@ export const AnalyticsScreen: React.FC = () => {
   const [timeRange, setTimeRange] = useState<TimeHorizon>('30D');
   const [activeTab, setActiveTab] = useState<AnalyticsTab>('overview');
   const [detailKind, setDetailKind] = useState<BreakdownKind>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [load, setLoad] = useState<LoadState>('loading');
+  const isLoading = load !== 'ready';
 
   const [metrics, setMetrics] = useState<AnalyticsMetrics>({
     revenuePaise: 0,
@@ -101,7 +104,7 @@ export const AnalyticsScreen: React.FC = () => {
   const [trend, setTrend] = useState<{ current: number[]; previous: number[] }>({ current: [], previous: [] });
 
   const loadAnalyticsData = useCallback(async () => {
-    setIsLoading(true);
+    setLoad(startLoad);
     try {
       const db = await getDatabase();
       const { currentStart, priorStart, priorEnd } = period;
@@ -252,10 +255,10 @@ export const AnalyticsScreen: React.FC = () => {
         totalUnitsSold,
         topMoverName: topRows.length > 0 ? topRows[0].name : 'N/A',
       });
+      setLoad('ready');
     } catch (err) {
       console.error('[AnalyticsScreen] Failed to load analytics:', err);
-    } finally {
-      setIsLoading(false);
+      setLoad('failed');
     }
   }, [period]);
 
@@ -405,248 +408,253 @@ export const AnalyticsScreen: React.FC = () => {
         />
       </HeroCard>
 
-      {isLoading && <ActivityIndicator size="small" color={colors.primary} style={s.mv4} />}
-
-      {metrics.revenuePaise === 0 && !isLoading ? (
-        <Card>
-          <EmptyState
-            icon="lucide:bar-chart-2"
-            illustration="analytics"
-            title="No sales in this period"
-            description="Complete a bill in POS or switch the date filter above to see revenue, profit margins, and top sellers."
-          />
-        </Card>
-      ) : (
-        <>
-          {activeTab === 'overview' && (
-            <>
-              {/* 2x2 Visual KPI Grid (Tap any tile for structured breakdown) */}
-              <View style={s.kpiGrid}>
-                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('sales')}>
-                  <View style={s.kpiTileTop}>
-                    <Text style={s.kpiTileLabel}>SALES</Text>
-                    <View style={[s.iconCircleSm, s.softPrimary]}>
-                      <IconifyIcon name="lucide:trending-up" size={15} color={colors.primary} />
-                    </View>
-                  </View>
-                  <Text style={s.kpiTileVal}>{formatRupeesShort(metrics.revenuePaise)}</Text>
-                  <Badge label={metrics.growthPct} variant={metrics.isPositiveGrowth ? 'success' : 'danger'} />
-                </TouchableOpacity>
-
-                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('profit')}>
-                  <View style={s.kpiTileTop}>
-                    <Text style={s.kpiTileLabel}>NET PROFIT</Text>
-                    <View style={[s.iconCircleSm, metrics.netProfitPaise >= 0 ? s.softSuccess : s.softDanger]}>
-                      <IconifyIcon
-                        name={metrics.netProfitPaise >= 0 ? 'lucide:indian-rupee' : 'lucide:trending-down'}
-                        size={15}
-                        color={metrics.netProfitPaise >= 0 ? colors.success : colors.danger}
-                      />
-                    </View>
-                  </View>
-                  <Text style={[s.kpiTileVal, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
-                    {formatRupeesShort(metrics.netProfitPaise)}
-                  </Text>
-                  <Text style={s.kpiTileSub}>{metrics.netMarginPct}% net margin</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('orders')}>
-                  <View style={s.kpiTileTop}>
-                    <Text style={s.kpiTileLabel}>BILLS</Text>
-                    <View style={s.iconCircleSm}>
-                      <IconifyIcon name="lucide:receipt" size={15} color={colors.textSecondary} />
-                    </View>
-                  </View>
-                  <Text style={s.kpiTileVal}>{metrics.transactionCount}</Text>
-                  <Text style={s.kpiTileSub}>{formatRupeesShort(metrics.aovPaise)} avg bill</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('inventory')}>
-                  <View style={s.kpiTileTop}>
-                    <Text style={s.kpiTileLabel}>UNITS SOLD</Text>
-                    <View style={s.iconCircleSm}>
-                      <IconifyIcon name="lucide:box" size={15} color={colors.textSecondary} />
-                    </View>
-                  </View>
-                  <Text style={s.kpiTileVal}>{metrics.totalUnitsSold}</Text>
-                  <Text style={s.kpiTileSub} numberOfLines={1}>
-                    Top: {metrics.topMoverName}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Profit Breakdown with Proportional Stacked Bar */}
-              <Card style={[styles.dashCard, s.fillCard]}>
-                <View style={styles.dashCardHeader}>
-                  <Text style={[styles.dashCardTitle, s.textMuted]}>WHERE EVERY ₹100 WENT</Text>
-                  <Text style={[s.size12, s.textMuted]}>Tap any tile above for details</Text>
-                </View>
-
-                <View style={[s.stackedBar, s.mb12]}>
-                  <View style={[s.stackedSegment, s.fillControl, computed.widthPercent(cogsShare)]} />
-                  <View style={[s.stackedSegment, s.fillWarning, computed.widthPercent(overheadShare)]} />
-                  {metrics.netProfitPaise > 0 && (
-                    <View style={[s.stackedSegment, s.fillSuccess, computed.widthPercent(profitShare)]} />
-                  )}
-                </View>
-
-                <View style={s.metricRowClean}>
-                  <View style={s.metricRowLeft}>
-                    <View style={s.iconCircleSm}>
-                      <IconifyIcon name="lucide:box" size={14} color={colors.textSecondary} />
-                    </View>
-                    <Text style={s.metricRowLabel}>Stock Cost (COGS)</Text>
-                  </View>
-                  <Text style={s.metricRowVal}>{formatRupees(metrics.cogsPaise)}</Text>
-                </View>
-
-                <View style={s.metricRowClean}>
-                  <View style={s.metricRowLeft}>
-                    <View style={[s.iconCircleSm, s.softWarning]}>
-                      <IconifyIcon name="lucide:receipt" size={14} color={colors.warning} />
-                    </View>
-                    <Text style={s.metricRowLabel}>Expenses &amp; Wages</Text>
-                  </View>
-                  <Text style={s.metricRowVal}>{formatRupees(metrics.overheadPaise)}</Text>
-                </View>
-
-                <View style={[styles.dashDivider, s.fillBorder]} />
-
-                <View style={s.metricRowClean}>
-                  <Text style={s.metricRowLabelStrong}>Net Profit ({metrics.netMarginPct}%)</Text>
-                  <Text
-                    style={[s.metricRowVal, s.weight800, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}
-                  >
-                    {formatRupees(metrics.netProfitPaise)}
-                  </Text>
-                </View>
-              </Card>
-
-              <SeriesChart
-                key={timeRange}
-                title="Sales trend (excl. GST)"
-                kind="line"
-                labels={period.labels}
-                titles={period.titles}
-                series={[
-                  {
-                    name: 'This period',
-                    color: colors.chart1,
-                    values: period.labels.map((_, i) => trend.current[i] ?? 0),
-                  },
-                  {
-                    name: timeRange === 'YTD' ? 'Last year' : 'Period before',
-                    color: colors.chartPast,
-                    values: period.labels.map((_, i) => trend.previous[i] ?? 0),
-                  },
-                ]}
-                summary={
-                  {
-                    '7D': 'Last 7 days',
-                    '30D': 'Last 30 days',
-                    '90D': 'Last 90 days, by week',
-                    YTD: `${fyLabel} so far, by month`,
-                  }[timeRange]
-                }
-                emptyText="No sales in this period yet."
-              />
-            </>
-          )}
-
-          {activeTab === 'payments' && (
-            <>
-              <RingChart
-                title="Payments (incl. GST)"
-                totalLabel="Total"
-                slices={[
-                  { label: 'UPI', value: tenders.upiPaise, color: colors.chart1 },
-                  { label: 'Cash', value: tenders.cashPaise, color: colors.chart2 },
-                  { label: 'On udhar', value: tenders.khataPaise, color: colors.chart3 },
-                ]}
-                emptyText="No payments in this period yet."
-              />
-
-              <Card style={[styles.dashCard, s.fillCard, s.gap10]}>
-                <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>PAYMENT CHANNELS</Text>
-                {[
-                  {
-                    label: 'Digital UPI',
-                    icon: 'lucide:qr-code' as const,
-                    amt: tenders.upiPaise,
-                    pct: tenders.upiPct,
-                    fill: s.fillPrimary,
-                  },
-                  {
-                    label: 'Cash Counter',
-                    icon: 'lucide:banknote' as const,
-                    amt: tenders.cashPaise,
-                    pct: tenders.cashPct,
-                    fill: s.fillWarning,
-                  },
-                  {
-                    label: 'Customer Khata',
-                    icon: 'lucide:users' as const,
-                    amt: tenders.khataPaise,
-                    pct: tenders.khataPct,
-                    fill: s.fillSuccess,
-                  },
-                ].map((ch) => (
-                  <View key={ch.label} style={s.gap4}>
-                    <View style={s.metricRowClean}>
-                      <View style={s.metricRowLeft}>
-                        <View style={s.iconCircleSm}>
-                          <IconifyIcon name={ch.icon} size={14} color={colors.text} />
-                        </View>
-                        <Text style={s.metricRowLabel}>
-                          {ch.label} ({ch.pct}%)
-                        </Text>
+      <LoadArea
+        state={load}
+        skeleton={<Skeleton tiles={activeTab === 'overview'} cards={2} chart />}
+        onRetry={loadAnalyticsData}
+        style={s.gap12}
+      >
+        {metrics.revenuePaise === 0 ? (
+          <Card>
+            <EmptyState
+              icon="lucide:bar-chart-2"
+              illustration="analytics"
+              title="No sales in this period"
+              description="Complete a bill in POS or switch the date filter above to see revenue, profit margins, and top sellers."
+            />
+          </Card>
+        ) : (
+          <>
+            {activeTab === 'overview' && (
+              <>
+                {/* 2x2 Visual KPI Grid (Tap any tile for structured breakdown) */}
+                <View style={s.kpiGrid}>
+                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('sales')}>
+                    <View style={s.kpiTileTop}>
+                      <Text style={s.kpiTileLabel}>SALES</Text>
+                      <View style={[s.iconCircleSm, s.softPrimary]}>
+                        <IconifyIcon name="lucide:trending-up" size={15} color={colors.primary} />
                       </View>
-                      <Text style={s.metricRowVal}>{formatRupees(ch.amt)}</Text>
                     </View>
-                    <View style={s.progressTrack}>
-                      <View style={[s.progressFill, ch.fill, computed.widthPercent(ch.pct)]} />
-                    </View>
-                  </View>
-                ))}
-              </Card>
-            </>
-          )}
+                    <Text style={s.kpiTileVal}>{formatRupeesShort(metrics.revenuePaise)}</Text>
+                    <Badge label={metrics.growthPct} variant={metrics.isPositiveGrowth ? 'success' : 'danger'} />
+                  </TouchableOpacity>
 
-          {activeTab === 'products' && (
-            <>
-              {topProducts.length > 0 && (
+                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('profit')}>
+                    <View style={s.kpiTileTop}>
+                      <Text style={s.kpiTileLabel}>NET PROFIT</Text>
+                      <View style={[s.iconCircleSm, metrics.netProfitPaise >= 0 ? s.softSuccess : s.softDanger]}>
+                        <IconifyIcon
+                          name={metrics.netProfitPaise >= 0 ? 'lucide:indian-rupee' : 'lucide:trending-down'}
+                          size={15}
+                          color={metrics.netProfitPaise >= 0 ? colors.success : colors.danger}
+                        />
+                      </View>
+                    </View>
+                    <Text style={[s.kpiTileVal, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
+                      {formatRupeesShort(metrics.netProfitPaise)}
+                    </Text>
+                    <Text style={s.kpiTileSub}>{metrics.netMarginPct}% net margin</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('orders')}>
+                    <View style={s.kpiTileTop}>
+                      <Text style={s.kpiTileLabel}>BILLS</Text>
+                      <View style={s.iconCircleSm}>
+                        <IconifyIcon name="lucide:receipt" size={15} color={colors.textSecondary} />
+                      </View>
+                    </View>
+                    <Text style={s.kpiTileVal}>{metrics.transactionCount}</Text>
+                    <Text style={s.kpiTileSub}>{formatRupeesShort(metrics.aovPaise)} avg bill</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('inventory')}>
+                    <View style={s.kpiTileTop}>
+                      <Text style={s.kpiTileLabel}>UNITS SOLD</Text>
+                      <View style={s.iconCircleSm}>
+                        <IconifyIcon name="lucide:box" size={15} color={colors.textSecondary} />
+                      </View>
+                    </View>
+                    <Text style={s.kpiTileVal}>{metrics.totalUnitsSold}</Text>
+                    <Text style={s.kpiTileSub} numberOfLines={1}>
+                      Top: {metrics.topMoverName}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Profit Breakdown with Proportional Stacked Bar */}
                 <Card style={[styles.dashCard, s.fillCard]}>
-                  <View style={[s.row, s.gap12]}>
-                    <View style={[s.iconCircle, s.softSuccess]}>
-                      <IconifyIcon name="lucide:award" size={20} color={colors.success} />
+                  <View style={styles.dashCardHeader}>
+                    <Text style={[styles.dashCardTitle, s.textMuted]}>WHERE EVERY ₹100 WENT</Text>
+                    <Text style={[s.size12, s.textMuted]}>Tap any tile above for details</Text>
+                  </View>
+
+                  <View style={[s.stackedBar, s.mb12]}>
+                    <View style={[s.stackedSegment, s.fillControl, computed.widthPercent(cogsShare)]} />
+                    <View style={[s.stackedSegment, s.fillWarning, computed.widthPercent(overheadShare)]} />
+                    {metrics.netProfitPaise > 0 && (
+                      <View style={[s.stackedSegment, s.fillSuccess, computed.widthPercent(profitShare)]} />
+                    )}
+                  </View>
+
+                  <View style={s.metricRowClean}>
+                    <View style={s.metricRowLeft}>
+                      <View style={s.iconCircleSm}>
+                        <IconifyIcon name="lucide:box" size={14} color={colors.textSecondary} />
+                      </View>
+                      <Text style={s.metricRowLabel}>Stock Cost (COGS)</Text>
                     </View>
-                    <View style={s.fill}>
-                      <Text style={[styles.dashCardTitle, s.textMuted, s.mb2]}>BEST SELLER</Text>
-                      <Text style={[s.size16, s.weight800, s.text]} numberOfLines={2}>
-                        {topProducts[0].name}
-                      </Text>
-                      <Text style={[s.size12, s.textMuted, s.mt2]}>
-                        {topProducts[0].total_qty_sold} sold • {formatRupees(topProducts[0].total_revenue_paise)}
-                      </Text>
+                    <Text style={s.metricRowVal}>{formatRupees(metrics.cogsPaise)}</Text>
+                  </View>
+
+                  <View style={s.metricRowClean}>
+                    <View style={s.metricRowLeft}>
+                      <View style={[s.iconCircleSm, s.softWarning]}>
+                        <IconifyIcon name="lucide:receipt" size={14} color={colors.warning} />
+                      </View>
+                      <Text style={s.metricRowLabel}>Expenses &amp; Wages</Text>
                     </View>
+                    <Text style={s.metricRowVal}>{formatRupees(metrics.overheadPaise)}</Text>
+                  </View>
+
+                  <View style={[styles.dashDivider, s.fillBorder]} />
+
+                  <View style={s.metricRowClean}>
+                    <Text style={s.metricRowLabelStrong}>Net Profit ({metrics.netMarginPct}%)</Text>
+                    <Text
+                      style={[s.metricRowVal, s.weight800, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}
+                    >
+                      {formatRupees(metrics.netProfitPaise)}
+                    </Text>
                   </View>
                 </Card>
-              )}
 
-              <RankChart
-                title="Top products (incl. GST)"
-                items={topProducts.map((p) => ({
-                  id: p.item_id,
-                  label: p.name,
-                  value: p.total_revenue_paise,
-                  detail: `${p.total_qty_sold} sold, HSN ${p.hsn || '0000'}`,
-                }))}
-                emptyText="No products sold in this period yet."
-              />
-            </>
-          )}
-        </>
-      )}
+                <SeriesChart
+                  key={timeRange}
+                  title="Sales trend (excl. GST)"
+                  kind="line"
+                  labels={period.labels}
+                  titles={period.titles}
+                  series={[
+                    {
+                      name: 'This period',
+                      color: colors.chart1,
+                      values: period.labels.map((_, i) => trend.current[i] ?? 0),
+                    },
+                    {
+                      name: timeRange === 'YTD' ? 'Last year' : 'Period before',
+                      color: colors.chartPast,
+                      values: period.labels.map((_, i) => trend.previous[i] ?? 0),
+                    },
+                  ]}
+                  summary={
+                    {
+                      '7D': 'Last 7 days',
+                      '30D': 'Last 30 days',
+                      '90D': 'Last 90 days, by week',
+                      YTD: `${fyLabel} so far, by month`,
+                    }[timeRange]
+                  }
+                  emptyText="No sales in this period yet."
+                />
+              </>
+            )}
+
+            {activeTab === 'payments' && (
+              <>
+                <RingChart
+                  title="Payments (incl. GST)"
+                  totalLabel="Total"
+                  slices={[
+                    { label: 'UPI', value: tenders.upiPaise, color: colors.chart1 },
+                    { label: 'Cash', value: tenders.cashPaise, color: colors.chart2 },
+                    { label: 'On udhar', value: tenders.khataPaise, color: colors.chart3 },
+                  ]}
+                  emptyText="No payments in this period yet."
+                />
+
+                <Card style={[styles.dashCard, s.fillCard, s.gap10]}>
+                  <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>PAYMENT CHANNELS</Text>
+                  {[
+                    {
+                      label: 'Digital UPI',
+                      icon: 'lucide:qr-code' as const,
+                      amt: tenders.upiPaise,
+                      pct: tenders.upiPct,
+                      fill: s.fillPrimary,
+                    },
+                    {
+                      label: 'Cash Counter',
+                      icon: 'lucide:banknote' as const,
+                      amt: tenders.cashPaise,
+                      pct: tenders.cashPct,
+                      fill: s.fillWarning,
+                    },
+                    {
+                      label: 'Customer Khata',
+                      icon: 'lucide:users' as const,
+                      amt: tenders.khataPaise,
+                      pct: tenders.khataPct,
+                      fill: s.fillSuccess,
+                    },
+                  ].map((ch) => (
+                    <View key={ch.label} style={s.gap4}>
+                      <View style={s.metricRowClean}>
+                        <View style={s.metricRowLeft}>
+                          <View style={s.iconCircleSm}>
+                            <IconifyIcon name={ch.icon} size={14} color={colors.text} />
+                          </View>
+                          <Text style={s.metricRowLabel}>
+                            {ch.label} ({ch.pct}%)
+                          </Text>
+                        </View>
+                        <Text style={s.metricRowVal}>{formatRupees(ch.amt)}</Text>
+                      </View>
+                      <View style={s.progressTrack}>
+                        <View style={[s.progressFill, ch.fill, computed.widthPercent(ch.pct)]} />
+                      </View>
+                    </View>
+                  ))}
+                </Card>
+              </>
+            )}
+
+            {activeTab === 'products' && (
+              <>
+                {topProducts.length > 0 && (
+                  <Card style={[styles.dashCard, s.fillCard]}>
+                    <View style={[s.row, s.gap12]}>
+                      <View style={[s.iconCircle, s.softSuccess]}>
+                        <IconifyIcon name="lucide:award" size={20} color={colors.success} />
+                      </View>
+                      <View style={s.fill}>
+                        <Text style={[styles.dashCardTitle, s.textMuted, s.mb2]}>BEST SELLER</Text>
+                        <Text style={[s.size16, s.weight800, s.text]} numberOfLines={2}>
+                          {topProducts[0].name}
+                        </Text>
+                        <Text style={[s.size12, s.textMuted, s.mt2]}>
+                          {topProducts[0].total_qty_sold} sold • {formatRupees(topProducts[0].total_revenue_paise)}
+                        </Text>
+                      </View>
+                    </View>
+                  </Card>
+                )}
+
+                <RankChart
+                  title="Top products (incl. GST)"
+                  items={topProducts.map((p) => ({
+                    id: p.item_id,
+                    label: p.name,
+                    value: p.total_revenue_paise,
+                    detail: `${p.total_qty_sold} sold, HSN ${p.hsn || '0000'}`,
+                  }))}
+                  emptyText="No products sold in this period yet."
+                />
+              </>
+            )}
+          </>
+        )}
+      </LoadArea>
 
       {/* Structured KPI Detail Sheet */}
       <Modal
