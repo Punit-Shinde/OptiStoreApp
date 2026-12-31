@@ -143,6 +143,8 @@ export const PayrollScreen: React.FC = () => {
     settleModalVisible,
   );
 
+  const editedStaff = staffList.find((member) => member.id === staffFormId);
+
   const handleSaveStaff = async () => {
     if (!name.trim()) {
       return fail('name', 'Enter the staff name.');
@@ -678,14 +680,14 @@ export const PayrollScreen: React.FC = () => {
 
         <Button title="Save Changes" variant="primary" style={s.mt16} onPress={handleSaveStaff} />
 
-        {selectedStaff && (
+        {editedStaff && (
           <Button
             title="Deactivate Staff Member"
             variant="outline"
             style={[s.mt10, s.lineDanger]}
             onPress={() => {
               setEditStaffModalVisible(false);
-              handleDeactivateStaff(selectedStaff);
+              handleDeactivateStaff(editedStaff);
             }}
           />
         )}
