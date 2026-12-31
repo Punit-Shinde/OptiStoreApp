@@ -140,11 +140,16 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
           }
           title={businessProfile.tradeName || 'My Store'}
           wholeTitle
-          subtitle={`${[greeting, userSession?.name].filter(Boolean).join(', ')}\n${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+          subtitle={[greeting, userSession?.name].filter(Boolean).join(', ')}
           badge={<Badge label={businessConfig.title.split(' (')[0]} variant="neutral" />}
         >
           <View>
-            <Text style={s.statTitle}>Today&apos;s sales (without GST)</Text>
+            <View style={s.heroStatRow}>
+              <Text style={s.statTitle}>Today&apos;s sales (without GST)</Text>
+              <Text style={s.heroDate}>
+                {now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+              </Text>
+            </View>
             <Text style={s.heroValue}>{rupees(today.trend[6])}</Text>
             <Text style={s.chartPoint}>
               {today.bills} {today.bills === 1 ? 'bill' : 'bills'} today • Yesterday: {rupees(today.trend[5])}
@@ -259,7 +264,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
                 <Text style={s.avatarText}>{(inv.customerName || 'W').slice(0, 1).toUpperCase()}</Text>
               </View>
               <View style={s.fill}>
-                <Text style={s.optionText} numberOfLines={1}>
+                <Text asIs style={s.optionText} numberOfLines={1}>
                   {inv.customerName}
                 </Text>
                 <Text style={s.optionDetail}>

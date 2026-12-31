@@ -28,6 +28,7 @@ import { closeShiftUncounted } from './drawer';
 import { saveReturn, type ReturnRequest } from './returnEngine';
 import { getContactBalances } from './khataEngine';
 import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
+import { LanguageContext } from './translate';
 import { type AppLanguage, type Translations, TRANSLATIONS } from './i18n';
 import {
   getDatabase,
@@ -1922,7 +1923,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTab,
       }}
     >
-      {children}
+      <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>
     </AppContext.Provider>
   );
 };

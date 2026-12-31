@@ -5,6 +5,7 @@ import { Text } from './Text';
 import { Input } from './Input';
 import { Modal } from './Modal';
 import { IconifyIcon } from './IconifyIcon';
+import { useTranslate } from '../../lib/translate';
 import { useStyles } from '../../styles/useStyles';
 
 export interface SelectOption {
@@ -47,14 +48,15 @@ export const SelectField: React.FC<SelectFieldProps> = ({
   containerStyle,
 }) => {
   const { s, colors } = useStyles();
+  const tr = useTranslate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const shown = options.find((o) => o.value === value)?.label ?? value;
+  const shown = tr(options.find((o) => o.value === value)?.label ?? value);
   const typed = query.trim();
   const needle = typed.toLowerCase();
   const matches = needle
-    ? options.filter((o) => `${o.label} ${o.detail ?? ''}`.toLowerCase().includes(needle))
+    ? options.filter((o) => `${o.label} ${tr(o.label)} ${o.detail ?? ''}`.toLowerCase().includes(needle))
     : options;
   const canAdd = allowNew && typed !== '' && !options.some((o) => o.label.toLowerCase() === needle);
   const title = label.replace(/\s*\*$/, '');
@@ -92,7 +94,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
         onPress={() => setOpen(true)}
         style={containerStyle}
         accessibilityRole="button"
-        accessibilityLabel={`${title}: ${shown || 'not chosen'}`}
+        accessibilityLabel={`${tr(title)}: ${shown || 'not chosen'}`}
       >
         <View style={s.noTouch}>
           <Input

@@ -50,7 +50,7 @@ export const VoiceOrb: React.FC<Props> = ({ state, onPress }) => {
         accessibilityRole="button"
         accessibilityLabel={ACTIONS[state]}
       >
-        <GradientRing size={ORB_BUTTON} colors={colors.ringAssistant} />
+        <GradientRing size={ORB_BUTTON} colors={colors.ringAssistant} thickness={3} />
         <IconifyIcon
           name={isListening ? 'lucide:mic' : 'lucide:sparkles'}
           size={18}

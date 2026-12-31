@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { clearPhoneAlerts, onPhoneAlertTap, PHONE_ALERTS_SUPPORTED, showPhoneAlerts } from './phoneAlerts';
+import type { AppLanguage } from './i18n';
+import { inHinglish } from './translate';
 import { describeAlerts, type StoreNeeds } from './storeAlerts';
 
 /** Several changes at once, such as a bill with many items, become one update */
@@ -13,10 +15,20 @@ interface Options extends StoreNeeds {
   wait: boolean;
   /** When the backup will be overdue. Null when it already is. */
   backupDueAt: number | null;
+  language: AppLanguage;
   onOpen: () => void;
 }
 
-export function usePhoneAlerts({ on, wait, backupDueAt, onOpen, lowStock, pendingBills, backupOverdue }: Options) {
+export function usePhoneAlerts({
+  on,
+  wait,
+  backupDueAt,
+  language,
+  onOpen,
+  lowStock,
+  pendingBills,
+  backupOverdue,
+}: Options) {
   const [opened, setOpened] = useState(0);
   const open = useRef(onOpen);
   useEffect(() => {
@@ -34,11 +46,18 @@ export function usePhoneAlerts({ on, wait, backupDueAt, onOpen, lowStock, pendin
   useEffect(() => {
     if (!PHONE_ALERTS_SUPPORTED || (on && wait)) return;
     const timer = setTimeout(
-      () => (on ? showPhoneAlerts(describeAlerts(JSON.parse(needs)), backupDueAt) : clearPhoneAlerts()),
+      () =>
+        on
+          ? showPhoneAlerts(
+              describeAlerts(JSON.parse(needs)),
+              backupDueAt,
+              language === 'hinglish' ? inHinglish : undefined,
+            )
+          : clearPhoneAlerts(),
       WAIT_MS,
     );
     return () => clearTimeout(timer);
-  }, [on, wait, needs, backupDueAt, opened]);
+  }, [on, wait, needs, backupDueAt, language, opened]);
 
   useEffect(() => {
     if (!on || wait) return;

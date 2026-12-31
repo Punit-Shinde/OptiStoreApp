@@ -486,7 +486,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         <View key={chat.id} style={[styles.card, s.fillElevated]}>
           <View style={styles.row}>
             <TouchableOpacity style={styles.flex} onPress={() => openChat(chat.id)} accessibilityRole="button">
-              <Text style={[styles.optionLabel, chat.id === chatId ? s.textPrimary : s.text]} numberOfLines={2}>
+              <Text asIs style={[styles.optionLabel, chat.id === chatId ? s.textPrimary : s.text]} numberOfLines={2}>
                 {chat.title}
               </Text>
               <Text style={[styles.small, s.textMuted]}>
@@ -642,9 +642,13 @@ export const AssistantChat: React.FC<AssistantProps> = ({
             {!!sentPhoto && (
               <Image source={{ uri: sentPhoto }} style={styles.sentPhoto} accessibilityLabel="Attached photo" />
             )}
-            {!!question && <Text style={[styles.answerText, s.text]}>{question}</Text>}
+            {!!question && (
+              <Text asIs style={[styles.answerText, s.text]}>
+                {question}
+              </Text>
+            )}
           </View>
-          <View style={[styles.card, s.fillElevated]}>
+          <View style={[styles.reply, s.fillSurface, s.line]}>
             <Text style={[styles.answerText, s.text]}>{answer.text}</Text>
             {answer.confirm && (
               <>
@@ -661,27 +665,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 </View>
               </>
             )}
-            <View style={[styles.row, s.mt6]}>
-              <Text style={[styles.small, styles.flex, s.textFaint]}>
-                {answer.source ? `From: ${answer.source}` : ''}
-              </Text>
-              <TouchableOpacity
-                style={[styles.iconBtn, readAloud.reading === i && s.softPrimary]}
-                onPress={() => {
-                  voice.cancel();
-                  voice.clearError();
-                  readAloud.toggle(i, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={readAloud.reading === i ? 'Stop reading' : 'Read aloud'}
-              >
-                <IconifyIcon
-                  name={readAloud.reading === i ? 'lucide:circle-stop' : 'lucide:volume-2'}
-                  size={18}
-                  color={readAloud.reading === i ? colors.primary : colors.textSecondary}
-                />
-              </TouchableOpacity>
-            </View>
+            {!!answer.source && <Text style={[styles.small, s.textFaint, s.mt6]}>From: {answer.source}</Text>}
             {!!answer.actions?.length && (
               <View style={[styles.pills, s.mt10]}>
                 {answer.actions.map((a, n) => (
@@ -696,14 +680,33 @@ export const AssistantChat: React.FC<AssistantProps> = ({
               </View>
             )}
           </View>
+          <TouchableOpacity
+            style={[styles.readBtn, readAloud.reading === i && s.softPrimary]}
+            hitSlop={HIT_SLOP}
+            onPress={() => {
+              voice.cancel();
+              voice.clearError();
+              readAloud.toggle(i, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={readAloud.reading === i ? 'Stop reading' : 'Read aloud'}
+          >
+            <IconifyIcon
+              name={readAloud.reading === i ? 'lucide:circle-stop' : 'lucide:volume-2'}
+              size={18}
+              color={readAloud.reading === i ? colors.primary : colors.textSecondary}
+            />
+          </TouchableOpacity>
         </View>
       ))}
       {writing && (
         <View style={s.gap8}>
           <View style={[styles.question, s.softPrimary]}>
-            <Text style={[styles.answerText, s.text]}>{writing.question}</Text>
+            <Text asIs style={[styles.answerText, s.text]}>
+              {writing.question}
+            </Text>
           </View>
-          <View style={[styles.card, s.fillElevated]}>
+          <View style={[styles.reply, s.fillSurface, s.line]}>
             <Text style={[styles.answerText, writing.text ? s.text : s.textMuted]}>
               {writing.text || 'Thinking... The first reply takes longer.'}
             </Text>
@@ -758,6 +761,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       status={VOICE_STATUS[voiceState]}
       onClose={onClose}
       fullScreen
+      pageBackground
       scrollRef={scrollRef}
       onContentSizeChange={() => {
         if (!listOpen) scrollRef.current?.scrollToEnd({ animated: true });
@@ -867,20 +871,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 accessibilityState={{ expanded: plusOpen }}
               >
                 <IconifyIcon name="lucide:plus" size={20} color={plusOpen ? colors.primary : colors.text} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.slashBtn, menuOpen ? s.softPrimary : s.fillElevated]}
-                onPress={() => {
-                  setLocalMode(false);
-                  setWebMode(false);
-                  setHistory(null);
-                  typeText(menuOpen ? '' : '/');
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Show all options"
-              >
-                <Text style={[styles.slashText, menuOpen ? s.textPrimary : s.text]}>/</Text>
-                <Text style={[styles.small, menuOpen ? s.textPrimary : s.textMuted]}>All options</Text>
               </TouchableOpacity>
               <View style={styles.flex} />
               <TouchableOpacity

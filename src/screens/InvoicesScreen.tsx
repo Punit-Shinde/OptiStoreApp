@@ -219,7 +219,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
         <View style={styles.cardMidRow}>
           <View style={styles.customerCluster}>
             <IconifyIcon name="lucide:user" size={14} color={colors.textSecondary} />
-            <Text style={[styles.customerName, s.text]} numberOfLines={1}>
+            <Text asIs style={[styles.customerName, s.text]} numberOfLines={1}>
               {inv.customerName || 'Walk-in Customer'}
             </Text>
             {!!inv.customerPhone && <Text style={[styles.customerPhone, s.textMuted]}>• {inv.customerPhone}</Text>}
@@ -435,10 +435,10 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
           <View style={styles.modalBody}>
             {/* Store & Tax Header (Point-in-Time Snapshot under CGST Rule 46) */}
             <View style={[styles.receiptStoreBlock, s.lineBottom]}>
-              <Text style={[styles.receiptTradeName, s.text]}>
+              <Text asIs style={[styles.receiptTradeName, s.text]}>
                 {selectedInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
               </Text>
-              <Text style={[styles.receiptMeta, s.textMuted]}>
+              <Text asIs style={[styles.receiptMeta, s.textMuted]}>
                 {selectedInvoice.sellerAddress || businessProfile.address || ''}
               </Text>
               {getBillGstin(selectedInvoice, businessProfile) ? (
@@ -460,7 +460,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
               </View>
               <View style={styles.gridCol}>
                 <Text style={[styles.gridLabel, s.textMuted]}>CUSTOMER</Text>
-                <Text style={[styles.gridVal, s.text]} numberOfLines={1}>
+                <Text asIs style={[styles.gridVal, s.text]} numberOfLines={1}>
                   {selectedInvoice.customerName || 'Walk-in'}
                 </Text>
               </View>
@@ -482,7 +482,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
               {selectedInvoice.items.map((item, idx) => (
                 <View key={idx} style={[styles.tableRow, s.lineBottom]}>
                   <View style={s.flex2}>
-                    <Text style={[styles.tableItemName, s.text]} numberOfLines={2}>
+                    <Text asIs style={[styles.tableItemName, s.text]} numberOfLines={2}>
                       {item.name}
                     </Text>
                     <Text style={[styles.tableItemSku, s.textMuted]}>SKU: {item.sku || 'N/A'}</Text>

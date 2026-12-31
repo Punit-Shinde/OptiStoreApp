@@ -122,7 +122,9 @@ export const AlertsPanel: React.FC<Props> = ({
       {lowStockItems.slice(0, itemsShown).map((p) => (
         <View key={p.id} style={card}>
           <View style={styles.titleRow}>
-            <Text style={[styles.itemTitle, s.text, s.fill]}>{p.name}</Text>
+            <Text asIs style={[styles.itemTitle, s.text, s.fill]}>
+              {p.name}
+            </Text>
             <Text style={[styles.count, p.stockQuantity === 0 ? s.textDanger : s.textWarning]}>
               {p.stockQuantity === 0 ? 'Out of stock' : `${p.stockQuantity} ${p.unit || 'pcs'} left`}
             </Text>

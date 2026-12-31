@@ -71,7 +71,9 @@ export const AttendanceMonth: React.FC<Props> = ({ staff, selectedDate, onSelect
           onChangeText={setStaffId}
         />
       ) : (
-        <Text style={s.chartPoint}>{member.name}</Text>
+        <Text asIs style={s.chartPoint}>
+          {member.name}
+        </Text>
       )}
       <View style={s.calendarGrid}>
         {WEEKDAYS.map((d) => (

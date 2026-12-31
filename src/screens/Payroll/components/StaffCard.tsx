@@ -36,7 +36,9 @@ export function StaffCard({ staffRoster, staffForm, salaryPayments, activeView, 
           <Text style={s.avatarText}>{(member.name || 'S').slice(0, 1).toUpperCase()}</Text>
         </View>
         <View style={[s.fill, s.gap2]}>
-          <Text style={[styles.staffName, s.text]}>{member.name}</Text>
+          <Text asIs style={[styles.staffName, s.text]}>
+            {member.name}
+          </Text>
           <Text style={[styles.staffRole, s.textMuted]}>
             {member.role} • {member.phone}
           </Text>

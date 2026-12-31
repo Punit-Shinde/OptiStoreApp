@@ -35,7 +35,9 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
       <View style={styles.cartRowBody}>
         <View style={styles.cartRowLine}>
           <View style={styles.cartRowInfo}>
-            <Text style={[styles.cartRowName, s.text]}>{item.name}</Text>
+            <Text asIs style={[styles.cartRowName, s.text]}>
+              {item.name}
+            </Text>
             <Text style={[styles.cartRowUnitPrice, s.textMuted]}>
               ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
               {item.isWholesaleApplied ? ' (Wholesale)' : ''}

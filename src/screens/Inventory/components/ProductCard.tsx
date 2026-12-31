@@ -40,7 +40,7 @@ export function ProductCard({
         <ProductPhoto product={product} resolvedImageUri={resolvedImageUri} />
 
         <View style={[s.fill, s.ml10]}>
-          <Text style={[styles.productName, s.text]} numberOfLines={2}>
+          <Text asIs style={[styles.productName, s.text]} numberOfLines={2}>
             {product.name}
           </Text>
           <Text style={[styles.productMeta, s.textMuted]}>

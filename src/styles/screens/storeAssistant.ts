@@ -13,10 +13,13 @@ export const storeAssistantStyles = StyleSheet.create({
   small: { fontSize: 12, lineHeight: 16 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { borderRadius: RADII.notice, padding: 14 },
+  // Each bubble is nearly square at the corner nearest whoever said it
+  reply: { borderWidth: 1, borderRadius: RADII.notice, borderBottomLeftRadius: 4, padding: 14, marginRight: 28 },
   question: {
     alignSelf: 'flex-end',
     maxWidth: '85%',
     borderRadius: RADII.notice,
+    borderBottomRightRadius: 4,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
@@ -40,18 +43,11 @@ export const storeAssistantStyles = StyleSheet.create({
   optionLabel: { fontSize: 14, fontWeight: '600' },
   nameInput: { borderWidth: 1, borderRadius: RADII.notice, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14 },
   iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  // Below the reply's bubble, close to it
+  readBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginTop: -4 },
   footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, gap: 6 },
   inputBox: { borderWidth: 1, borderRadius: RADII.notice, padding: 6 },
   input: { fontSize: 15, paddingHorizontal: 10, paddingVertical: 8 },
-  slashBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    borderRadius: RADII.notice,
-    paddingHorizontal: 14,
-  },
-  slashText: { fontSize: 16, fontWeight: '800' },
   plusMenu: { borderRadius: RADII.notice, paddingVertical: 4 },
   plusOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 14 },
   chip: {

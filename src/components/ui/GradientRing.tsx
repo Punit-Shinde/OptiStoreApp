@@ -4,7 +4,6 @@ import Svg, { Path } from 'react-native-svg';
 import { animated } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
 
-const STROKE = 1.5;
 const PIECES = 60;
 
 const point = (size: number, radius: number, piece: number) => {
@@ -25,14 +24,14 @@ const colorAt = (colors: string[], part: number) => {
 };
 
 /** SVG has no gradient that follows a circle, so it is drawn in short pieces. They overlap a little to hide the joins. */
-const drawRing = (size: number, colors: string[]) => {
-  const radius = (size - STROKE) / 2;
+const drawRing = (size: number, colors: string[], thickness: number) => {
+  const radius = (size - thickness) / 2;
   return Array.from({ length: PIECES }, (_, i) => (
     <Path
       key={i}
       d={`M${point(size, radius, i)}A${radius} ${radius} 0 0 1 ${point(size, radius, i + 1.3)}`}
       stroke={colorAt(colors, i / PIECES)}
-      strokeWidth={STROKE}
+      strokeWidth={thickness}
       fill="none"
     />
   ));
@@ -43,10 +42,11 @@ interface Props {
   size: number;
   /** The first follows the last, so the circle has no seam */
   colors: string[];
+  thickness?: number;
 }
 
 /** A gradient border that keeps circling whatever it is placed in. It stays still when the phone is set to reduce motion. */
-export const GradientRing: React.FC<Props> = ({ size, colors }) => {
+export const GradientRing: React.FC<Props> = ({ size, colors, thickness = 1.5 }) => {
   const { s } = useStyles();
   const turn = useRef(new Animated.Value(0)).current;
 
@@ -74,7 +74,7 @@ export const GradientRing: React.FC<Props> = ({ size, colors }) => {
     };
   }, [turn]);
 
-  const ring = useMemo(() => drawRing(size, colors), [size, colors]);
+  const ring = useMemo(() => drawRing(size, colors, thickness), [size, colors, thickness]);
   return (
     <Animated.View style={[s.ringLine, animated.spin(turn)]}>
       <Svg width={size} height={size}>

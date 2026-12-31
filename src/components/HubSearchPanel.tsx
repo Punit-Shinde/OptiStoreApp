@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
+import { inHinglish } from '../lib/translate';
 import { animated, computed, HIT_SLOP } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import type { AccountPage } from '../screens/account/AccountScreen';
@@ -713,7 +714,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         return item.isPopular ?? true;
       }
 
-      const matchTitle = item.title.toLowerCase().includes(q);
+      const matchTitle = `${item.title} ${inHinglish(item.title)} ${inHinglish(item.desc)}`.toLowerCase().includes(q);
       const matchBreadcrumb = item.breadcrumb.toLowerCase().includes(q);
       const matchDesc = item.desc.toLowerCase().includes(q);
       const matchKeywords = item.keywords.some((kw) => kw.toLowerCase().includes(q));

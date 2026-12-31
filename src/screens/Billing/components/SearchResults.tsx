@@ -58,7 +58,9 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
               )}
             </View>
             <View style={s.fill}>
-              <Text style={[styles.searchItemName, s.text]}>{item.name}</Text>
+              <Text asIs style={[styles.searchItemName, s.text]}>
+                {item.name}
+              </Text>
               <Text style={[styles.searchItemMeta, s.textMuted]}>
                 Stock: {item.stockQuantity} {item.unit || 'pcs'}
               </Text>

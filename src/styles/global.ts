@@ -46,8 +46,8 @@ export const NAV_CLEARANCE = 88;
 export const VOICE_WAVES = 132;
 /** The border around the account picture in the header */
 export const AVATAR_RING = 48;
-/** The menu: its centre (from the right edge), how far out each ring sits, and the size of one item */
-const FAN = { pivot: 14 + CORNER_BUTTON / 2, rings: [112, 206], edge: 46, item: 68 };
+/** The menu, a half circle above its button: how far out each ring sits, and the size of one item. It fits a 320 wide phone. */
+const FAN = { rings: [82, 156], edge: 38, item: 68 };
 
 export interface ThemeColors {
   background: string;
@@ -1038,6 +1038,8 @@ function createStyles(c: ThemeColors) {
     heroBody: { gap: 10, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.divider },
 
     // Home
+    heroStatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    heroDate: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     heroValue: { fontSize: 34, fontWeight: '800', marginVertical: 2, color: c.text },
     quickRow: { flexDirection: 'row', gap: 8 },
     quickButton: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 },
@@ -1057,7 +1059,7 @@ function createStyles(c: ThemeColors) {
     homeLineText: { flex: 1, fontSize: 14, fontWeight: '600', color: c.text },
     homeLineEnd: { alignItems: 'flex-end', gap: 4 },
 
-    // Bottom buttons: search on the left, the assistant in the centre, the menu on the right
+    // Bottom buttons: search on the left, the menu in the centre, the assistant on the right
     cornerLayer: {
       ...StyleSheet.absoluteFill,
       pointerEvents: 'box-none',
@@ -1081,8 +1083,7 @@ function createStyles(c: ThemeColors) {
     },
     assistantButton: {
       position: 'absolute',
-      left: '50%',
-      marginLeft: -CORNER_BUTTON / 2,
+      right: 14,
       width: CORNER_BUTTON,
       height: CORNER_BUTTON,
       borderRadius: CORNER_BUTTON / 2,
@@ -1093,7 +1094,8 @@ function createStyles(c: ThemeColors) {
     },
     menuButton: {
       position: 'absolute',
-      right: 14,
+      left: '50%',
+      marginLeft: -CORNER_BUTTON / 2,
       width: CORNER_BUTTON,
       height: CORNER_BUTTON,
       borderRadius: CORNER_BUTTON / 2,
@@ -1117,7 +1119,7 @@ function createStyles(c: ThemeColors) {
     },
     voiceText: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center', color: c.text },
     voiceHint: { fontSize: 13, color: c.textSecondary },
-    voiceWaves: { position: 'absolute', left: '50%', marginLeft: -VOICE_WAVES / 2, pointerEvents: 'none' },
+    voiceWaves: { position: 'absolute', right: 14 + (CORNER_BUTTON - VOICE_WAVES) / 2, pointerEvents: 'none' },
     fillAssistant: { backgroundColor: c.assistantFill },
     waveLayer: { ...StyleSheet.absoluteFill },
     // No shadow over the dimmed page: it shows up as a dark square
@@ -1128,7 +1130,7 @@ function createStyles(c: ThemeColors) {
     fanDiscInner: { backgroundColor: c.surfaceElevated },
     fanDiscOuter: { backgroundColor: c.surface },
     // An icon with its name below
-    fanItem: { position: 'absolute', right: FAN.pivot - FAN.item / 2, width: FAN.item, height: FAN.item },
+    fanItem: { position: 'absolute', left: '50%', marginLeft: -FAN.item / 2, width: FAN.item, height: FAN.item },
     fanItemTouch: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
     fanIcon: {
       width: 44,
@@ -1221,7 +1223,8 @@ export const computed = {
       width: radius * 2,
       height: radius * 2,
       borderRadius: radius,
-      right: FAN.pivot - radius,
+      left: '50%',
+      marginLeft: -radius,
       bottom: bottom + CORNER_BUTTON / 2 - radius,
     };
   },

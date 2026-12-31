@@ -43,6 +43,8 @@ export interface ModalProps<T = never> {
   tall?: boolean;
   /** Fills the whole screen */
   fullScreen?: boolean;
+  /** The page's own background behind the content, for content that brings its own boxes */
+  pageBackground?: boolean;
   /** Set false when the child manages its own scrolling/flex layout */
   scrollable?: boolean;
   /** For lists that can grow long. The children stay above it. */
@@ -62,6 +64,7 @@ export function Modal<T = never>({
   footer,
   tall = false,
   fullScreen = false,
+  pageBackground = false,
   scrollable = true,
   list,
   scrollRef,
@@ -122,6 +125,7 @@ export function Modal<T = never>({
             s.sheet,
             tall && s.sheetTall,
             fullScreen && s.sheetFull,
+            pageBackground && s.fillCanvas,
             fullScreen && computed.padTop(insets.top),
             computed.padBottom(keyboard.isOpen ? keyboard.covered + 8 : Math.max(insets.bottom, 12)),
             animated.slideUp(slideY),

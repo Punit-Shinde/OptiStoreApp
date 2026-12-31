@@ -51,6 +51,7 @@ export const AppNavigator: React.FC = () => {
     activeTab,
     setActiveTab,
     featureFlags,
+    language,
     t,
   } = useAppStore();
   const { s } = useStyles();
@@ -175,6 +176,7 @@ export const AppNavigator: React.FC = () => {
   // The same alerts in the phone's status bar and on the app icon
   const isSnoozed = !backupHealth.isHealthy && !showBackupAlert;
   usePhoneAlerts({
+    language,
     on: !isLoaded || (isAuthenticated && phoneAlertsOn),
     wait: !isLoaded || needsSetup || guideVisible,
     lowStock: lowStockItems.map((p) => p.name),

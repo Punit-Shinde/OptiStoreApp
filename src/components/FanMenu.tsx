@@ -32,7 +32,14 @@ interface Props {
   locked?: boolean;
 }
 
-/** The three bottom buttons: search on the left, the assistant in the centre, and the menu that opens in two rings on the right. */
+/** From the left edge over the top to the right edge. The outer ring starts higher, so it stays on a narrow screen. */
+const angleOf = (ring: number, place: number, count: number) => {
+  if (count === 1) return 90;
+  const start = ring ? 36 : count === 2 ? 40 : 18;
+  return start + ((180 - 2 * start) * place) / (count - 1);
+};
+
+/** The three bottom buttons: search on the left, the menu that opens in two rings in the centre, and the assistant on the right. */
 export const FanMenu: React.FC<Props> = ({
   items,
   open,
@@ -143,7 +150,7 @@ export const FanMenu: React.FC<Props> = ({
               style={[
                 s.fanItem,
                 computed.fanItem(bottom),
-                animated.fanOut(progress, ring, ringItems.length > 1 ? (90 * i) / (ringItems.length - 1) : 45),
+                animated.fanOut(progress, ring, angleOf(ring, i, ringItems.length)),
               ]}
             >
               <TouchableOpacity

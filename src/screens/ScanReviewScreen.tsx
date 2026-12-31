@@ -427,7 +427,9 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
               return (
                 <View key={index} style={[styles.itemReviewRow, s.lineBottom]}>
                   <View style={s.fill}>
-                    <Text style={[styles.itemName, s.text]}>{item.description}</Text>
+                    <Text asIs style={[styles.itemName, s.text]}>
+                      {item.description}
+                    </Text>
                     <Text style={[styles.itemSub, s.textMuted]}>
                       Qty: {item.qty} • Rate: {formatRupees(item.rate)}
                     </Text>

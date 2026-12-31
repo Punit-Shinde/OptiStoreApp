@@ -39,7 +39,9 @@ export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModa
         }}
       >
         <View style={s.fill}>
-          <Text style={[styles.custModalName, s.text]}>{cust.name}</Text>
+          <Text asIs style={[styles.custModalName, s.text]}>
+            {cust.name}
+          </Text>
           <Text style={[styles.custModalPhone, s.textMuted]}>
             {cust.phone || 'No phone'} • {cust.tier || 'Standard'}
           </Text>

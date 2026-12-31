@@ -49,7 +49,7 @@ export function QuickItems({ bill, productSearch }: QuickItemsProps) {
                   )}
                 </View>
                 <View style={[s.fill, s.ml8]}>
-                  <Text style={[styles.fastMovingItemName, s.text]} numberOfLines={2}>
+                  <Text asIs style={[styles.fastMovingItemName, s.text]} numberOfLines={2}>
                     {item.name}
                   </Text>
                 </View>

@@ -32,10 +32,10 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
         <View style={styles.receiptModalContainer}>
           <View style={styles.receiptHeaderRow}>
             <View style={s.fill}>
-              <Text style={[styles.receiptTradeName, s.text]}>
+              <Text asIs style={[styles.receiptTradeName, s.text]}>
                 {receiptInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
               </Text>
-              <Text style={[styles.receiptMetaText, s.textMuted]}>
+              <Text asIs style={[styles.receiptMetaText, s.textMuted]}>
                 {receiptInvoice.sellerAddress || businessProfile.address || ''}
               </Text>
               {gstin ? <Text style={[styles.receiptMetaText, s.textMuted]}>GSTIN: {gstin}</Text> : null}

@@ -29,7 +29,7 @@ export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
           <IconifyIcon name="lucide:user" size={16} color={selectedCustomer ? colors.primary : colors.textSecondary} />
         </View>
         <View style={s.fill}>
-          <Text style={[styles.customerActiveName, s.text]} numberOfLines={1}>
+          <Text asIs style={[styles.customerActiveName, s.text]} numberOfLines={1}>
             {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
           </Text>
           {selectedCustomer ? (

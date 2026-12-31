@@ -288,7 +288,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           <Text style={[styles.statementAmount, isDebit ? s.textDanger : s.textSuccess]}>
             {isDebit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
           </Text>
-          <Badge label={isDebit ? 'DEBIT' : 'CREDIT'} variant={isDebit ? 'danger' : 'success'} />
+          <Badge label={isDebit ? 'UDHAR' : 'PAID'} variant={isDebit ? 'danger' : 'success'} />
         </View>
       </View>
     );
@@ -311,7 +311,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
             <Text style={s.avatarText}>{(c.name || 'C').slice(0, 1).toUpperCase()}</Text>
           </View>
           <View style={[s.fill, s.mr8]}>
-            <Text style={[styles.name, s.text]}>{c.name}</Text>
+            <Text asIs style={[styles.name, s.text]}>
+              {c.name}
+            </Text>
             <View style={[s.row, s.gap4, s.mt3]}>
               <IconifyIcon name="lucide:phone" size={12} color={colors.textSecondary} />
               <Text style={[styles.meta, s.textMuted]}>{c.phone || 'No phone'}</Text>

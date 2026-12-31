@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Text } from './Text';
+import { useTranslate } from '../../lib/translate';
 import { useStyles } from '../../styles/useStyles';
 
 export interface InputProps extends TextInputProps {
@@ -17,6 +18,7 @@ export interface InputProps extends TextInputProps {
 /** Outlined form field. The label moves onto the border, and an error shows underneath. */
 export const Input: React.FC<InputProps> = ({ label, error, errorKey, helperText, containerStyle, style, ...rest }) => {
   const { s, colors } = useStyles();
+  const tr = useTranslate();
   const inputRef = useRef<any>(null);
 
   useEffect(() => {
@@ -28,13 +30,14 @@ export const Input: React.FC<InputProps> = ({ label, error, errorKey, helperText
       <PaperTextInput
         ref={inputRef}
         mode="outlined"
-        label={label}
+        label={tr(label)}
         error={Boolean(error)}
         textColor={rest.editable === false ? colors.textSecondary : colors.text}
         placeholderTextColor={colors.textTertiary}
         outlineStyle={s.fieldOutline}
-        accessibilityLabel={label}
+        accessibilityLabel={tr(label)}
         {...(rest as any)}
+        placeholder={tr(rest.placeholder)}
         style={[s.fieldInput, style]}
       />
       {error ? (

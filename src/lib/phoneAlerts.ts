@@ -56,7 +56,7 @@ export async function allowPhoneAlerts(): Promise<boolean> {
   return (await n.requestPermissionsAsync()).granted;
 }
 
-async function show(alerts: StoreAlert[], backupDueAt: number | null) {
+async function show(alerts: StoreAlert[], backupDueAt: number | null, tr: (text: string) => string) {
   const n = getApi();
   if (!n) return;
   await createChannels(n);
@@ -78,7 +78,7 @@ async function show(alerts: StoreAlert[], backupDueAt: number | null) {
   if (backupDueAt && !alerts.some((a) => a.id === BACKUP_ALERT.id)) {
     await n.scheduleNotificationAsync({
       identifier: BACKUP_ALERT.id,
-      content: { title: BACKUP_ALERT.title, body: BACKUP_ALERT.body, badge: 1, color: COLOR, sound: true },
+      content: { title: tr(BACKUP_ALERT.title), body: tr(BACKUP_ALERT.body), badge: 1, color: COLOR, sound: true },
       trigger: {
         type: n.SchedulableTriggerInputTypes.DATE,
         date: backupReminderTime(backupDueAt),
@@ -107,8 +107,18 @@ const inTurn = (work: () => Promise<void>) => {
 };
 
 /** Matches the status bar and the app icon to what needs attention now */
-export const showPhoneAlerts = (alerts: StoreAlert[], backupDueAt: number | null) =>
-  inTurn(() => show(alerts, backupDueAt));
+export const showPhoneAlerts = (
+  alerts: StoreAlert[],
+  backupDueAt: number | null,
+  tr: (text: string) => string = (text) => text,
+) =>
+  inTurn(() =>
+    show(
+      alerts.map((a) => ({ ...a, title: tr(a.title), body: tr(a.body) })),
+      backupDueAt,
+      tr,
+    ),
+  );
 
 /** Removes them all: logged out, or switched off */
 export const clearPhoneAlerts = () => inTurn(clear);

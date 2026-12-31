@@ -51,7 +51,7 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
       />
       <Input label="Job" value={role} onChangeText={setRole} placeholder="Example: Helper or Cashier" />
 
-      <Text style={[styles.formLabel, s.text]}>Paid By</Text>
+      <Text style={[styles.formLabel, s.text]}>Paid Per</Text>
       <View style={styles.typeRow}>
         {(['DAILY', 'MONTHLY'] as const).map((t) => (
           <TouchableOpacity

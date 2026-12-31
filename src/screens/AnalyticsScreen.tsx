@@ -629,7 +629,7 @@ export const AnalyticsScreen: React.FC = () => {
                       </View>
                       <View style={s.fill}>
                         <Text style={[styles.dashCardTitle, s.textMuted, s.mb2]}>BEST SELLER</Text>
-                        <Text style={[s.size16, s.weight800, s.text]} numberOfLines={2}>
+                        <Text asIs style={[s.size16, s.weight800, s.text]} numberOfLines={2}>
                           {topProducts[0].name}
                         </Text>
                         <Text style={[s.size12, s.textMuted, s.mt2]}>

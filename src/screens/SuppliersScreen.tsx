@@ -262,7 +262,9 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             <Text style={s.avatarText}>{(supplier.name || 'S').slice(0, 1).toUpperCase()}</Text>
           </View>
           <View style={[s.fill, s.mr8]}>
-            <Text style={[styles.name, s.text]}>{supplier.name}</Text>
+            <Text asIs style={[styles.name, s.text]}>
+              {supplier.name}
+            </Text>
             <Text style={[styles.company, s.textMuted]} numberOfLines={1}>
               {supplier.company} • {supplier.category}
             </Text>

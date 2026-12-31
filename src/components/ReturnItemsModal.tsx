@@ -120,7 +120,9 @@ export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
         return (
           <View key={line.lineId} style={[billingStyles.returnRow, s.lineBottom]}>
             <View style={s.fill}>
-              <Text style={[billingStyles.cartRowName, s.text]}>{line.name}</Text>
+              <Text asIs style={[billingStyles.cartRowName, s.text]}>
+                {line.name}
+              </Text>
               <Text style={s.menuDetail}>
                 Sold {line.sold}
                 {line.returned > 0 ? `, ${line.returned} already returned` : ''}

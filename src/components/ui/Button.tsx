@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, TouchableOpacity, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from './Text';
+import { useTranslate } from '../../lib/translate';
 import { useStyles } from '../../styles/useStyles';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive' | 'ghost';
@@ -34,6 +35,7 @@ export const Button: React.FC<ButtonProps> = ({
   accessibilityLabel,
 }) => {
   const { s, colors } = useStyles();
+  const tr = useTranslate();
   const [saving, setSaving] = useState(false);
   // Two quick taps arrive before the button re-renders, so the lock itself is a ref
   const locked = useRef(false);
@@ -72,7 +74,7 @@ export const Button: React.FC<ButtonProps> = ({
       onPress={handlePress}
       disabled={disabled || busy}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={tr(accessibilityLabel)}
       accessibilityState={{ disabled: disabled || busy, busy }}
       style={[s.button, sizeBox, box, disabled && !busy && s.buttonDisabled, style]}
     >
