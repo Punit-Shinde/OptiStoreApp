@@ -562,7 +562,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         b2bDetails: meta.b2bDetails,
         taxSplit: meta.taxSplit,
         sellerTradeName: tx.seller_trade_name_snapshot || undefined,
-        sellerGstin: tx.seller_gstin_snapshot || undefined,
+        sellerGstin: tx.seller_gstin_snapshot ?? undefined,
         sellerAddress: tx.seller_address_snapshot || undefined,
         sellerPhone: tx.seller_phone_snapshot || undefined,
       };

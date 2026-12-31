@@ -3,6 +3,7 @@ import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Modal } from '../../../components/ui/Modal';
 import { Text } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
+import { getBillGstin, isTaxInvoice } from '../../../lib/taxEngine';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
 
@@ -18,9 +19,15 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
   const { s } = useStyles();
   const { receiptVisible, setReceiptVisible, receiptInvoice, printStatus, handlePrintReceipt, handleShareReceipt } =
     receipt;
+  const taxInvoice = receiptInvoice && isTaxInvoice(receiptInvoice, businessProfile);
+  const gstin = receiptInvoice && getBillGstin(receiptInvoice, businessProfile);
 
   return (
-    <Modal visible={receiptVisible} title="Tax Invoice Generated" onClose={() => setReceiptVisible(false)}>
+    <Modal
+      visible={receiptVisible}
+      title={taxInvoice ? 'Tax Invoice Generated' : 'Bill Generated'}
+      onClose={() => setReceiptVisible(false)}
+    >
       {receiptInvoice && (
         <View style={styles.receiptModalContainer}>
           <View style={styles.receiptHeaderRow}>
@@ -31,9 +38,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
               <Text style={[styles.receiptMetaText, s.textMuted]}>
                 {receiptInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
               </Text>
-              <Text style={[styles.receiptMetaText, s.textMuted]}>
-                GSTIN: {receiptInvoice.sellerGstin || businessProfile.gstin || 'Unregistered'}
-              </Text>
+              {gstin ? <Text style={[styles.receiptMetaText, s.textMuted]}>GSTIN: {gstin}</Text> : null}
             </View>
             <View
               style={[
@@ -70,15 +75,19 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
           <View style={styles.receiptSummaryLine}>
             <Text style={s.textMuted}>
               {receiptInvoice.discount > 0
-                ? `Taxable (after ₹${receiptInvoice.discount.toFixed(2)} discount):`
-                : 'Taxable Amount:'}
+                ? `${taxInvoice ? 'Taxable' : 'Amount'} (after ₹${receiptInvoice.discount.toFixed(2)} discount):`
+                : taxInvoice
+                  ? 'Taxable Amount:'
+                  : 'Amount:'}
             </Text>
             <Text style={s.text}>₹{(receiptInvoice.subtotal - receiptInvoice.discount).toFixed(2)}</Text>
           </View>
-          <View style={styles.receiptSummaryLine}>
-            <Text style={s.textMuted}>GST Total:</Text>
-            <Text style={s.text}>₹{receiptInvoice.tax.toFixed(2)}</Text>
-          </View>
+          {taxInvoice && (
+            <View style={styles.receiptSummaryLine}>
+              <Text style={s.textMuted}>GST Total:</Text>
+              <Text style={s.text}>₹{receiptInvoice.tax.toFixed(2)}</Text>
+            </View>
+          )}
           <View style={styles.receiptSummaryLine}>
             <Text style={[styles.receiptTotalLabel, s.text]}>Net Payable:</Text>
             <Text style={[styles.receiptTotalVal, s.text]}>₹{receiptInvoice.totalAmount.toFixed(2)}</Text>

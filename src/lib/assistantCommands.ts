@@ -3,6 +3,7 @@ import type { AssistantAction, AssistantAnswer } from './storeAssistant';
 import type { Customer, Product, Supplier, useAppStore } from './store';
 import { resolveAtomicBOM } from './bomEngine';
 import { calculateCartTotals } from './cartTotals';
+import { chargesGst, getBillRates } from './taxEngine';
 import { executeBulletproofCheckout } from './checkoutEngine';
 import { generateUUID } from './db';
 import { getContactBalances, recordKhataCredit, recordKhataPayment } from './khataEngine';
@@ -377,15 +378,13 @@ async function buildChange(
       hsn: item.hsnCode || '0000',
       costPrice: Math.round((item.costPrice || unitPrice) * 100),
       sellingPrice: Math.round(unitPrice * 100),
-      cgstRate: item.cgstRate ?? 900,
-      sgstRate: item.sgstRate ?? 900,
-      igstRate: item.igstRate ?? 1800,
+      ...getBillRates(item, businessProfile),
       qty: quantity,
     }));
     const totals = calculateCartTotals(items, 0, isInterState);
     const lines = [
       ...cart.map((c) => `${c.quantity} x ${c.item.name} at ${money(c.unitPrice)}`),
-      `GST: ${rupees(totals.tax)}`,
+      ...(chargesGst(businessProfile) ? [`GST: ${rupees(totals.tax)}`] : []),
       `Total: ${rupees(totals.netPayable)}`,
       `Customer: ${buyer?.name || 'Walk-in'}`,
       `Payment: ${mode === 'KHATA' ? 'Udhar' : mode === 'UPI' ? 'UPI' : 'Cash'}`,

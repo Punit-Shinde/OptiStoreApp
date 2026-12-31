@@ -2,6 +2,7 @@ import { customAlert as Alert } from './customAlert';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { BusinessProfile, Invoice } from './store';
+import { chargesGst, getBillGstin, isTaxInvoice } from './taxEngine';
 import { localDateString } from './utils';
 
 export type PaperWidth = '58mm' | '80mm';
@@ -129,7 +130,7 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
   const currSym = config.rupeeSymbolMode === 'fallback_rs' ? 'Rs.' : '₹';
 
   const sellerName = invoice.sellerTradeName || profile.tradeName || profile.legalName || 'OptiStore Retailing';
-  const sellerGstin = invoice.sellerGstin || profile.gstin || '';
+  const sellerGstin = getBillGstin(invoice, profile);
   const sellerAddress = invoice.sellerAddress || profile.address || '';
   const sellerPhone = invoice.sellerPhone || profile.phone || '';
 
@@ -206,7 +207,7 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
   } else {
     lines.push(padCenter('THANK YOU FOR YOUR VISIT!', width));
     lines.push(...wrapText(profile.returnPolicy ?? DEFAULT_RETURN_POLICY, width).map((line) => padCenter(line, width)));
-    lines.push(padCenter('Computer Generated Tax Invoice', width));
+    lines.push(padCenter(`Computer Generated ${isTaxInvoice(invoice, profile) ? 'Tax Invoice' : 'Bill'}`, width));
   }
 
   // ESC/POS feed lines
@@ -260,13 +261,13 @@ export function generateTestReceipt(profile: BusinessProfile, config: PrinterCon
       },
     ],
     subtotal: 510.5,
-    tax: 26.5,
+    tax: chargesGst(profile) ? 26.5 : 0,
     discount: 0,
-    totalAmount: 537.0,
+    totalAmount: chargesGst(profile) ? 537.0 : 510.5,
     status: 'Paid',
     paymentMethod: 'Cash',
     sellerTradeName: profile.tradeName || 'OptiStore Flagship',
-    sellerGstin: profile.gstin || '27AAAAA0000A1Z5',
+    sellerGstin: profile.gstin || '',
     sellerAddress: profile.address || 'Shop 12, Commercial Complex',
     sellerPhone: profile.phone || '9876543210',
   };

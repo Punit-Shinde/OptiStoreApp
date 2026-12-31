@@ -22,6 +22,7 @@ import { computed } from '../styles/global';
 import { getDatabase, generateUUID } from '../lib/db';
 import { compressAndStoreMedia, getAbsoluteMediaPath } from '../lib/mediaEngine';
 import { promptProductImageOptions } from '../lib/imagePickerHelper';
+import { chargesGst } from '../lib/taxEngine';
 import { parseAmount } from '../lib/utils';
 import { useStyles } from '../styles/useStyles';
 import { accountingStyles as styles } from '../styles/screens/accounting';
@@ -223,7 +224,10 @@ export const AccountingScreen: React.FC = () => {
 
   // Derived GST Metrics
   const totalOutputGstPaise = gstSummary.reduce((sum, h) => sum + h.tax_total, 0);
-  const netGstLiabilityPaise = totalOutputGstPaise - itcPaise;
+  // GST paid on purchases can only be claimed by a store with a GSTIN
+  const hasGst = chargesGst(businessProfile);
+  const claimablePaise = hasGst ? itcPaise : 0;
+  const netGstLiabilityPaise = totalOutputGstPaise - claimablePaise;
 
   const formatRupees = (paise: number) =>
     `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -261,7 +265,7 @@ export const AccountingScreen: React.FC = () => {
               ['SGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.sgst_total, 0))],
               ['IGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.igst_total, 0))],
               ['Total output tax', formatRupees(totalOutputGstPaise)],
-              ['Input tax credit', formatRupees(itcPaise)],
+              ['Input tax credit', formatRupees(claimablePaise)],
               [
                 netGstLiabilityPaise >= 0 ? 'Net GST to pay' : 'Credit carried forward',
                 formatRupees(Math.abs(netGstLiabilityPaise)),
@@ -369,7 +373,7 @@ export const AccountingScreen: React.FC = () => {
       ? Math.min(100 - cogsShare, Math.max(0, Math.round((totalOperatingExpensesPaise / grossRevenuePaise) * 100)))
       : 0;
   const profitShare = Math.max(0, 100 - cogsShare - expShare);
-  const gstCompareMax = Math.max(1, totalOutputGstPaise, itcPaise);
+  const gstCompareMax = Math.max(1, totalOutputGstPaise, claimablePaise);
 
   return (
     <ScrollView
@@ -545,7 +549,11 @@ export const AccountingScreen: React.FC = () => {
               <View style={styles.sectionHeader}>
                 <View style={s.fill}>
                   <Text style={[styles.sectionTitle, s.text]}>GST Summary</Text>
-                  <Text style={[styles.sectionSub, s.textMuted]}>Output GST compared with purchase input credit</Text>
+                  <Text style={[styles.sectionSub, s.textMuted]}>
+                    {hasGst
+                      ? 'Output GST compared with purchase input credit'
+                      : 'Your store has no GSTIN, so new bills charge no GST and GST you paid cannot be claimed.'}
+                  </Text>
                 </View>
                 <Button title="HSN Breakdown" variant="outline" size="sm" onPress={() => setGstModalVisible(true)} />
               </View>
@@ -570,14 +578,14 @@ export const AccountingScreen: React.FC = () => {
                 <View style={s.gap4}>
                   <View style={s.metricRowClean}>
                     <Text style={s.metricRowLabel}>Less: Input Credit (ITC)</Text>
-                    <Text style={[s.metricRowVal, s.textSuccess]}>-{formatRupees(itcPaise)}</Text>
+                    <Text style={[s.metricRowVal, s.textSuccess]}>-{formatRupees(claimablePaise)}</Text>
                   </View>
                   <View style={s.progressTrack}>
                     <View
                       style={[
                         s.progressFill,
                         s.fillSuccess,
-                        computed.widthPercent(Math.round((itcPaise / gstCompareMax) * 100)),
+                        computed.widthPercent(Math.round((claimablePaise / gstCompareMax) * 100)),
                       ]}
                     />
                   </View>

@@ -4,6 +4,7 @@ import { markBillPrinted } from '../../../lib/counterData';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { generateReceiptText, executePrintOrSpool } from '../../../lib/printerEngine';
 import { type Invoice, useAppStore } from '../../../lib/store';
+import { isTaxInvoice } from '../../../lib/taxEngine';
 
 /** The finished bill, with print and share */
 export function useReceipt() {
@@ -31,7 +32,7 @@ export function useReceipt() {
     if (!receiptInvoice) return;
     try {
       const summaryText =
-        `TAX INVOICE: ${receiptInvoice.invoiceNumber}\n` +
+        `${isTaxInvoice(receiptInvoice, businessProfile) ? 'TAX INVOICE' : 'BILL'}: ${receiptInvoice.invoiceNumber}\n` +
         `Store: ${businessProfile.tradeName}${businessProfile.gstin ? ` (GSTIN: ${businessProfile.gstin})` : ''}\n` +
         `Customer: ${receiptInvoice.customerName}\n` +
         `Date: ${receiptInvoice.date}\n` +

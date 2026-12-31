@@ -17,17 +17,19 @@ interface CheckoutFooterProps {
 export function CheckoutFooter({ bill, checkout }: CheckoutFooterProps) {
   const { t } = useAppStore();
   const { s } = useStyles();
-  const { taxableAmount, taxSplit, totalItemsCount, totalAmount } = bill;
+  const { taxableAmount, taxSplit, hasGst, totalItemsCount, totalAmount } = bill;
   const { handleOpenTenderSheet } = checkout;
 
   return (
     <Card>
       {/* Top Row: Taxable & GST Split */}
-      <View style={styles.footerTopRow}>
-        <Text style={[styles.footerTaxText, s.textMuted]}>Taxable: ₹{taxableAmount.toFixed(2)}</Text>
-        <Text style={[styles.footerDividerText, s.textFaint]}>|</Text>
-        <Text style={[styles.footerTaxText, s.textMuted]}>GST: ₹{taxSplit.totalTax.toFixed(2)}</Text>
-      </View>
+      {hasGst && (
+        <View style={styles.footerTopRow}>
+          <Text style={[styles.footerTaxText, s.textMuted]}>Taxable: ₹{taxableAmount.toFixed(2)}</Text>
+          <Text style={[styles.footerDividerText, s.textFaint]}>|</Text>
+          <Text style={[styles.footerTaxText, s.textMuted]}>GST: ₹{taxSplit.totalTax.toFixed(2)}</Text>
+        </View>
+      )}
 
       {/* Bottom Row: Net Payable & Primary Charge CTA */}
       <View style={styles.footerBottomRow}>

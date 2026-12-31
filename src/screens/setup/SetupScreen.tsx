@@ -96,7 +96,7 @@ export const SetupScreen: React.FC = () => {
     if (!type) return setStep(0);
     const gstin = details.gstin.trim().toUpperCase();
     if (gstin && !getGstinState(gstin)) {
-      return fail('gstin', 'This is not a valid GSTIN. It has 15 letters and numbers.');
+      return fail('gstin', 'This GSTIN is not valid. Correct it, or leave it empty.');
     }
     if (!details.stateCode) return fail('stateCode', 'Choose your state. It decides which GST you charge.');
     try {
@@ -188,9 +188,14 @@ export const SetupScreen: React.FC = () => {
               error={stateField.error}
               helperText="Decides which GST your bills charge"
             />
-            <Input label="Phone Number" value={details.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
             <Input
-              label="GSTIN"
+              label="Phone Number (optional)"
+              value={details.phone}
+              onChangeText={set('phone')}
+              keyboardType="phone-pad"
+            />
+            <Input
+              label="GSTIN (optional)"
               value={details.gstin}
               {...field('gstin', (value) => {
                 set('gstin')(value);
@@ -199,9 +204,10 @@ export const SetupScreen: React.FC = () => {
               })}
               autoCapitalize="characters"
               placeholder="27AAAAA0000A1Z5"
+              helperText="No GST number? Leave this empty and your bills will not charge GST."
             />
             <Input
-              label="UPI ID"
+              label="UPI ID (optional)"
               value={details.upiId}
               onChangeText={set('upiId')}
               autoCapitalize="none"

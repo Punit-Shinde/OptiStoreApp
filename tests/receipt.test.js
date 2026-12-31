@@ -40,3 +40,17 @@ for (const [paper, columnWidth] of [
     });
   }
 }
+
+test('a store without a GSTIN prints a plain bill', () => {
+  const print = (bill, profile) =>
+    generateReceiptText({ ...BILL, ...bill }, { tradeName: 'T', ...profile }, DEFAULT_PRINTER_CONFIG);
+  const plain = print({ tax: 0, sellerGstin: '' }, {});
+  assert.ok(plain.includes('Computer Generated Bill'));
+  assert.ok(!/TAX|GSTIN/i.test(plain));
+  // Registering later does not change a bill that was made before
+  const gstin = '27AAAAA0000A1Z5';
+  assert.ok(!print({ tax: 0, sellerGstin: '' }, { gstin }).includes(gstin));
+  assert.ok(print({ tax: 0, sellerGstin: gstin }, { gstin }).includes('Computer Generated Tax Invoice'));
+  // A bill that did charge GST still says so
+  assert.ok(print({ tax: 1, sellerGstin: '' }, {}).includes('Computer Generated Tax Invoice'));
+});

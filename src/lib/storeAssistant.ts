@@ -3,6 +3,7 @@ import { getContactBalances } from './khataEngine';
 import { checkBackupHealth } from './watchdog';
 import { rupees } from './shareSummary';
 import { localDateString } from './utils';
+import { chargesGst } from './taxEngine';
 import { getDrawerCash } from './drawer';
 import { SALARY_MONTH_SQL, salaryMonthValues } from './staffData';
 import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
@@ -418,11 +419,19 @@ export async function answerQuestion(
       range,
     );
     if (/\b(gst|tax)\b/.test(q)) {
-      const net = (totals?.tax || 0) - (totals?.input || 0);
+      const saved = await db.getFirstAsync<{ value: string }>(
+        "SELECT value FROM app_config WHERE key = 'business_profile'",
+      );
+      // GST paid on purchases can only be claimed by a store with a GSTIN
+      const hasGst = !saved?.value || chargesGst(JSON.parse(saved.value));
+      const net = (totals?.tax || 0) - (hasGst ? totals?.input || 0 : 0);
       return {
         text:
           `GST ${period.label}:\n• On sales: ${rupees(totals?.tax || 0)}\n• Paid on purchases: ${rupees(totals?.input || 0)}\n` +
-          `• ${net >= 0 ? 'To pay' : 'Carried forward'}: ${rupees(Math.abs(net))}\n\nCheck with your CA before filing.`,
+          `• ${net >= 0 ? 'To pay' : 'Carried forward'}: ${rupees(Math.abs(net))}\n\n` +
+          (hasGst
+            ? 'Check with your CA before filing.'
+            : 'Your store has no GSTIN, so new bills charge no GST and GST you paid cannot be claimed.'),
         source: 'bills and purchases',
         actions,
       };

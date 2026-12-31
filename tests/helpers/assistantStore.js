@@ -93,7 +93,7 @@ function createShop() {
       },
     ],
     featureFlags: { enableCashRegister: true },
-    businessProfile: { stateCode: '27', defaultGstRate: 18 },
+    businessProfile: { stateCode: '27', gstin: '27AAAAA0000A1Z5', defaultGstRate: 18 },
     businessConfig: { deductRawMaterialsOnSale: false },
   };
   for (const name of STORE_ACTIONS) {

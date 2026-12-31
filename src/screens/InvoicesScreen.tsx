@@ -13,6 +13,7 @@ import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { HIT_SLOP } from '../styles/global';
 import { sendInvoiceWhatsApp } from '../lib/messaging';
+import { getBillGstin, isTaxInvoice } from '../lib/taxEngine';
 import { localDateString } from '../lib/utils';
 import { generateReceiptText, executePrintOrSpool } from '../lib/printerEngine';
 import { useStyles } from '../styles/useStyles';
@@ -101,6 +102,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
     }
   };
 
+  const selectedIsTaxInvoice = !!selectedInvoice && isTaxInvoice(selectedInvoice, businessProfile);
+
   // Handle Share Plain Text Receipt
   const handleShareText = async (inv: Invoice) => {
     try {
@@ -109,7 +112,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
         .join('\n');
 
       const message =
-        `TAX INVOICE: #${inv.invoiceNumber}\n` +
+        `${isTaxInvoice(inv, businessProfile) ? 'TAX INVOICE' : 'BILL'}: #${inv.invoiceNumber}\n` +
         `Date: ${inv.date}\n` +
         `Customer: ${inv.customerName || 'Walk-in'}\n` +
         `------------------------\n` +
@@ -117,7 +120,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
         `------------------------\n` +
         `Subtotal: ₹${inv.subtotal.toFixed(2)}\n` +
         (inv.discount > 0 ? `Discount: -₹${inv.discount.toFixed(2)}\n` : '') +
-        `Tax: ₹${inv.tax.toFixed(2)}\n` +
+        (isTaxInvoice(inv, businessProfile) ? `Tax: ₹${inv.tax.toFixed(2)}\n` : '') +
         `TOTAL: ₹${inv.totalAmount.toFixed(2)} (${inv.paymentMethod})\n` +
         (inv.refundedAmount ? `Refunded: ₹${inv.refundedAmount.toFixed(2)}\n` : '') +
         `Status: ${inv.status.toUpperCase()}\n\n` +
@@ -162,6 +165,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
         price: i.price,
       })),
       upiId: businessProfile.upiId,
+      isTaxInvoice: isTaxInvoice(inv, businessProfile),
     });
   };
 
@@ -424,7 +428,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
       {/* 4. Tax Invoice Details & Action Inspector Modal */}
       <Modal
         visible={isReceiptModalOpen && !!selectedInvoice}
-        title={`Tax Invoice #${selectedInvoice?.invoiceNumber || ''}`}
+        title={`${selectedIsTaxInvoice ? 'Tax Invoice' : 'Bill'} #${selectedInvoice?.invoiceNumber || ''}`}
         onClose={() => {
           setIsReceiptModalOpen(false);
           setSelectedInvoice(null);
@@ -440,9 +444,9 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
               <Text style={[styles.receiptMeta, s.textMuted]}>
                 {selectedInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
               </Text>
-              {selectedInvoice.sellerGstin || businessProfile.gstin ? (
+              {getBillGstin(selectedInvoice, businessProfile) ? (
                 <Text style={[styles.receiptGstText, s.textPrimary]}>
-                  GSTIN: {selectedInvoice.sellerGstin || businessProfile.gstin}
+                  GSTIN: {getBillGstin(selectedInvoice, businessProfile)}
                 </Text>
               ) : null}
             </View>
@@ -511,10 +515,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                 </View>
               )}
 
-              <View style={styles.breakdownRow}>
-                <Text style={[styles.breakdownLabel, s.textMuted]}>GST / Tax</Text>
-                <Text style={[styles.breakdownVal, s.text]}>₹{selectedInvoice.tax.toFixed(2)}</Text>
-              </View>
+              {selectedIsTaxInvoice && (
+                <View style={styles.breakdownRow}>
+                  <Text style={[styles.breakdownLabel, s.textMuted]}>GST / Tax</Text>
+                  <Text style={[styles.breakdownVal, s.text]}>₹{selectedInvoice.tax.toFixed(2)}</Text>
+                </View>
+              )}
 
               <View style={[styles.grandTotalRow, s.lineTop]}>
                 <Text style={[styles.grandTotalLabel, s.text]}>GRAND TOTAL</Text>

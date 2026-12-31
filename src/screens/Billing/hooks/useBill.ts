@@ -5,7 +5,7 @@ import { calculateCartTotals } from '../../../lib/cartTotals';
 import { type CheckoutLineItem } from '../../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { resolveItemPrice } from '../../../lib/pricingEngine';
-import { cleanStateCode } from '../../../lib/taxEngine';
+import { chargesGst, cleanStateCode, getBillRates } from '../../../lib/taxEngine';
 import { parseAmount } from '../../../lib/utils';
 import { type InvoiceItem, type Customer, type SalesChannel, type Product, useAppStore } from '../../../lib/store';
 
@@ -183,9 +183,7 @@ export function useBill() {
       hsn: prod?.hsnCode || '0000',
       costPrice: Math.round((prod?.costPrice || c.price || 0) * 100),
       sellingPrice: Math.round((c.price || 0) * 100),
-      cgstRate: prod?.cgstRate ?? 900,
-      sgstRate: prod?.sgstRate ?? 900,
-      igstRate: prod?.igstRate ?? 1800,
+      ...getBillRates(prod, businessProfile),
       qty: c.quantity,
     };
   });
@@ -233,6 +231,7 @@ export function useBill() {
     discountPaise,
     taxableAmount,
     taxSplit,
+    hasGst: chargesGst(businessProfile),
     totalAmount,
     totalPaise,
   };

@@ -90,6 +90,7 @@ export const StoreDetailsPage: React.FC = () => {
         })}
         autoCapitalize="characters"
         placeholder="27AAAAA0000A1Z5"
+        helperText="Without a GSTIN, your bills do not charge GST."
       />
       <Input
         label="UPI ID"

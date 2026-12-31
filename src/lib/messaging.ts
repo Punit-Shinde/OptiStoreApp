@@ -120,7 +120,7 @@ export async function sendReorderRequest(params: {
 }
 
 /**
- * Sends a digital tax invoice receipt via WhatsApp or native SMS
+ * Sends the bill via WhatsApp or native SMS
  */
 export async function sendInvoiceWhatsApp(params: {
   customerName: string;
@@ -132,6 +132,7 @@ export async function sendInvoiceWhatsApp(params: {
   paymentMethod: string;
   items: { name: string; quantity: number; price: number }[];
   upiId?: string;
+  isTaxInvoice: boolean;
 }): Promise<boolean> {
   const { customerName, phone, invoiceNumber, date, totalAmount, tradeName, paymentMethod, items, upiId } = params;
 
@@ -159,7 +160,7 @@ export async function sendInvoiceWhatsApp(params: {
   const moreItemsText = items.length > 8 ? `\n...and ${items.length - 8} more items` : '';
 
   const messageText =
-    `🧾 *Tax Invoice - ${tradeName}*\n\n` +
+    `🧾 *${params.isTaxInvoice ? 'Tax Invoice' : 'Bill'} - ${tradeName}*\n\n` +
     `Dear ${customerName},\n` +
     `Thank you for your purchase! Here is your invoice summary:\n\n` +
     `*Invoice No:* #${invoiceNumber}\n` +

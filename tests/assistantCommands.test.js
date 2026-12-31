@@ -99,3 +99,14 @@ test('Store Assistant commands and questions', async (t) => {
     });
   }
 });
+
+test('a store without a GSTIN makes bills without GST', async () => {
+  const { ask, store, db } = createShop();
+  store.businessProfile.gstin = '';
+  const { text, confirm } = await ask('sell 2 3D TOP cash');
+  assert.match(text, /Total: ₹720\.00/);
+  assert.doesNotMatch(text, /GST/);
+  await confirm.run();
+  const bill = db.raw.prepare("SELECT tax_amount, net_payable FROM transactions WHERE transaction_type = 'SALE'").get();
+  assert.deepEqual({ ...bill }, { tax_amount: 0, net_payable: 72000 });
+});

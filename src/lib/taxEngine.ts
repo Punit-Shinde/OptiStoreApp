@@ -52,6 +52,30 @@ export function getGstinState(gstin: string): string {
   return INDIAN_STATES.some((state) => state.code === code) ? code : '';
 }
 
+/** Only a store with a GSTIN may charge GST */
+export const chargesGst = (profile: { gstin?: string }): boolean => Boolean(profile.gstin?.trim());
+
+/** The GST rates to bill a product at, in basis points */
+export function getBillRates(
+  product: { cgstRate?: number; sgstRate?: number; igstRate?: number } | undefined,
+  profile: { gstin?: string },
+) {
+  if (!chargesGst(profile)) return { cgstRate: 0, sgstRate: 0, igstRate: 0 };
+  return {
+    cgstRate: product?.cgstRate ?? 900,
+    sgstRate: product?.sgstRate ?? 900,
+    igstRate: product?.igstRate ?? 1800,
+  };
+}
+
+/** The store's GSTIN on the day of the bill. Only very old bills did not save it. */
+export const getBillGstin = (bill: { sellerGstin?: string }, profile: { gstin?: string }): string =>
+  bill.sellerGstin ?? profile.gstin ?? '';
+
+/** A bill without GST from a store without a GSTIN must not be called a tax invoice */
+export const isTaxInvoice = (bill: { sellerGstin?: string; tax: number }, profile: { gstin?: string }): boolean =>
+  bill.tax > 0 || Boolean(getBillGstin(bill, profile));
+
 /** "7" and " 07" are both Delhi */
 export const cleanStateCode = (code: string): string => (code.trim() ? code.trim().padStart(2, '0') : '');
 

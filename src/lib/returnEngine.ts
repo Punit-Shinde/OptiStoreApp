@@ -150,7 +150,7 @@ export async function saveReturn(
         paidBy('UPI'),
         paidBy('KHATA'),
         bill.seller_trade_name_snapshot || null,
-        bill.seller_gstin_snapshot || null,
+        bill.seller_gstin_snapshot ?? null,
         bill.seller_address_snapshot || null,
         bill.seller_phone_snapshot || null,
         time,
