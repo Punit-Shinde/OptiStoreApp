@@ -52,15 +52,12 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
       if (deductFromTill && featureFlags.enableCashRegister) {
         activeShiftId = await getOpenShiftId();
         if (!activeShiftId) {
-          Alert.alert(
-            'Active Cash Shift Required',
-            'You cannot pay a cash advance from the drawer without an open register shift. Open a cash shift with float or uncheck till deduction.',
-          );
+          Alert.alert('Cash Drawer Not Open', 'Open the cash drawer first, or turn off "Pay it from the cash drawer".');
           return;
         }
       }
 
-      const payoutTag = deductFromTill ? '[Cash Till Payout]' : '[Bank Transfer]';
+      const payoutTag = deductFromTill ? '[Cash]' : '[Bank]';
       await recordSalaryPayment({
         staffId: selectedStaff.id,
         amountPaise: Math.round(advanceRupees * 100),
@@ -75,13 +72,13 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
       setAdvanceReason('');
       await loadStaffData();
       Alert.alert(
-        'Advance Recorded',
+        'Advance Saved',
         `₹${advanceRupees.toFixed(2)} advance paid to ${selectedStaff.name}.${
-          deductFromTill ? ' (Deducted from drawer till cash)' : ' (Logged via Bank Transfer)'
+          deductFromTill ? ' (Taken from the cash drawer)' : ' (Paid by bank)'
         }`,
       );
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to disburse advance.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save the advance.');
     }
   };
 
@@ -108,19 +105,16 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
       if (settlePaymentMode === 'CASH' && featureFlags.enableCashRegister) {
         activeShiftId = await getOpenShiftId();
         if (!activeShiftId) {
-          Alert.alert(
-            'Active Cash Shift Required',
-            'Cannot disburse cash settlement without an open cash register shift. Please open a shift first or choose Bank/UPI.',
-          );
+          Alert.alert('Cash Drawer Not Open', 'Open the cash drawer before you pay in cash, or choose Bank or UPI.');
           return;
         }
       }
 
-      const payoutTag = settlePaymentMode === 'CASH' ? '[Cash Till Payout]' : `[${settlePaymentMode}]`;
+      const payoutTag = settlePaymentMode === 'CASH' ? '[Cash]' : `[${settlePaymentMode}]`;
       await recordSalaryPayment({
         staffId: selectedStaff.id,
         amountPaise: Math.round(settleRupees * 100),
-        notes: `Salary Settlement for ${selectedStaff.name} - ${monthName} ${payoutTag}`,
+        notes: `Salary paid to ${selectedStaff.name} - ${monthName} ${payoutTag}`,
         mode: settlePaymentMode,
         month,
         shiftId: activeShiftId,
@@ -129,12 +123,9 @@ export function useSalaryPayments(staffRoster: StaffRoster) {
       setSettleModalVisible(false);
       setSettleAmountInput('');
       await loadStaffData();
-      Alert.alert(
-        'Salary Settled ✅',
-        `₹${settleRupees.toFixed(2)} wage settlement disbursed to ${selectedStaff.name} for ${monthName}.`,
-      );
+      Alert.alert('Salary Paid', `₹${settleRupees.toFixed(2)} paid to ${selectedStaff.name} for ${monthName}.`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to settle salary.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save the salary payment.');
     }
   };
 

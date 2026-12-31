@@ -80,7 +80,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
             '. Your chats will stay on this device.' +
             (isLast ? ' The Store Assistant stays locked until you download a model again.' : '')
         : size(m.bytes) +
-            ' from Hugging Face. Wi-Fi recommended. Keep the app open. This will become your active model.' +
+            ' from Hugging Face. Use Wi-Fi. Keep the app open. The app will then use this model.' +
             warning,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -98,7 +98,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
     <Modal visible title="Local AI models" onClose={close}>
       <View style={styles.stack}>
         <Text style={s.textMuted}>
-          Understands questions about your store in your own words, without internet. Figures come from your records.
+          Understands questions about your store in your own words, without internet. Numbers come from your records.
           Nothing is changed or deleted until you confirm.
         </Text>
         {data && (
@@ -122,9 +122,9 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
                       {active ? ' (active)' : ''}
                     </Text>
                     <Text style={s.textMuted}>
-                      {size(m.bytes)} / {m.ram} GB RAM suggested
+                      {size(m.bytes)} / {m.ram} GB memory needed
                     </Text>
-                    {recommended === m && ram >= m.ram && <Text style={s.textPrimary}>Recommended for this phone</Text>}
+                    {recommended === m && ram >= m.ram && <Text style={s.textPrimary}>Best for this phone</Text>}
                     {isThis && (
                       <Text accessibilityLiveRegion="polite" style={s.textPrimary}>
                         {download.status}
@@ -167,9 +167,9 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
                 );
               })}
             <View style={styles.row}>
-              <Text style={s.text}>Prefer GPU with CPU fallback</Text>
+              <Text style={s.text}>Use the faster chip (GPU) when it works</Text>
               <Switch
-                accessibilityLabel="Prefer GPU"
+                accessibilityLabel="Use the faster chip (GPU)"
                 disabled={isUpdating}
                 value={!data.cpu}
                 onValueChange={(gpu) => run(() => setCpu(!gpu))}

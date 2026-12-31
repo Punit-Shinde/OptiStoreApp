@@ -47,7 +47,7 @@ interface ExpenseRow {
   created_at: number;
 }
 
-const EXPENSE_CATEGORIES = ['Rent', 'Utilities', 'Wages', 'Tea/Pooja', 'Maintenance', 'Miscellaneous'] as const;
+const EXPENSE_CATEGORIES = ['Rent', 'Electricity & Water', 'Wages', 'Tea & Pooja', 'Repairs', 'Other'] as const;
 
 export const AccountingScreen: React.FC = () => {
   const { featureFlags, businessProfile, colors, t } = useAppStore();
@@ -77,8 +77,8 @@ export const AccountingScreen: React.FC = () => {
   const [expTitle, setExpTitle] = useState('');
   const [expAmount, setExpAmount] = useState('');
   const [expCategory, setExpCategory] = useState<
-    'Rent' | 'Utilities' | 'Wages' | 'Tea/Pooja' | 'Maintenance' | 'Miscellaneous'
-  >('Utilities');
+    'Rent' | 'Electricity & Water' | 'Wages' | 'Tea & Pooja' | 'Repairs' | 'Other'
+  >('Electricity & Water');
   const [expPaymentMode, setExpPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('CASH');
   const [expReceiptUri, setExpReceiptUri] = useState<string | null>(null);
   const [isSavingExpense, setIsSavingExpense] = useState(false);
@@ -242,20 +242,20 @@ export const AccountingScreen: React.FC = () => {
     }[selectedPeriod];
     shareText(
       buildSummary({
-        title: 'Accounts Summary',
+        title: 'Accounts',
         tradeName: businessProfile.tradeName,
         gstin: businessProfile.gstin,
         period,
         sections: [
           {
-            heading: 'Profit & Loss',
+            heading: 'Profit and loss',
             rows: [
-              ['Sales (excl. GST)', formatRupees(grossRevenuePaise)],
-              ['Purchase cost', formatRupees(cogsPaise)],
-              ['Gross profit', formatRupees(grossProfitPaise)],
-              ['Operating expenses', formatRupees(generalExpensesPaise)],
-              ['Staff wages', formatRupees(salaryExpensesPaise)],
-              [`Net profit (${netMargin}%)`, formatRupees(netProfitPaise)],
+              ['Sales (without GST)', formatRupees(grossRevenuePaise)],
+              ['Cost of items sold', formatRupees(cogsPaise)],
+              ['Profit before expenses', formatRupees(grossProfitPaise)],
+              ['Expenses', formatRupees(generalExpensesPaise)],
+              ['Staff pay', formatRupees(salaryExpensesPaise)],
+              [`Final profit (${netMargin}%)`, formatRupees(netProfitPaise)],
             ],
           },
           {
@@ -264,10 +264,10 @@ export const AccountingScreen: React.FC = () => {
               ['CGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.cgst_total, 0))],
               ['SGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.sgst_total, 0))],
               ['IGST on sales', formatRupees(gstSummary.reduce((sum, h) => sum + h.igst_total, 0))],
-              ['Total output tax', formatRupees(totalOutputGstPaise)],
-              ['Input tax credit', formatRupees(claimablePaise)],
+              ['Total GST on sales', formatRupees(totalOutputGstPaise)],
+              ['GST paid on purchases', formatRupees(claimablePaise)],
               [
-                netGstLiabilityPaise >= 0 ? 'Net GST to pay' : 'Credit carried forward',
+                netGstLiabilityPaise >= 0 ? 'GST to pay' : 'Extra GST paid, use it next time',
                 formatRupees(Math.abs(netGstLiabilityPaise)),
               ],
             ],
@@ -275,7 +275,7 @@ export const AccountingScreen: React.FC = () => {
           ...(gstSummary.length
             ? [
                 {
-                  heading: 'HSN-wise sales',
+                  heading: 'Sales by HSN',
                   rows: gstSummary.map((h): [string, string] => [
                     `HSN ${h.hsn_code}`,
                     `${formatRupees(h.taxable_amount)} + tax ${formatRupees(h.tax_total)}`,
@@ -312,10 +312,7 @@ export const AccountingScreen: React.FC = () => {
           "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
         );
         if (!activeShift) {
-          Alert.alert(
-            'No Cash Drawer Open',
-            'You cannot disburse a physical cash expense without an open cash register shift. Please open a shift with float first or select Bank/UPI.',
-          );
+          Alert.alert('Cash Drawer Not Open', 'Open the cash drawer before you pay in cash, or choose Bank or UPI.');
           return;
         }
         activeShiftId = activeShift.id;
@@ -331,7 +328,7 @@ export const AccountingScreen: React.FC = () => {
 
       const ledgerId = generateUUID();
       const title = expTitle.trim() || expCategory;
-      const payoutTag = expPaymentMode === 'CASH' ? '[Cash Till Payout]' : `[${expPaymentMode}]`;
+      const payoutTag = expPaymentMode === 'CASH' ? '[Cash]' : `[${expPaymentMode}]`;
       const finalNotes = `${expCategory}: ${title} ${payoutTag}`;
 
       await db.withTransactionAsync(async () => {
@@ -358,9 +355,9 @@ export const AccountingScreen: React.FC = () => {
       setExpAmount('');
       setExpReceiptUri(null);
       await loadFinancialData();
-      Alert.alert('Expense Recorded', `₹${amt.toFixed(2)} logged under ${expCategory}.`);
+      Alert.alert('Expense Saved', `₹${amt.toFixed(2)} saved under ${expCategory}.`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to save expense');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save the expense.');
     } finally {
       setIsSavingExpense(false);
     }
@@ -400,8 +397,8 @@ export const AccountingScreen: React.FC = () => {
 
         <Tabs
           options={[
-            { value: 'pnl', label: 'P&L Overview', icon: 'lucide:trending-up' },
-            { value: 'gst', label: 'GST & Tax', icon: 'lucide:receipt' },
+            { value: 'pnl', label: 'Profit', icon: 'lucide:trending-up' },
+            { value: 'gst', label: 'GST', icon: 'lucide:receipt' },
             {
               value: 'expenses',
               label: 'Expenses',
@@ -425,21 +422,21 @@ export const AccountingScreen: React.FC = () => {
             {/* 2. P&L EXECUTIVE SUMMARY - Icon-anchored + Visual Margin Bar */}
             <Card style={[styles.summaryCard, s.fillCard]}>
               <View style={styles.cardHeaderRow}>
-                <Text style={[styles.cardHeaderTitle, s.textMuted]}>PROFIT &amp; LOSS STATEMENT</Text>
+                <Text style={[styles.cardHeaderTitle, s.textMuted]}>PROFIT AND LOSS</Text>
                 <Badge
                   label={
                     selectedPeriod === 'today'
                       ? 'Today'
                       : selectedPeriod === 'mtd'
-                        ? 'Month-to-Date'
+                        ? 'This month'
                         : selectedPeriod === 'ytd'
-                          ? 'Year-to-Date'
-                          : 'Lifetime'
+                          ? 'This year'
+                          : 'All time'
                   }
                   variant="neutral"
                 />
               </View>
-              <Text style={[styles.cardSubTitle, s.textFaint]}>Based on completed sales and logged expenses</Text>
+              <Text style={[styles.cardSubTitle, s.textFaint]}>From your paid bills and saved expenses</Text>
 
               {/* Proportional Revenue Split Bar */}
               {grossRevenuePaise > 0 && (
@@ -455,7 +452,7 @@ export const AccountingScreen: React.FC = () => {
                     <Text style={[s.size12, s.textMuted]}>Stock Cost: {cogsShare}%</Text>
                     <Text style={[s.size12, s.textWarning]}>Expenses: {expShare}%</Text>
                     <Text style={[s.size12, netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
-                      Net: {netMargin}%
+                      Left: {netMargin}%
                     </Text>
                   </View>
                 </View>
@@ -466,7 +463,7 @@ export const AccountingScreen: React.FC = () => {
                   <View style={[s.iconCircleSm, s.softPrimary]}>
                     <IconifyIcon name="lucide:trending-up" size={15} color={colors.primary} />
                   </View>
-                  <Text style={s.metricRowLabel}>{t.accounting.totalSales} (excl. GST)</Text>
+                  <Text style={s.metricRowLabel}>{t.accounting.totalSales} (without GST)</Text>
                 </View>
                 <Text style={s.metricRowVal}>{formatRupees(grossRevenuePaise)}</Text>
               </View>
@@ -484,7 +481,7 @@ export const AccountingScreen: React.FC = () => {
               <View style={[styles.divider, s.fillBorder]} />
 
               <View style={s.metricRowClean}>
-                <Text style={s.metricRowLabelStrong}>Gross Profit ({grossMargin}%)</Text>
+                <Text style={s.metricRowLabelStrong}>Profit before expenses ({grossMargin}%)</Text>
                 <Text style={[s.metricRowVal, s.weight800]}>{formatRupees(grossProfitPaise)}</Text>
               </View>
 
@@ -503,7 +500,7 @@ export const AccountingScreen: React.FC = () => {
                   <View style={s.iconCircleSm}>
                     <IconifyIcon name="lucide:users" size={15} color={colors.textSecondary} />
                   </View>
-                  <Text style={s.metricRowLabel}>Staff Wages &amp; Payroll</Text>
+                  <Text style={s.metricRowLabel}>Staff pay</Text>
                 </View>
                 <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(salaryExpensesPaise)}</Text>
               </View>
@@ -513,12 +510,12 @@ export const AccountingScreen: React.FC = () => {
               <View style={s.metricRowClean}>
                 <View>
                   <Text style={s.metricRowLabelStrong}>{t.accounting.netProfit}</Text>
-                  <Text style={[s.size12, s.textFaint, s.mt1]}>Net Margin: {netMargin}%</Text>
+                  <Text style={[s.size12, s.textFaint, s.mt1]}>{netMargin}% of sales</Text>
                 </View>
                 <View style={[s.alignEnd, s.gap4]}>
                   <Text style={[styles.metricVal, s.text, s.weight800, s.size19]}>{formatRupees(netProfitPaise)}</Text>
                   <Badge
-                    label={netProfitPaise >= 0 ? 'Net Profitable' : 'Net Deficit'}
+                    label={netProfitPaise >= 0 ? 'In profit' : 'In loss'}
                     variant={netProfitPaise >= 0 ? 'success' : 'danger'}
                   />
                 </View>
@@ -535,7 +532,7 @@ export const AccountingScreen: React.FC = () => {
                   { name: 'Sales', color: colors.chart1, values: monthly.sales },
                   { name: 'Costs', color: colors.chart2, values: monthly.costs },
                 ]}
-                summary="Last 6 months, excl. GST. Costs are stock sold, expenses and wages."
+                summary="Last 6 months, without GST. Costs are items sold, expenses and staff pay."
                 emptyText="No sales or costs in the last 6 months."
               />
             )}
@@ -551,17 +548,17 @@ export const AccountingScreen: React.FC = () => {
                   <Text style={[styles.sectionTitle, s.text]}>GST Summary</Text>
                   <Text style={[styles.sectionSub, s.textMuted]}>
                     {hasGst
-                      ? 'Output GST compared with purchase input credit'
+                      ? 'GST you collected, less GST you paid on purchases'
                       : 'Your store has no GSTIN, so new bills charge no GST and GST you paid cannot be claimed.'}
                   </Text>
                 </View>
-                <Button title="HSN Breakdown" variant="outline" size="sm" onPress={() => setGstModalVisible(true)} />
+                <Button title="See by HSN" variant="outline" size="sm" onPress={() => setGstModalVisible(true)} />
               </View>
 
               <View style={[s.gap10, s.mt6]}>
                 <View style={s.gap4}>
                   <View style={s.metricRowClean}>
-                    <Text style={s.metricRowLabel}>Output Tax (Sales)</Text>
+                    <Text style={s.metricRowLabel}>GST on sales</Text>
                     <Text style={s.metricRowVal}>{formatRupees(totalOutputGstPaise)}</Text>
                   </View>
                   <View style={s.progressTrack}>
@@ -577,7 +574,7 @@ export const AccountingScreen: React.FC = () => {
 
                 <View style={s.gap4}>
                   <View style={s.metricRowClean}>
-                    <Text style={s.metricRowLabel}>Less: Input Credit (ITC)</Text>
+                    <Text style={s.metricRowLabel}>Less: GST paid on purchases</Text>
                     <Text style={[s.metricRowVal, s.textSuccess]}>-{formatRupees(claimablePaise)}</Text>
                   </View>
                   <View style={s.progressTrack}>
@@ -595,7 +592,7 @@ export const AccountingScreen: React.FC = () => {
 
                 <View style={s.metricRowClean}>
                   <Text style={s.metricRowLabelStrong}>
-                    {netGstLiabilityPaise >= 0 ? t.accounting.gstPayable : 'ITC Carry-Forward'}
+                    {netGstLiabilityPaise >= 0 ? t.accounting.gstPayable : 'Extra GST paid, use it next time'}
                   </Text>
                   <Text
                     style={[
@@ -632,14 +629,13 @@ export const AccountingScreen: React.FC = () => {
           /* 4. RECENT OPERATIONAL EXPENSES */
           <Card style={[styles.sectionCard, s.fillCard]}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, s.text]}>Logged Operating Expenses</Text>
-              <Badge label={`${expenseList.length} records`} variant="neutral" />
+              <Text style={[styles.sectionTitle, s.text]}>Expenses</Text>
+              <Badge label={`${expenseList.length} saved`} variant="neutral" />
             </View>
 
             {expenseList.length === 0 ? (
               <Text style={[styles.emptyText, s.textMuted]}>
-                No operational expenses logged for this period. Tap &quot;+ Expense&quot; to record rent, utilities,
-                tea, or maintenance.
+                No expenses in this period. Tap &quot;+ Expense&quot; to add rent, electricity, tea or repairs.
               </Text>
             ) : (
               expenseList.map((exp) => (
@@ -649,7 +645,7 @@ export const AccountingScreen: React.FC = () => {
                   </View>
                   <View style={[s.fill, s.gap2]}>
                     <Text style={[styles.expNotes, s.text]} numberOfLines={1}>
-                      {exp.notes || 'Operating Expense'}
+                      {exp.notes || 'Expense'}
                     </Text>
                     <View style={[s.row, s.gap8]}>
                       <Text style={[styles.expDate, s.textFaint]}>
@@ -666,7 +662,7 @@ export const AccountingScreen: React.FC = () => {
                           style={styles.receiptTag}
                         >
                           <IconifyIcon name="lucide:image" size={11} color={colors.primary} />
-                          <Text style={[styles.receiptTagText, s.textPrimary]}>Slip Attached</Text>
+                          <Text style={[styles.receiptTagText, s.textPrimary]}>Slip photo added</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -680,17 +676,13 @@ export const AccountingScreen: React.FC = () => {
       </LoadArea>
 
       {/* Log Expense Modal */}
-      <Modal
-        visible={expenseModalVisible}
-        title="Record Operating Expense"
-        onClose={() => setExpenseModalVisible(false)}
-      >
+      <Modal visible={expenseModalVisible} title="Add Expense" onClose={() => setExpenseModalVisible(false)}>
         <View>
           <Input
-            label="Expense Title / Payee *"
+            label="What was it for? *"
             value={expTitle}
             onChangeText={setExpTitle}
-            placeholder="e.g. Mahavitaran Electricity Bill"
+            placeholder="Example: Mahavitaran Electricity Bill"
           />
           <Input
             label="Amount (₹) *"
@@ -710,15 +702,15 @@ export const AccountingScreen: React.FC = () => {
             label="Paid From"
             value={expPaymentMode}
             options={[
-              { value: 'CASH', label: 'Cash Till Drawer' },
+              { value: 'CASH', label: 'Cash drawer' },
               { value: 'UPI', label: 'Store UPI' },
-              { value: 'BANK', label: 'Bank Transfer' },
+              { value: 'BANK', label: 'Bank' },
             ]}
             onChangeText={(m) => setExpPaymentMode(m as typeof expPaymentMode)}
           />
 
           {/* Receipt Image Picker */}
-          <Text style={[styles.formLabel, s.text]}>Receipt / Kaccha Slip Attachment</Text>
+          <Text style={[styles.formLabel, s.text]}>Photo of the bill or slip</Text>
           <TouchableOpacity
             style={[styles.receiptPickerBox, s.fillElevated, s.line]}
             onPress={handlePromptReceiptOptions}
@@ -727,21 +719,21 @@ export const AccountingScreen: React.FC = () => {
               <View style={styles.receiptPreviewContainer}>
                 <Image source={{ uri: expReceiptUri }} style={styles.receiptThumb} />
                 <View style={s.fill}>
-                  <Text style={[styles.receiptAttachTitle, s.text]}>Receipt Photo Attached</Text>
-                  <Text style={[styles.receiptAttachSub, s.textMuted]}>Tap to retake or change</Text>
+                  <Text style={[styles.receiptAttachTitle, s.text]}>Photo added</Text>
+                  <Text style={[styles.receiptAttachSub, s.textMuted]}>Tap to change it</Text>
                 </View>
                 <IconifyIcon name="lucide:check-circle" size={18} color={colors.success} />
               </View>
             ) : (
               <View style={styles.receiptPromptContainer}>
                 <IconifyIcon name="lucide:camera" size={20} color={colors.textSecondary} />
-                <Text style={[styles.receiptPromptText, s.textMuted]}>Attach Bill / Receipt Photo (Optional)</Text>
+                <Text style={[styles.receiptPromptText, s.textMuted]}>Add a photo (optional)</Text>
               </View>
             )}
           </TouchableOpacity>
 
           <Button
-            title={isSavingExpense ? 'Saving Expense...' : 'Save Operating Expense'}
+            title={isSavingExpense ? 'Saving...' : 'Save Expense'}
             variant="primary"
             style={[s.mt18, s.mb12]}
             disabled={isSavingExpense}
@@ -751,22 +743,18 @@ export const AccountingScreen: React.FC = () => {
       </Modal>
 
       {/* GST HSN Breakdown Modal (GSTR-1 Table 12 Compliance) */}
-      <Modal
-        visible={gstModalVisible}
-        title="HSN-wise GST Breakdown (GSTR-1 Table 12)"
-        onClose={() => setGstModalVisible(false)}
-      >
+      <Modal visible={gstModalVisible} title="GST by HSN (GSTR-1 Table 12)" onClose={() => setGstModalVisible(false)}>
         <View>
           {gstSummary.length === 0 ? (
-            <Text style={[s.textCentre, s.p20, s.textMuted]}>
-              No settled outward sales with GST data found for this period.
-            </Text>
+            <Text style={[s.textCentre, s.p20, s.textMuted]}>No sales with GST in this period.</Text>
           ) : (
             gstSummary.map((hsn) => (
               <View key={hsn.hsn_code} style={[styles.hsnCard, s.fillElevated, s.line, s.border1]}>
                 <View style={styles.hsnTopRow}>
                   <Text style={[styles.hsnCode, s.text]}>HSN: {hsn.hsn_code}</Text>
-                  <Text style={[styles.hsnTaxable, s.textMuted]}>Taxable: {formatRupees(hsn.taxable_amount)}</Text>
+                  <Text style={[styles.hsnTaxable, s.textMuted]}>
+                    Amount without GST: {formatRupees(hsn.taxable_amount)}
+                  </Text>
                 </View>
                 <View style={styles.hsnTaxRow}>
                   <Text style={[styles.hsnTaxItem, s.textMuted]}>CGST: {formatRupees(hsn.cgst_total)}</Text>
@@ -776,7 +764,7 @@ export const AccountingScreen: React.FC = () => {
                   )}
                 </View>
                 <View style={[styles.hsnTotalRow, s.lineTop]}>
-                  <Text style={[s.weight800, s.size12, s.text]}>Total Tax:</Text>
+                  <Text style={[s.weight800, s.size12, s.text]}>Total GST:</Text>
                   <Text style={[s.weight800, s.size13, s.text, s.mono]}>{formatRupees(hsn.tax_total)}</Text>
                 </View>
               </View>
@@ -786,21 +774,17 @@ export const AccountingScreen: React.FC = () => {
       </Modal>
 
       {/* Receipt Image Full Preview Modal */}
-      <Modal
-        visible={Boolean(viewingReceiptUri)}
-        title="Expense Receipt Voucher"
-        onClose={() => setViewingReceiptUri(null)}
-      >
+      <Modal visible={Boolean(viewingReceiptUri)} title="Expense photo" onClose={() => setViewingReceiptUri(null)}>
         {!!viewingReceiptUri && (
           <View style={[s.alignCenter, s.p8]}>
             <Image source={{ uri: viewingReceiptUri }} style={[s.fullWidth, s.h360, s.rounded]} resizeMode="contain" />
-            <Button title="Close Preview" variant="outline" style={s.mt16} onPress={() => setViewingReceiptUri(null)} />
+            <Button title="Close" variant="outline" style={s.mt16} onPress={() => setViewingReceiptUri(null)} />
           </View>
         )}
       </Modal>
 
       <Button
-        title="Share Summary with CA / Partner"
+        title="Share with CA or Partner"
         icon={<IconifyIcon name="lucide:arrow-up-right" size={16} color={colors.text} />}
         variant="outline"
         disabled={isLoading}

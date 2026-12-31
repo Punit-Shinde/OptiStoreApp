@@ -31,8 +31,8 @@ export const StoreFeaturesPage: React.FC<{ onLeave: () => void }> = ({ onLeave }
       const drawer = key === 'enableCashRegister' && !on ? await getDrawerCash(await getDatabase()) : null;
       if (!drawer) return await toggleFeatureFlag(key, on);
       Alert.alert(
-        'Cash Shift Still Open',
-        `The drawer should have ₹${(drawer.expected / 100).toFixed(2)}. Turning this off closes the shift without counting it.`,
+        'Cash Drawer Still Open',
+        `The drawer should have ₹${(drawer.expected / 100).toFixed(2)}. Turning this off closes it without counting the cash.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -57,7 +57,7 @@ export const StoreFeaturesPage: React.FC<{ onLeave: () => void }> = ({ onLeave }
     <>
       <Card>
         <SelectField
-          label="Business Type"
+          label="Store Type"
           value={businessType}
           options={TYPES}
           onChangeText={(type) => changeType(type as BusinessTypeId).catch(showError)}

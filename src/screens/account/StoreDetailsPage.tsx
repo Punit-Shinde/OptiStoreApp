@@ -119,7 +119,7 @@ export const StoreDetailsPage: React.FC = () => {
         helperText="Printed at the end of every receipt. Leave it empty to print nothing."
       />
       <MoreOptions title="Company and bank details">
-        <Input label="Legal Company Name" value={form.legalName} onChangeText={set('legalName')} />
+        <Input label="Registered Company Name" value={form.legalName} onChangeText={set('legalName')} />
         <Input
           label="PAN"
           value={form.pan}

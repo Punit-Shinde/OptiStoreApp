@@ -77,7 +77,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
       return;
     }
     if (businessConfig.requireCustomerForCheckout && !selectedCustomer) {
-      Alert.alert('Customer Required', 'This business model requires selecting a customer profile.');
+      Alert.alert('Choose a Customer', 'Wholesale bills need a customer.');
       return;
     }
     setTenderSheetVisible(true);
@@ -85,26 +85,26 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
 
   const handleInitiateCheckout = async (limitAccepted = false) => {
     if (tenderMode === 'KHATA' && (!selectedCustomer || selectedCustomer.id === 'cust-walkin')) {
-      Alert.alert('Customer Required for Khata', 'Please select a registered customer to extend Khata credit.');
+      Alert.alert('Choose a Customer', 'Udhar needs a customer from your Khata.');
       return;
     }
 
     if (tenderMode === 'SPLIT') {
       if (Math.min(cashPaise, upiPaise, khataPaise) < 0) {
-        Alert.alert('Invalid Amount', 'Cash, UPI and Khata amounts cannot be less than zero.');
+        Alert.alert('Wrong Amount', 'Cash, UPI and Khata amounts cannot be less than zero.');
         return;
       }
       if (remainingUnallocatedPaise !== 0) {
         Alert.alert(
-          'Tender Mismatch',
-          `Allocated amount must equal ₹${(totalPaise / 100).toFixed(2)}. Remaining unallocated: ₹${(
+          'Amount Does Not Match',
+          `The parts must add up to ₹${(totalPaise / 100).toFixed(2)}. Left: ₹${(
             remainingUnallocatedPaise / 100
           ).toFixed(2)}.`,
         );
         return;
       }
       if (khataPaise > 0 && (!selectedCustomer || selectedCustomer.id === 'cust-walkin')) {
-        Alert.alert('Customer Required for Khata', 'Please select a registered customer to add Khata balance.');
+        Alert.alert('Choose a Customer', 'Udhar needs a customer from your Khata.');
         return;
       }
     }
@@ -114,11 +114,11 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
       const limitPaise = Math.round((selectedCustomer.creditLimit ?? 20000) * 100);
       if (owedPaise + khataPaise > limitPaise) {
         Alert.alert(
-          'Over Credit Limit',
+          'Over Udhar Limit',
           `${selectedCustomer.name} will owe ₹${((owedPaise + khataPaise) / 100).toFixed(2)}. The limit is ₹${(limitPaise / 100).toFixed(2)}.`,
           [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Give Credit Anyway', onPress: () => handleInitiateCheckout(true) },
+            { text: 'Give Udhar Anyway', onPress: () => handleInitiateCheckout(true) },
           ],
         );
         return;
@@ -132,7 +132,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
         Alert.alert(t.alerts.shiftRequiredTitle, t.alerts.shiftRequiredMsg, [
           { text: 'Cancel', style: 'cancel' },
           {
-            text: 'Open Register',
+            text: 'Open Cash Drawer',
             onPress: () => {
               setTenderSheetVisible(false);
               setActiveTab('Register');
@@ -189,7 +189,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
           Alert.alert(t.alerts.shiftRequiredTitle, t.alerts.shiftRequiredMsg, [
             { text: 'Cancel', style: 'cancel' },
             {
-              text: 'Open Register',
+              text: 'Open Cash Drawer',
               onPress: () => setActiveTab('Register'),
             },
           ]);
@@ -198,7 +198,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
       }
 
       const customerId = selectedCustomer ? selectedCustomer.id : 'cust-walkin';
-      const customerName = selectedCustomer ? selectedCustomer.name : 'Walk-in Cashier Sale';
+      const customerName = selectedCustomer ? selectedCustomer.name : 'Walk-in Customer';
 
       const b2bDetails = {
         buyerGstin: selectedCustomer?.gstin || '',
@@ -293,7 +293,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
       setPrintStatus('PENDING_PRINT');
       setReceiptVisible(true);
       Alert.alert(
-        'Success',
+        'Done',
         t.alerts.saleSuccessToast(createdInvoice.invoiceNumber, `₹${createdInvoice.totalAmount.toFixed(2)}`),
       );
       setCart([]);
@@ -304,7 +304,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
       setKhataSplit('');
     } catch (err: any) {
       console.error('[BillingScreen] Checkout error:', err);
-      Alert.alert('Checkout Failed', err?.message || 'The sale could not be saved. Please try again.');
+      Alert.alert('Bill Not Saved', err?.message || 'The bill could not be saved. Please try again.');
     } finally {
       if (!billed) billedCart.current = null;
     }

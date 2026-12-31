@@ -32,7 +32,7 @@ export function ProductionModal({ stockChange }: ProductionModalProps) {
       onClose={() => setProductionModalVisible(false)}
     >
       <Text style={[styles.modalDesc, s.textMuted]}>
-        Deducts component BOM raw materials and produces finished goods into inventory.
+        This takes the raw material out of stock and adds the finished items.
       </Text>
       <Input
         label={t.inventory.batchSize}

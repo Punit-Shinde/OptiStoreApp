@@ -60,7 +60,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
             <TouchableOpacity
               style={[styles.stepperSquareBtn, s.fillButton, s.line]}
               onPress={() => updateQuantity(item.productId, -1)}
-              accessibilityLabel={`Decrease ${item.name}`}
+              accessibilityLabel={`Less ${item.name}`}
             >
               <Text style={[styles.stepperBtnText, s.text]}>-</Text>
             </TouchableOpacity>
@@ -70,7 +70,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
             <TouchableOpacity
               style={[styles.stepperSquareBtn, s.fillButton, s.line]}
               onPress={() => updateQuantity(item.productId, 1)}
-              accessibilityLabel={`Increase ${item.name}`}
+              accessibilityLabel={`More ${item.name}`}
             >
               <Text style={[styles.stepperBtnText, s.text]}>+</Text>
             </TouchableOpacity>

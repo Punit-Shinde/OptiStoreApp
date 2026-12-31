@@ -20,7 +20,7 @@ export function useStockChange() {
     if (!selectedProduct) return;
     const qty = parseAmount(adjustDelta);
     if (qty <= 0) {
-      Alert.alert('Invalid Quantity', 'Please enter a positive adjustment quantity.');
+      Alert.alert('Wrong Quantity', 'Enter a number above 0.');
       return;
     }
     if (!isAdd && qty > selectedProduct.stockQuantity) {
@@ -44,11 +44,11 @@ export function useStockChange() {
     const result = await executeProductionRun(selectedProduct.id, batchQty);
 
     if (result.success) {
-      Alert.alert('Production Run Successful', result.message);
+      Alert.alert('Items Made', result.message);
       setProductionModalVisible(false);
       setSelectedProduct(null);
     } else {
-      Alert.alert('Production Run Failed', result.message);
+      Alert.alert('Items Not Made', result.message);
     }
   };
 

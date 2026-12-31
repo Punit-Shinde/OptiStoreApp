@@ -24,7 +24,11 @@ export function PaymentModal({ bill, checkout }: PaymentModalProps) {
   const { tenderSheetVisible, setTenderSheetVisible, tenderMode, setTenderMode, handleInitiateCheckout } = checkout;
 
   return (
-    <Modal visible={tenderSheetVisible} title="Payment Tender Breakdown" onClose={() => setTenderSheetVisible(false)}>
+    <Modal
+      visible={tenderSheetVisible}
+      title="How is the customer paying?"
+      onClose={() => setTenderSheetVisible(false)}
+    >
       <View style={styles.modalBody}>
         <Text style={[styles.tenderTotalAmountDisplay, s.text]}>Total: ₹{totalAmount.toFixed(2)}</Text>
 
@@ -36,7 +40,7 @@ export function PaymentModal({ bill, checkout }: PaymentModalProps) {
             ...(featureFlags.enableKhataCRM
               ? [{ id: 'KHATA' as const, label: t.pos.khataCredit, icon: 'lucide:users' as IconifyName }]
               : []),
-            { id: 'SPLIT' as const, label: 'Custom Split', icon: 'lucide:layers' as IconifyName },
+            { id: 'SPLIT' as const, label: 'Part by Part', icon: 'lucide:layers' as IconifyName },
           ].map((m) => {
             const isSelected = tenderMode === m.id;
 
@@ -59,11 +63,7 @@ export function PaymentModal({ bill, checkout }: PaymentModalProps) {
         <SplitPayment bill={bill} checkout={checkout} />
 
         {/* Confirm Tender Action Button */}
-        <Button
-          title={`Complete Sale • ₹${totalAmount.toFixed(2)}`}
-          size="lg"
-          onPress={() => handleInitiateCheckout()}
-        />
+        <Button title={`Finish Bill • ₹${totalAmount.toFixed(2)}`} size="lg" onPress={() => handleInitiateCheckout()} />
       </View>
     </Modal>
   );

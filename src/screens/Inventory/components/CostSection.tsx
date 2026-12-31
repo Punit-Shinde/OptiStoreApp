@@ -56,7 +56,7 @@ export function CostSection({ productForm }: CostSectionProps) {
         </View>
 
         <Input
-          label="Wholesale Min Qty"
+          label="Wholesale From (Qty)"
           value={wholesaleMinQty}
           onChangeText={setWholesaleMinQty}
           keyboardType="numeric"
@@ -74,7 +74,7 @@ export function CostSection({ productForm }: CostSectionProps) {
         />
 
         {/* Item Classification Type */}
-        <Text style={[styles.formLabel, s.text]}>Item Classification</Text>
+        <Text style={[styles.formLabel, s.text]}>Type of Item</Text>
         <View style={styles.typeRow}>
           {(['trading_good', 'manufactured', 'raw_material'] as ItemType[]).map((t) => (
             <TouchableOpacity
@@ -83,7 +83,7 @@ export function CostSection({ productForm }: CostSectionProps) {
               onPress={() => setItemType(t)}
             >
               <Text style={[s.size12, s.weight700, itemType === t ? s.textSelected : s.text]}>
-                {t === 'trading_good' ? 'Trading Good' : t === 'manufactured' ? 'Manufactured' : 'Raw Material'}
+                {t === 'trading_good' ? 'Buy and sell' : t === 'manufactured' ? 'I make it' : 'Raw material'}
               </Text>
             </TouchableOpacity>
           ))}

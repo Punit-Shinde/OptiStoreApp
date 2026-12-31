@@ -59,7 +59,7 @@ export async function getGoogleConnectedEmail(): Promise<string | null> {
 export async function createLocalSnapshot(db: SQLite.SQLiteDatabase): Promise<string> {
   const cacheDir = FileSystem.cacheDirectory;
   if (!cacheDir) {
-    throw new Error('FileSystem.cacheDirectory is unavailable.');
+    throw new Error("The app could not use this phone's storage.");
   }
 
   const snapshotFilename = 'backup_snapshot.db';
@@ -178,7 +178,7 @@ export async function executeSafeCloudBackup(
     });
 
     if (uploadResult.status < 200 || uploadResult.status >= 300) {
-      throw new Error(`Google Drive upload failed with status ${uploadResult.status}: ${uploadResult.body}`);
+      throw new Error(`Google Drive did not take the backup (${uploadResult.status}). Please try again.`);
     }
 
     // 6. Record last backup timestamp in SQLite app_config
@@ -206,7 +206,7 @@ export async function exportDatabaseFile(db: SQLite.SQLiteDatabase): Promise<voi
   const snapshotUri = await createLocalSnapshot(db);
   const docDir = FileSystem.documentDirectory;
   if (!docDir) {
-    throw new Error('FileSystem.documentDirectory is unavailable.');
+    throw new Error("The app could not use this phone's storage.");
   }
 
   const exportFilename = `OptiStore_Export_${localDateString()}.db`;
@@ -221,12 +221,12 @@ export async function exportDatabaseFile(db: SQLite.SQLiteDatabase): Promise<voi
 
     const isAvailable = await Sharing.isAvailableAsync();
     if (!isAvailable) {
-      throw new Error('Native file sharing is not supported on this device.');
+      throw new Error('This phone cannot share files.');
     }
 
     await Sharing.shareAsync(exportPath, {
       mimeType: 'application/x-sqlite3',
-      dialogTitle: 'Export OptiStore Database',
+      dialogTitle: 'Share Backup File',
       UTI: 'public.database',
     });
   } finally {

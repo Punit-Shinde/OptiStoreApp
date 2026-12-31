@@ -47,8 +47,8 @@ export function PayrollScreen() {
       >
         <Tabs
           options={[
-            { value: 'attendance', label: 'Daily Attendance', icon: 'lucide:check-square' },
-            { value: 'payroll', label: 'Wages & Calendar', icon: 'lucide:wallet' },
+            { value: 'attendance', label: 'Attendance', icon: 'lucide:check-square' },
+            { value: 'payroll', label: 'Salary and Calendar', icon: 'lucide:wallet' },
           ]}
           value={activeView}
           onChange={setActiveView}

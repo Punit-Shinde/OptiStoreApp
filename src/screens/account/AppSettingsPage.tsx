@@ -68,7 +68,7 @@ export const AppSettingsPage: React.FC = () => {
             <Text style={s.fieldTitle}>Phone Notifications</Text>
             <Text style={s.menuDetail}>
               {PHONE_ALERTS_SUPPORTED
-                ? 'Low stock, UPI bills not marked paid and overdue backups, in the status bar and on the app icon.'
+                ? 'Low stock, UPI bills not marked paid and backup reminders, at the top of your phone and on the app icon.'
                 : 'These need the installed OptiStore app. They do not work in Expo Go or a browser.'}
             </Text>
           </View>

@@ -54,7 +54,7 @@ export const AlertsPanel: React.FC<Props> = ({
       onBackupDone();
       Alert.alert('Backup saved', 'Your store data is now backed up to Google Drive.');
     } catch (err: any) {
-      Alert.alert('Backup not completed', err?.message || 'Please check your internet and try again.');
+      Alert.alert('Backup not done', err?.message || 'Please check your internet and try again.');
     } finally {
       setBackingUp(false);
     }
@@ -79,8 +79,8 @@ export const AlertsPanel: React.FC<Props> = ({
       <EmptyState
         icon="lucide:check-circle"
         illustration="alerts"
-        title="All caught up"
-        description="No overdue backups, low stock items, or pending UPI bills need your attention."
+        title="Nothing to do"
+        description="No low stock, no unpaid UPI bills, and your backup is up to date."
       />
     );
   }
@@ -97,11 +97,11 @@ export const AlertsPanel: React.FC<Props> = ({
         <View style={card}>
           <View style={styles.titleRow}>
             <IconifyIcon name="lucide:alert-triangle" size={15} color={colors.danger} />
-            <Text style={[styles.itemTitle, s.text]}>Backup overdue</Text>
+            <Text style={[styles.itemTitle, s.text]}>Time to back up</Text>
           </View>
           <Text style={[styles.itemSub, s.textMuted]}>
             {backupHealth.hoursElapsed === Infinity
-              ? 'No backup recorded yet.'
+              ? 'You have not made a backup yet.'
               : `Last backup was ${backupHealth.hoursElapsed} hours ago.`}
           </Text>
           <View style={styles.pills}>
@@ -127,7 +127,7 @@ export const AlertsPanel: React.FC<Props> = ({
               {p.stockQuantity === 0 ? 'Out of stock' : `${p.stockQuantity} ${p.unit || 'pcs'} left`}
             </Text>
           </View>
-          <Text style={[styles.itemSub, s.textMuted]}>Reorder level: {p.reorderLevel}</Text>
+          <Text style={[styles.itemSub, s.textMuted]}>Alert when stock is: {p.reorderLevel}</Text>
           {adjustingId === p.id ? (
             <View style={s.mt12}>
               <QtyStepper value={qty} onChange={setQty} quickAdds={[10, 50]} />
@@ -144,7 +144,7 @@ export const AlertsPanel: React.FC<Props> = ({
           ) : (
             <View style={styles.pills}>
               <ActionPill
-                label="Reorder"
+                label="Order More"
                 primary
                 onPress={() =>
                   sendReorderRequest({
@@ -162,7 +162,7 @@ export const AlertsPanel: React.FC<Props> = ({
                   setAdjustingId(p.id);
                 }}
               />
-              <ActionPill label="Dismiss" onPress={() => onDismissItem(p)} />
+              <ActionPill label="Hide" onPress={() => onDismissItem(p)} />
             </View>
           )}
         </View>
@@ -171,7 +171,7 @@ export const AlertsPanel: React.FC<Props> = ({
       {showMore(lowStockItems.length - itemsShown, () => setItemsShown((n) => n + PAGE))}
 
       {pendingInvoices.length > 0 && (
-        <Text style={[styles.heading, s.textMuted]}>Pending invoices ({pendingInvoices.length})</Text>
+        <Text style={[styles.heading, s.textMuted]}>UPI bills not marked paid ({pendingInvoices.length})</Text>
       )}
       {pendingInvoices.slice(0, billsShown).map((inv) => (
         <TouchableOpacity key={inv.id} style={card} onPress={onOpenInvoices}>

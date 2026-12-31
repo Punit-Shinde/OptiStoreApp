@@ -59,7 +59,7 @@ export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModa
   return (
     <Modal
       visible={customerModalVisible}
-      title="Select Customer / Khata Account"
+      title="Choose Customer"
       onClose={() => setCustomerModalVisible(false)}
       list={{ items: filteredCustomers, keyOf: (cust) => cust.id, renderItem: renderCustomer }}
     >

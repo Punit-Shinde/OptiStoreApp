@@ -110,7 +110,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   if (backupOverdue) {
     attention.push({
       key: 'backup',
-      text: 'Backup is overdue',
+      text: 'Time to back up',
       icon: 'lucide:alert-triangle',
       tone: 'danger',
       action: 'alerts',
@@ -144,7 +144,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
           badge={<Badge label={businessConfig.title.split(' (')[0]} variant="neutral" />}
         >
           <View>
-            <Text style={s.statTitle}>Today&apos;s sales (excl. GST)</Text>
+            <Text style={s.statTitle}>Today&apos;s sales (without GST)</Text>
             <Text style={s.heroValue}>{rupees(today.trend[6])}</Text>
             <Text style={s.chartPoint}>
               {today.bills} {today.bills === 1 ? 'bill' : 'bills'} today • Yesterday: {rupees(today.trend[5])}
@@ -186,7 +186,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
               <Text style={s.chartPoint}>
                 {today.drawer
                   ? `Since ${new Date(today.drawer.openedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
-                  : 'Cash bills need an open shift'}
+                  : 'Open it to take cash'}
               </Text>
             </View>
             <Button
@@ -200,7 +200,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
 
         {attention.length ? (
           <Card style={s.homeList}>
-            <Text style={s.chartTitle}>Needs attention</Text>
+            <Text style={s.chartTitle}>To do</Text>
             {attention.map((a) => (
               <TouchableOpacity
                 key={a.key}
@@ -240,7 +240,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
 
         <Card style={s.homeList}>
           <View style={s.chartHeader}>
-            <Text style={s.chartTitle}>Recent bills (incl. GST)</Text>
+            <Text style={s.chartTitle}>Recent bills (with GST)</Text>
             {recent.length ? (
               <TouchableOpacity style={s.chartToggle} onPress={() => onAction('invoices')} accessibilityRole="button">
                 <Text style={s.linkText}>See all</Text>
@@ -277,7 +277,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
         </Card>
 
         <SeriesChart
-          title="Sales, last 7 days (excl. GST)"
+          title="Sales, last 7 days (without GST)"
           kind="column"
           labels={week.labels}
           titles={week.titles}

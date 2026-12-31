@@ -25,15 +25,15 @@ export interface MentionSources {
 const MAX_PER_GROUP = 6;
 
 const STORE_DATA: (Mention & { module?: keyof AppFeatureFlags })[] = [
-  { label: 'Analytics', insert: 'Analytics this month', detail: 'Bills and money collected' },
+  { label: 'Sales report', insert: 'Sales this month', detail: 'Bills and money collected' },
   { label: 'Accounts', insert: 'Accounts this month', detail: 'Profit and loss' },
   { label: 'Expenses', insert: 'Expenses this month', detail: 'What you spent' },
   { label: 'GST', insert: 'GST this month', detail: 'On sales and purchases' },
   { label: 'Top sellers', insert: 'Top sellers this month', detail: 'What sold the most' },
-  { label: 'Low stock', insert: 'Low stock', detail: 'Items to reorder' },
+  { label: 'Low stock', insert: 'Low stock', detail: 'Items to order' },
   { label: 'Udhar', insert: 'Udhar pending', detail: 'Who owes you', module: 'enableKhataCRM' },
   { label: 'Supplier dues', insert: 'Supplier dues', detail: 'What you owe', module: 'enableKhataCRM' },
-  { label: 'Labour and staff', insert: 'Staff today', detail: 'Attendance and pay', module: 'enableStaffPayroll' },
+  { label: 'Staff', insert: 'Staff today', detail: 'Attendance and pay', module: 'enableStaffPayroll' },
   { label: 'Cash drawer', insert: 'Cash drawer', detail: 'Cash that should be there', module: 'enableCashRegister' },
 ];
 
@@ -46,7 +46,7 @@ export function findMentions(search: string, from: MentionSources, flags: AppFea
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const group = (title: string, all: Mention[], max = MAX_PER_GROUP): MentionGroup => {
     const found = all.filter((m) => {
-      const text = `${title} ${m.label} ${m.detail || ''}`.toLowerCase();
+      const text = `${title === 'Staff' ? 'labour' : ''} ${title} ${m.label} ${m.detail || ''}`.toLowerCase();
       return words.every((w) => text.includes(w));
     });
     return { title, options: found.slice(0, max), more: Math.max(0, found.length - max) };
@@ -73,7 +73,7 @@ export function findMentions(search: string, from: MentionSources, flags: AppFea
     ...(flags.enableStaffPayroll
       ? [
           group(
-            'Labour and staff',
+            'Staff',
             from.staff.map((s) => named(s.name, s.role)),
           ),
         ]

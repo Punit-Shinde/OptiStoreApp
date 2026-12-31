@@ -28,7 +28,7 @@ export function buildSummary(params: {
     ...(gstin ? [`GSTIN: ${gstin}`] : []),
     `Period: ${period} (as of ${today})`,
     ...sections.map((s) => `\n*${s.heading}*\n${s.rows.map(([label, value]) => `${label}: ${value}`).join('\n')}`),
-    '\nPrepared from store records in OptiStore. Please verify before filing.',
+    '\nMade from store records in OptiStore. Please verify before filing.',
   ].join('\n');
 }
 
@@ -37,6 +37,6 @@ export async function shareText(message: string): Promise<void> {
     await Share.share({ message });
   } catch (err: any) {
     if (err?.name === 'AbortError') return; // the user closed the share sheet
-    Alert.alert('Could not share', 'Sharing is not available on this device.');
+    Alert.alert('Could not share', 'This phone cannot share.');
   }
 }

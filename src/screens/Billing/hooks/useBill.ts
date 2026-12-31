@@ -36,7 +36,7 @@ export function useBill() {
   // Cart operations
   const addToCart = (product: Product) => {
     if (product.stockQuantity <= 0) {
-      Alert.alert('Out of Stock', `${product.name} is currently out of stock.`);
+      Alert.alert('Out of Stock', `${product.name} is out of stock.`);
       return;
     }
 
@@ -49,7 +49,7 @@ export function useBill() {
       const currentQty = existing ? existing.quantity + 1 : 1;
 
       if (currentQty > product.stockQuantity) {
-        Alert.alert('Stock Limit', `Cannot add more. Only ${product.stockQuantity} units available in inventory.`);
+        Alert.alert('Not Enough Stock', `You have only ${product.stockQuantity} in stock.`);
         return prevCart;
       }
 
@@ -133,7 +133,7 @@ export function useBill() {
             const newQty = item.quantity + delta;
             if (newQty <= 0) return null;
             if (newQty > product.stockQuantity) {
-              Alert.alert('Stock Limit', `Only ${product.stockQuantity} units available in stock.`);
+              Alert.alert('Not Enough Stock', `You have only ${product.stockQuantity} in stock.`);
               return item;
             }
 

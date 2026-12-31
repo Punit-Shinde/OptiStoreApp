@@ -37,7 +37,7 @@ export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
               {selectedCustomer.phone || 'No phone'} • Due: ₹{(selectedCustomer.currentBalance || 0).toFixed(2)}
             </Text>
           ) : (
-            <Text style={[styles.customerActiveSub, s.textMuted]}>Tap Change for Khata or GST bill</Text>
+            <Text style={[styles.customerActiveSub, s.textMuted]}>Tap Select Khata for udhar or a GST bill</Text>
           )}
         </View>
         <TouchableOpacity

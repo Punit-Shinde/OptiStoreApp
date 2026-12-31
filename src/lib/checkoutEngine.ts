@@ -76,7 +76,7 @@ export async function executeBulletproofCheckout(
   featureFlags?: AppFeatureFlags,
 ): Promise<CheckoutResult> {
   if (!payload.items || payload.items.length === 0) {
-    throw new Error('Cannot checkout an empty cart.');
+    throw new Error('Add an item to the bill first.');
   }
 
   // 1. Line item calculation in integer paise
@@ -98,9 +98,7 @@ export async function executeBulletproofCheckout(
   }
   const tenderSum = payload.cashPaid + payload.upiPaid + payload.khataAdded;
   if (tenderSum !== netPayable) {
-    throw new Error(
-      `Tender mismatch: cash (${payload.cashPaid}) + upi (${payload.upiPaid}) + khata (${payload.khataAdded}) = ${tenderSum} paise, but net payable is ${netPayable} paise.`,
-    );
+    throw new Error(`The payment does not add up to the bill total. Please check the amounts.`);
   }
 
   // 2.1. Cash Shift Guard: Cash checkout requires an active drawer shift (bypassed when Cash Register module is disabled)
@@ -109,7 +107,7 @@ export async function executeBulletproofCheckout(
       "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1",
     );
     if (!activeShift) {
-      throw new Error('No active cash register shift. Open a shift with float before taking cash.');
+      throw new Error('The cash drawer is not open. Open it before taking cash.');
     }
   }
 
@@ -257,7 +255,7 @@ export async function executeBulletproofCheckout(
           'DEBIT',
           payload.khataAdded,
           null,
-          `Khata sale against invoice ${officialInvoiceNum}`,
+          `Udhar on bill ${officialInvoiceNum}`,
           0,
           timestamp,
         ],

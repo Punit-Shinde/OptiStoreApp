@@ -25,7 +25,7 @@ export function CheckoutFooter({ bill, checkout }: CheckoutFooterProps) {
       {/* Top Row: Taxable & GST Split */}
       {hasGst && (
         <View style={styles.footerTopRow}>
-          <Text style={[styles.footerTaxText, s.textMuted]}>Taxable: ₹{taxableAmount.toFixed(2)}</Text>
+          <Text style={[styles.footerTaxText, s.textMuted]}>Without GST: ₹{taxableAmount.toFixed(2)}</Text>
           <Text style={[styles.footerDividerText, s.textFaint]}>|</Text>
           <Text style={[styles.footerTaxText, s.textMuted]}>GST: ₹{taxSplit.totalTax.toFixed(2)}</Text>
         </View>

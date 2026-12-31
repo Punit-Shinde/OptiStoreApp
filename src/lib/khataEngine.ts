@@ -76,7 +76,7 @@ export async function recordKhataCredit(
 ): Promise<{ ledgerId: string }> {
   const { contactId, amountPaise, notes } = params;
   if (amountPaise <= 0) {
-    throw new Error('Credit amount must be greater than zero.');
+    throw new Error('Enter an amount above 0.');
   }
 
   const ledgerId = Crypto.randomUUID();
@@ -117,7 +117,7 @@ export async function recordKhataPayment(
 ): Promise<{ ledgerId: string }> {
   const { contactId, contactType, amountPaise, paymentMode, notes } = params;
   if (amountPaise <= 0) {
-    throw new Error('Payment amount must be greater than zero.');
+    throw new Error('Enter an amount above 0.');
   }
 
   const ledgerId = Crypto.randomUUID();

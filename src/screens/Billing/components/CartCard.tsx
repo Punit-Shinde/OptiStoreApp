@@ -33,7 +33,7 @@ export function CartCard({ bill }: CartCardProps) {
     <Card>
       <View style={styles.cartHeaderRow}>
         <Text style={[styles.sectionHeading, s.textMuted]}>
-          Cart ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
+          Items ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
         </Text>
         <TouchableOpacity hitSlop={HIT_SLOP} onPress={() => setCart([])}>
           <Text style={[styles.clearCartText, s.textDanger]}>Clear All</Text>
@@ -48,7 +48,7 @@ export function CartCard({ bill }: CartCardProps) {
       {/* Collapsible Discount Row */}
       {showDiscount || numericDiscount > 0 ? (
         <View style={[styles.discountBarRow, s.lineTop]}>
-          <Text style={[styles.discountLabel, s.textMuted]}>Bill Discount (₹):</Text>
+          <Text style={[styles.discountLabel, s.textMuted]}>Discount (₹):</Text>
           <TextInput
             value={discountAmount}
             onChangeText={setDiscountAmount}
@@ -61,7 +61,7 @@ export function CartCard({ bill }: CartCardProps) {
       ) : (
         <TouchableOpacity style={s.detailsToggle} onPress={() => setShowDiscount(true)} accessibilityRole="button">
           <IconifyIcon name="lucide:percent" size={14} color={colors.primary} />
-          <Text style={s.detailsToggleText}>Add bill discount</Text>
+          <Text style={s.detailsToggleText}>Add discount</Text>
         </TouchableOpacity>
       )}
     </Card>

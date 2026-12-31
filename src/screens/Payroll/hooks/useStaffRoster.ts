@@ -67,7 +67,7 @@ export function useStaffRoster() {
       await markAttendance(staffId, selectedDate, status);
       await loadStaffData();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to update attendance.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save attendance.');
     }
   };
 

@@ -34,7 +34,7 @@ export function SettleSalaryModal({ staffRoster, salaryPayments }: SettleSalaryM
   return (
     <Modal
       visible={settleModalVisible}
-      title={`Settle Salary: ${selectedStaff?.name || ''}`}
+      title={`Pay Salary: ${selectedStaff?.name || ''}`}
       onClose={() => setSettleModalVisible(false)}
     >
       <View style={[styles.settleSummaryCard, s.fillSurface, s.line]}>
@@ -43,20 +43,20 @@ export function SettleSalaryModal({ staffRoster, salaryPayments }: SettleSalaryM
           <Text style={[styles.settleSummaryVal, s.text]}>{monthName}</Text>
         </View>
         <View style={styles.settleSummaryRow}>
-          <Text style={[styles.settleSummaryLabel, s.textMuted]}>Accrued Wages:</Text>
+          <Text style={[styles.settleSummaryLabel, s.textMuted]}>Salary earned:</Text>
           <Text style={[styles.settleSummaryVal, s.text]}>
             {selectedStaff ? formatPaise(selectedStaff.accruedWagesPaise) : '₹0.00'}
           </Text>
         </View>
         <View style={styles.settleSummaryRow}>
-          <Text style={[styles.settleSummaryLabel, s.textMuted]}>Advances Deducted:</Text>
+          <Text style={[styles.settleSummaryLabel, s.textMuted]}>Advance already paid:</Text>
           <Text style={[styles.settleSummaryVal, s.textMuted]}>
             -{selectedStaff ? formatPaise(selectedStaff.totalAdvancesPaise) : '₹0.00'}
           </Text>
         </View>
         <View style={[styles.settleSummaryDivider, s.fillBorder]} />
         <View style={styles.settleSummaryRow}>
-          <Text style={[styles.settleSummaryLabel, s.text, s.weight800]}>Net Balance Due:</Text>
+          <Text style={[styles.settleSummaryLabel, s.text, s.weight800]}>Left to pay:</Text>
           <Text style={[styles.settleSummaryVal, s.textSuccess, s.weight800, s.size16]}>
             {selectedStaff ? formatPaise(Math.max(0, selectedStaff.netPayablePaise)) : '₹0.00'}
           </Text>
@@ -68,7 +68,7 @@ export function SettleSalaryModal({ staffRoster, salaryPayments }: SettleSalaryM
         value={settleAmountInput}
         {...paymentField('settle', setSettleAmountInput)}
         keyboardType="numeric"
-        placeholder="Enter settlement amount"
+        placeholder="Enter the amount"
       />
 
       <Text style={[styles.formLabel, s.text]}>Paid From</Text>
@@ -80,13 +80,13 @@ export function SettleSalaryModal({ staffRoster, salaryPayments }: SettleSalaryM
             onPress={() => setSettlePaymentMode(m)}
           >
             <Text style={[s.size12, s.weight700, settlePaymentMode === m ? s.textSelected : s.text]}>
-              {m === 'CASH' ? 'Cash Till' : m === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
+              {m === 'CASH' ? 'Cash drawer' : m === 'UPI' ? 'Store UPI' : 'Bank'}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      <Button title="Confirm Salary Settlement" variant="primary" style={s.mt16} onPress={handleDisburseSettlement} />
+      <Button title="Save Salary Payment" variant="primary" style={s.mt16} onPress={handleDisburseSettlement} />
     </Modal>
   );
 }

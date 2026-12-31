@@ -30,7 +30,7 @@ export function AdjustStockModal({ stockChange }: AdjustStockModalProps) {
   return (
     <Modal
       visible={adjustModalVisible}
-      title={`Adjust Stock: ${selectedProduct?.name || ''}`}
+      title={`Change Stock: ${selectedProduct?.name || ''}`}
       onClose={() => setAdjustModalVisible(false)}
     >
       <Text style={[styles.modalDesc, s.textMuted]}>

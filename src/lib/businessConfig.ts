@@ -37,7 +37,7 @@ export const BUSINESS_CONFIGS: Record<BusinessTypeId, BusinessCapabilityConfig> 
   },
   wholesale: {
     id: 'wholesale',
-    title: 'Wholesale & Distribution',
+    title: 'Wholesale',
     showBOMBuilder: false,
     showDualPricingInputs: true,
     showPOSChannelToggle: false,
@@ -53,7 +53,7 @@ export const BUSINESS_CONFIGS: Record<BusinessTypeId, BusinessCapabilityConfig> 
   },
   'cafe-restaurant': {
     id: 'cafe-restaurant',
-    title: 'Cafe & Restaurant / Lounge',
+    title: 'Cafe or Restaurant',
     showBOMBuilder: true,
     showDualPricingInputs: false,
     showPOSChannelToggle: false,
@@ -69,7 +69,7 @@ export const BUSINESS_CONFIGS: Record<BusinessTypeId, BusinessCapabilityConfig> 
   },
   'retail-wholesale': {
     id: 'retail-wholesale',
-    title: 'Retail + Wholesale (Hybrid)',
+    title: 'Retail + Wholesale',
     showBOMBuilder: false,
     showDualPricingInputs: true,
     showPOSChannelToggle: true,
@@ -85,7 +85,7 @@ export const BUSINESS_CONFIGS: Record<BusinessTypeId, BusinessCapabilityConfig> 
   },
   manufacturing: {
     id: 'manufacturing',
-    title: 'Manufacturing & Production',
+    title: 'Making Products',
     showBOMBuilder: true,
     showDualPricingInputs: true,
     showPOSChannelToggle: true,
@@ -101,7 +101,7 @@ export const BUSINESS_CONFIGS: Record<BusinessTypeId, BusinessCapabilityConfig> 
   },
   'retail-wholesale-manufacturing': {
     id: 'retail-wholesale-manufacturing',
-    title: 'Retail + Wholesale + Manufacturing',
+    title: 'Retail + Wholesale + Making Products',
     showBOMBuilder: true,
     showDualPricingInputs: true,
     showPOSChannelToggle: true,

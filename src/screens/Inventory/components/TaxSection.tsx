@@ -35,16 +35,16 @@ export function TaxSection({ productForm }: TaxSectionProps) {
       <View style={s.mb8}>
         <View style={[s.horizontal, s.gap12]}>
           <View style={s.fill}>
-            <Input label="SKU Code" value={sku} onChangeText={setSku} placeholder="e.g. ACT-001" />
+            <Input label="Item Code" value={sku} onChangeText={setSku} placeholder="Example: ACT-001" />
           </View>
           <View style={s.fill}>
-            <Input label="HSN Code" value={hsnCode} onChangeText={setHsnCode} placeholder="e.g. 8708" />
+            <Input label="HSN Code" value={hsnCode} onChangeText={setHsnCode} placeholder="Example: 8708" />
           </View>
         </View>
 
         {/* Barcode Input with Embedded Camera Trigger */}
         <View style={s.mb14}>
-          <Text style={[styles.formLabel, s.text]}>Barcode (EAN-13 / UPC / Code128)</Text>
+          <Text style={[styles.formLabel, s.text]}>Barcode</Text>
           <View style={[styles.barcodeInputRow, s.fillInput, s.lineInput]}>
             <TextInput
               placeholder="Scan or type barcode..."
@@ -65,7 +65,7 @@ export function TaxSection({ productForm }: TaxSectionProps) {
           </View>
         </View>
 
-        <Text style={[styles.formLabel, s.text]}>GST Tax Slab</Text>
+        <Text style={[styles.formLabel, s.text]}>GST Rate</Text>
         <View style={[styles.slabRow, s.mb14]}>
           {TAX_SLABS.map((slab) => (
             <TouchableOpacity

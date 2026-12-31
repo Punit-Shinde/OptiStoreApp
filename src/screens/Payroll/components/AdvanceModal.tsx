@@ -46,16 +46,16 @@ export function AdvanceModal({ salaryPayments }: AdvanceModalProps) {
         placeholder="1000.00"
       />
       <Input
-        label="Reason / Notes"
+        label="Note"
         value={advanceReason}
         onChangeText={setAdvanceReason}
-        placeholder="e.g. Festival advance / personal emergency"
+        placeholder="Example: Festival advance"
       />
 
       {/* Deduct from till toggle */}
       <TouchableOpacity style={[styles.toggleRow, s.fillElevated]} onPress={() => setDeductFromTill(!deductFromTill)}>
         <IconifyIcon name={deductFromTill ? 'lucide:check-square' : 'lucide:square'} size={18} color={colors.text} />
-        <Text style={[styles.toggleText, s.text]}>Deduct cash directly from active till register</Text>
+        <Text style={[styles.toggleText, s.text]}>Pay it from the cash drawer</Text>
       </TouchableOpacity>
 
       <Button title="Pay Advance" variant="primary" style={s.mt16} onPress={handleDisburseAdvance} />

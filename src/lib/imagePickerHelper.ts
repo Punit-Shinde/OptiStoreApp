@@ -8,7 +8,7 @@ export async function pickImageFromGallery(crop = true): Promise<string | null> 
   try {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      showAlert('Permission Required', 'Permission to access photo gallery is required to choose a photo.');
+      showAlert('Permission Needed', 'Allow OptiStore to see your photos in your phone settings.');
       return null;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -22,7 +22,7 @@ export async function pickImageFromGallery(crop = true): Promise<string | null> 
     }
   } catch (err) {
     console.warn('[ImagePicker] Gallery error:', err);
-    showAlert('Error', 'Unable to pick image from gallery.');
+    showAlert('Error', 'Could not open that photo.');
   }
   return null;
 }
@@ -34,7 +34,7 @@ export async function capturePhotoFromCamera(crop = true): Promise<string | null
   try {
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
     if (!permissionResult.granted) {
-      showAlert('Permission Required', 'Permission to access camera is required to take a photo.');
+      showAlert('Permission Needed', 'Allow OptiStore to use the camera in your phone settings.');
       return null;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -47,7 +47,7 @@ export async function capturePhotoFromCamera(crop = true): Promise<string | null
     }
   } catch (err) {
     console.warn('[ImagePicker] Camera error:', err);
-    showAlert('Error', 'Unable to capture photo from camera.');
+    showAlert('Error', 'Could not take the photo.');
   }
   return null;
 }
@@ -79,7 +79,7 @@ export function promptProductImageOptions(onSelect: (uri: string | null) => void
 
   if (hasExistingImage) {
     buttons.push({
-      text: 'Remove Image',
+      text: 'Remove Photo',
       style: 'destructive',
       onPress: () => onSelect(null),
     });
@@ -87,5 +87,5 @@ export function promptProductImageOptions(onSelect: (uri: string | null) => void
 
   buttons.push({ text: 'Cancel', style: 'cancel' });
 
-  showAlert('Product Image', 'Capture or choose a photo for this product', buttons, { type: 'image' });
+  showAlert('Product Photo', 'Take or choose a photo of this product', buttons, { type: 'image' });
 }

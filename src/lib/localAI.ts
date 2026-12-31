@@ -123,7 +123,7 @@ export const pauseDownload = () => pause?.();
 /** Downloads the model, going on from where an earlier try stopped. False when it was paused. */
 export async function installModel(m: Model): Promise<boolean> {
   const engine = getLiteRTLM();
-  if (!engine) throw new ModelSetupError('Local AI requires a supported Android build.');
+  if (!engine) throw new ModelSetupError('Local AI does not work on this phone.');
   if (download) throw new ModelSetupError('Another model is downloading. Wait for it, or pause it first.');
   const temp = partUri(m);
   setDownload({ model: m, status: 'Starting ' + m.name, canPause: false });
@@ -171,7 +171,7 @@ export async function installModel(m: Model): Promise<boolean> {
       // 206 is the rest of the file, 200 the whole file. An error page must not stay in the file.
       if (result?.status !== (have ? 206 : 200)) {
         await FS.deleteAsync(temp, { idempotent: true });
-        throw new ModelSetupError('The download server refused. Please try again later.');
+        throw new ModelSetupError('The download did not start. Please try again later.');
       }
     }
     setDownload({ model: m, status: 'Checking ' + m.name, canPause: false });
@@ -244,7 +244,7 @@ export interface LocalReply {
 
 export async function localReply({ model, question, chatId, past, flags, onText }: LocalRequest): Promise<LocalReply> {
   const engine = getLiteRTLM();
-  if (!engine) throw new ModelSetupError('Local AI unavailable');
+  if (!engine) throw new ModelSetupError('Local AI is not working');
   let isStopped = false;
   let interrupt: (() => void) | undefined;
   const stop = () => {
@@ -283,7 +283,7 @@ export async function localReply({ model, question, chatId, past, flags, onText 
       return await new Promise<string>((resolve, reject) => {
         const waitForMore = () => {
           clearTimeout(silence);
-          silence = setTimeout(() => reject(new Error('Timed out')), SILENCE_MS);
+          silence = setTimeout(() => reject(new Error('It took too long')), SILENCE_MS);
         };
         interrupt = () => resolve(output);
         waitForMore();
@@ -330,14 +330,14 @@ export async function localReply({ model, question, chatId, past, flags, onText 
       if (isStopped) raw = '';
       else {
         // The chat may have become too long for the model, so try once more with a new session
-        if (!hadSession || session || String(error).includes('Timed out')) throw error;
+        if (!hadSession || session || String(error).includes('It took too long')) throw error;
         onText('');
         raw = await run();
       }
     }
     const reply = readReply(raw);
     if (isStopped) return { text: assistantText(visibleReply(raw)).trim(), isStopped };
-    if (reply.command === undefined && !reply.text) throw new Error('Empty response');
+    if (reply.command === undefined && !reply.text) throw new Error('No answer came back');
     return { command: reply.command, text: assistantText(reply.text), isStopped };
   } finally {
     if (stopReply === stop) stopReply = null;

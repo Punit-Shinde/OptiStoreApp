@@ -20,23 +20,20 @@ import { useStyles } from '../styles/useStyles';
 
 const SLIDES = [
   {
-    title: 'Smart Inventory & Stock Control',
-    description:
-      'Track inventory, manage restocks, and keep shelves stocked with smarter ordering and real-time product insights.',
+    title: 'Know Your Stock',
+    description: 'See what you have, what is running low and what to order.',
   },
   {
-    title: 'Fast POS Checkout & GST Invoices',
-    description:
-      'Create GST invoices and 58mm or 80mm receipts in seconds with automated CGST, SGST, and IGST calculations.',
+    title: 'Make Bills Fast',
+    description: 'Make GST bills in seconds and print them on small or wide paper. GST is worked out for you.',
   },
   {
-    title: 'Retail & Wholesale Pricing',
-    description:
-      'Support retail counters, B2B wholesale pricing slabs, customer credit limits, and one-tap supplier reorders.',
+    title: 'Retail and Wholesale Prices',
+    description: 'Keep both prices for each item, give udhar with a limit, and order from suppliers in one tap.',
   },
   {
-    title: 'Production & Recipes',
-    description: 'Record production batches, use up raw materials automatically, and get low stock alerts.',
+    title: 'Make Your Own Products',
+    description: 'Save the recipe once. Raw material comes out of stock each time you make the item.',
   },
 ];
 
@@ -250,7 +247,7 @@ export const LoginScreen: React.FC = () => {
 
           <Input
             label="Email Address *"
-            placeholder="e.g. store@company.com"
+            placeholder="Example: store@company.com"
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
@@ -317,18 +314,23 @@ export const LoginScreen: React.FC = () => {
               Set up your store on this phone and start billing in a minute.
             </Text>
 
-            <Input label="Full Name *" placeholder="e.g. Rajesh Sharma" value={fullName} onChangeText={setFullName} />
+            <Input
+              label="Full Name *"
+              placeholder="Example: Rajesh Sharma"
+              value={fullName}
+              onChangeText={setFullName}
+            />
 
             <Input
-              label="Store / Business Name *"
-              placeholder="e.g. Sharma General Store"
+              label="Store Name *"
+              placeholder="Example: Sharma General Store"
               value={storeName}
               onChangeText={setStoreName}
             />
 
             <Input
               label="Email Address *"
-              placeholder="e.g. manager@store.com"
+              placeholder="Example: manager@store.com"
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}

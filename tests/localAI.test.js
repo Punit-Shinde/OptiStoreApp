@@ -248,7 +248,7 @@ test('downloads: lost connection, pause, bad file and finish', async () => {
     files[to] += 50;
     return { status: 503 };
   };
-  await assert.rejects(ai.installModel(model), /^Error: The download server /);
+  await assert.rejects(ai.installModel(model), /^Error: The download did not start/);
   assert.ok(!(part in files));
 
   fake.download = async ({ to }) => {

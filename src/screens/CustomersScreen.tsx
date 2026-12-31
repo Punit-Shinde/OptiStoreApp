@@ -187,7 +187,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
     // iOS cannot show the confirmation while the edit sheet is still closing
     setTimeout(
       () =>
-        Alert.alert('Delete Customer', `Delete customer profile ${custName}?${dueNote}`, [
+        Alert.alert('Delete Customer', `Delete ${custName}?${dueNote}`, [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Delete',
@@ -205,7 +205,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
   // WhatsApp Payment Reminder
   const handleSendReminder = async (cust: Customer, balanceRupees: number) => {
     if (balanceRupees <= 0) {
-      Alert.alert('No Due Balance', 'This customer has zero outstanding balance.');
+      Alert.alert('Nothing to Pay', 'This customer owes you nothing.');
       return;
     }
     await sendKhataReminderWhatsApp({
@@ -241,7 +241,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           contactType: 'CUSTOMER',
           amountPaise: amtPaise,
           paymentMode,
-          notes: paymentNotes.trim() || `Khata clearance via ${paymentMode}`,
+          notes: paymentNotes.trim() || `Udhar paid by ${paymentMode}`,
         });
       }
 
@@ -251,12 +251,12 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
       // The counter shows this due too
       await reloadFromDatabase();
       if (khataAction === 'CREDIT') {
-        Alert.alert('Credit Given', `₹${amtRupees.toFixed(2)} added to what ${selectedContactForPay.name} owes you.`);
+        Alert.alert('Udhar Saved', `₹${amtRupees.toFixed(2)} added to what ${selectedContactForPay.name} owes you.`);
       } else {
-        Alert.alert('Payment Recorded', `₹${amtRupees.toFixed(2)} received from ${selectedContactForPay.name}.`);
+        Alert.alert('Payment Saved', `₹${amtRupees.toFixed(2)} received from ${selectedContactForPay.name}.`);
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to save this Khata entry.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save this entry.');
     }
   };
 
@@ -281,7 +281,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
         <View style={s.fill}>
           <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
           <Text style={[styles.statementNotes, s.text]}>
-            {entry.notes || (isDebit ? 'Khata Sale' : 'Payment Received')}
+            {entry.notes || (isDebit ? 'Udhar bill' : 'Payment Received')}
           </Text>
         </View>
         <View style={s.alignEnd}>
@@ -319,7 +319,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           </View>
           <View style={s.alignEnd}>
             <Text style={[styles.statLabel, s.textMuted]}>
-              {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'Settled'}
+              {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'Nothing due'}
             </Text>
             <Text style={[styles.statVal, hasDue ? s.textDanger : s.textSuccess]}>
               ₹{Math.abs(dynamicBalanceRupees).toFixed(2)}
@@ -498,7 +498,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
               icon="lucide:users"
               illustration="customers"
               title="No customers added"
-              description="Register customer profiles for wholesale billing, GST compliance, and credit balance tracking."
+              description="Add your customers to give udhar and make GST bills."
               actionLabel="+ Add Customer"
               onAction={openAddModal}
             />
@@ -509,11 +509,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
       {/* Add / Edit Customer Profile Modal */}
       <Modal
         visible={modalVisible}
-        title={editingId ? 'Edit Customer Profile' : 'Add New Customer'}
+        title={editingId ? 'Edit Customer' : 'Add New Customer'}
         onClose={() => setModalVisible(false)}
       >
         <Input
-          label="Customer / Business Name *"
+          label="Customer or Shop Name *"
           value={name}
           {...field('name', setName)}
           placeholder="Maharashtra Auto Spares"
@@ -533,7 +533,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           placeholder="buyer@example.com"
         />
         <Input
-          label="GSTIN (15 Digits)"
+          label="GSTIN (optional)"
           value={gstin}
           {...field('gstin', (value) => {
             setGstin(value);
@@ -551,19 +551,19 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           helperText="Decides which GST this customer's bills charge"
         />
         <Input
-          label="Credit Limit (₹)"
+          label="Udhar Limit (₹)"
           value={creditLimit}
           {...field('limit', setCreditLimit)}
           keyboardType="numeric"
           placeholder="20000"
         />
 
-        <Text style={[styles.formLabel, s.text]}>Customer Tier Classification</Text>
+        <Text style={[styles.formLabel, s.text]}>Customer Type</Text>
         <View style={styles.tierRow}>
           {[
-            { id: 'Standard', label: 'Standard Retail' },
-            { id: 'VIP', label: 'VIP Customer' },
-            { id: 'Wholesale_Distributor', label: 'B2B Wholesale' },
+            { id: 'Standard', label: 'Normal' },
+            { id: 'VIP', label: 'VIP' },
+            { id: 'Wholesale_Distributor', label: 'Wholesale' },
           ].map((t) => (
             <TouchableOpacity
               key={t.id}
@@ -576,7 +576,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
         </View>
 
         <Button
-          title={editingId ? 'Save Changes' : 'Create Profile'}
+          title={editingId ? 'Save Changes' : 'Add Customer'}
           variant="primary"
           style={s.mt14}
           onPress={handleSave}
@@ -597,11 +597,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
       {/* Khata Entry Modal: payment received or credit given */}
       <Modal
         visible={paymentModalVisible}
-        title={`${khataAction === 'CREDIT' ? 'Give Credit' : 'Record Payment'}: ${selectedContactForPay?.name || ''}`}
+        title={`${khataAction === 'CREDIT' ? 'Give Udhar' : 'Got Payment'}: ${selectedContactForPay?.name || ''}`}
         onClose={() => setPaymentModalVisible(false)}
       >
         <Input
-          label={khataAction === 'CREDIT' ? 'Credit Amount (₹) *' : 'Payment / Deposit Amount (₹) *'}
+          label={khataAction === 'CREDIT' ? 'Udhar Amount (₹) *' : 'Amount Received (₹) *'}
           value={paymentAmount}
           {...field('amount', setPaymentAmount)}
           keyboardType="numeric"
@@ -610,7 +610,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
 
         {khataAction === 'PAYMENT' && (
           <>
-            <Text style={[styles.formLabel, s.text]}>Payment Mode</Text>
+            <Text style={[styles.formLabel, s.text]}>Paid By</Text>
             <View style={styles.tierRow}>
               {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
                 <TouchableOpacity
@@ -619,7 +619,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
                   onPress={() => setPaymentMode(m)}
                 >
                   <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
-                    {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash Till' : 'Bank Transfer'}
+                    {m === 'UPI' ? 'Store UPI' : m === 'CASH' ? 'Cash' : 'Bank'}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -628,14 +628,14 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
         )}
 
         <Input
-          label="Notes / Receipt Ref"
+          label="Note"
           value={paymentNotes}
           onChangeText={setPaymentNotes}
-          placeholder={khataAction === 'CREDIT' ? 'e.g. Goods taken on udhar' : 'e.g. Cleared pending invoice'}
+          placeholder={khataAction === 'CREDIT' ? 'Example: Goods taken on udhar' : 'Example: Paid for old bills'}
         />
 
         <Button
-          title={khataAction === 'CREDIT' ? 'Confirm Credit (Udhar)' : 'Confirm Payment Received'}
+          title={khataAction === 'CREDIT' ? 'Save Udhar' : 'Save Payment'}
           variant="primary"
           style={s.mt14}
           onPress={handleRecordPayment}
@@ -655,7 +655,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ hero, onKhataU
           <EmptyState
             icon="lucide:file-text"
             title="No entries yet"
-            description="Credit given and payments received will show here."
+            description="Udhar and payments received will show here."
           />
         ) : null}
       </Modal>

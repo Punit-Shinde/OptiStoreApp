@@ -95,10 +95,10 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
       if (selectedInvoice && selectedInvoice.id === inv.id) {
         setSelectedInvoice({ ...selectedInvoice, status: 'Paid' });
       }
-      Alert.alert('Payment Recorded', `Invoice #${inv.invoiceNumber} has been marked as PAID.`);
+      Alert.alert('Payment Saved', `Bill #${inv.invoiceNumber} is marked as paid.`);
     } catch (err: any) {
       console.error('[InvoicesScreen] Mark paid error:', err);
-      Alert.alert('Update Failed', err?.message || 'Could not update invoice status.');
+      Alert.alert('Not Saved', err?.message || 'Could not update this bill. Please try again.');
     }
   };
 
@@ -120,7 +120,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
         `------------------------\n` +
         `Subtotal: ₹${inv.subtotal.toFixed(2)}\n` +
         (inv.discount > 0 ? `Discount: -₹${inv.discount.toFixed(2)}\n` : '') +
-        (isTaxInvoice(inv, businessProfile) ? `Tax: ₹${inv.tax.toFixed(2)}\n` : '') +
+        (isTaxInvoice(inv, businessProfile) ? `GST: ₹${inv.tax.toFixed(2)}\n` : '') +
         `TOTAL: ₹${inv.totalAmount.toFixed(2)} (${inv.paymentMethod})\n` +
         (inv.refundedAmount ? `Refunded: ₹${inv.refundedAmount.toFixed(2)}\n` : '') +
         `Status: ${inv.status.toUpperCase()}\n\n` +
@@ -128,7 +128,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
 
       await Share.share({
         message,
-        title: `Invoice #${inv.invoiceNumber}`,
+        title: `Bill #${inv.invoiceNumber}`,
       });
     } catch (err: any) {
       console.error('[InvoicesScreen] Share text failed:', err);
@@ -144,15 +144,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
   // Handle WhatsApp Receipt
   const handleWhatsApp = async (inv: Invoice) => {
     if (!inv.customerPhone) {
-      Alert.alert(
-        'Phone Number Required',
-        'This invoice has no customer phone number. Please view receipt to copy or share text.',
-      );
+      Alert.alert('No Phone Number', 'This bill has no customer phone number. Open the bill and tap Share Bill.');
       return;
     }
 
     await sendInvoiceWhatsApp({
-      customerName: inv.customerName || 'Valued Customer',
+      customerName: inv.customerName || 'Customer',
       phone: inv.customerPhone,
       invoiceNumber: inv.invoiceNumber,
       date: inv.date,
@@ -176,12 +173,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
       case 'Paid':
         return <Badge label="PAID" variant="success" />;
       case 'Pending':
-        return <Badge label="PENDING" variant="warning" />;
+        return <Badge label="NOT PAID" variant="warning" />;
       case 'Cancelled':
       case 'Returned':
         return <Badge label={status.toUpperCase()} variant="danger" />;
       case 'Partially Returned':
-        return <Badge label="PARTIAL RETURN" variant="neutral" />;
+        return <Badge label="PART RETURNED" variant="neutral" />;
       default:
         return <Badge label={status} variant="neutral" />;
     }
@@ -223,7 +220,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
           <View style={styles.customerCluster}>
             <IconifyIcon name="lucide:user" size={14} color={colors.textSecondary} />
             <Text style={[styles.customerName, s.text]} numberOfLines={1}>
-              {inv.customerName || 'Walk-in Retail Customer'}
+              {inv.customerName || 'Walk-in Customer'}
             </Text>
             {!!inv.customerPhone && <Text style={[styles.customerPhone, s.textMuted]}>• {inv.customerPhone}</Text>}
           </View>
@@ -268,7 +265,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
               activeOpacity={0.7}
               onPress={() => handlePrint(inv)}
               hitSlop={HIT_SLOP}
-              accessibilityLabel="Print invoice"
+              accessibilityLabel="Print bill"
             >
               <IconifyIcon name="lucide:printer" size={16} color={colors.text} />
             </TouchableOpacity>
@@ -281,7 +278,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                 setIsReceiptModalOpen(true);
               }}
             >
-              <Text style={[styles.viewReceiptText, s.textOnPrimary]}>Receipt</Text>
+              <Text style={[styles.viewReceiptText, s.textOnPrimary]}>View Bill</Text>
               <IconifyIcon name="lucide:chevron-right" size={14} color={colors.onPrimary} />
             </TouchableOpacity>
           </View>
@@ -310,11 +307,11 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
               <Card style={[styles.metricCard, s.fillSurface]}>
                 <View style={[s.row, s.gap6]}>
                   <IconifyIcon name="lucide:receipt" size={14} color={colors.primary} />
-                  <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
+                  <Text style={[styles.metricLabel, s.textMuted]}>TOTAL SALES</Text>
                 </View>
                 <Text style={[styles.metricVal, s.text]}>₹{Math.round(totalRevenue).toLocaleString('en-IN')}</Text>
                 <Text style={[styles.metricSub, s.textSuccess]}>
-                  {totalCount} {totalCount === 1 ? 'bill' : 'bills'} • {paidCount} settled
+                  {totalCount} {totalCount === 1 ? 'bill' : 'bills'} • {paidCount} paid
                 </Text>
               </Card>
 
@@ -325,7 +322,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                     size={14}
                     color={pendingAmount > 0 ? colors.danger : colors.textSecondary}
                   />
-                  <Text style={[styles.metricLabel, s.textMuted]}>PENDING / KHATA</Text>
+                  <Text style={[styles.metricLabel, s.textMuted]}>NOT PAID / UDHAR</Text>
                 </View>
                 <Text style={[styles.metricVal, pendingAmount > 0 ? s.textDanger : s.textMuted]}>
                   ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
@@ -343,7 +340,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
             <View style={[styles.searchBox, s.fillCard, s.lineInput]}>
               <IconifyIcon name="lucide:search" size={16} color={colors.textSecondary} />
               <TextInput
-                placeholder="Search invoice #, customer name, phone..."
+                placeholder="Search bill number, name or phone..."
                 placeholderTextColor={colors.textSecondary}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -399,7 +396,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                 activeOpacity={0.8}
               >
                 <Text style={[styles.pillText, statusFilter === 'PENDING' ? s.textDanger : s.text]}>
-                  Pending / Khata ({pendingCount})
+                  Not Paid / Udhar ({pendingCount})
                 </Text>
               </TouchableOpacity>
             </ScrollView>
@@ -410,15 +407,15 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
             <EmptyState
               icon="lucide:receipt"
               illustration="invoices"
-              title={searchQuery || invoices.length ? 'No Matching Invoices' : 'No Invoices Yet'}
+              title={searchQuery || invoices.length ? 'No Bills Found' : 'No Bills Yet'}
               description={
                 searchQuery
-                  ? 'Try searching with a different invoice number or customer name.'
+                  ? 'Try another bill number or name.'
                   : invoices.length
                     ? 'No bills in this list. Choose All Bills to see the rest.'
-                    : 'All completed sales counter bills will be tracked here in real time.'
+                    : 'Your bills will show here.'
               }
-              actionLabel={searchQuery ? undefined : '+ New Sale (POS)'}
+              actionLabel={searchQuery ? undefined : '+ New Bill'}
               onAction={searchQuery ? undefined : onNewBill}
             />
           </View>
@@ -442,7 +439,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                 {selectedInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
               </Text>
               <Text style={[styles.receiptMeta, s.textMuted]}>
-                {selectedInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
+                {selectedInvoice.sellerAddress || businessProfile.address || ''}
               </Text>
               {getBillGstin(selectedInvoice, businessProfile) ? (
                 <Text style={[styles.receiptGstText, s.textPrimary]}>
@@ -454,7 +451,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
             {/* Bill Info Grid */}
             <View style={[styles.receiptGrid, s.fillInput, s.line]}>
               <View style={styles.gridCol}>
-                <Text style={[styles.gridLabel, s.textMuted]}>INVOICE NUMBER</Text>
+                <Text style={[styles.gridLabel, s.textMuted]}>BILL NUMBER</Text>
                 <Text style={[styles.gridVal, s.text]}>#{selectedInvoice.invoiceNumber}</Text>
               </View>
               <View style={styles.gridCol}>
@@ -468,7 +465,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                 </Text>
               </View>
               <View style={styles.gridCol}>
-                <Text style={[styles.gridLabel, s.textMuted]}>PAYMENT STATUS</Text>
+                <Text style={[styles.gridLabel, s.textMuted]}>PAYMENT</Text>
                 <View style={s.mt2}>{getStatusBadge(selectedInvoice)}</View>
               </View>
             </View>
@@ -517,18 +514,18 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
 
               {selectedIsTaxInvoice && (
                 <View style={styles.breakdownRow}>
-                  <Text style={[styles.breakdownLabel, s.textMuted]}>GST / Tax</Text>
+                  <Text style={[styles.breakdownLabel, s.textMuted]}>GST</Text>
                   <Text style={[styles.breakdownVal, s.text]}>₹{selectedInvoice.tax.toFixed(2)}</Text>
                 </View>
               )}
 
               <View style={[styles.grandTotalRow, s.lineTop]}>
-                <Text style={[styles.grandTotalLabel, s.text]}>GRAND TOTAL</Text>
+                <Text style={[styles.grandTotalLabel, s.text]}>TOTAL</Text>
                 <Text style={[styles.grandTotalVal, s.text]}>₹{selectedInvoice.totalAmount.toFixed(2)}</Text>
               </View>
 
               <Text style={[styles.tenderMethodNote, s.textMuted]}>
-                Tendered via: <Text style={[s.weight700, s.text]}>{selectedInvoice.paymentMethod}</Text>
+                Paid by: <Text style={[s.weight700, s.text]}>{selectedInvoice.paymentMethod}</Text>
               </Text>
             </View>
 
@@ -549,7 +546,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                   onPress={() => handlePrint(note)}
                   hitSlop={HIT_SLOP}
                   accessibilityRole="button"
-                  accessibilityLabel={`Print credit note ${note.invoiceNumber}`}
+                  accessibilityLabel={`Print return slip ${note.invoiceNumber}`}
                 >
                   <IconifyIcon name="lucide:printer" size={16} color={colors.text} />
                 </TouchableOpacity>
@@ -587,7 +584,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                 onPress={() => handleShareText(selectedInvoice)}
               >
                 <IconifyIcon name="lucide:share-2" size={18} color={colors.text} />
-                <Text style={[styles.modalBtnText, s.text]}>Share Receipt Text</Text>
+                <Text style={[styles.modalBtnText, s.text]}>Share Bill</Text>
               </TouchableOpacity>
 
               {isSettled(selectedInvoice) && (
@@ -613,7 +610,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ tabs, onNewBill 
                   onPress={() => handleMarkAsPaid(selectedInvoice)}
                 >
                   <IconifyIcon name="lucide:check-circle" size={18} color={colors.onStatus} />
-                  <Text style={[styles.modalBtnText, s.textOnStatus]}>Mark as PAID (UPI Received)</Text>
+                  <Text style={[styles.modalBtnText, s.textOnStatus]}>Mark as Paid (UPI received)</Text>
                 </TouchableOpacity>
               )}
             </View>

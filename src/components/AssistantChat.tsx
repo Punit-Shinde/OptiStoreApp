@@ -285,7 +285,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       } catch (err) {
         console.warn('[StoreAssistant] Could not answer:', err);
         answer = local
-          ? { text: 'Local AI could not respond. Try a shorter question or free up memory.' }
+          ? { text: 'Local AI could not respond. Try a shorter question or close other apps.' }
           : { text: 'Something went wrong while reading your records. Please try again.' };
       }
       readNext.current = aloud;

@@ -118,7 +118,7 @@ export function useProductForm() {
     if (!permission?.granted) {
       const res = await requestPermission();
       if (!res.granted) {
-        Alert.alert('Camera Permission', 'Camera access is required to scan product barcodes.');
+        Alert.alert('Camera Not Allowed', 'Allow the camera for OptiStore in your phone settings to scan barcodes.');
         return;
       }
     }
@@ -133,7 +133,7 @@ export function useProductForm() {
     if (scanned) {
       setBarcode(scanned);
       setCameraVisible(false);
-      Alert.alert('Barcode Scanned', `Detected barcode: ${scanned}`);
+      Alert.alert('Barcode Scanned', `Barcode: ${scanned}`);
     }
   };
 
@@ -141,7 +141,7 @@ export function useProductForm() {
 
   const handleAddBomItem = () => {
     if (!selectedBomCandidateId) {
-      Alert.alert('Selection Error', 'Please select a raw material or component item.');
+      Alert.alert('Nothing Chosen', 'Please choose a raw material.');
       return;
     }
     const qty = parseAmount(bomQtyRequired);
@@ -171,7 +171,7 @@ export function useProductForm() {
     }
 
     if (Math.min(parseAmount(sellingPrice), parseAmount(costPrice), parseAmount(wholesalePrice)) < 0) {
-      Alert.alert('Invalid Price', 'Prices cannot be less than zero.');
+      Alert.alert('Wrong Price', 'Prices cannot be less than zero.');
       return;
     }
 
@@ -221,7 +221,7 @@ export function useProductForm() {
       unit: unit.toUpperCase(),
       itemType,
       supplierId,
-      supplierName: supplierObj ? supplierObj.name : 'Default Vendor',
+      supplierName: supplierObj ? supplierObj.name : 'No supplier',
       bom: itemType === 'manufactured' ? bom : [],
       imageUrl: imageUrl || undefined,
     };
@@ -243,7 +243,7 @@ export function useProductForm() {
     // iOS cannot show the confirmation while the edit sheet is still closing
     setTimeout(
       () =>
-        Alert.alert('Delete Product', `Are you sure you want to delete ${prodName}?`, [
+        Alert.alert('Delete Product', `Delete ${prodName}?`, [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Delete',

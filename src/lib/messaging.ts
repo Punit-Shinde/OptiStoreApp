@@ -41,7 +41,7 @@ export async function sendKhataReminderWhatsApp(params: {
 
   const cleanPhone = cleanIndianPhoneNumber(phone);
   if (!cleanPhone || cleanPhone.length < 10) {
-    Alert.alert('Invalid Phone Number', 'Customer phone number must contain at least 10 valid digits.');
+    Alert.alert('Wrong Phone Number', 'The phone number must have at least 10 digits.');
     return false;
   }
 
@@ -50,14 +50,12 @@ export async function sendKhataReminderWhatsApp(params: {
     maximumFractionDigits: 2,
   });
 
-  const upiNotice = upiId
-    ? `Kindly clear the due balance via UPI to our registered ID:\n*${upiId.trim()}*`
-    : 'Kindly clear the due balance at your earliest convenience.';
+  const upiNotice = upiId ? `Please pay by UPI to:\n*${upiId.trim()}*` : 'Please pay when you can.';
 
   const messageText =
     `*Payment Reminder from ${tradeName}*\n\n` +
     `Namaste ${customerName},\n` +
-    `Your outstanding credit balance is *₹${formattedBalance}*.\n` +
+    `Your udhar with us is *₹${formattedBalance}*.\n` +
     `${upiNotice}\n\n` +
     `Thank you!`;
 
@@ -85,7 +83,7 @@ export async function sendKhataReminderWhatsApp(params: {
       await Linking.openURL(fallbackSmsUrl);
       return true;
     } catch {
-      Alert.alert('Error', 'Unable to launch messaging service.');
+      Alert.alert('Something Went Wrong', 'Could not open WhatsApp or SMS.');
       return false;
     }
   }
@@ -102,7 +100,7 @@ export async function sendReorderRequest(params: {
 }): Promise<void> {
   const { productName, sku, tradeName, supplier } = params;
   const message =
-    `*Reorder request from ${tradeName}*\n\n` +
+    `*Order from ${tradeName}*\n\n` +
     `${supplier ? `Namaste ${supplier.name},\n` : ''}` +
     `We need more of: ${productName} (SKU: ${sku}).\n` +
     'Please share the price and delivery date.';
@@ -137,13 +135,13 @@ export async function sendInvoiceWhatsApp(params: {
   const { customerName, phone, invoiceNumber, date, totalAmount, tradeName, paymentMethod, items, upiId } = params;
 
   if (!phone) {
-    Alert.alert('No Phone Number', 'This invoice does not have a customer phone number linked.');
+    Alert.alert('No Phone Number', 'This bill has no customer phone number.');
     return false;
   }
 
   const cleanPhone = cleanIndianPhoneNumber(phone);
   if (!cleanPhone || cleanPhone.length < 10) {
-    Alert.alert('Invalid Phone Number', 'Customer phone number must contain at least 10 valid digits.');
+    Alert.alert('Wrong Phone Number', 'The phone number must have at least 10 digits.');
     return false;
   }
 
@@ -161,15 +159,15 @@ export async function sendInvoiceWhatsApp(params: {
 
   const messageText =
     `🧾 *${params.isTaxInvoice ? 'Tax Invoice' : 'Bill'} - ${tradeName}*\n\n` +
-    `Dear ${customerName},\n` +
-    `Thank you for your purchase! Here is your invoice summary:\n\n` +
-    `*Invoice No:* #${invoiceNumber}\n` +
+    `Namaste ${customerName},\n` +
+    `Thank you for shopping with us! Here is your bill:\n\n` +
+    `*Bill No:* #${invoiceNumber}\n` +
     `*Date:* ${date}\n` +
-    `*Payment Mode:* ${paymentMethod}\n\n` +
+    `*Paid by:* ${paymentMethod}\n\n` +
     `*Items:*\n${itemsListText}${moreItemsText}\n\n` +
-    `*Total Amount:* ₹${formattedTotal}\n\n` +
-    (upiId ? `Pay/Verify via UPI: *${upiId}*\n\n` : '') +
-    `Have a wonderful day! Visit again.`;
+    `*Total:* ₹${formattedTotal}\n\n` +
+    (upiId ? `Our UPI ID: *${upiId}*\n\n` : '') +
+    `Please visit again.`;
 
   const encodedText = encodeURIComponent(messageText);
   const whatsappUrl = `whatsapp://send?phone=91${cleanPhone}&text=${encodedText}`;
@@ -192,7 +190,7 @@ export async function sendInvoiceWhatsApp(params: {
         await Linking.openURL(fallbackSmsUrl);
         return true;
       } else {
-        Alert.alert('Messaging App Not Available', 'Neither WhatsApp nor SMS app could be launched on this device.');
+        Alert.alert('Message Not Sent', 'Could not open WhatsApp or SMS on this phone.');
         return false;
       }
     }
@@ -202,7 +200,7 @@ export async function sendInvoiceWhatsApp(params: {
       await Linking.openURL(fallbackSmsUrl);
       return true;
     } catch {
-      Alert.alert('Error', 'Unable to launch messaging service.');
+      Alert.alert('Something Went Wrong', 'Could not open WhatsApp or SMS.');
       return false;
     }
   }

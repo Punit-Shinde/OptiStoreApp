@@ -7,7 +7,7 @@ import { Text } from './ui/Text';
 
 const FEATURES: { key: keyof AppFeatureFlags; label: string; detail: string }[] = [
   { key: 'enableKhataCRM', label: 'Khata', detail: 'Udhar for customers and suppliers' },
-  { key: 'enableCashRegister', label: 'Cash Register', detail: 'Count the cash in your drawer' },
+  { key: 'enableCashRegister', label: 'Cash Drawer', detail: 'Count the cash in your drawer' },
   { key: 'enableStaffPayroll', label: 'Staff', detail: 'Attendance and salaries' },
   { key: 'enableInventoryBOM', label: 'Recipes and raw materials', detail: 'For items you make yourself' },
 ];

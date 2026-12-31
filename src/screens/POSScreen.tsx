@@ -65,10 +65,10 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
   const tabs = (
     <Tabs
       options={[
-        { value: 'billing', label: 'Counter POS', icon: 'lucide:shopping-bag' },
+        { value: 'billing', label: 'New Bill', icon: 'lucide:shopping-bag' },
         {
           value: 'invoices',
-          label: 'Invoices History',
+          label: 'Past Bills',
           icon: 'lucide:receipt',
           badge: totalInvoicesCount > 0 ? String(totalInvoicesCount) : undefined,
           badgeTone: pendingInvoicesCount > 0 ? 'danger' : undefined,

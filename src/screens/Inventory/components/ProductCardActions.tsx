@@ -48,7 +48,7 @@ export function ProductCardActions({
         }}
       >
         <IconifyIcon name="lucide:sliders-horizontal" size={14} color={colors.primary} />
-        <Text style={[styles.cardActionText, s.textPrimary]}>Adjust</Text>
+        <Text style={[styles.cardActionText, s.textPrimary]}>Change</Text>
       </TouchableOpacity>
 
       {product.itemType === 'manufactured' && (

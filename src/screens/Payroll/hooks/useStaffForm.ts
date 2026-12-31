@@ -64,40 +64,36 @@ export function useStaffForm(staffRoster: StaffRoster) {
       });
       if (staffFormId) {
         setStaffFormVisible(false);
-        Alert.alert('Staff Updated', `${name}'s profile and wage parameters were updated.`);
+        Alert.alert('Staff Updated', `${name}'s details are saved.`);
       } else {
         setStaffFormVisible(false);
-        Alert.alert('Staff Added', `${name} successfully added to the staff directory.`);
+        Alert.alert('Staff Added', `${name} is added to your staff.`);
       }
 
       await loadStaffData();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to save staff member.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save this staff member.');
     }
   };
 
   // Soft Deactivate Staff
   const handleDeactivateStaff = (member: StaffWithAttendance) => {
-    Alert.alert(
-      'Deactivate Staff',
-      `Are you sure you want to deactivate ${member.name}? Historical attendance, wage calculations, and advance ledgers will remain completely preserved.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Deactivate',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deactivateStaff(member.id);
-              await loadStaffData();
-              Alert.alert('Staff Deactivated', `${member.name} has been archived.`);
-            } catch (err: any) {
-              Alert.alert('Error', err?.message || 'Failed to deactivate staff member.');
-            }
-          },
+    Alert.alert('Remove Staff', `Remove ${member.name} from your staff? Old attendance and salary records are kept.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deactivateStaff(member.id);
+            await loadStaffData();
+            Alert.alert('Staff Removed', `${member.name} is removed from your staff list.`);
+          } catch (err: any) {
+            Alert.alert('Something Went Wrong', err?.message || 'Could not remove this staff member.');
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return {

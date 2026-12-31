@@ -93,11 +93,9 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
         }
         empty={
           <EmptyState
-            title="No Products Found"
+            title="No Products"
             description={
-              searchQuery
-                ? `No items match "${searchQuery}".`
-                : 'No products in this segment. Tap "+ Add Product" to get started.'
+              searchQuery ? `No items match "${searchQuery}".` : 'No products here. Tap "+ Add Product" to get started.'
             }
             icon="lucide:box"
             illustration="inventory"

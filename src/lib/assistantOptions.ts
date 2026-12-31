@@ -29,7 +29,7 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
       change('Add stock', 'add 1 ', 'add 10 3D TOP'),
       change('Remove stock', 'remove 1 ', 'remove 2 3D TOP'),
       change('Change a price', 'set price of ', 'set price of 3D TOP to 400'),
-      change('Change reorder level', 'set reorder level of ', 'set reorder level of 3D TOP to 10'),
+      change('Change the low stock level', 'set reorder level of ', 'set reorder level of 3D TOP to 10'),
       change('Add a product', 'add product ', 'add product Bell price 80 cost 50 stock 20'),
       change('Delete a product', 'delete product ', 'delete product Bell'),
     ],

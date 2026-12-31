@@ -137,14 +137,14 @@ export const CashRegisterScreen: React.FC = () => {
         amountPaise: r.amount,
         category:
           r.account_category === 'EXPENSE'
-            ? 'Petty Expense'
+            ? 'Store expense'
             : r.account_category === 'SALARY'
-              ? 'Salary Advance'
+              ? 'Salary advance'
               : r.account_category === 'RECEIVABLE'
-                ? 'Khata Repayment'
+                ? 'Udhar received'
                 : r.account_category === 'PAYABLE'
-                  ? 'Vendor Settlement'
-                  : 'Owner Drawing / Float',
+                  ? 'Paid to supplier'
+                  : 'Cash added or taken by owner',
         notes: r.notes || '',
         timestamp: r.created_at,
       }));
@@ -204,9 +204,9 @@ export const CashRegisterScreen: React.FC = () => {
 
       setOpenShiftModalVisible(false);
       await loadActiveShift();
-      Alert.alert('Shift Opened', `Cash register shift active with ₹${floatRupees.toFixed(2)} opening float.`);
+      Alert.alert('Cash Drawer Opened', `You start with ₹${floatRupees.toFixed(2)}.`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to open shift');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not open the cash drawer.');
     }
   };
 
@@ -234,9 +234,9 @@ export const CashRegisterScreen: React.FC = () => {
       setCashInAmount('');
       setCashInNotes('');
       await loadActiveShift();
-      Alert.alert('Cash In Logged', `+₹${amt.toFixed(2)} added to drawer.`);
+      Alert.alert('Cash Added', `+₹${amt.toFixed(2)} added to the drawer.`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to record cash inflow.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save this cash.');
     }
   };
 
@@ -274,9 +274,9 @@ export const CashRegisterScreen: React.FC = () => {
       setCashOutAmount('');
       setCashOutNotes('');
       await loadActiveShift();
-      Alert.alert('Cash Out Logged', `-₹${amt.toFixed(2)} recorded.`);
+      Alert.alert('Cash Taken Out', `₹${amt.toFixed(2)} taken out of the drawer.`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to record cash outflow.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save this cash.');
     }
   };
 
@@ -285,18 +285,14 @@ export const CashRegisterScreen: React.FC = () => {
     if (!activeShift) return;
 
     if (totalCountedRupees <= 0 && expectedCashPaise > 0) {
-      Alert.alert(
-        'Zero Physical Count',
-        'Total counted physical cash is ₹0.00. Are you sure you want to reconcile with zero cash?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Yes, Reconcile',
-            style: 'destructive',
-            onPress: () => finalizeReconcile(totalCountedPaise, liveVariancePaise),
-          },
-        ],
-      );
+      Alert.alert('No Cash Counted', 'You counted ₹0. Close the drawer with no cash in it?', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Yes, Close',
+          style: 'destructive',
+          onPress: () => finalizeReconcile(totalCountedPaise, liveVariancePaise),
+        },
+      ]);
       return;
     }
 
@@ -353,30 +349,27 @@ export const CashRegisterScreen: React.FC = () => {
       const actualRupees = actualPaise / 100;
       const reconciliationMsg =
         diffRupees === 0
-          ? `Exact balance match: ₹${actualRupees.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-          : `Counted: ₹${actualRupees.toFixed(2)} | Expected: ₹${(expectedCashPaise / 100).toFixed(2)} | Variance: ${
+          ? `The cash matches: ₹${actualRupees.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+          : `Counted: ₹${actualRupees.toFixed(2)} | Should be: ₹${(expectedCashPaise / 100).toFixed(2)} | Difference: ${
               diffRupees > 0 ? '+' : ''
-            }₹${diffRupees.toFixed(2)} (${diffRupees < 0 ? 'Shortage posted to Expenses' : 'Surplus logged to Drawer Float'})`;
+            }₹${diffRupees.toFixed(2)} (${diffRupees < 0 ? 'less cash, saved as an expense' : 'extra cash, saved in your records'})`;
 
-      Alert.alert('Shift Reconciled ✅', `${reconciliationMsg}\n\nDrawer reconciled. Run automated cloud backup now?`, [
+      Alert.alert('Cash Drawer Closed', `${reconciliationMsg}\n\nBack up to Google Drive now?`, [
         { text: 'Skip', style: 'cancel' },
         {
-          text: 'Yes, Backup',
+          text: 'Back Up',
           onPress: async () => {
             try {
-              const backupResult = await executeSafeCloudBackup(db);
-              Alert.alert(
-                'Cloud Backup Complete ✅',
-                `Uploaded ${backupResult.fileName} (${Math.round(backupResult.sizeBytes / 1024)} KB) to Google Drive.`,
-              );
+              await executeSafeCloudBackup(db);
+              Alert.alert('Backup Done', 'Your data is saved to Google Drive.');
             } catch (backupErr: any) {
-              Alert.alert('Backup Error', backupErr?.message || 'Could not complete Google Drive backup.');
+              Alert.alert('Backup Not Done', backupErr?.message || 'Could not back up to Google Drive.');
             }
           },
         },
       ]);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to reconcile shift.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not close the cash drawer.');
     }
   };
 
@@ -412,8 +405,8 @@ export const CashRegisterScreen: React.FC = () => {
             <EmptyState
               icon="lucide:lock"
               illustration="register"
-              title="No Open Cash Register Shift"
-              description="Open a counter session with an opening float to log cash sales, petty expenses, and drawer payouts."
+              title="Cash drawer is not open"
+              description="Open it and enter the cash you start with. Then you can take cash and pay from it."
               actionLabel={t.register.openShiftBtn}
               onAction={() => setOpenShiftModalVisible(true)}
             />
@@ -423,7 +416,7 @@ export const CashRegisterScreen: React.FC = () => {
             {/* CURRENT CASH POSITION CARD - Icon-anchored, clean rows */}
             <Card style={[styles.cashCard, s.fillCard]}>
               <View style={styles.cardHeaderRow}>
-                <Text style={[styles.cashCardTitle, s.textMuted]}>CURRENT CASH IN DRAWER</Text>
+                <Text style={[styles.cashCardTitle, s.textMuted]}>CASH IN DRAWER NOW</Text>
                 <Text style={[styles.cardHeaderTime, s.textFaint]}>
                   Since {new Date(activeShift.opened_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </Text>
@@ -434,7 +427,7 @@ export const CashRegisterScreen: React.FC = () => {
                   <View style={s.iconCircleSm}>
                     <IconifyIcon name="lucide:wallet" size={15} color={colors.textSecondary} />
                   </View>
-                  <Text style={s.metricRowLabel}>Opening Float</Text>
+                  <Text style={s.metricRowLabel}>Starting cash</Text>
                 </View>
                 <Text style={s.metricRowVal}>{formatRupees(openingPaise)}</Text>
               </View>
@@ -443,7 +436,7 @@ export const CashRegisterScreen: React.FC = () => {
                   <View style={[s.iconCircleSm, s.softSuccess]}>
                     <IconifyIcon name="lucide:shopping-bag" size={15} color={colors.success} />
                   </View>
-                  <Text style={s.metricRowLabel}>Cash Sales Less Refunds</Text>
+                  <Text style={s.metricRowLabel}>Cash sales, less refunds</Text>
                 </View>
                 <Text style={[s.metricRowVal, cashSalesPaise < 0 ? s.textDanger : s.textSuccess]}>
                   {cashSalesPaise < 0 ? '-' : '+'}
@@ -455,7 +448,7 @@ export const CashRegisterScreen: React.FC = () => {
                   <View style={[s.iconCircleSm, s.softSuccess]}>
                     <IconifyIcon name="lucide:arrow-down-left" size={15} color={colors.success} />
                   </View>
-                  <Text style={s.metricRowLabel}>Float Additions (Cash In)</Text>
+                  <Text style={s.metricRowLabel}>Cash added</Text>
                 </View>
                 <Text style={[s.metricRowVal, s.textSuccess]}>+{formatRupees(totalInPaise)}</Text>
               </View>
@@ -464,7 +457,7 @@ export const CashRegisterScreen: React.FC = () => {
                   <View style={[s.iconCircleSm, s.softDanger]}>
                     <IconifyIcon name="lucide:arrow-up-right" size={15} color={colors.danger} />
                   </View>
-                  <Text style={s.metricRowLabel}>Payouts & Expenses (Out)</Text>
+                  <Text style={s.metricRowLabel}>Cash taken out</Text>
                 </View>
                 <Text style={[s.metricRowVal, s.textMuted]}>-{formatRupees(totalOutPaise)}</Text>
               </View>
@@ -487,7 +480,7 @@ export const CashRegisterScreen: React.FC = () => {
                   <IconifyIcon name="lucide:arrow-down-circle" size={18} color={colors.text} />
                 </View>
                 <Text style={[styles.actionBtnText, s.text]}>Cash In</Text>
-                <Text style={[styles.actionBtnSub, s.textMuted]}>+ Float</Text>
+                <Text style={[styles.actionBtnSub, s.textMuted]}>Add cash</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -500,7 +493,7 @@ export const CashRegisterScreen: React.FC = () => {
                   <IconifyIcon name="lucide:arrow-up-circle" size={18} color={colors.text} />
                 </View>
                 <Text style={[styles.actionBtnText, s.text]}>Cash Out</Text>
-                <Text style={[styles.actionBtnSub, s.textMuted]}>- Expense / Draw</Text>
+                <Text style={[styles.actionBtnSub, s.textMuted]}>Take out cash</Text>
               </TouchableOpacity>
             </View>
 
@@ -517,12 +510,12 @@ export const CashRegisterScreen: React.FC = () => {
             {/* CASH MOVEMENTS LOG (latest 5 by default) */}
             <Card style={[styles.txnsCard, s.fillCard]}>
               <View style={styles.txnsHeader}>
-                <Text style={[styles.txnsTitle, s.text]}>Today&apos;s Cash Movements</Text>
-                <Badge label={`${movements.length} logged`} variant="neutral" />
+                <Text style={[styles.txnsTitle, s.text]}>Cash in and out today</Text>
+                <Badge label={`${movements.length} entries`} variant="neutral" />
               </View>
 
               {movements.length === 0 ? (
-                <Text style={[styles.emptyText, s.textMuted]}>No cash movements logged yet for this shift.</Text>
+                <Text style={[styles.emptyText, s.textMuted]}>No cash has come in or gone out yet.</Text>
               ) : (
                 <>
                   {(showAllMovements ? movements : movements.slice(0, 5)).map((txn) => (
@@ -560,7 +553,7 @@ export const CashRegisterScreen: React.FC = () => {
                       onPress={() => setShowAllMovements((v) => !v)}
                     >
                       <Text style={s.detailsToggleText}>
-                        {showAllMovements ? 'Show latest 5' : `Show all ${movements.length} movements`}
+                        {showAllMovements ? 'Show latest 5' : `Show all ${movements.length}`}
                       </Text>
                       <IconifyIcon
                         name={showAllMovements ? 'lucide:chevron-up' : 'lucide:chevron-down'}
@@ -577,19 +570,15 @@ export const CashRegisterScreen: React.FC = () => {
       </LoadArea>
 
       {/* Start Shift Modal */}
-      <Modal
-        visible={openShiftModalVisible}
-        title="Open Daily Cash Shift"
-        onClose={() => setOpenShiftModalVisible(false)}
-      >
+      <Modal visible={openShiftModalVisible} title="Open Cash Drawer" onClose={() => setOpenShiftModalVisible(false)}>
         <Input
-          label="Opening Float Amount (₹) *"
+          label="Cash in the drawer now (₹) *"
           value={openingFloatInput}
           {...field('float', setOpeningFloatInput)}
           keyboardType="numeric"
           placeholder="2000"
         />
-        <Button title="Confirm & Open Drawer" variant="primary" style={s.mt12} onPress={handleOpenShift} />
+        <Button title="Open Drawer" variant="primary" style={s.mt12} onPress={handleOpenShift} />
       </Modal>
 
       {/* Cash In Modal */}
@@ -602,16 +591,16 @@ export const CashRegisterScreen: React.FC = () => {
           placeholder="500.00"
         />
         <Input
-          label="Reason / Notes"
+          label="Note"
           value={cashInNotes}
           onChangeText={setCashInNotes}
-          placeholder="e.g. Added change float from bank"
+          placeholder="Example: Brought change from the bank"
         />
-        <Button title="Add Cash In" variant="primary" style={s.mt12} onPress={handleAddCashIn} />
+        <Button title="Add Cash" variant="primary" style={s.mt12} onPress={handleAddCashIn} />
       </Modal>
 
       {/* Cash Out Modal */}
-      <Modal visible={cashOutModalVisible} title="Record Cash Outflow" onClose={() => setCashOutModalVisible(false)}>
+      <Modal visible={cashOutModalVisible} title="Take Out Cash" onClose={() => setCashOutModalVisible(false)}>
         <Input
           label="Amount (₹) *"
           value={cashOutAmount}
@@ -620,14 +609,14 @@ export const CashRegisterScreen: React.FC = () => {
           placeholder="200.00"
         />
 
-        <Text style={[styles.formLabel, s.text]}>Classification</Text>
+        <Text style={[styles.formLabel, s.text]}>What is it for?</Text>
         <View style={styles.categoryPills}>
           <TouchableOpacity
             style={[styles.catChip, cashOutCategory === 'EXPENSE' && s.fillSelected, s.line]}
             onPress={() => setCashOutCategory('EXPENSE')}
           >
             <Text style={[s.size12, s.weight700, cashOutCategory === 'EXPENSE' ? s.textSelected : s.text]}>
-              Store Expense (Tea/Fuel/Supplies) → P&L Expense
+              Store expense (tea, fuel, supplies)
             </Text>
           </TouchableOpacity>
 
@@ -636,24 +625,19 @@ export const CashRegisterScreen: React.FC = () => {
             onPress={() => setCashOutCategory('CASH_FLOAT')}
           >
             <Text style={[s.size12, s.weight700, cashOutCategory === 'CASH_FLOAT' ? s.textSelected : s.text]}>
-              Owner Drawing / Bank Deposit → Balance Sheet Equity
+              Owner took it, or put in the bank
             </Text>
           </TouchableOpacity>
         </View>
 
-        <Input
-          label="Notes / Description"
-          value={cashOutNotes}
-          onChangeText={setCashOutNotes}
-          placeholder="e.g. Afternoon tea snacks or personal drawing"
-        />
-        <Button title="Record Outflow" variant="primary" style={s.mt12} onPress={handleAddCashOut} />
+        <Input label="Note" value={cashOutNotes} onChangeText={setCashOutNotes} placeholder="Example: Tea and snacks" />
+        <Button title="Save" variant="primary" style={s.mt12} onPress={handleAddCashOut} />
       </Modal>
 
       {/* Interactive Indian Currency Denomination Sheet Modal */}
       <Modal
         visible={reconcileModalVisible}
-        title="Reconcile & Close Shift"
+        title="Count Cash and Close"
         onClose={() => setReconcileModalVisible(false)}
       >
         <View>
@@ -696,7 +680,7 @@ export const CashRegisterScreen: React.FC = () => {
               ]}
             >
               {liveVariancePaise === 0
-                ? 'Drawer matches expected cash (Balanced)'
+                ? 'The cash matches'
                 : liveVariancePaise < 0
                   ? t.register.differenceShort(`₹${(Math.abs(liveVariancePaise) / 100).toFixed(2)}`)
                   : t.register.differenceSurplus(`₹${(liveVariancePaise / 100).toFixed(2)}`)}
@@ -706,7 +690,7 @@ export const CashRegisterScreen: React.FC = () => {
           {/* Denomination Rows Header */}
           <View style={[s.row, s.mt4, s.mb8]}>
             <Text style={[styles.denomSectionHeader, s.textMuted, s.fill, s.mt0, s.mb0]}>
-              PHYSICAL NOTES & COINS COUNT
+              COUNT YOUR NOTES AND COINS
             </Text>
             {totalCountedPaise > 0 && (
               <TouchableOpacity hitSlop={HIT_SLOP} onPress={() => setDenomCounts(initialDenominations)}>

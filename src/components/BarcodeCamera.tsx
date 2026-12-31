@@ -21,7 +21,7 @@ export function BarcodeCamera({ visible, scanning, onScanned, onClose }: Barcode
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[styles.cameraModalContainer, s.fillCamera]}>
         <View style={styles.cameraHeader}>
-          <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
+          <Text style={styles.cameraTitle}>Scan Barcode</Text>
           <TouchableOpacity style={styles.cameraCloseBtn} onPress={onClose}>
             <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
           </TouchableOpacity>
@@ -42,7 +42,7 @@ export function BarcodeCamera({ visible, scanning, onScanned, onClose }: Barcode
             <View style={[styles.targetCorner, styles.targetBottomLeft]} />
             <View style={[styles.targetCorner, styles.targetBottomRight]} />
           </View>
-          <Text style={styles.scannerInstructionText}>Align barcode inside the frame</Text>
+          <Text style={styles.scannerInstructionText}>Keep the barcode inside the box</Text>
         </View>
       </View>
     </Modal>

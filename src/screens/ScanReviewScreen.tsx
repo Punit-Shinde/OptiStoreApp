@@ -121,7 +121,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
   // Mode A: Confirm and Save Inward Stock
   const handleConfirmInwardStock = async () => {
     if (reviewItems.length === 0) {
-      Alert.alert('No Items', 'Please add at least one line item before saving inward stock.');
+      Alert.alert('No Items', 'Add at least one item before you save.');
       return;
     }
     if (!hasSupplier()) return;
@@ -242,11 +242,11 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
       });
 
       await reloadFromDatabase();
-      Alert.alert('Inward Stock Saved ✅', 'Inventory quantities updated and vendor purchase logged.');
+      Alert.alert('Stock Added', 'Your stock is updated and the supplier bill is saved.');
       onSaved();
     } catch (err: any) {
       console.error('[ScanReview] Save error:', err);
-      Alert.alert('Save Failed', err?.message || 'Failed to commit inward stock.');
+      Alert.alert('Not Saved', err?.message || 'Could not save this stock.');
     }
   };
 
@@ -286,7 +286,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
             entryType,
             amtPaise,
             relativeImagePath,
-            `Kaccha Slip Memo #${voucherMemoNo || 'N/A'}${isPaidCash ? ' (Paid from Till Cash)' : ' (Unpaid/Due)'}`,
+            `Kaccha Slip Memo #${voucherMemoNo || 'N/A'}${isPaidCash ? ' (Paid from cash drawer)' : ' (Unpaid/Due)'}`,
             now,
             isPaidCash ? 'CASH' : 'CREDIT',
           ],
@@ -306,10 +306,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
       });
 
       await reloadFromDatabase();
-      Alert.alert('Voucher Saved 🧾', `₹${amtRupees.toFixed(2)} recorded with handwritten slip attached.`);
+      Alert.alert('Slip Saved', `₹${amtRupees.toFixed(2)} saved with the slip photo.`);
       onSaved();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to save voucher.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save the slip.');
     }
   };
 
@@ -335,10 +335,10 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
 
       await reloadFromDatabase();
       const targetProd = products.find((p) => p.id === selectedProductId);
-      Alert.alert('Stock Updated 📦', `+${qtyNum} units added to ${targetProd?.name || 'Item'}.`);
+      Alert.alert('Stock Added', `${qtyNum} added to ${targetProd?.name || 'Item'}.`);
       onSaved();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to update stock.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not update the stock.');
     }
   };
 
@@ -352,7 +352,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
 
         <View style={s.alignCenter}>
           <Text style={[styles.headerTitle, s.text]}>
-            {isAutoParsed ? 'Review Scanned Invoice' : 'Handwritten Slip Capture'}
+            {isAutoParsed ? 'Check the Supplier Bill' : 'Handwritten Slip'}
           </Text>
           <Badge
             label={isAutoParsed ? 'Read from photo' : 'Enter by hand'}
@@ -390,16 +390,16 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
 
           {/* Supplier & Invoice Metadata Block */}
           <Card style={styles.metaCard}>
-            <Text style={[styles.cardTitle, s.text]}>Vendor & Document Details</Text>
+            <Text style={[styles.cardTitle, s.text]}>Supplier and Bill</Text>
             {renderSupplierPicker()}
 
             <View style={[s.horizontal, s.gap10]}>
               <View style={s.fill}>
-                <Input label="Vendor GSTIN" value={gstin} onChangeText={setGstin} placeholder="27AAAAA0000A1Z5" />
+                <Input label="Supplier GSTIN" value={gstin} onChangeText={setGstin} placeholder="27AAAAA0000A1Z5" />
               </View>
               <View style={s.fill}>
                 <Input
-                  label="Invoice Number"
+                  label="Bill Number"
                   value={invoiceNumber}
                   onChangeText={setInvoiceNumber}
                   placeholder="INV-9821"
@@ -408,7 +408,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
             </View>
 
             <DateField
-              label="Invoice Date *"
+              label="Bill Date *"
               value={invoiceDate}
               max={localDateString()}
               {...field('date', setInvoiceDate)}
@@ -418,7 +418,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
           {/* Item Review Table */}
           <Card style={styles.tableCard}>
             <View style={styles.tableHeaderRow}>
-              <Text style={[styles.cardTitle, s.text]}>Line Items ({reviewItems.length})</Text>
+              <Text style={[styles.cardTitle, s.text]}>Items ({reviewItems.length})</Text>
               <Text style={[styles.tableTotalVal, s.text]}>{formatRupees(itemsTotalPaise)}</Text>
             </View>
 
@@ -440,7 +440,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                         color={matchedProd ? colors.success : colors.warning}
                       />
                       <Text style={[styles.skuMatchText, matchedProd ? s.textSuccess : s.textWarning]}>
-                        {matchedProd ? `Matched SKU: ${matchedProd.sku}` : 'Unmatched (Will create new SKU)'}
+                        {matchedProd ? `In your stock: ${matchedProd.name}` : 'New item, will be added to Stock'}
                       </Text>
                     </View>
                   </View>
@@ -460,7 +460,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
           )}
 
           <Button
-            title={`Confirm & Save Inward Stock • ${formatRupees(itemsTotalPaise)}`}
+            title={`Save Stock • ${formatRupees(itemsTotalPaise)}`}
             variant="primary"
             size="lg"
             style={s.mt16}
@@ -496,21 +496,21 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                 /* Fast Option 1: Quick Voucher */
                 <View style={s.gap10}>
                   <Input
-                    label="Voucher Total Amount (₹) *"
+                    label="Total on the Slip (₹) *"
                     value={voucherAmount}
                     {...field('voucher', setVoucherAmount)}
                     keyboardType="numeric"
                     placeholder="1500.00"
                   />
                   <Input
-                    label="Kaccha Slip / Memo #"
+                    label="Slip Number"
                     value={voucherMemoNo}
                     onChangeText={setVoucherMemoNo}
-                    placeholder="e.g. Memo-42"
+                    placeholder="Example: Memo-42"
                   />
 
                   {/* Payment Status Selector */}
-                  <Text style={[styles.fieldLabel, s.textMuted]}>Payment Status</Text>
+                  <Text style={[styles.fieldLabel, s.textMuted]}>Payment</Text>
                   <View style={[s.horizontal, s.gap8, s.mb8]}>
                     <TouchableOpacity
                       style={[styles.payChoiceBtn, voucherPaymentStatus === 'UNPAID' && s.fillSelected, s.line]}
@@ -519,7 +519,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                       <Text
                         style={[s.size12, s.weight700, voucherPaymentStatus === 'UNPAID' ? s.textSelected : s.text]}
                       >
-                        Unpaid / Due (Payable)
+                        Not paid yet
                       </Text>
                     </TouchableOpacity>
 
@@ -530,7 +530,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                       <Text
                         style={[s.size12, s.weight700, voucherPaymentStatus === 'PAID_CASH' ? s.textSelected : s.text]}
                       >
-                        Paid from Till Cash
+                        Paid from cash drawer
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -565,14 +565,14 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                     placeholder="10"
                   />
                   <Input
-                    label="Cost Rate (₹) *"
+                    label="Cost of One (₹) *"
                     value={itemizedRate}
                     {...field('rate', setItemizedRate)}
                     keyboardType="numeric"
                     placeholder="100.00"
                   />
 
-                  <Button title="Add Stock Directly" variant="primary" onPress={handleSaveFastItemStock} />
+                  <Button title="Add Stock" variant="primary" onPress={handleSaveFastItemStock} />
                 </View>
               )}
             </ScrollView>
@@ -581,7 +581,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
       )}
 
       {/* Full-Screen Pinch-to-Zoom Modal */}
-      <Modal visible={zoomModalVisible} title="Document Inspector" onClose={() => setZoomModalVisible(false)}>
+      <Modal visible={zoomModalVisible} title="Bill Photo" onClose={() => setZoomModalVisible(false)}>
         <View style={[s.h440, s.fillCamera, s.rounded, s.clip]}>
           <Image source={{ uri: absoluteImageUri }} style={[s.fullWidth, s.fullHeight]} resizeMode="contain" />
         </View>

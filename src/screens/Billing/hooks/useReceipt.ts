@@ -24,7 +24,7 @@ export function useReceipt() {
       await markBillPrinted(receiptInvoice.id);
       setPrintStatus('PRINTED');
     } catch (err: any) {
-      Alert.alert('Printer Error', err?.message || 'Failed to communicate with printer driver.');
+      Alert.alert('Not Printed', err?.message || 'Could not reach the printer app.');
     }
   };
 
@@ -37,7 +37,7 @@ export function useReceipt() {
         `Customer: ${receiptInvoice.customerName}\n` +
         `Date: ${receiptInvoice.date}\n` +
         `Total: ₹${receiptInvoice.totalAmount.toFixed(2)} (${receiptInvoice.paymentMethod})\n` +
-        `Thank you for your business!`;
+        `Thank you, please visit again.`;
 
       await Share.share({ message: summaryText });
     } catch (error) {

@@ -33,7 +33,7 @@ export function SplitPayment({ bill, checkout }: SplitPaymentProps) {
   return (
     tenderMode === 'SPLIT' && (
       <View style={[styles.splitTenderBox, s.fillSurface, s.line]}>
-        <Text style={[styles.splitTenderHeading, s.text]}>Custom Split Allocation</Text>
+        <Text style={[styles.splitTenderHeading, s.text]}>Enter each part</Text>
 
         <View style={styles.splitInputColumns}>
           <View>
@@ -70,16 +70,16 @@ export function SplitPayment({ bill, checkout }: SplitPaymentProps) {
         {/* Functional Semantic Balanced Indicator */}
         <View style={[styles.splitBalanceIndicator, s.lineTop]}>
           <Text style={[styles.splitBalanceText, s.textMuted]}>
-            Allocated: ₹{(totalAllocatedPaise / 100).toFixed(2)} / ₹{(totalPaise / 100).toFixed(2)}
+            Added so far: ₹{(totalAllocatedPaise / 100).toFixed(2)} / ₹{(totalPaise / 100).toFixed(2)}
           </Text>
           {remainingUnallocatedPaise === 0 ? (
             <View style={[styles.balancedBadge, s.fillSuccess]}>
-              <Text style={[styles.balancedBadgeText, s.textOnStatus]}>✓ BALANCED</Text>
+              <Text style={[styles.balancedBadgeText, s.textOnStatus]}>✓ Matches the total</Text>
             </View>
           ) : (
             <View style={[styles.unbalancedBadge, s.fillDanger]}>
               <Text style={[styles.unbalancedBadgeText, s.textOnStatus]}>
-                Remaining: ₹{(remainingUnallocatedPaise / 100).toFixed(2)}
+                Left: ₹{(remainingUnallocatedPaise / 100).toFixed(2)}
               </Text>
             </View>
           )}

@@ -43,7 +43,7 @@ export function useProductSearch(bill: Bill) {
     if (!permission?.granted) {
       const res = await requestPermission();
       if (!res.granted) {
-        Alert.alert('Camera Permission', 'Camera access is required to scan product barcodes.');
+        Alert.alert('Camera Not Allowed', 'Allow the camera for OptiStore in your phone settings to scan barcodes.');
         return;
       }
     }
@@ -68,7 +68,7 @@ export function useProductSearch(bill: Bill) {
       setCameraVisible(false);
       Alert.alert('Item Added', `Scanned: ${matchedProduct.name}`);
     } else {
-      Alert.alert('Barcode Not Found', `No item registered with barcode: ${scannedCode}`, [
+      Alert.alert('Barcode Not Found', `No product has this barcode: ${scannedCode}`, [
         { text: 'Scan Again', onPress: () => setIsScanningActive(true) },
         { text: 'Close', onPress: () => setCameraVisible(false), style: 'cancel' },
       ]);

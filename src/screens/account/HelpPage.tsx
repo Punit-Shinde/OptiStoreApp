@@ -11,25 +11,25 @@ import { useStyles } from '../../styles/useStyles';
 const QUESTIONS: { title: string; text: string; needs?: keyof AppFeatureFlags }[] = [
   {
     title: 'How do I make a bill?',
-    text: 'Open POS and tap an item, search for it or scan its barcode. Then tap Charge, choose how the customer pays, and complete the sale.',
+    text: 'Open Billing and tap an item, search for it or scan its barcode. Then tap Take Payment, choose how the customer pays, and tap Finish Bill.',
   },
   {
     title: 'Why can I not take cash?',
-    text: 'Cash bills need an open shift. Open Register, tap Open New Shift and enter the cash in your drawer.',
+    text: 'The cash drawer must be open first. Choose Cash from the menu, tap Open Cash Drawer and enter the cash you have in it.',
     needs: 'enableCashRegister',
   },
   {
     title: 'How do I sell on udhar?',
-    text: 'In POS, tap Select Khata and choose the customer. Then choose Khata when you take payment. When they pay you back, open Khata and tap Got Payment.',
+    text: 'In Billing, tap Select Khata and choose the customer. Then choose Khata when you take payment. When they pay you back, open Khata and tap Got Payment.',
     needs: 'enableKhataCRM',
   },
   {
     title: 'How do I take back an item?',
-    text: 'Open POS, then Invoices History. Open the bill and tap Return Items. The refund, stock and GST are updated for you.',
+    text: 'Open Billing, then Past Bills. Open the bill and tap Return Items. The refund, stock and GST are updated for you.',
   },
   {
     title: 'How do I add stock?',
-    text: 'Open Stock and tap Add Product. For a supplier bill, tap Scan Inward Stock and check the items it reads. To correct a count, tap Adjust on the product.',
+    text: 'Open Stock and tap Add Product. For a supplier bill, tap Scan Supplier Bill and check the items it reads. To correct a count, tap Change on the product.',
   },
   {
     title: 'How do I print a bill?',

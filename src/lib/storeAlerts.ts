@@ -21,7 +21,7 @@ export interface StoreNeeds {
 
 export const BACKUP_ALERT: StoreAlert = {
   id: 'alert-backup',
-  title: 'Backup is overdue',
+  title: 'Time to back up',
   body: 'Back up now, so your store data is safe if this phone is lost.',
   count: 1,
 };

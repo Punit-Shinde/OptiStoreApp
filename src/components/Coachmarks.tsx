@@ -23,13 +23,13 @@ const STEPS: { tab: PrimaryTab; title: string; text: string }[] = [
   },
   {
     tab: 'Home',
-    title: 'Set your opening cash',
-    text: 'On Home, tap Open Shift and enter the cash in your drawer. Cash bills need an open shift.',
+    title: 'Enter your starting cash',
+    text: 'On Home, tap Open and enter the cash in your drawer. You need this before you take cash.',
   },
   {
     tab: 'POS',
     title: 'Make your first bill',
-    text: 'Choose POS from the menu, tap an item to add it to the cart, then tap Charge.',
+    text: 'Choose Billing from the menu, tap an item to add it to the bill, then tap Take Payment.',
   },
 ];
 

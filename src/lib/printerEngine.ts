@@ -299,7 +299,7 @@ export async function executePrintOrSpool(
       'Cannot Print Here',
       'Printing needs a printer app on your phone. You can share the receipt text instead.',
     );
-    return { success: false, message: 'Sharing is not available on this device.' };
+    return { success: false, message: 'This phone cannot share files.' };
   } catch (err: any) {
     return { success: false, message: err?.message || 'Could not share the receipt.' };
   }

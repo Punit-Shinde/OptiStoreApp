@@ -38,10 +38,10 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
   return (
     <Modal
       visible={staffFormVisible}
-      title={staffFormId ? 'Edit Staff Member' : 'Add Staff Member'}
+      title={staffFormId ? 'Edit Staff' : 'Add Staff'}
       onClose={() => setStaffFormVisible(false)}
     >
-      <Input label="Full Name *" value={name} {...field('name', setName)} placeholder="e.g. Ramesh Patil" />
+      <Input label="Full Name *" value={name} {...field('name', setName)} placeholder="Example: Ramesh Patil" />
       <Input
         label="Phone Number"
         value={phone}
@@ -49,14 +49,9 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
         keyboardType="phone-pad"
         placeholder="+91 98000 00000"
       />
-      <Input
-        label="Role / Designation"
-        value={role}
-        onChangeText={setRole}
-        placeholder="e.g. Sales Assistant / Stock Boy"
-      />
+      <Input label="Job" value={role} onChangeText={setRole} placeholder="Example: Helper or Cashier" />
 
-      <Text style={[styles.formLabel, s.text]}>Salary / Wage Type</Text>
+      <Text style={[styles.formLabel, s.text]}>Paid By</Text>
       <View style={styles.typeRow}>
         {(['DAILY', 'MONTHLY'] as const).map((t) => (
           <TouchableOpacity
@@ -65,14 +60,14 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
             onPress={() => setSalaryType(t)}
           >
             <Text style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}>
-              {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
+              {t === 'DAILY' ? 'Day' : 'Month'}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
 
       <Input
-        label={salaryType === 'DAILY' ? 'Daily Wage (₹) *' : 'Monthly Salary (₹) *'}
+        label={salaryType === 'DAILY' ? 'Pay per Day (₹) *' : 'Pay per Month (₹) *'}
         value={baseSalaryInput}
         {...field('salary', setBaseSalaryInput)}
         keyboardType="numeric"
@@ -80,7 +75,7 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
       />
 
       <Button
-        title={staffFormId ? 'Save Changes' : 'Save Staff Member'}
+        title={staffFormId ? 'Save Changes' : 'Add Staff'}
         variant="primary"
         style={s.mt16}
         onPress={handleSaveStaff}
@@ -88,7 +83,7 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
 
       {editedStaff && (
         <Button
-          title="Deactivate Staff Member"
+          title="Remove Staff"
           variant="outline"
           style={[s.mt10, s.lineDanger]}
           onPress={() => {

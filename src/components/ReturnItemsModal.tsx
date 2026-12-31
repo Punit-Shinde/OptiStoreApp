@@ -64,10 +64,10 @@ export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
     try {
       const needsOpenShift = featureFlags.enableCashRegister;
       if (refundMode === 'CASH' && needsOpenShift && !(await getOpenShiftId())) {
-        Alert.alert(t.alerts.shiftRequiredTitle, 'Open the cash register before giving cash back.', [
+        Alert.alert(t.alerts.shiftRequiredTitle, 'Open the cash drawer before giving cash back.', [
           { text: 'Cancel', style: 'cancel' },
           {
-            text: 'Open Register',
+            text: 'Open Cash Drawer',
             onPress: () => {
               onClose();
               setActiveTab('Register');
@@ -89,7 +89,7 @@ export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
         UPI: `Send ${refund} to the customer by UPI. The app does not send it for you.`,
         KHATA: `${refund} was taken off ${bill.customerName}'s Khata.`,
       }[refundMode];
-      Alert.alert('Return Saved', `${refunded}\n\nCredit note ${noteNumber} is saved with the bill.`);
+      Alert.alert('Return Saved', `${refunded}\n\nReturn slip ${noteNumber} is saved with the bill.`);
     } catch (err: any) {
       Alert.alert('Return Not Saved', err?.message || 'Please try again.');
     }

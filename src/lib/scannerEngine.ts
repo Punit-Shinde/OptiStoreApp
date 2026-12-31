@@ -79,12 +79,12 @@ export async function scanAndParseDocument(): Promise<ScanResult | null> {
   if (!DocumentScanner || typeof DocumentScanner.scanDocument !== 'function') {
     return new Promise((resolve) => {
       Alert.alert(
-        'Expo Go Mode (No Native Scanner)',
-        'Physical edge-detection document scanner requires a standalone APK build (eas:build).\n\nWould you like to simulate a sample scanned bill to test the intake flow?',
+        'Scanner Not Available',
+        'Scanning needs the installed OptiStore app.\n\nDo you want to try with a sample bill?',
         [
           { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
           {
-            text: 'Simulate Auto-Parsed Bill',
+            text: 'Use a Sample Printed Bill',
             onPress: () => {
               resolve({
                 mode: 'AUTO_PARSED',
@@ -103,7 +103,7 @@ export async function scanAndParseDocument(): Promise<ScanResult | null> {
             },
           },
           {
-            text: 'Simulate Kaccha Voucher',
+            text: 'Use a Sample Handwritten Slip',
             onPress: () => {
               resolve({
                 mode: 'PINNED_FALLBACK',

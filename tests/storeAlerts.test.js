@@ -12,7 +12,7 @@ test('each kind of alert says what is wrong and counts on the app icon', () => {
     [
       ['4 items are low on stock', 4],
       ['1 UPI bill is not marked paid', 1],
-      ['Backup is overdue', 1],
+      ['Time to back up', 1],
     ],
   );
   assert.equal(alerts[0].body, 'Chain, Seat, Mirror and 1 more');

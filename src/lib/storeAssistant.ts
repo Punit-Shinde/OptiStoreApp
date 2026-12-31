@@ -85,8 +85,8 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
 }
 
 const UNSUPPORTED_PERIOD: AssistantAnswer = {
-  text: 'I can only look up today, yesterday, this or last week, this or last month, the last few days (such as "last 7 days") or this year. For other dates, open Business Analytics.',
-  actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
+  text: 'I can only look up today, yesterday, this or last week, this or last month, the last few days (such as "last 7 days") or this year. For other dates, open Reports.',
+  actions: [{ label: 'Open Reports', type: 'tab', tab: 'Analytics' }],
 };
 
 const list = (rows: string[], max = 5) =>
@@ -289,7 +289,7 @@ export async function answerQuestion(
     return {
       text:
         health.hoursElapsed === Infinity
-          ? 'No backup recorded yet.'
+          ? 'You have not made a backup yet.'
           : `Your last backup was ${health.hoursElapsed} hours ago.${health.isHealthy ? '' : ' It is time for a new one.'}`,
       source: 'backup history',
       actions: [{ label: 'Open Backup', type: 'account', page: 'backup' }],
@@ -358,11 +358,11 @@ export async function answerQuestion(
 
   if (/\b(drawer|till|galla)\b/.test(q)) {
     const drawer = await getDrawerCash(db);
-    const actions: AssistantAction[] = [{ label: 'Open Register', type: 'tab', tab: 'Register' }];
-    if (!drawer) return { text: 'The cash drawer is not open right now.', source: 'cash register', actions };
+    const actions: AssistantAction[] = [{ label: 'Open Cash Drawer', type: 'tab', tab: 'Register' }];
+    if (!drawer) return { text: 'The cash drawer is not open right now.', source: 'cash drawer', actions };
     return {
       text: `The drawer should have ${rupees(drawer.expected)} in cash.`,
-      source: 'cash register',
+      source: 'cash drawer',
       actions,
     };
   }
@@ -395,7 +395,7 @@ export async function answerQuestion(
     const period = parsePeriod(q, 'month');
     if (!period) return UNSUPPORTED_PERIOD;
     const range = [period.start, period.end];
-    const actions: AssistantAction[] = [{ label: 'Open Accounting', type: 'tab', tab: 'Accounting' }];
+    const actions: AssistantAction[] = [{ label: 'Open Accounts', type: 'tab', tab: 'Accounting' }];
     const spent = await db.getFirstAsync<{ expenses: number; salaries: number }>(
       `SELECT COALESCE(SUM(CASE WHEN account_category = 'EXPENSE' THEN amount END), 0) AS expenses,
               COALESCE(SUM(CASE WHEN account_category = 'SALARY' THEN amount END), 0) AS salaries
@@ -428,7 +428,7 @@ export async function answerQuestion(
       return {
         text:
           `GST ${period.label}:\n• On sales: ${rupees(totals?.tax || 0)}\n• Paid on purchases: ${rupees(totals?.input || 0)}\n` +
-          `• ${net >= 0 ? 'To pay' : 'Carried forward'}: ${rupees(Math.abs(net))}\n\n` +
+          `• ${net >= 0 ? 'To pay' : 'Extra GST paid, use it next time'}: ${rupees(Math.abs(net))}\n\n` +
           (hasGst
             ? 'Check with your CA before filing.'
             : 'Your store has no GSTIN, so new bills charge no GST and GST you paid cannot be claimed.'),
@@ -471,9 +471,9 @@ export async function answerQuestion(
             rows.map((r) => `${r.name}: ${r.qty} sold`),
             limit,
           )}`
-        : `No sales recorded ${period.label}.`,
+        : `No sales ${period.label}.`,
       source: 'completed bills',
-      actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
+      actions: [{ label: 'Open Reports', type: 'tab', tab: 'Analytics' }],
     };
   }
 
@@ -481,14 +481,14 @@ export async function answerQuestion(
     const low = products
       .filter((p) => p.stockQuantity <= p.reorderLevel)
       .sort((a, b) => a.stockQuantity - b.stockQuantity);
-    if (!low.length) return { text: 'Nothing is low. Every item is above its reorder level.', source: 'stock levels' };
+    if (!low.length) return { text: 'Nothing is low. Every item has enough stock.', source: 'stock levels' };
     const rows = low.map((p) => `${p.name}: ${p.stockQuantity} ${p.unit || 'pcs'} left (reorder at ${p.reorderLevel})`);
     return {
-      text: `${low.length} ${low.length === 1 ? 'item is' : 'items are'} at or below reorder level:\n${list(rows)}`,
+      text: `${low.length} ${low.length === 1 ? 'item is' : 'items are'} low on stock:\n${list(rows)}`,
       source: 'stock levels',
       actions: [
         { label: 'View Stock', type: 'tab', tab: 'Inventory' },
-        { label: 'Share List', type: 'share', text: `*Items to reorder*\n${list(rows, rows.length)}` },
+        { label: 'Share List', type: 'share', text: `*Items to order*\n${list(rows, rows.length)}` },
       ],
     };
   }
@@ -511,15 +511,15 @@ export async function answerQuestion(
        FROM transactions WHERE ${SALE_FILTER} AND created_at >= ? AND created_at < ?`,
       [period.start, period.end],
     );
-    if (!row?.bills && !row?.returned) return { text: `No sales recorded ${period.label}.`, source: 'completed bills' };
+    if (!row?.bills && !row?.returned) return { text: `No sales ${period.label}.`, source: 'completed bills' };
     return {
       text:
-        `You made ${row.bills} ${row.bills === 1 ? 'bill' : 'bills'} ${period.label} worth ${rupees(row.total)} (incl. GST):\n` +
+        `You made ${row.bills} ${row.bills === 1 ? 'bill' : 'bills'} ${period.label} worth ${rupees(row.total)} (with GST):\n` +
         `• Cash: ${rupees(row.cash)}\n• UPI: ${rupees(row.upi)}\n• On udhar: ${rupees(row.khata)}\n` +
         `${row.returned ? `• Returns, already taken off: ${rupees(row.returned)}\n` : ''}\n` +
         'This counts bills only, not old udhar paid back.',
       source: 'completed bills',
-      actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
+      actions: [{ label: 'Open Reports', type: 'tab', tab: 'Analytics' }],
     };
   }
 

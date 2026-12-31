@@ -276,23 +276,23 @@ export const AnalyticsScreen: React.FC = () => {
   const handleShareSummary = () =>
     shareText(
       buildSummary({
-        title: 'Business Summary',
+        title: 'Sales Report',
         tradeName: businessProfile.tradeName,
         period: { '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days', YTD: `${fyLabel} to date` }[
           timeRange
         ],
         sections: [
           {
-            heading: 'Performance',
+            heading: 'Sales and profit',
             rows: [
-              ['Sales (excl. GST)', formatRupees(metrics.revenuePaise)],
+              ['Sales (without GST)', formatRupees(metrics.revenuePaise)],
               ['Bills', String(metrics.transactionCount)],
-              ['Units sold', String(metrics.totalUnitsSold)],
-              [`Net profit (${metrics.netMarginPct}%)`, formatRupees(metrics.netProfitPaise)],
+              ['Items sold', String(metrics.totalUnitsSold)],
+              [`Final profit (${metrics.netMarginPct}%)`, formatRupees(metrics.netProfitPaise)],
             ],
           },
           {
-            heading: 'Payments (incl. GST)',
+            heading: 'Payments (with GST)',
             rows: [
               ['UPI', formatRupees(tenders.upiPaise)],
               ['Cash', formatRupees(tenders.cashPaise)],
@@ -305,7 +305,7 @@ export const AnalyticsScreen: React.FC = () => {
                   heading: 'Top products',
                   rows: topProducts.map((p): [string, string] => [
                     p.name,
-                    `${p.total_qty_sold} sold, ${formatRupees(p.total_revenue_paise)} incl. GST`,
+                    `${p.total_qty_sold} sold, ${formatRupees(p.total_revenue_paise)} with GST`,
                   ]),
                 },
               ]
@@ -326,38 +326,38 @@ export const AnalyticsScreen: React.FC = () => {
 
   const detailData: Record<Exclude<BreakdownKind, null>, { title: string; rows: [string, string][] }> = {
     sales: {
-      title: 'Sales Breakdown',
+      title: 'Sales',
       rows: [
-        ['Sales Revenue (excl. GST)', formatRupees(metrics.revenuePaise)],
-        ['Period Growth', metrics.growthPct],
-        ['Settled Bills', String(metrics.transactionCount)],
-        ['Average Order Value', formatRupees(metrics.aovPaise)],
+        ['Sales (without GST)', formatRupees(metrics.revenuePaise)],
+        ['Change from the period before', metrics.growthPct],
+        ['Paid bills', String(metrics.transactionCount)],
+        ['Average bill', formatRupees(metrics.aovPaise)],
       ],
     },
     profit: {
-      title: 'Profitability Breakdown',
+      title: 'Profit',
       rows: [
-        ['Gross Profit', `${formatRupees(metrics.grossProfitPaise)} (${metrics.grossMarginPct}%)`],
-        ['Cost of Goods Sold', `-${formatRupees(metrics.cogsPaise)}`],
-        ['Operating Overhead & Wages', `-${formatRupees(metrics.overheadPaise)}`],
-        ['Net Profit', `${formatRupees(metrics.netProfitPaise)} (${metrics.netMarginPct}%)`],
+        ['Profit before expenses', `${formatRupees(metrics.grossProfitPaise)} (${metrics.grossMarginPct}%)`],
+        ['Cost of items sold', `-${formatRupees(metrics.cogsPaise)}`],
+        ['Expenses and staff pay', `-${formatRupees(metrics.overheadPaise)}`],
+        ['Final profit', `${formatRupees(metrics.netProfitPaise)} (${metrics.netMarginPct}%)`],
       ],
     },
     orders: {
-      title: 'Bills & Basket Size',
+      title: 'Bills',
       rows: [
-        ['Total Settled Bills', String(metrics.transactionCount)],
-        ['Average Bill (excl. GST)', formatRupees(metrics.aovPaise)],
+        ['Paid bills', String(metrics.transactionCount)],
+        ['Average Bill (without GST)', formatRupees(metrics.aovPaise)],
         ['Total Sales', formatRupees(metrics.revenuePaise)],
       ],
     },
     inventory: {
-      title: 'Inventory Velocity',
+      title: 'Items sold',
       rows: [
-        ['Total Units Sold', pluralize(metrics.totalUnitsSold, 'unit')],
-        ['Fastest Mover', metrics.topMoverName],
-        ['Active Top SKUs', String(topProducts.length)],
-        ['Stock Cost (COGS)', formatRupees(metrics.cogsPaise)],
+        ['Total items sold', pluralize(metrics.totalUnitsSold, 'unit')],
+        ['Sold the most', metrics.topMoverName],
+        ['Top products', String(topProducts.length)],
+        ['Cost of items sold', formatRupees(metrics.cogsPaise)],
       ],
     },
   };
@@ -379,7 +379,7 @@ export const AnalyticsScreen: React.FC = () => {
             disabled={isLoading}
             onPress={handleShareSummary}
             accessibilityRole="button"
-            accessibilityLabel="Share summary with CA or partner"
+            accessibilityLabel="Share with CA or partner"
           >
             <IconifyIcon name="lucide:share-2" size={15} color={colors.primary} />
             <Text style={[s.pillText, s.textPrimary]}>Share</Text>
@@ -420,7 +420,7 @@ export const AnalyticsScreen: React.FC = () => {
               icon="lucide:bar-chart-2"
               illustration="analytics"
               title="No sales in this period"
-              description="Complete a bill in POS or switch the date filter above to see revenue, profit margins, and top sellers."
+              description="Make a bill, or choose other dates above, to see sales, profit and top sellers."
             />
           </Card>
         ) : (
@@ -442,7 +442,7 @@ export const AnalyticsScreen: React.FC = () => {
 
                   <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('profit')}>
                     <View style={s.kpiTileTop}>
-                      <Text style={s.kpiTileLabel}>NET PROFIT</Text>
+                      <Text style={s.kpiTileLabel}>FINAL PROFIT</Text>
                       <View style={[s.iconCircleSm, metrics.netProfitPaise >= 0 ? s.softSuccess : s.softDanger]}>
                         <IconifyIcon
                           name={metrics.netProfitPaise >= 0 ? 'lucide:indian-rupee' : 'lucide:trending-down'}
@@ -454,7 +454,7 @@ export const AnalyticsScreen: React.FC = () => {
                     <Text style={[s.kpiTileVal, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
                       {formatRupeesShort(metrics.netProfitPaise)}
                     </Text>
-                    <Text style={s.kpiTileSub}>{metrics.netMarginPct}% net margin</Text>
+                    <Text style={s.kpiTileSub}>{metrics.netMarginPct}% of sales</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('orders')}>
@@ -465,12 +465,12 @@ export const AnalyticsScreen: React.FC = () => {
                       </View>
                     </View>
                     <Text style={s.kpiTileVal}>{metrics.transactionCount}</Text>
-                    <Text style={s.kpiTileSub}>{formatRupeesShort(metrics.aovPaise)} avg bill</Text>
+                    <Text style={s.kpiTileSub}>{formatRupeesShort(metrics.aovPaise)} average bill</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('inventory')}>
                     <View style={s.kpiTileTop}>
-                      <Text style={s.kpiTileLabel}>UNITS SOLD</Text>
+                      <Text style={s.kpiTileLabel}>ITEMS SOLD</Text>
                       <View style={s.iconCircleSm}>
                         <IconifyIcon name="lucide:box" size={15} color={colors.textSecondary} />
                       </View>
@@ -486,7 +486,7 @@ export const AnalyticsScreen: React.FC = () => {
                 <Card style={[styles.dashCard, s.fillCard]}>
                   <View style={styles.dashCardHeader}>
                     <Text style={[styles.dashCardTitle, s.textMuted]}>WHERE EVERY ₹100 WENT</Text>
-                    <Text style={[s.size12, s.textMuted]}>Tap any tile above for details</Text>
+                    <Text style={[s.size12, s.textMuted]}>Tap a box above for more</Text>
                   </View>
 
                   <View style={[s.stackedBar, s.mb12]}>
@@ -502,7 +502,7 @@ export const AnalyticsScreen: React.FC = () => {
                       <View style={s.iconCircleSm}>
                         <IconifyIcon name="lucide:box" size={14} color={colors.textSecondary} />
                       </View>
-                      <Text style={s.metricRowLabel}>Stock Cost (COGS)</Text>
+                      <Text style={s.metricRowLabel}>Cost of items sold</Text>
                     </View>
                     <Text style={s.metricRowVal}>{formatRupees(metrics.cogsPaise)}</Text>
                   </View>
@@ -512,7 +512,7 @@ export const AnalyticsScreen: React.FC = () => {
                       <View style={[s.iconCircleSm, s.softWarning]}>
                         <IconifyIcon name="lucide:receipt" size={14} color={colors.warning} />
                       </View>
-                      <Text style={s.metricRowLabel}>Expenses &amp; Wages</Text>
+                      <Text style={s.metricRowLabel}>Expenses and staff pay</Text>
                     </View>
                     <Text style={s.metricRowVal}>{formatRupees(metrics.overheadPaise)}</Text>
                   </View>
@@ -520,7 +520,7 @@ export const AnalyticsScreen: React.FC = () => {
                   <View style={[styles.dashDivider, s.fillBorder]} />
 
                   <View style={s.metricRowClean}>
-                    <Text style={s.metricRowLabelStrong}>Net Profit ({metrics.netMarginPct}%)</Text>
+                    <Text style={s.metricRowLabelStrong}>Final profit ({metrics.netMarginPct}%)</Text>
                     <Text
                       style={[s.metricRowVal, s.weight800, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}
                     >
@@ -531,7 +531,7 @@ export const AnalyticsScreen: React.FC = () => {
 
                 <SeriesChart
                   key={timeRange}
-                  title="Sales trend (excl. GST)"
+                  title="Sales day by day (without GST)"
                   kind="line"
                   labels={period.labels}
                   titles={period.titles}
@@ -563,7 +563,7 @@ export const AnalyticsScreen: React.FC = () => {
             {activeTab === 'payments' && (
               <>
                 <RingChart
-                  title="Payments (incl. GST)"
+                  title="Payments (with GST)"
                   totalLabel="Total"
                   slices={[
                     { label: 'UPI', value: tenders.upiPaise, color: colors.chart1 },
@@ -574,24 +574,24 @@ export const AnalyticsScreen: React.FC = () => {
                 />
 
                 <Card style={[styles.dashCard, s.fillCard, s.gap10]}>
-                  <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>PAYMENT CHANNELS</Text>
+                  <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>HOW CUSTOMERS PAID</Text>
                   {[
                     {
-                      label: 'Digital UPI',
+                      label: 'UPI',
                       icon: 'lucide:qr-code' as const,
                       amt: tenders.upiPaise,
                       pct: tenders.upiPct,
                       fill: s.fillPrimary,
                     },
                     {
-                      label: 'Cash Counter',
+                      label: 'Cash',
                       icon: 'lucide:banknote' as const,
                       amt: tenders.cashPaise,
                       pct: tenders.cashPct,
                       fill: s.fillWarning,
                     },
                     {
-                      label: 'Customer Khata',
+                      label: 'Udhar',
                       icon: 'lucide:users' as const,
                       amt: tenders.khataPaise,
                       pct: tenders.khataPct,
@@ -641,7 +641,7 @@ export const AnalyticsScreen: React.FC = () => {
                 )}
 
                 <RankChart
-                  title="Top products (incl. GST)"
+                  title="Top products (with GST)"
                   items={topProducts.map((p) => ({
                     id: p.item_id,
                     label: p.name,

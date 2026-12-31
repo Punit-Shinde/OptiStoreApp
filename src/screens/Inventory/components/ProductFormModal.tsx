@@ -58,7 +58,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       {/* Product Photo Selector with Sandboxing */}
       <ProductPhotoField productForm={productForm} />
 
-      <Input label="Product Name *" value={name} {...field('name', setName)} placeholder="e.g. Activa Seat Cover" />
+      <Input label="Product Name *" value={name} {...field('name', setName)} placeholder="Example: Activa Seat Cover" />
 
       <View style={[s.horizontal, s.gap12]}>
         <View style={s.fill}>
@@ -93,7 +93,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
         </View>
         <View style={s.fill}>
           <Input
-            label="Reorder Level"
+            label="Alert When Stock Is"
             value={reorderLevel}
             onChangeText={setReorderLevel}
             keyboardType="numeric"
@@ -103,7 +103,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       </View>
 
       {/* Unit of Measure Selector */}
-      <Text style={[styles.formLabel, s.text]}>Unit of Measure</Text>
+      <Text style={[styles.formLabel, s.text]}>Sold In</Text>
       <View style={[styles.slabRow, s.mb14]}>
         {UNIT_OPTIONS.map((u) => (
           <TouchableOpacity
@@ -124,7 +124,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       >
         <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:scan-barcode" size={16} color={colors.primary} />
-          <Text style={s.sectionGroupTitle}>Barcode, SKU & GST Tax</Text>
+          <Text style={s.sectionGroupTitle}>Barcode, Item Code and GST</Text>
         </View>
         <IconifyIcon
           name={showTaxDetails ? 'lucide:chevron-up' : 'lucide:chevron-down'}
@@ -143,7 +143,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       >
         <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:layers" size={16} color={colors.primary} />
-          <Text style={s.sectionGroupTitle}>Cost, Wholesale, Supplier & Recipe</Text>
+          <Text style={s.sectionGroupTitle}>Cost, Wholesale, Supplier and Recipe</Text>
         </View>
         <IconifyIcon
           name={showAdvancedDetails ? 'lucide:chevron-up' : 'lucide:chevron-down'}
@@ -155,7 +155,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       <CostSection productForm={productForm} />
 
       <Button
-        title={editingId ? 'Save Changes' : 'Create Product'}
+        title={editingId ? 'Save Changes' : 'Add Product'}
         variant="primary"
         style={s.mt16}
         onPress={handleSaveProduct}

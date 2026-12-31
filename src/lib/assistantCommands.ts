@@ -167,8 +167,8 @@ async function buildChange(
     if (mode !== 'CASH' || !featureFlags.enableCashRegister) return;
     const shift = await db.getFirstAsync<{ id: string }>("SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1");
     if (!shift)
-      stop('The cash drawer is not open. Open a shift first.', [
-        { label: 'Open Register', type: 'tab', tab: 'Register' },
+      stop('The cash drawer is not open. Open it first.', [
+        { label: 'Open Cash Drawer', type: 'tab', tab: 'Register' },
       ]);
   };
   const dueOf = async (type: 'CUSTOMER' | 'SUPPLIER', id: string) =>
@@ -396,7 +396,7 @@ async function buildChange(
       lines,
       confirmLabel: 'Make Bill',
       run: async () => {
-        const customerName = buyer?.name || 'Walk-in Cashier Sale';
+        const customerName = buyer?.name || 'Walk-in Customer';
         const result = await executeBulletproofCheckout(
           db,
           {
@@ -443,7 +443,7 @@ async function buildChange(
           },
           featureFlags,
         );
-        return `Bill ${result.invoiceNumber} for ${rupees(result.netPayable)} is saved. You can share it from Invoices History.`;
+        return `Bill ${result.invoiceNumber} for ${rupees(result.netPayable)} is saved. You can share it from Past Bills.`;
       },
     };
   }

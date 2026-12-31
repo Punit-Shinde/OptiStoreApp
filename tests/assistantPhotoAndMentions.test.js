@@ -76,7 +76,7 @@ test('mentions: what counts as one, and what the list shows', () => {
     findMentions(search, { ...shop.store, staff: [{ name: 'Asha', role: 'Tailor' }] }, flags)
       .map((g) => `${g.title}:${g.options.map((o) => o.label)}`)
       .join(' ; ');
-  assert.match(list(''), /Store data.*Customers.*Suppliers.*Labour.*Products/);
+  assert.match(list(''), /Store data.*Customers.*Suppliers.*Staff.*Products/);
   assert.match(list('labour'), /Asha/);
   assert.equal(list('rav'), 'Customers:Ravi Kumar,Ravi Shah');
   assert.doesNotMatch(list('', { ...FLAGS, enableKhataCRM: false }), /Customers|Udhar/);

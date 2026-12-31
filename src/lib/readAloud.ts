@@ -57,11 +57,11 @@ export function useReadAloud() {
         rate: 0.95,
         onDone: () => finish(),
         onStopped: () => finish(),
-        onError: () => finish('Your phone could not read this aloud. Check its text-to-speech settings.'),
+        onError: () => finish('Your phone could not read this aloud. Check the voice settings on your phone.'),
       });
     } catch (err) {
       console.warn('[ReadAloud] Could not start:', err);
-      finish('Your phone could not read this aloud. Check its text-to-speech settings.');
+      finish('Your phone could not read this aloud. Check the voice settings on your phone.');
     }
   };
 

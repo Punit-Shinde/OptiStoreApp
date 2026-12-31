@@ -537,7 +537,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: tx.id,
         invoiceNumber: tx.invoice_number,
         customerId: tx.contact_id || 'cust-walkin',
-        customerName: meta.customerName || contact?.name || 'Walk-in Cashier Sale',
+        // Older bills saved this longer name
+        customerName:
+          meta.customerName?.replace('Walk-in Cashier Sale', 'Walk-in Customer') || contact?.name || 'Walk-in Customer',
         customerPhone: meta.customerPhone || contact?.phone || '',
         customerEmail: meta.customerEmail || '',
         customerAddress: meta.customerAddress || '',
@@ -954,7 +956,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const session = {
       name: name.trim(),
       email: email.trim(),
-      role: 'Store Owner & Administrator',
+      role: 'Store Owner',
     };
     const recoveryCode = await saveLocalAccount(session, password);
     await updateBusinessProfile({
@@ -1007,7 +1009,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await startSession({
       name: account?.name || 'Test User',
       email: account?.email || 'test@optistore.local',
-      role: account?.role || 'Store Owner & Administrator',
+      role: account?.role || 'Store Owner',
       avatar: account?.avatar,
     });
   };
@@ -1224,7 +1226,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     if (!owner) return;
     if (!owner.is_deleted) {
-      throw new Error(`SKU ${skuCode} is already used by ${owner.name}. Please enter a different SKU.`);
+      throw new Error(`Item code ${skuCode} is already used by ${owner.name}. Please enter another one.`);
     }
     await db.runAsync('UPDATE items SET sku = ? WHERE id = ?', [`${skuCode}#${owner.id}`, owner.id]);
   };
@@ -1396,14 +1398,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     batchQty: number,
   ): Promise<{ success: boolean; message: string }> => {
     if (batchQty <= 0) {
-      return { success: false, message: 'Production batch quantity must be at least 1 unit.' };
+      return { success: false, message: 'Make at least 1.' };
     }
 
     const feasibility = checkProductionFeasibility(products, finishedProductId, batchQty);
     const targetProduct = products.find((p) => p.id === finishedProductId);
 
     if (!targetProduct) {
-      return { success: false, message: 'Target manufactured product not found in catalog.' };
+      return { success: false, message: 'This product was not found.' };
     }
 
     if (!feasibility.possible) {
@@ -1414,7 +1416,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return {
         success: false,
-        message: `Insufficient component inventory for batch run: ${shortages}. Max possible run: ${feasibility.maxPossible} units.`,
+        message: `Not enough raw material: ${shortages}. You can make ${feasibility.maxPossible} now.`,
       };
     }
 
@@ -1463,7 +1465,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return {
       success: true,
-      message: `Production run completed: +${batchQty} ${targetProduct.name} manufactured.`,
+      message: `${batchQty} ${targetProduct.name} added to stock.`,
     };
   };
 

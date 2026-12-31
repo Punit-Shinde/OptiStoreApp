@@ -32,7 +32,7 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
       <View style={[styles.searchBar, s.fillCard, s.lineInput]}>
         <IconifyIcon name="lucide:search" size={17} color={colors.textTertiary} />
         <TextInput
-          placeholder="Search product, SKU, barcode, HSN..."
+          placeholder="Search name, code or barcode..."
           placeholderTextColor={colors.textTertiary}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -47,7 +47,7 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
 
       <View style={styles.buttonRow}>
         <Button
-          title="Scan Inward Stock"
+          title="Scan Supplier Bill"
           icon={<IconifyIcon name="lucide:scan-line" size={15} color={colors.text} />}
           variant="outline"
           size="sm"
@@ -62,7 +62,7 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
         />
         {manufacturedProducts.length > 0 && (
           <Button
-            title="Produce Batch"
+            title="Make Items"
             icon={<IconifyIcon name="lucide:sparkles" size={14} color={colors.text} />}
             variant="secondary"
             size="sm"

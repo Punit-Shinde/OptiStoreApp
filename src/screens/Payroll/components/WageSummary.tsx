@@ -32,7 +32,7 @@ export function WageSummary({ staffRoster, member }: WageSummaryProps) {
         <View style={[styles.statDivider, s.fillBorder]} />
 
         <View style={styles.statCol}>
-          <Text style={[styles.statColLabel, s.textMuted]}>ACCRUED WAGES</Text>
+          <Text style={[styles.statColLabel, s.textMuted]}>EARNED</Text>
           <Text style={[styles.statColVal, s.text]}>{formatPaise(member.accruedWagesPaise)}</Text>
         </View>
       </View>
@@ -50,7 +50,7 @@ export function WageSummary({ staffRoster, member }: WageSummaryProps) {
         <View style={[styles.statDivider, s.fillBorder]} />
 
         <View style={styles.statCol}>
-          <Text style={[styles.statColLabel, s.textMuted]}>NET DUE</Text>
+          <Text style={[styles.statColLabel, s.textMuted]}>LEFT TO PAY</Text>
           <Text style={[styles.statColVal, member.netPayablePaise > 0 ? s.textSuccess : s.text, s.weight800]}>
             {formatPaise(Math.max(0, member.netPayablePaise))}
           </Text>

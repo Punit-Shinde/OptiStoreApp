@@ -25,7 +25,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
   return (
     <Modal
       visible={receiptVisible}
-      title={taxInvoice ? 'Tax Invoice Generated' : 'Bill Generated'}
+      title={taxInvoice ? 'Tax Invoice Ready' : 'Bill Ready'}
       onClose={() => setReceiptVisible(false)}
     >
       {receiptInvoice && (
@@ -36,7 +36,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
                 {receiptInvoice.sellerTradeName || businessProfile.tradeName || 'OptiStore Retailing'}
               </Text>
               <Text style={[styles.receiptMetaText, s.textMuted]}>
-                {receiptInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
+                {receiptInvoice.sellerAddress || businessProfile.address || ''}
               </Text>
               {gstin ? <Text style={[styles.receiptMetaText, s.textMuted]}>GSTIN: {gstin}</Text> : null}
             </View>
@@ -54,7 +54,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
 
           <View style={[styles.receiptDivider, s.fillBorder]} />
 
-          <Text style={[styles.receiptInvNumber, s.text]}>Invoice #{receiptInvoice.invoiceNumber}</Text>
+          <Text style={[styles.receiptInvNumber, s.text]}>Bill #{receiptInvoice.invoiceNumber}</Text>
           <Text style={[styles.receiptMetaText, s.textMuted]}>Date: {receiptInvoice.date}</Text>
           <Text style={[styles.receiptMetaText, s.textMuted]}>Customer: {receiptInvoice.customerName}</Text>
           <Text style={[styles.receiptMetaText, s.textMuted]}>Payment: {receiptInvoice.paymentMethod}</Text>
@@ -75,21 +75,21 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
           <View style={styles.receiptSummaryLine}>
             <Text style={s.textMuted}>
               {receiptInvoice.discount > 0
-                ? `${taxInvoice ? 'Taxable' : 'Amount'} (after ₹${receiptInvoice.discount.toFixed(2)} discount):`
+                ? `${taxInvoice ? 'Without GST' : 'Amount'} (after ₹${receiptInvoice.discount.toFixed(2)} discount):`
                 : taxInvoice
-                  ? 'Taxable Amount:'
+                  ? 'Amount without GST:'
                   : 'Amount:'}
             </Text>
             <Text style={s.text}>₹{(receiptInvoice.subtotal - receiptInvoice.discount).toFixed(2)}</Text>
           </View>
           {taxInvoice && (
             <View style={styles.receiptSummaryLine}>
-              <Text style={s.textMuted}>GST Total:</Text>
+              <Text style={s.textMuted}>GST:</Text>
               <Text style={s.text}>₹{receiptInvoice.tax.toFixed(2)}</Text>
             </View>
           )}
           <View style={styles.receiptSummaryLine}>
-            <Text style={[styles.receiptTotalLabel, s.text]}>Net Payable:</Text>
+            <Text style={[styles.receiptTotalLabel, s.text]}>Total:</Text>
             <Text style={[styles.receiptTotalVal, s.text]}>₹{receiptInvoice.totalAmount.toFixed(2)}</Text>
           </View>
 
@@ -107,7 +107,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
               onPress={handleShareReceipt}
             >
               <IconifyIcon name="lucide:share-2" size={15} color={colors.onPrimary} />
-              <Text style={[styles.solidActionText, s.textOnPrimary]}>Share Receipt</Text>
+              <Text style={[styles.solidActionText, s.textOnPrimary]}>Share Bill</Text>
             </TouchableOpacity>
           </View>
         </View>

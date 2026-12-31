@@ -20,13 +20,13 @@ export function StockSummary({ stockList }: StockSummaryProps) {
       <StatCard
         title="Total Stock"
         value={`${Number(totalStockUnits.toFixed(2))} pcs`}
-        subtitle={`${products.length} SKUs`}
+        subtitle={`${products.length} products`}
         icon={<IconifyIcon name="lucide:box" size={18} color={colors.textSecondary} />}
       />
       <StatCard
-        title="Cost Valuation"
+        title="Stock Value"
         value={`₹${Math.round(totalCostValuation).toLocaleString('en-IN')}`}
-        subtitle="Inventory Cost"
+        subtitle="At cost price"
         icon={<IconifyIcon name="lucide:indian-rupee" size={18} color={colors.textSecondary} />}
       />
     </View>

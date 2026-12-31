@@ -45,8 +45,8 @@ export function ProductCard({
           </Text>
           <Text style={[styles.productMeta, s.textMuted]}>
             ₹{product.sellingPrice.toFixed(2)} • {product.category || 'General'}
-            {product.itemType === 'manufactured' && ' • Assembly'}
-            {product.itemType === 'raw_material' && ' • Raw'}
+            {product.itemType === 'manufactured' && ' • Made here'}
+            {product.itemType === 'raw_material' && ' • Raw material'}
           </Text>
         </View>
 
@@ -65,11 +65,11 @@ export function ProductCard({
           </Text>
           <View style={styles.priceRow}>
             <View>
-              <Text style={[styles.priceLabel, s.textMuted]}>Cost / Unit</Text>
+              <Text style={[styles.priceLabel, s.textMuted]}>Cost</Text>
               <Text style={[styles.priceVal, s.text]}>₹{product.costPrice.toFixed(2)}</Text>
             </View>
             <View>
-              <Text style={[styles.priceLabel, s.textMuted]}>Retail Price</Text>
+              <Text style={[styles.priceLabel, s.textMuted]}>Price</Text>
               <Text style={[styles.priceVal, s.text]}>₹{product.sellingPrice.toFixed(2)}</Text>
             </View>
             {product.wholesalePrice !== undefined && product.wholesalePrice !== null ? (

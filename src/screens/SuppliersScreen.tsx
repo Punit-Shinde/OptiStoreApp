@@ -169,7 +169,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
     // iOS cannot show the confirmation while the edit sheet is still closing
     setTimeout(
       () =>
-        Alert.alert('Delete Supplier', `Delete vendor ${supName}?${dueNote}`, [
+        Alert.alert('Delete Supplier', `Delete ${supName}?${dueNote}`, [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Delete',
@@ -208,16 +208,16 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         contactType: 'SUPPLIER',
         amountPaise: amtPaise,
         paymentMode,
-        notes: paymentNotes.trim() || `Vendor settlement via ${paymentMode}`,
+        notes: paymentNotes.trim() || `Paid to supplier by ${paymentMode}`,
       });
 
       setPaymentModalVisible(false);
       setPaymentAmount('');
       setPaymentNotes('');
       await loadDynamicBalances();
-      Alert.alert('Payment Logged', `₹${amtRupees.toFixed(2)} disbursed to ${selectedSupplierForPay.name}.`);
+      Alert.alert('Payment Saved', `₹${amtRupees.toFixed(2)} paid to ${selectedSupplierForPay.name}.`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to disburse vendor payment.');
+      Alert.alert('Something Went Wrong', err?.message || 'Could not save this payment.');
     }
   };
 
@@ -236,14 +236,14 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         <View style={s.fill}>
           <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
           <Text style={[styles.statementNotes, s.text]}>
-            {entry.notes || (isCredit ? 'Inward Vendor Bill' : 'Payment made')}
+            {entry.notes || (isCredit ? 'Supplier bill' : 'Payment made')}
           </Text>
         </View>
         <View style={s.alignEnd}>
           <Text style={[styles.statementAmount, isCredit ? s.textWarning : s.textSuccess]}>
             {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
           </Text>
-          <Badge label={isCredit ? 'BILL DUE' : 'SETTLED'} variant={isCredit ? 'warning' : 'success'} />
+          <Badge label={isCredit ? 'TO PAY' : 'PAID'} variant={isCredit ? 'warning' : 'success'} />
         </View>
       </View>
     );
@@ -269,7 +269,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
           </View>
           <View style={s.alignEnd}>
             <Text style={[styles.statLabel, s.textMuted]}>
-              {payableRupees < 0 ? t.khata.advanceBalance('') : 'Payable'}
+              {payableRupees < 0 ? t.khata.advanceBalance('') : 'You owe'}
             </Text>
             <Text style={[styles.statVal, hasPayable ? s.textWarning : s.textSuccess]}>
               ₹{Math.abs(payableRupees).toFixed(2)}
@@ -298,7 +298,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             }}
           >
             <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.onPrimary} />
-            <Text style={[styles.actionBtnText, s.textOnPrimary]}>{hasPayable ? 'Pay Vendor' : '+ Settlement'}</Text>
+            <Text style={[styles.actionBtnText, s.textOnPrimary]}>{hasPayable ? 'Pay Supplier' : '+ Payment'}</Text>
           </TouchableOpacity>
         </View>
 
@@ -355,8 +355,8 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             <EmptyState
               icon="lucide:truck"
               illustration="suppliers"
-              title="No suppliers registered"
-              description="Add vendor profiles to link inventory items to suppliers and scan procurement slips."
+              title="No suppliers yet"
+              description="Add the people you buy stock from, and keep track of what you owe them."
               actionLabel="+ Add Supplier"
               onAction={openAddModal}
             />
@@ -370,12 +370,12 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         title={editingId ? 'Edit Supplier' : 'Add New Supplier'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Contact Person Name *" value={name} {...field('name', setName)} placeholder="e.g. Ramesh Kumar" />
+        <Input label="Contact Person *" value={name} {...field('name', setName)} placeholder="Example: Ramesh Kumar" />
         <Input
-          label="Company / Business Name"
+          label="Shop or Company Name"
           value={company}
           onChangeText={setCompany}
-          placeholder="e.g. ABC Textiles Ltd."
+          placeholder="Example: ABC Textiles Ltd."
         />
         <Input
           label="Phone Number"
@@ -397,10 +397,10 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
           onChangeText={setCategory}
           placeholder="Raw Materials, Packaging, etc."
         />
-        <Input label="Address" value={address} onChangeText={setAddress} placeholder="Vendor warehouse address" />
+        <Input label="Address" value={address} onChangeText={setAddress} placeholder="Shop or godown address" />
 
         <Button
-          title={editingId ? 'Save Changes' : 'Create Supplier'}
+          title={editingId ? 'Save Changes' : 'Add Supplier'}
           variant="primary"
           style={s.mt14}
           onPress={handleSave}
@@ -425,14 +425,14 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         onClose={() => setPaymentModalVisible(false)}
       >
         <Input
-          label="Settlement Amount (₹) *"
+          label="Amount (₹) *"
           value={paymentAmount}
           {...field('amount', setPaymentAmount)}
           keyboardType="numeric"
           placeholder="1000.00"
         />
 
-        <Text style={[styles.formLabel, s.text]}>Payment Mode</Text>
+        <Text style={[styles.formLabel, s.text]}>Paid By</Text>
         <View style={styles.tierRow}>
           {(['BANK', 'UPI', 'CASH'] as const).map((m) => (
             <TouchableOpacity
@@ -441,31 +441,26 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
               onPress={() => setPaymentMode(m)}
             >
               <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
-                {m === 'BANK' ? 'Bank RTGS/NEFT' : m === 'UPI' ? 'Vendor UPI' : 'Cash Drawer'}
+                {m === 'BANK' ? 'Bank' : m === 'UPI' ? 'UPI' : 'Cash'}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         <Input
-          label="Payment Reference / Notes"
+          label="Note"
           value={paymentNotes}
           onChangeText={setPaymentNotes}
-          placeholder="e.g. UTR / Cheque #12345"
+          placeholder="Example: UTR or cheque number"
         />
 
-        <Button
-          title="Confirm & Record Disbursal"
-          variant="primary"
-          style={s.mt14}
-          onPress={handleRecordVendorPayment}
-        />
+        <Button title="Save Payment" variant="primary" style={s.mt14} onPress={handleRecordVendorPayment} />
       </Modal>
 
       {/* Vendor Chronological Statement / Ledger Modal */}
       <Modal
         visible={statementModalVisible}
-        title={`Vendor Ledger: ${selectedSupplierForStatement?.name || ''}`}
+        title={`Statement: ${selectedSupplierForStatement?.name || ''}`}
         onClose={() => setStatementModalVisible(false)}
         list={{ items: statementLoading ? [] : statementEntries, keyOf: (entry) => entry.id, renderItem: renderEntry }}
       >
@@ -475,7 +470,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
           <EmptyState
             icon="lucide:file-text"
             title="No entries yet"
-            description="Bills and payments for this vendor will show here."
+            description="Bills and payments for this supplier will show here."
           />
         ) : null}
       </Modal>

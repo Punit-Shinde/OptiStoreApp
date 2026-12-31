@@ -40,7 +40,7 @@ function createPhone({ granted = false, allows = true, expoGo = false } = {}) {
 }
 
 const stock = { id: 'alert-stock', title: '2 items are low on stock', body: 'Chain, Seat', count: 2 };
-const backup = { id: 'alert-backup', title: 'Backup is overdue', body: '', count: 1 };
+const backup = { id: 'alert-backup', title: 'Time to back up', body: '', count: 1 };
 
 test('alerts go to the status bar and the app icon, and leave when solved', async () => {
   const { phone, showPhoneAlerts, clearPhoneAlerts } = createPhone();
