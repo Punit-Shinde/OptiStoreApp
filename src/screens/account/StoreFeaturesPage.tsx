@@ -33,7 +33,11 @@ export const StoreFeaturesPage: React.FC = () => {
       </Card>
       <Card style={s.menu}>
         {FEATURES.map(({ key, label, detail }, i) => (
-          <Pressable key={key} style={[s.menuRow, i > 0 && s.menuDivider]} onPress={() => toggleFeatureFlag(key, !featureFlags[key])}>
+          <Pressable
+            key={key}
+            style={[s.menuRow, i > 0 && s.menuDivider]}
+            onPress={() => toggleFeatureFlag(key, !featureFlags[key])}
+          >
             <View style={s.fill}>
               <Text style={s.menuTitle}>{label}</Text>
               <Text style={s.menuDetail}>{detail}</Text>

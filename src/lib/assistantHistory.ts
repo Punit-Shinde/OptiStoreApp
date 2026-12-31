@@ -46,11 +46,11 @@ export async function saveChat(db: SQLite.SQLiteDatabase, id: string, entries: C
   await db.runAsync(
     `INSERT INTO assistant_chats (id, title, entries, updated_at) VALUES (?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET entries = excluded.entries, updated_at = excluded.updated_at`,
-    [id, (entries[0].question || 'Photo').slice(0, MAX_TITLE), JSON.stringify(saved), Date.now()]
+    [id, (entries[0].question || 'Photo').slice(0, MAX_TITLE), JSON.stringify(saved), Date.now()],
   );
   await db.runAsync(
     'DELETE FROM assistant_chats WHERE id NOT IN (SELECT id FROM assistant_chats ORDER BY updated_at DESC LIMIT ?)',
-    [MAX_CHATS]
+    [MAX_CHATS],
   );
 }
 

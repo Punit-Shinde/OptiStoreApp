@@ -30,7 +30,11 @@ export interface LiteRTLMNative {
   isDeviceSupported(): boolean;
   /** Hex SHA-256 of a local file, computed natively in streaming chunks. */
   sha256File(path: string): Promise<string>;
-  initializeEngine(options: { modelPath: string; preferGpu: boolean; maxNumTokens: number }): Promise<{ backend: 'gpu' | 'cpu' }>;
+  initializeEngine(options: {
+    modelPath: string;
+    preferGpu: boolean;
+    maxNumTokens: number;
+  }): Promise<{ backend: 'gpu' | 'cpu' }>;
   isEngineReady(): boolean;
   createSession(options: {
     systemPrompt: string;

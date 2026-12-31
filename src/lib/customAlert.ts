@@ -54,7 +54,7 @@ export const customAlert = {
       style?: 'default' | 'cancel' | 'destructive' | 'outline' | 'primary';
       icon?: IconifyName;
     }[],
-    options?: { cancelable?: boolean; type?: 'info' | 'warning' | 'error' | 'danger' | 'success' | 'image' }
+    options?: { cancelable?: boolean; type?: 'info' | 'warning' | 'error' | 'danger' | 'success' | 'image' },
   ) => {
     // Auto-detect semantic alert type if not explicitly provided
     let type = options?.type;

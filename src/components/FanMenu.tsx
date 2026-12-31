@@ -30,7 +30,15 @@ interface Props {
 }
 
 /** The three bottom buttons: search on the left, the assistant in the centre, and the menu that opens in two rings on the right. */
-export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, onAssistant, bottom, locked = false }) => {
+export const FanMenu: React.FC<Props> = ({
+  items,
+  open,
+  onOpenChange,
+  onSearch,
+  onAssistant,
+  bottom,
+  locked = false,
+}) => {
   const { s, colors } = useStyles();
   const progress = useRef(new Animated.Value(0)).current;
   const [rendered, setRendered] = useState(false);
@@ -46,7 +54,7 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
       words.current = text;
       setHeard(text);
     },
-    () => (words.current ? onAssistant(words.current) : setNothingHeard(true))
+    () => (words.current ? onAssistant(words.current) : setNothingHeard(true)),
   );
   const voiceError = voice.error || (nothingHeard ? 'I did not hear anything. Please try again.' : '');
   const speaking = voice.listening || !!voiceError;
@@ -100,7 +108,12 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
     <View style={[s.cornerLayer, locked && s.noTouch]}>
       {rendered && (
         <Animated.View style={[s.fanScrim, animated.fade(progress)]}>
-          <Pressable style={s.fill} onPress={() => onOpenChange(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+          <Pressable
+            style={s.fill}
+            onPress={() => onOpenChange(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close menu"
+          />
         </Animated.View>
       )}
 
@@ -108,7 +121,12 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
         [1, 0].map((ring) => (
           <Animated.View
             key={ring}
-            style={[s.fanDisc, ring ? s.fanDiscOuter : s.fanDiscInner, computed.fanDisc(ring, bottom), animated.fanDiscOut(progress, ring)]}
+            style={[
+              s.fanDisc,
+              ring ? s.fanDiscOuter : s.fanDiscInner,
+              computed.fanDisc(ring, bottom),
+              animated.fanDiscOut(progress, ring),
+            ]}
           />
         ))}
 
@@ -117,7 +135,11 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
           ringItems.map((item, i) => (
             <Animated.View
               key={item.id}
-              style={[s.fanItem, computed.fanItem(bottom), animated.fanOut(progress, ring, ringItems.length > 1 ? (90 * i) / (ringItems.length - 1) : 45)]}
+              style={[
+                s.fanItem,
+                computed.fanItem(bottom),
+                animated.fanOut(progress, ring, ringItems.length > 1 ? (90 * i) / (ringItems.length - 1) : 45),
+              ]}
             >
               <TouchableOpacity
                 style={s.fanItemTouch}
@@ -134,10 +156,12 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
                 <View style={[s.fanIcon, item.active && s.fanIconActive]}>
                   <IconifyIcon name={item.icon} size={21} color={item.active ? colors.onPrimary : colors.primary} />
                 </View>
-                <Text style={[s.fanLabel, item.active && s.fanLabelActive]} numberOfLines={1}>{item.label}</Text>
+                <Text style={[s.fanLabel, item.active && s.fanLabelActive]} numberOfLines={1}>
+                  {item.label}
+                </Text>
               </TouchableOpacity>
             </Animated.View>
-          ))
+          )),
         )}
 
       {speaking && (
@@ -193,16 +217,18 @@ export const FanMenu: React.FC<Props> = ({ items, open, onOpenChange, onSearch, 
         </TouchableOpacity>
       )}
 
-      {!speaking && <TouchableOpacity
-        style={[s.menuButton, computed.bottom(bottom)]}
-        activeOpacity={0.85}
-        onPress={() => onOpenChange(!open)}
-        accessibilityRole="button"
-        accessibilityLabel={open ? 'Close menu' : 'Menu'}
-        accessibilityState={{ expanded: open }}
-      >
-        <IconifyIcon name={open ? 'lucide:x' : 'lucide:menu'} size={24} color={colors.onPrimary} />
-      </TouchableOpacity>}
+      {!speaking && (
+        <TouchableOpacity
+          style={[s.menuButton, computed.bottom(bottom)]}
+          activeOpacity={0.85}
+          onPress={() => onOpenChange(!open)}
+          accessibilityRole="button"
+          accessibilityLabel={open ? 'Close menu' : 'Menu'}
+          accessibilityState={{ expanded: open }}
+        >
+          <IconifyIcon name={open ? 'lucide:x' : 'lucide:menu'} size={24} color={colors.onPrimary} />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

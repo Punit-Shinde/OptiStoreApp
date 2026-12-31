@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  StatusBar,
-  ScrollView,
-  PanResponder,
-  useWindowDimensions,
-} from 'react-native';
+import { View, TouchableOpacity, StatusBar, ScrollView, PanResponder, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Text } from '../components/ui/Text';
@@ -42,8 +35,7 @@ const SLIDES = [
   },
   {
     title: 'Production & Recipes',
-    description:
-      'Record production batches, use up raw materials automatically, and get low stock alerts.',
+    description: 'Record production batches, use up raw materials automatically, and get low stock alerts.',
   },
 ];
 
@@ -62,7 +54,7 @@ export const LoginScreen: React.FC = () => {
           else if (g.dx > 40) setActiveSlide((prev) => Math.max(0, prev - 1));
         },
       }),
-    []
+    [],
   );
 
   // Modals state
@@ -159,8 +151,7 @@ export const LoginScreen: React.FC = () => {
     />
   );
 
-  const renderFormError = () =>
-    formError ? <Notice tone="danger" text={formError} /> : null;
+  const renderFormError = () => (formError ? <Notice tone="danger" text={formError} /> : null);
 
   const isLightMode = colors.statusBarStyle === 'dark-content';
 
@@ -168,7 +159,11 @@ export const LoginScreen: React.FC = () => {
     <SafeAreaView style={[styles.container, s.fillCanvas]}>
       <StatusBar barStyle={isLightMode ? 'dark-content' : 'light-content'} />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View {...slideSwipeResponder.panHandlers}>
           {/* Theme-aware slide illustration */}
           <View style={styles.heroContainer}>
@@ -177,12 +172,8 @@ export const LoginScreen: React.FC = () => {
 
           {/* Centered Descriptive Slide Content */}
           <View style={styles.textContainer}>
-            <Text style={[s.size20, s.weight800, s.text, s.textCentre, s.mb8]}>
-              {SLIDES[activeSlide].title}
-            </Text>
-            <Text style={[styles.slideDescription, s.textMuted]}>
-              {SLIDES[activeSlide].description}
-            </Text>
+            <Text style={[s.size20, s.weight800, s.text, s.textCentre, s.mb8]}>{SLIDES[activeSlide].title}</Text>
+            <Text style={[styles.slideDescription, s.textMuted]}>{SLIDES[activeSlide].description}</Text>
 
             {/* Carousel Pagination Dots */}
             <View style={styles.paginationRow}>
@@ -195,10 +186,7 @@ export const LoginScreen: React.FC = () => {
                     onPress={() => setActiveSlide(index)}
                     accessibilityRole="button"
                     accessibilityLabel={`Slide ${index + 1}: ${slide.title}`}
-                    style={[
-                      styles.dot,
-                      isActive ? [s.fillPrimary, s.w6, s.h6] : [s.fillControl, s.w5, s.h5],
-                    ]}
+                    style={[styles.dot, isActive ? [s.fillPrimary, s.w6, s.h6] : [s.fillControl, s.w5, s.h5]]}
                   />
                 );
               })}
@@ -219,35 +207,28 @@ export const LoginScreen: React.FC = () => {
 
           {/* 2. Secondary White/Dark Pill Button: Log In */}
           <TouchableOpacity
-            style={[
-              styles.secondaryBtn,
-              s.fillRaised, s.line,
-            ]}
+            style={[styles.secondaryBtn, s.fillRaised, s.line]}
             activeOpacity={0.85}
             onPress={() => openForm('login')}
           >
-            <Text style={[styles.secondaryBtnText, s.text]}>
-              Log In
-            </Text>
+            <Text style={[styles.secondaryBtnText, s.text]}>Log In</Text>
           </TouchableOpacity>
 
           {TEST_TOOLS_ALLOWED && (
-            <Button title={isBusy ? 'Opening...' : 'Skip Login (Testing)'} variant="outline" disabled={isBusy} onPress={skipLogin} style={s.testButton} />
+            <Button
+              title={isBusy ? 'Opening...' : 'Skip Login (Testing)'}
+              variant="outline"
+              disabled={isBusy}
+              onPress={skipLogin}
+              style={s.testButton}
+            />
           )}
 
-          <Text style={[styles.trustText, s.textMuted]}>
-            Works without internet • Your data is saved on this phone
-          </Text>
+          <Text style={[styles.trustText, s.textMuted]}>Works without internet • Your data is saved on this phone</Text>
 
           {/* 3. Text Link: Privacy Info */}
-          <TouchableOpacity
-            style={styles.infoLinkBtn}
-            activeOpacity={0.7}
-            onPress={() => setInfoModalVisible(true)}
-          >
-            <Text style={[styles.infoLinkText, s.textMuted]}>
-              Privacy Info
-            </Text>
+          <TouchableOpacity style={styles.infoLinkBtn} activeOpacity={0.7} onPress={() => setInfoModalVisible(true)}>
+            <Text style={[styles.infoLinkText, s.textMuted]}>Privacy Info</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -255,14 +236,26 @@ export const LoginScreen: React.FC = () => {
       {/* Log In Modal */}
       <Modal visible={loginModalVisible} title="Log In to OptiStore" onClose={() => setLoginModalVisible(false)}>
         <View style={styles.modalBody}>
-          <Text style={[styles.modalSubtitle, s.textMuted]}>
-            Enter the email and password you chose on this phone.
-          </Text>
+          <Text style={[styles.modalSubtitle, s.textMuted]}>Enter the email and password you chose on this phone.</Text>
 
-          <Input label="Email Address *" placeholder="e.g. store@company.com" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} />
+          <Input
+            label="Email Address *"
+            placeholder="e.g. store@company.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
 
           {isResetting && (
-            <Input label="Recovery Code *" placeholder="XXXX-XXXX-XXXX" autoCapitalize="characters" autoCorrect={false} value={recoveryCode} onChangeText={setRecoveryCode} />
+            <Input
+              label="Recovery Code *"
+              placeholder="XXXX-XXXX-XXXX"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              value={recoveryCode}
+              onChangeText={setRecoveryCode}
+            />
           )}
 
           {renderPasswordField(isResetting ? 'New Password *' : 'Password *')}
@@ -298,9 +291,21 @@ export const LoginScreen: React.FC = () => {
 
           <Input label="Full Name *" placeholder="e.g. Rajesh Sharma" value={fullName} onChangeText={setFullName} />
 
-          <Input label="Store / Business Name *" placeholder="e.g. Sharma General Store" value={storeName} onChangeText={setStoreName} />
+          <Input
+            label="Store / Business Name *"
+            placeholder="e.g. Sharma General Store"
+            value={storeName}
+            onChangeText={setStoreName}
+          />
 
-          <Input label="Email Address *" placeholder="e.g. manager@store.com" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} />
+          <Input
+            label="Email Address *"
+            placeholder="e.g. manager@store.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
 
           {renderPasswordField('Password * (at least 6 characters)')}
           {renderFormError()}

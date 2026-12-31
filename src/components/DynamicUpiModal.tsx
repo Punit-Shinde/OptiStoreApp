@@ -40,7 +40,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
 
   // NPCI Official UPI Intent Payload Specification
   const upiPayload = `upi://pay?pa=${safeVpa}&pn=${encodeURIComponent(
-    safePayee
+    safePayee,
   )}&am=${amountRupees}&cu=INR&tn=${encodeURIComponent(`Bill ${invoiceNumber}`)}`;
 
   const handleConfirm = () => {
@@ -61,13 +61,17 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                 </View>
                 <View>
                   <Text style={[styles.headerTitle, s.text]}>Dynamic UPI QR</Text>
-                  <Text style={[styles.headerSub, s.textMuted]}>
-                    Scan via PhonePe, GPay, Paytm or BHIM
-                  </Text>
+                  <Text style={[styles.headerSub, s.textMuted]}>Scan via PhonePe, GPay, Paytm or BHIM</Text>
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.closeBtn} hitSlop={HIT_SLOP} onPress={onClose} activeOpacity={0.7} accessibilityLabel="Close">
+              <TouchableOpacity
+                style={styles.closeBtn}
+                hitSlop={HIT_SLOP}
+                onPress={onClose}
+                activeOpacity={0.7}
+                accessibilityLabel="Close"
+              >
                 <IconifyIcon name="lucide:x" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -96,7 +100,8 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   </View>
                 ) : (
                   <Text style={[styles.invoiceNotice, s.textWarning, s.textCentre]}>
-                    Add your UPI ID in Account, under Store Details, to show a QR code here. Until then, use your own shop QR.
+                    Add your UPI ID in Account, under Store Details, to show a QR code here. Until then, use your own
+                    shop QR.
                   </Text>
                 )}
                 <Text style={[styles.invoiceNotice, s.textMuted]}>
@@ -106,9 +111,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
 
               {/* UTR Input Field */}
               <View style={styles.inputSection}>
-                <Text style={[styles.inputLabel, s.text]}>
-                  UPI Transaction ID / UTR Number (Optional)
-                </Text>
+                <Text style={[styles.inputLabel, s.text]}>UPI Transaction ID / UTR Number (Optional)</Text>
                 <View style={[styles.inputBox, s.fillInput, s.line]}>
                   <IconifyIcon name="lucide:hash" size={16} color={colors.textSecondary} />
                   <TextInput
@@ -147,9 +150,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   onPress={onMarkPending}
                 >
                   <IconifyIcon name="lucide:clock" size={16} color={colors.warning} />
-                  <Text style={[styles.pendingButtonText, s.textWarning]}>
-                    Save as Pending (Confirm Later)
-                  </Text>
+                  <Text style={[styles.pendingButtonText, s.textWarning]}>Save as Pending (Confirm Later)</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

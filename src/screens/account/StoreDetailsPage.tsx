@@ -56,15 +56,51 @@ export const StoreDetailsPage: React.FC = () => {
       <Input label="Store Name *" value={form.tradeName} {...field('tradeName', set('tradeName'))} />
       <Input label="Phone Number" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
       <Input label="Address" value={form.address} onChangeText={set('address')} multiline numberOfLines={2} />
-      <SelectField label="State" value={form.stateCode} options={STATES} onChangeText={set('stateCode')} helperText="Decides which GST your bills charge" />
-      <Input label="GSTIN" value={form.gstin} onChangeText={set('gstin')} autoCapitalize="characters" placeholder="27AAAAA0000A1Z5" />
-      <Input label="UPI ID" value={form.upiId} onChangeText={set('upiId')} autoCapitalize="none" placeholder="store@upi" helperText="Shows a payment QR code when you bill" />
+      <SelectField
+        label="State"
+        value={form.stateCode}
+        options={STATES}
+        onChangeText={set('stateCode')}
+        helperText="Decides which GST your bills charge"
+      />
+      <Input
+        label="GSTIN"
+        value={form.gstin}
+        onChangeText={set('gstin')}
+        autoCapitalize="characters"
+        placeholder="27AAAAA0000A1Z5"
+      />
+      <Input
+        label="UPI ID"
+        value={form.upiId}
+        onChangeText={set('upiId')}
+        autoCapitalize="none"
+        placeholder="store@upi"
+        helperText="Shows a payment QR code when you bill"
+      />
       <MoreOptions title="Company and bank details">
         <Input label="Legal Company Name" value={form.legalName} onChangeText={set('legalName')} />
-        <Input label="PAN" value={form.pan} onChangeText={set('pan')} autoCapitalize="characters" placeholder="AAAAA0000A" />
-        <Input label="Store Email" value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
+        <Input
+          label="PAN"
+          value={form.pan}
+          onChangeText={set('pan')}
+          autoCapitalize="characters"
+          placeholder="AAAAA0000A"
+        />
+        <Input
+          label="Store Email"
+          value={form.email}
+          onChangeText={set('email')}
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
         <Input label="Bank Name" value={form.bankName} onChangeText={set('bankName')} />
-        <Input label="Account Number" value={form.bankAccountNumber} onChangeText={set('bankAccountNumber')} keyboardType="numeric" />
+        <Input
+          label="Account Number"
+          value={form.bankAccountNumber}
+          onChangeText={set('bankAccountNumber')}
+          keyboardType="numeric"
+        />
         <Input label="IFSC Code" value={form.bankIfsc} onChangeText={set('bankIfsc')} autoCapitalize="characters" />
       </MoreOptions>
       <Button title="Save" onPress={save} style={s.mt8} />

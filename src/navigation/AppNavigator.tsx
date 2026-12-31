@@ -1,11 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  StatusBar,
-  BackHandler,
-  Modal as RNModal,
-} from 'react-native';
+import { View, TouchableOpacity, StatusBar, BackHandler, Modal as RNModal } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -70,11 +64,14 @@ export const AppNavigator: React.FC = () => {
   const [billToReview, setBillToReview] = useState<ScanResult | null>(null);
 
   // Alerts hidden by the user: a low stock item stays hidden until its stock changes
-  const [snoozed, setSnoozed] = useState<{ backupUntil: number; items: Record<string, number> }>({ backupUntil: 0, items: {} });
+  const [snoozed, setSnoozed] = useState<{ backupUntil: number; items: Record<string, number> }>({
+    backupUntil: 0,
+    items: {},
+  });
   const updateSnoozed = (next: typeof snoozed) => {
     setSnoozed(next);
     setConfigValue('snoozed_alerts', JSON.stringify(next)).catch((err) =>
-      console.warn('[AppNavigator] Could not save snoozed alerts:', err)
+      console.warn('[AppNavigator] Could not save snoozed alerts:', err),
     );
   };
 
@@ -87,7 +84,7 @@ export const AppNavigator: React.FC = () => {
     setGuideVisible(false);
     setActiveTab('Home');
     setConfigValue('first_time_guide_done', '1').catch((err) =>
-      console.warn('[AppNavigator] Could not save guide status:', err)
+      console.warn('[AppNavigator] Could not save guide status:', err),
     );
   };
 
@@ -102,7 +99,7 @@ export const AppNavigator: React.FC = () => {
         console.warn('[AppNavigator] Could not load alert and guide settings:', err);
       }
     })();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the guide is only offered when the app opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the guide is only offered when the app opens
   }, [isLoaded, isAuthenticated]);
 
   // Search state
@@ -150,7 +147,7 @@ export const AppNavigator: React.FC = () => {
 
   // Alerts Calculation (low-stock, pending invoices & backup watchdog)
   const lowStockItems = products.filter(
-    (p) => p.stockQuantity <= p.reorderLevel && snoozed.items[p.id] !== p.stockQuantity
+    (p) => p.stockQuantity <= p.reorderLevel && snoozed.items[p.id] !== p.stockQuantity,
   );
   // Forget a dismissed alert once the stock moves, so the item can warn again
   useEffect(() => {
@@ -161,13 +158,12 @@ export const AppNavigator: React.FC = () => {
     if (kept.length < Object.keys(snoozed.items).length) {
       updateSnoozed({ ...snoozed, items: Object.fromEntries(kept) });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- updateSnoozed only wraps a state setter
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- updateSnoozed only wraps a state setter
   }, [products, snoozed]);
 
   const showBackupAlert = !backupHealth.isHealthy && Date.now() >= snoozed.backupUntil;
   const pendingInvoices = invoices.filter((i) => i.status === 'Pending');
-  const alertsCount =
-    lowStockItems.length + pendingInvoices.length + (showBackupAlert ? 1 : 0);
+  const alertsCount = lowStockItems.length + pendingInvoices.length + (showBackupAlert ? 1 : 0);
 
   // Search Navigation Handlers
   const handleNavigateTab = (tab: PrimaryTab) => {
@@ -221,16 +217,8 @@ export const AppNavigator: React.FC = () => {
 
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGuide only wraps state setters
-  }, [
-    guideVisible,
-    menuOpen,
-    assistantVisible,
-    hubSearchActive,
-    alertsVisible,
-    accountPage,
-    activeTab,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGuide only wraps state setters
+  }, [guideVisible, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
 
   if (!isLoaded) {
     return (
@@ -248,12 +236,12 @@ export const AppNavigator: React.FC = () => {
     businessType === 'manufacturing'
       ? 'Manufacturing'
       : businessType === 'wholesale'
-      ? 'Wholesale'
-      : businessType === 'cafe-restaurant'
-      ? 'Cafe & F&B'
-      : businessType === 'retail-wholesale'
-      ? 'Retail / B2B'
-      : 'Retail Counter';
+        ? 'Wholesale'
+        : businessType === 'cafe-restaurant'
+          ? 'Cafe & F&B'
+          : businessType === 'retail-wholesale'
+            ? 'Retail / B2B'
+            : 'Retail Counter';
 
   const openTab = (tab: PrimaryTab, start: typeof startWith = null) => {
     setStartWith(start);
@@ -304,7 +292,13 @@ export const AppNavigator: React.FC = () => {
           />
         );
       case 'POS':
-        return <POSScreen startOn={startWith === 'invoices' ? 'invoices' : undefined} onStarted={() => setStartWith(null)} onFooterHeight={setPosFooterHeight} />;
+        return (
+          <POSScreen
+            startOn={startWith === 'invoices' ? 'invoices' : undefined}
+            onStarted={() => setStartWith(null)}
+            onFooterHeight={setPosFooterHeight}
+          />
+        );
       case 'Inventory':
         return (
           <InventoryScreen
@@ -330,28 +324,15 @@ export const AppNavigator: React.FC = () => {
       <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* 1. Header Bar Reorganization */}
-      <View
-        style={[
-          styles.headerWrapper,
-          s.fillSurface,
-          s.lineBottom,
-          computed.padTop(insets.top),
-        ]}
-      >
+      <View style={[styles.headerWrapper, s.fillSurface, s.lineBottom, computed.padTop(insets.top)]}>
         <View style={styles.topNavbar}>
           {/* Left Brand Cluster (Goes to Home on press) */}
-          <TouchableOpacity
-            style={styles.brandCluster}
-            activeOpacity={0.7}
-            onPress={() => setActiveTab('Home')}
-          >
+          <TouchableOpacity style={styles.brandCluster} activeOpacity={0.7} onPress={() => setActiveTab('Home')}>
             <Text style={[styles.brandTitle, s.text]} numberOfLines={1}>
               {businessProfile.tradeName || 'Choudhary Enterprises'}
             </Text>
             <View style={[styles.verticalBadge, s.fillBorder]}>
-              <Text style={[styles.verticalBadgeText, s.textMuted]}>
-                {verticalLabel}
-              </Text>
+              <Text style={[styles.verticalBadgeText, s.textMuted]}>{verticalLabel}</Text>
             </View>
           </TouchableOpacity>
 
@@ -365,11 +346,7 @@ export const AppNavigator: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel={alertsCount ? `Alerts, ${alertsCount} items` : 'Alerts'}
             >
-              <IconifyIcon
-                name="bitcoin-icons:notification-outline"
-                size={20}
-                color={colors.text}
-              />
+              <IconifyIcon name="bitcoin-icons:notification-outline" size={20} color={colors.text} />
               {alertsCount > 0 && <View style={[styles.alertIndicatorDot, s.fillDanger]} />}
             </TouchableOpacity>
 
@@ -380,21 +357,31 @@ export const AppNavigator: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel="Account and settings"
             >
-              <Avatar value={userSession?.avatar} name={userSession?.name || businessProfile.tradeName || 'OS'} size="small" />
+              <Avatar
+                value={userSession?.avatar}
+                name={userSession?.name || businessProfile.tradeName || 'OS'}
+                size="small"
+              />
             </TouchableOpacity>
           </View>
         </View>
       </View>
 
       {getShiftedDays() !== 0 && (
-        <Text style={s.testBar}>Test date: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+        <Text style={s.testBar}>
+          Test date: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </Text>
       )}
 
       {/* 2. Main Screen Viewport */}
       <View style={[styles.content, computed.padBottom(insets.bottom)]}>{renderPrimaryContent()}</View>
 
       {guideVisible && (
-        <Coachmarks cashRegister={featureFlags.enableCashRegister} bottom={cornerBottom + CORNER_BUTTON} onDone={finishGuide} />
+        <Coachmarks
+          cashRegister={featureFlags.enableCashRegister}
+          bottom={cornerBottom + CORNER_BUTTON}
+          onDone={finishGuide}
+        />
       )}
 
       {/* 3. Bottom buttons: search, assistant and menu, out of the way while typing */}
@@ -415,8 +402,20 @@ export const AppNavigator: React.FC = () => {
 
       {/* Account and settings, over the page */}
       {accountPage && (
-        <View style={[styles.globalSearchOverlay, s.fillSurface, computed.padTop(insets.top), computed.padBottom(insets.bottom)]}>
-          <AccountScreen page={accountPage} backupHealth={backupHealth} onOpen={setAccountPage} onBackupChanged={refreshBackupHealth} />
+        <View
+          style={[
+            styles.globalSearchOverlay,
+            s.fillSurface,
+            computed.padTop(insets.top),
+            computed.padBottom(insets.bottom),
+          ]}
+        >
+          <AccountScreen
+            page={accountPage}
+            backupHealth={backupHealth}
+            onOpen={setAccountPage}
+            onBackupChanged={refreshBackupHealth}
+          />
         </View>
       )}
 
@@ -477,10 +476,13 @@ export const AppNavigator: React.FC = () => {
 
       {billToReview && (
         <RNModal visible animationType="slide" onRequestClose={() => setBillToReview(null)}>
-          <ScanReviewScreen scanResult={billToReview} onClose={() => setBillToReview(null)} onSaved={() => setBillToReview(null)} />
+          <ScanReviewScreen
+            scanResult={billToReview}
+            onClose={() => setBillToReview(null)}
+            onSaved={() => setBillToReview(null)}
+          />
         </RNModal>
       )}
-
     </SafeAreaView>
   );
 };

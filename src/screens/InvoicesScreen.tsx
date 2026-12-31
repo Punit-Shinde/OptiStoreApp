@@ -26,16 +26,8 @@ const isUnpaid = (inv: Invoice) => inv.status === 'Pending' || (inv.status === '
 const isPaid = (inv: Invoice) => inv.status === 'Paid' && !inv.khataAmount;
 
 export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => {
-  const {
-    invoices,
-    updateInvoiceStatus,
-    businessProfile,
-    printerConfig,
-    colors,
-    reloadFromDatabase,
-  } = useAppStore();
+  const { invoices, updateInvoiceStatus, businessProfile, printerConfig, colors, reloadFromDatabase } = useAppStore();
   const { s } = useStyles();
-
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<InvoiceFilter>('ALL');
@@ -54,7 +46,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
   const pendingInvoices = invoices.filter(isUnpaid);
   const pendingAmount = pendingInvoices.reduce(
     (sum, inv) => sum + (inv.status === 'Pending' ? inv.totalAmount : inv.khataAmount || 0),
-    0
+    0,
   );
 
   const paidCount = invoices.filter(isPaid).length;
@@ -142,7 +134,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
     if (!inv.customerPhone) {
       Alert.alert(
         'Phone Number Required',
-        'This invoice has no customer phone number. Please view receipt to copy or share text.'
+        'This invoice has no customer phone number. Please view receipt to copy or share text.',
       );
       return;
     }
@@ -199,9 +191,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <IconifyIcon name="lucide:receipt" size={14} color={colors.primary} />
             <Text style={[styles.metricLabel, s.textMuted]}>BILLED REVENUE</Text>
           </View>
-          <Text style={[styles.metricVal, s.text]}>
-            ₹{Math.round(totalRevenue).toLocaleString('en-IN')}
-          </Text>
+          <Text style={[styles.metricVal, s.text]}>₹{Math.round(totalRevenue).toLocaleString('en-IN')}</Text>
           <Text style={[styles.metricSub, s.textSuccess]}>
             {totalCount} {totalCount === 1 ? 'bill' : 'bills'} • {paidCount} settled
           </Text>
@@ -209,7 +199,11 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
 
         <Card style={[styles.metricCard, s.fillSurface]}>
           <View style={[s.row, s.gap6]}>
-            <IconifyIcon name="lucide:clock" size={14} color={pendingAmount > 0 ? colors.danger : colors.textSecondary} />
+            <IconifyIcon
+              name="lucide:clock"
+              size={14}
+              color={pendingAmount > 0 ? colors.danger : colors.textSecondary}
+            />
             <Text style={[styles.metricLabel, s.textMuted]}>PENDING / KHATA</Text>
           </View>
           <Text style={[styles.metricVal, pendingAmount > 0 ? s.textDanger : s.textMuted]}>
@@ -241,79 +235,41 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
         </View>
 
         {/* Filter Pills Scroll */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.pillsScroll}
-        >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsScroll}>
           <TouchableOpacity
-            style={[
-              styles.pillBtn,
-              statusFilter === 'ALL' && s.fillSelected,
-            ]}
+            style={[styles.pillBtn, statusFilter === 'ALL' && s.fillSelected]}
             onPress={() => setStatusFilter('ALL')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.pillText,
-                statusFilter === 'ALL' ? s.textSelected : s.text,
-              ]}
-            >
+            <Text style={[styles.pillText, statusFilter === 'ALL' ? s.textSelected : s.text]}>
               All Bills ({totalCount})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.pillBtn,
-              statusFilter === 'TODAY' && s.fillSelected,
-            ]}
+            style={[styles.pillBtn, statusFilter === 'TODAY' && s.fillSelected]}
             onPress={() => setStatusFilter('TODAY')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.pillText,
-                statusFilter === 'TODAY' ? s.textSelected : s.text,
-              ]}
-            >
+            <Text style={[styles.pillText, statusFilter === 'TODAY' ? s.textSelected : s.text]}>
               Today ({todayCount})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.pillBtn,
-              statusFilter === 'PAID' && s.noticeSuccess,
-            ]}
+            style={[styles.pillBtn, statusFilter === 'PAID' && s.noticeSuccess]}
             onPress={() => setStatusFilter('PAID')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.pillText,
-                statusFilter === 'PAID' ? s.textSuccess : s.text,
-              ]}
-            >
-              Paid ({paidCount})
-            </Text>
+            <Text style={[styles.pillText, statusFilter === 'PAID' ? s.textSuccess : s.text]}>Paid ({paidCount})</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.pillBtn,
-              statusFilter === 'PENDING' && s.noticeDanger,
-            ]}
+            style={[styles.pillBtn, statusFilter === 'PENDING' && s.noticeDanger]}
             onPress={() => setStatusFilter('PENDING')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.pillText,
-                statusFilter === 'PENDING' ? s.textDanger : s.text,
-              ]}
-            >
+            <Text style={[styles.pillText, statusFilter === 'PENDING' ? s.textDanger : s.text]}>
               Pending / Khata ({pendingCount})
             </Text>
           </TouchableOpacity>
@@ -321,10 +277,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
       </View>
 
       {/* 3. Invoices List Feed */}
-      <ScrollView
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
         {filteredInvoices.length === 0 ? (
           <EmptyState
             icon="lucide:receipt"
@@ -344,17 +297,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             const itemsSummary = inv.items.map((i) => `${i.name} (${i.quantity})`).join(', ');
 
             return (
-              <Card
-                key={inv.id}
-                style={[styles.invoiceCard, s.fillSurface]}
-              >
+              <Card key={inv.id} style={[styles.invoiceCard, s.fillSurface]}>
                 {/* Top Row: Invoice # + Status Badge */}
                 <View style={styles.cardTopRow}>
                   <View style={styles.invNumberCluster}>
                     <IconifyIcon name="lucide:receipt" size={18} color={colors.textSecondary} />
-                    <Text style={[styles.invoiceNumText, s.text]}>
-                      #{inv.invoiceNumber}
-                    </Text>
+                    <Text style={[styles.invoiceNumText, s.text]}>#{inv.invoiceNumber}</Text>
                     {inv.channel && (
                       <Badge
                         label={inv.channel.toUpperCase()}
@@ -375,20 +323,18 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                       {inv.customerName || 'Walk-in Retail Customer'}
                     </Text>
                     {inv.customerPhone && (
-                      <Text style={[styles.customerPhone, s.textMuted]}>
-                        • {inv.customerPhone}
-                      </Text>
+                      <Text style={[styles.customerPhone, s.textMuted]}>• {inv.customerPhone}</Text>
                     )}
                   </View>
 
-                  <Text style={[styles.invoiceDate, s.textMuted]}>
-                    {inv.date}
-                  </Text>
+                  <Text style={[styles.invoiceDate, s.textMuted]}>{inv.date}</Text>
                 </View>
 
                 {/* Items preview preview snippet */}
                 <Text style={[styles.itemsSummary, s.textMuted]} numberOfLines={1}>
-                  <Text style={[s.weight700, s.text]}>{itemCount} {itemCount === 1 ? 'item' : 'items'}: </Text>
+                  <Text style={[s.weight700, s.text]}>
+                    {itemCount} {itemCount === 1 ? 'item' : 'items'}:{' '}
+                  </Text>
                   {itemsSummary}
                 </Text>
 
@@ -397,13 +343,9 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                   <View>
                     <View style={[s.row, s.gap4]}>
                       <IconifyIcon name={getModeIcon(inv.paymentMethod)} size={12} color={colors.textSecondary} />
-                      <Text style={[styles.totalLabel, s.textMuted]}>
-                        {inv.paymentMethod.toUpperCase()}
-                      </Text>
+                      <Text style={[styles.totalLabel, s.textMuted]}>{inv.paymentMethod.toUpperCase()}</Text>
                     </View>
-                    <Text style={[styles.totalAmount, s.text]}>
-                      ₹{inv.totalAmount.toFixed(2)}
-                    </Text>
+                    <Text style={[styles.totalAmount, s.text]}>₹{inv.totalAmount.toFixed(2)}</Text>
                   </View>
 
                   {/* Actions Group */}
@@ -438,19 +380,8 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                         setIsReceiptModalOpen(true);
                       }}
                     >
-                      <Text
-                        style={[
-                          styles.viewReceiptText,
-                          s.textOnPrimary,
-                        ]}
-                      >
-                        Receipt
-                      </Text>
-                      <IconifyIcon
-                        name="lucide:chevron-right"
-                        size={14}
-                        color={colors.onPrimary}
-                      />
+                      <Text style={[styles.viewReceiptText, s.textOnPrimary]}>Receipt</Text>
+                      <IconifyIcon name="lucide:chevron-right" size={14} color={colors.onPrimary} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -479,7 +410,7 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
               <Text style={[styles.receiptMeta, s.textMuted]}>
                 {selectedInvoice.sellerAddress || businessProfile.address || 'Counter POS Terminal'}
               </Text>
-              {(selectedInvoice.sellerGstin || businessProfile.gstin) ? (
+              {selectedInvoice.sellerGstin || businessProfile.gstin ? (
                 <Text style={[styles.receiptGstText, s.textPrimary]}>
                   GSTIN: {selectedInvoice.sellerGstin || businessProfile.gstin}
                 </Text>
@@ -523,16 +454,12 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
                     <Text style={[styles.tableItemName, s.text]} numberOfLines={2}>
                       {item.name}
                     </Text>
-                    <Text style={[styles.tableItemSku, s.textMuted]}>
-                      SKU: {item.sku || 'N/A'}
-                    </Text>
+                    <Text style={[styles.tableItemSku, s.textMuted]}>SKU: {item.sku || 'N/A'}</Text>
                   </View>
                   <Text style={[styles.tableItemQty, s.fill, s.text]}>
                     {item.quantity} {item.unit || 'pcs'}
                   </Text>
-                  <Text style={[styles.tableItemRate, s.fill, s.textMuted]}>
-                    ₹{item.price.toFixed(2)}
-                  </Text>
+                  <Text style={[styles.tableItemRate, s.fill, s.textMuted]}>₹{item.price.toFixed(2)}</Text>
                   <Text style={[styles.tableItemTotal, s.flex1_2, s.text]}>
                     ₹{(item.price * item.quantity).toFixed(2)}
                   </Text>
@@ -544,32 +471,24 @@ export const InvoicesScreen: React.FC<InvoicesScreenProps> = ({ onNewBill }) => 
             <View style={[styles.breakdownCard, s.fillInput, s.line]}>
               <View style={styles.breakdownRow}>
                 <Text style={[styles.breakdownLabel, s.textMuted]}>Subtotal</Text>
-                <Text style={[styles.breakdownVal, s.text]}>
-                  ₹{selectedInvoice.subtotal.toFixed(2)}
-                </Text>
+                <Text style={[styles.breakdownVal, s.text]}>₹{selectedInvoice.subtotal.toFixed(2)}</Text>
               </View>
 
               {selectedInvoice.discount > 0 && (
                 <View style={styles.breakdownRow}>
                   <Text style={[styles.breakdownLabel, s.textDanger]}>Discount</Text>
-                  <Text style={[styles.breakdownVal, s.textDanger]}>
-                    -₹{selectedInvoice.discount.toFixed(2)}
-                  </Text>
+                  <Text style={[styles.breakdownVal, s.textDanger]}>-₹{selectedInvoice.discount.toFixed(2)}</Text>
                 </View>
               )}
 
               <View style={styles.breakdownRow}>
                 <Text style={[styles.breakdownLabel, s.textMuted]}>GST / Tax</Text>
-                <Text style={[styles.breakdownVal, s.text]}>
-                  ₹{selectedInvoice.tax.toFixed(2)}
-                </Text>
+                <Text style={[styles.breakdownVal, s.text]}>₹{selectedInvoice.tax.toFixed(2)}</Text>
               </View>
 
               <View style={[styles.grandTotalRow, s.lineTop]}>
                 <Text style={[styles.grandTotalLabel, s.text]}>GRAND TOTAL</Text>
-                <Text style={[styles.grandTotalVal, s.text]}>
-                  ₹{selectedInvoice.totalAmount.toFixed(2)}
-                </Text>
+                <Text style={[styles.grandTotalVal, s.text]}>₹{selectedInvoice.totalAmount.toFixed(2)}</Text>
               </View>
 
               <Text style={[styles.tenderMethodNote, s.textMuted]}>

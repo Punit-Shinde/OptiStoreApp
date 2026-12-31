@@ -3,15 +3,7 @@ import { groundCommand } from '../lib/localPrompt';
 import { isOnDeviceAiSupported } from '../lib/LiteRTLM';
 import { ModelManager } from './ModelManager';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  Platform,
-  Image,
-  Keyboard,
-  Linking,
-  type ScrollView,
-} from 'react-native';
+import { View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
 import { useAppStore } from '../lib/store';
 import { generateUUID, getDatabase, logAuditEvent } from '../lib/db';
@@ -19,7 +11,16 @@ import { eyebrow, HIT_SLOP } from '../styles/global';
 import { sendKhataReminderWhatsApp } from '../lib/messaging';
 import { shareText } from '../lib/shareSummary';
 import type { PendingChange } from '../lib/assistantCommands';
-import { deleteChat, listChats, loadChat, MAX_TITLE, renameChat, saveChat, type ChatEntry, type ChatSummary } from '../lib/assistantHistory';
+import {
+  deleteChat,
+  listChats,
+  loadChat,
+  MAX_TITLE,
+  renameChat,
+  saveChat,
+  type ChatEntry,
+  type ChatSummary,
+} from '../lib/assistantHistory';
 import { findOptions, type AssistantOption } from '../lib/assistantOptions';
 import { findMentions, mentionSearch, type Mention } from '../lib/assistantMentions';
 import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPhoto';
@@ -101,9 +102,13 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
   const showChat = (id: string, entries: ChatEntry[]) => {
     hasUnsaved.current = false;
     setChatId(id);
-    setThread(entries.map(entry => /^(Qwen|Gemma|Local AI).*? - /i.test(entry.answer.text)
-      ? { ...entry, answer: { ...entry.answer, text: assistantText(entry.answer.text) } }
-      : entry));
+    setThread(
+      entries.map((entry) =>
+        /^(Qwen|Gemma|Local AI).*? - /i.test(entry.answer.text)
+          ? { ...entry, answer: { ...entry.answer, text: assistantText(entry.answer.text) } }
+          : entry,
+      ),
+    );
     setHistory(null);
     setChatToDelete('');
     setRenaming(null);
@@ -137,7 +142,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
     return () => {
       isCurrent = false;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once each time the assistant opens or closes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once each time the assistant opens or closes
   }, [visible]);
 
   // The lists start at the top, even when the chat was scrolled to its end
@@ -149,7 +154,11 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
   useEffect(() => {
     if (!mentionOpen) return;
     getDatabase()
-      .then((db) => db.getAllAsync<{ name: string; role: string }>('SELECT name, role FROM staff WHERE is_active = 1 ORDER BY name'))
+      .then((db) =>
+        db.getAllAsync<{ name: string; role: string }>(
+          'SELECT name, role FROM staff WHERE is_active = 1 ORDER BY name',
+        ),
+      )
       .then(setStaff)
       .catch((err) => console.warn('[StoreAssistant] Could not list staff:', err));
   }, [mentionOpen]);
@@ -168,7 +177,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
     readNext.current = false;
     const { answer } = thread[thread.length - 1];
     if (visible) readAloud.toggle(thread.length - 1, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each new answer
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each new answer
   }, [thread]);
 
   const updateThread = (change: (prev: ChatEntry[]) => ChatEntry[]) => {
@@ -199,9 +208,15 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
   const searchWeb = async (query: string): Promise<AssistantAnswer> => {
     try {
       await Linking.openURL(`https://www.google.com/search?q=${encodeURIComponent(query)}`);
-      return { text: 'The results are open in your browser.', actions: [{ label: 'Search Again', type: 'web', query }] };
+      return {
+        text: 'The results are open in your browser.',
+        actions: [{ label: 'Search Again', type: 'web', query }],
+      };
     } catch {
-      return { text: 'The browser could not be opened. Please try again.', actions: [{ label: 'Try Again', type: 'web', query }] };
+      return {
+        text: 'The browser could not be opened. Please try again.',
+        actions: [{ label: 'Try Again', type: 'web', query }],
+      };
     }
   };
 
@@ -232,7 +247,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
     const command = groundCommand(reply.command, said, recent.map((e) => e.answer.text).join('\n'));
     const answer = command ? await answerFor(command) : NOT_SURE;
     noteAppAnswer('', answer.text);
-    return command ? { answer: { ...answer, text: `Understood as: ${command}\n\n${answer.text}` }, command } : { answer };
+    return command
+      ? { answer: { ...answer, text: `Understood as: ${command}\n\n${answer.text}` }, command }
+      : { answer };
   };
 
   const ask = (raw: string, photoUri?: string, onWeb = false, local = false, aloud = false) => {
@@ -256,11 +273,16 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
         if (localMode && !local) noteAppAnswer(question, answer.text);
       } catch (err) {
         console.warn('[StoreAssistant] Could not answer:', err);
-        answer = local ? { text: 'Local AI could not respond. Try a shorter question or free up memory.' } : { text: 'Something went wrong while reading your records. Please try again.' };
+        answer = local
+          ? { text: 'Local AI could not respond. Try a shorter question or free up memory.' }
+          : { text: 'Something went wrong while reading your records. Please try again.' };
       }
       readNext.current = aloud;
       // Only the newest change can be confirmed, so an old one is never saved by mistake
-      updateThread((prev) => [...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)), { question, answer, command, photo: photoUri }]);
+      updateThread((prev) => [
+        ...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)),
+        { question, answer, command, photo: photoUri },
+      ]);
       setWriting(null);
     });
   };
@@ -276,7 +298,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
         const fresh = await answerFor(question, photoUri);
         const change = fresh.confirm;
         if (!change || change.title !== shown.title || change.lines.join() !== shown.lines.join()) {
-          replaceNewest(change ? { ...fresh, text: `Your records changed. Please check again.\n${fresh.text}` } : fresh);
+          replaceNewest(
+            change ? { ...fresh, text: `Your records changed. Please check again.\n${fresh.text}` } : fresh,
+          );
           return;
         }
         const done = await change.run();
@@ -520,7 +544,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
     return (
       <>
         <Text style={[styles.note, s.textMuted]}>
-          {groups.length ? 'Pick one, or keep typing after / to search.' : 'Nothing matches. Try a shorter word, such as /stock.'}
+          {groups.length
+            ? 'Pick one, or keep typing after / to search.'
+            : 'Nothing matches. Try a shorter word, such as /stock.'}
         </Text>
         {groups.map((group) => (
           <View key={group.title} style={s.gap4}>
@@ -546,7 +572,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
   const renderMentions = (search: string) => {
     // A photo can only be given to a product
     const forPhoto = !!photo && input.startsWith(PRODUCT_PHOTO_PREFIX);
-    const groups = findMentions(search, { ...store, staff }, featureFlags).filter((g) => !forPhoto || g.title === 'Products');
+    const groups = findMentions(search, { ...store, staff }, featureFlags).filter(
+      (g) => !forPhoto || g.title === 'Products',
+    );
     return (
       <>
         <Text style={[styles.note, s.textMuted]}>
@@ -585,7 +613,7 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
 
   const renderConfirmButton = (label: string, isDelete: boolean | undefined, onPress: () => void) => (
     <TouchableOpacity
-      style={[styles.confirmBtn, isDelete ? s.fillDanger : s.fillPrimary, (busy) && s.dimmed]}
+      style={[styles.confirmBtn, isDelete ? s.fillDanger : s.fillPrimary, busy && s.dimmed]}
       disabled={busy}
       onPress={onPress}
       accessibilityRole="button"
@@ -599,7 +627,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
       {thread.map(({ question, answer, photo: sentPhoto }, i) => (
         <View key={i} style={s.gap8}>
           <View style={[styles.question, s.softPrimary]}>
-            {!!sentPhoto && <Image source={{ uri: sentPhoto }} style={styles.sentPhoto} accessibilityLabel="Attached photo" />}
+            {!!sentPhoto && (
+              <Image source={{ uri: sentPhoto }} style={styles.sentPhoto} accessibilityLabel="Attached photo" />
+            )}
             {!!question && <Text style={[styles.answerText, s.text]}>{question}</Text>}
           </View>
           <View style={[styles.card, s.fillElevated]}>
@@ -607,10 +637,14 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
             {answer.confirm && (
               <>
                 {answer.confirm.lines.map((line) => (
-                  <Text key={line} style={[styles.line, s.textMuted]}>{line}</Text>
+                  <Text key={line} style={[styles.line, s.textMuted]}>
+                    {line}
+                  </Text>
                 ))}
                 <View style={[styles.pills, s.mt12]}>
-                  {renderConfirmButton(answer.confirm.confirmLabel, answer.confirm.isDelete, () => confirmChange(thread[i], answer.confirm!))}
+                  {renderConfirmButton(answer.confirm.confirmLabel, answer.confirm.isDelete, () =>
+                    confirmChange(thread[i], answer.confirm!),
+                  )}
                   <ActionPill label="Cancel" disabled={busy} onPress={() => replaceNewest(CANCELLED)} />
                 </View>
               </>
@@ -639,7 +673,13 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
             {!!answer.actions?.length && (
               <View style={[styles.pills, s.mt10]}>
                 {answer.actions.map((a, n) => (
-                  <ActionPill key={a.label} label={a.label} primary={n === 0} disabled={busy} onPress={() => runAction(a, sentPhoto)} />
+                  <ActionPill
+                    key={a.label}
+                    label={a.label}
+                    primary={n === 0}
+                    disabled={busy}
+                    onPress={() => runAction(a, sentPhoto)}
+                  />
                 ))}
               </View>
             )}
@@ -664,8 +704,8 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
   const renderEmptyChat = () => (
     <>
       <Text style={[styles.note, s.textMuted]}>
-        Ask about your store, or make a change by typing. Nothing is changed or deleted until you confirm.
-        To speak, close this and hold the assistant button.
+        Ask about your store, or make a change by typing. Nothing is changed or deleted until you confirm. To speak,
+        close this and hold the assistant button.
       </Text>
       <View style={styles.pills}>
         {SUGGESTED_QUESTIONS.map((q) => (
@@ -676,7 +716,8 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
   );
 
   const error = problem || voice.error || readAloud.error;
-  const hint = error || (voice.listening ? 'Listening. Check the text before you send it.' : example ? `Example: ${example}` : '');
+  const hint =
+    error || (voice.listening ? 'Listening. Check the text before you send it.' : example ? `Example: ${example}` : '');
 
   return (
     <Modal
@@ -726,7 +767,12 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
           {plusOpen && (
             <View style={[styles.plusMenu, s.fillElevated, s.shadowDropdown]}>
               {plusOptions.map((option) => (
-                <TouchableOpacity key={option.label} style={styles.plusOption} onPress={option.onPress} accessibilityRole="button">
+                <TouchableOpacity
+                  key={option.label}
+                  style={styles.plusOption}
+                  onPress={option.onPress}
+                  accessibilityRole="button"
+                >
                   <IconifyIcon name={option.icon} size={19} color={colors.textSecondary} />
                   <Text style={[styles.optionLabel, s.text]}>{option.label}</Text>
                 </TouchableOpacity>
@@ -741,7 +787,9 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
                 ) : (
                   <IconifyIcon name={localMode ? 'lucide:sparkles' : 'lucide:globe'} size={18} color={colors.primary} />
                 )}
-                <Text style={[styles.small, s.text]}>{photo ? 'Photo attached' : localMode ? chosen?.name : 'Web search'}</Text>
+                <Text style={[styles.small, s.text]}>
+                  {photo ? 'Photo attached' : localMode ? chosen?.name : 'Web search'}
+                </Text>
                 <TouchableOpacity
                   style={styles.iconBtn}
                   onPress={() => (photo ? setPhoto('') : clearExtras())}
@@ -755,7 +803,15 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
             <TextInput
               ref={inputRef}
               style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
-              placeholder={localMode ? 'Ask in your own words' : webMode ? 'What do you want to search?' : photo ? 'Add a message, or just send' : 'Ask, or type / for all options'}
+              placeholder={
+                localMode
+                  ? 'Ask in your own words'
+                  : webMode
+                    ? 'What do you want to search?'
+                    : photo
+                      ? 'Add a message, or just send'
+                      : 'Ask, or type / for all options'
+              }
               placeholderTextColor={colors.textTertiary}
               value={input}
               onChangeText={typeText}
@@ -807,7 +863,11 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
                 accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak'}
                 accessibilityState={{ selected: voice.listening }}
               >
-                <IconifyIcon name="lucide:mic" size={20} color={voice.listening ? colors.onStatus : colors.textSecondary} />
+                <IconifyIcon
+                  name="lucide:mic"
+                  size={20}
+                  color={voice.listening ? colors.onStatus : colors.textSecondary}
+                />
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.roundBtn, canSend || writing ? s.fillPrimary : s.fillBorder]}
@@ -832,7 +892,15 @@ export const StoreAssistant: React.FC<Props> = ({ visible, spoken = '', onClose,
       }
     >
       <View style={styles.container}>
-        {menuOpen ? renderMenu() : mention !== null ? renderMentions(mention) : history ? renderHistory(history) : thread.length || writing ? renderThread() : renderEmptyChat()}
+        {menuOpen
+          ? renderMenu()
+          : mention !== null
+            ? renderMentions(mention)
+            : history
+              ? renderHistory(history)
+              : thread.length || writing
+                ? renderThread()
+                : renderEmptyChat()}
       </View>
     </Modal>
   );

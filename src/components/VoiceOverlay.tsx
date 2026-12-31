@@ -40,7 +40,12 @@ export const VoiceOverlay: React.FC<Props> = ({ listening, held, heard, error, b
       .then((reduce) => {
         if (reduce || !isCurrent) return;
         loop = Animated.loop(
-          Animated.timing(pulse, { toValue: 1, duration: 1300, easing: Easing.out(Easing.quad), useNativeDriver: true })
+          Animated.timing(pulse, {
+            toValue: 1,
+            duration: 1300,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
         );
         loop.start();
       });

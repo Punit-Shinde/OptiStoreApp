@@ -52,7 +52,7 @@ export async function restoreFromDatabaseFile(db: SQLite.SQLiteDatabase, fileUri
     const marks = KEEP_CONFIG.map(() => '?').join(', ');
     const kept = await db.getAllAsync<{ key: string; value: string }>(
       `SELECT key, value FROM main.app_config WHERE key IN (${marks})`,
-      KEEP_CONFIG
+      KEEP_CONFIG,
     );
 
     // Has no effect inside a transaction, so it must be switched off first
@@ -64,7 +64,10 @@ export async function restoreFromDatabaseFile(db: SQLite.SQLiteDatabase, fileUri
         // Older backups can lack newer columns
         const current = await db.getAllAsync<{ name: string }>(`PRAGMA main.table_info(${table})`);
         const saved = (await db.getAllAsync<{ name: string }>(`PRAGMA backup.table_info(${table})`)).map((c) => c.name);
-        const columns = current.map((c) => c.name).filter((c) => saved.includes(c)).join(', ');
+        const columns = current
+          .map((c) => c.name)
+          .filter((c) => saved.includes(c))
+          .join(', ');
         await db.execAsync(`INSERT INTO main.${table} (${columns}) SELECT ${columns} FROM backup.${table};`);
       }
       await db.runAsync(`DELETE FROM main.app_config WHERE key IN (${marks})`, KEEP_CONFIG);

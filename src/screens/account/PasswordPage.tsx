@@ -64,13 +64,15 @@ export const PasswordPage: React.FC = () => {
           : 'Set a password before logging out so you can sign back in to this store.'}
       </Text>
       {hasPassword && <Input label="Current Password *" value={current} onChangeText={setCurrent} {...secure} />}
-      <Input label="New Password *" helperText={`At least ${MIN_PASSWORD_LENGTH} characters`} value={next} onChangeText={setNext} {...secure} />
-      <Input label="Confirm New Password *" value={confirm} {...field('confirm', setConfirm)} {...secure} />
-      <Button
-        title={hasPassword ? 'Update Password' : 'Set Password'}
-        onPress={handleSave}
-        style={s.mt8}
+      <Input
+        label="New Password *"
+        helperText={`At least ${MIN_PASSWORD_LENGTH} characters`}
+        value={next}
+        onChangeText={setNext}
+        {...secure}
       />
+      <Input label="Confirm New Password *" value={confirm} {...field('confirm', setConfirm)} {...secure} />
+      <Button title={hasPassword ? 'Update Password' : 'Set Password'} onPress={handleSave} style={s.mt8} />
     </Card>
   );
 };

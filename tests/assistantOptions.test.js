@@ -7,7 +7,7 @@ test('every example in the "/" menu works', async (t) => {
   shop.store.customers = [shop.addContact('c9', 'CUSTOMER', 'Ravi')];
   shop.db.raw.exec(
     `INSERT INTO ledger_entries(id,contact_id,account_category,entry_type,amount,created_at)
-     VALUES('q','c9','RECEIVABLE','DEBIT',100,1),('q2',null,'EXPENSE','DEBIT',100,1)`
+     VALUES('q','c9','RECEIVABLE','DEBIT',100,1),('q2',null,'EXPENSE','DEBIT',100,1)`,
   );
   for (const option of shop.load('lib/assistantOptions').ASSISTANT_OPTIONS.flatMap((group) => group.options)) {
     const message = option.example || option.insert;

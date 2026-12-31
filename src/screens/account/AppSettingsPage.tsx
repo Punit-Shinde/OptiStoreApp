@@ -14,10 +14,10 @@ const canRunAi = isOnDeviceAiSupported();
 const AI_NOTE = canRunAi
   ? 'Lets the Store Assistant understand your own words, without internet. To use it, open Store Assistant, tap + and choose Local AI.'
   : deviceCannotRunAi
-  ? 'This phone cannot run Local AI. The Store Assistant still works without it.'
-  : Platform.OS === 'ios'
-  ? 'Only works on Android phones. The Store Assistant still works without it.'
-  : 'Needs the installed OptiStore Android app, not Expo Go. The Store Assistant still works without it.';
+    ? 'This phone cannot run Local AI. The Store Assistant still works without it.'
+    : Platform.OS === 'ios'
+      ? 'Only works on Android phones. The Store Assistant still works without it.'
+      : 'Needs the installed OptiStore Android app, not Expo Go. The Store Assistant still works without it.';
 
 export const AppSettingsPage: React.FC = () => {
   const { language, setLanguage, setThemeMode, themeMode } = useAppStore();

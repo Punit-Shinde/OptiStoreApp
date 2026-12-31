@@ -37,7 +37,7 @@ export const AttendanceMonth: React.FC<Props> = ({ staff, selectedDate, onSelect
         const db = await getDatabase();
         const rows = await db.getAllAsync<{ date: string; status: string }>(
           'SELECT date, status FROM staff_attendance WHERE staff_id = ? AND date LIKE ?',
-          [member.id, `${month}%`]
+          [member.id, `${month}%`],
         );
         if (current) setMarks(Object.fromEntries(rows.map((r) => [r.date, r.status])));
       } catch (err) {
@@ -47,7 +47,7 @@ export const AttendanceMonth: React.FC<Props> = ({ staff, selectedDate, onSelect
     return () => {
       current = false;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the staff id is used
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the staff id is used
   }, [member?.id, month, refreshKey]);
 
   if (!member) return null;
@@ -60,7 +60,9 @@ export const AttendanceMonth: React.FC<Props> = ({ staff, selectedDate, onSelect
 
   return (
     <Card style={s.chartCard}>
-      <Text style={s.chartTitle}>Attendance in {first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
+      <Text style={s.chartTitle}>
+        Attendance in {first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+      </Text>
       {staff.length > 1 ? (
         <SelectField
           label="Staff member"

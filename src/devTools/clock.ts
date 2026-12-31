@@ -47,7 +47,9 @@ export function installTestDate(): void {
 export function daysFromToday(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
   const today = new RealDate();
-  return Math.round((RealDate.UTC(y, m - 1, d) - RealDate.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / DAY);
+  return Math.round(
+    (RealDate.UTC(y, m - 1, d) - RealDate.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / DAY,
+  );
 }
 
 export async function restartApp(): Promise<void> {

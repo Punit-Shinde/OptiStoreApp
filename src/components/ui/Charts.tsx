@@ -61,7 +61,15 @@ const TOP = 10;
 const BOTTOM = 22;
 
 /** Lines or side-by-side bars. Tap or slide to read a point; "Table" lists every number. */
-export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, titles, series, summary, emptyText }) => {
+export const SeriesChart: React.FC<SeriesChartProps> = ({
+  title,
+  kind,
+  labels,
+  titles,
+  series,
+  summary,
+  emptyText,
+}) => {
   const { s, colors } = useStyles();
   const [width, setWidth] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -153,8 +161,22 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, t
                 <Svg width={width} height={HEIGHT}>
                   {ticks.map((v) => (
                     <G key={v}>
-                      <Line x1={LEFT} x2={width - RIGHT} y1={y(v)} y2={y(v)} stroke={v ? colors.divider : colors.fieldOutline} strokeWidth={1} />
-                      <SvgText x={LEFT - 6} y={y(v) + 3.5} fontFamily={FONT.regular} fontSize={11} fill={colors.textSecondary} textAnchor="end">
+                      <Line
+                        x1={LEFT}
+                        x2={width - RIGHT}
+                        y1={y(v)}
+                        y2={y(v)}
+                        stroke={v ? colors.divider : colors.fieldOutline}
+                        strokeWidth={1}
+                      />
+                      <SvgText
+                        x={LEFT - 6}
+                        y={y(v) + 3.5}
+                        fontFamily={FONT.regular}
+                        fontSize={11}
+                        fill={colors.textSecondary}
+                        textAnchor="end"
+                      >
                         {shortRupees(v)}
                       </SvgText>
                     </G>
@@ -173,7 +195,7 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, t
                       >
                         {name}
                       </SvgText>
-                    ) : null
+                    ) : null,
                   )}
                   {kind === 'column'
                     ? series.map((x, si) =>
@@ -182,22 +204,31 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, t
                             <Path
                               key={`${x.name}${i}`}
                               d={barPath(
-                                centre(i) - (barWidth * series.length + 2 * (series.length - 1)) / 2 + si * (barWidth + 2),
+                                centre(i) -
+                                  (barWidth * series.length + 2 * (series.length - 1)) / 2 +
+                                  si * (barWidth + 2),
                                 y(v),
                                 barWidth,
-                                Math.max(1, y(0) - y(v))
+                                Math.max(1, y(0) - y(v)),
                               )}
                               fill={x.color}
                               opacity={picked === null || picked === i ? 1 : 0.4}
                             />
-                          ) : null
-                        )
+                          ) : null,
+                        ),
                       )
                     : null}
                   {kind === 'line' ? (
                     <>
                       {picked !== null ? (
-                        <Line x1={centre(picked)} x2={centre(picked)} y1={TOP} y2={y(0)} stroke={colors.textSecondary} strokeWidth={1} />
+                        <Line
+                          x1={centre(picked)}
+                          x2={centre(picked)}
+                          y1={TOP}
+                          y2={y(0)}
+                          stroke={colors.textSecondary}
+                          strokeWidth={1}
+                        />
                       ) : null}
                       {/* The first series is the one being read, so it is drawn last */}
                       {[...series].reverse().map((x) => {
@@ -212,7 +243,14 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({ title, kind, labels, t
                               strokeLinecap="round"
                               fill="none"
                             />
-                            <Circle cx={centre(dot)} cy={y(x.values[dot])} r={5} fill={x.color} stroke={colors.card} strokeWidth={2} />
+                            <Circle
+                              cx={centre(dot)}
+                              cy={y(x.values[dot])}
+                              r={5}
+                              fill={x.color}
+                              stroke={colors.card}
+                              strokeWidth={2}
+                            />
                           </G>
                         );
                       })}
@@ -324,7 +362,11 @@ export interface RankItem {
 }
 
 /** Longest bar first, each with its name and amount. */
-export const RankChart: React.FC<{ title: string; items: RankItem[]; emptyText: string }> = ({ title, items, emptyText }) => {
+export const RankChart: React.FC<{ title: string; items: RankItem[]; emptyText: string }> = ({
+  title,
+  items,
+  emptyText,
+}) => {
   const { s, colors } = useStyles();
   const highest = Math.max(1, ...items.map((x) => x.value));
   return (
@@ -346,7 +388,13 @@ export const RankChart: React.FC<{ title: string; items: RankItem[]; emptyText: 
             </Text>
             <Text style={s.legendValue}>{rupees(x.value)}</Text>
           </View>
-          <View style={[s.rankBar, computed.fill(colors.chart1), computed.widthPercent((Math.max(0, x.value) / highest) * 100)]} />
+          <View
+            style={[
+              s.rankBar,
+              computed.fill(colors.chart1),
+              computed.widthPercent((Math.max(0, x.value) / highest) * 100),
+            ]}
+          />
           {x.detail ? <Text style={s.optionDetail}>{x.detail}</Text> : null}
         </Pressable>
       ))}

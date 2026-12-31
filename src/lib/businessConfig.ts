@@ -1,10 +1,5 @@
 export type BusinessTypeId =
-  | 'retail'
-  | 'wholesale'
-  | 'cafe-restaurant'
-  | 'retail-wholesale'
-  | 'manufacturing'
-  | 'retail-wholesale-manufacturing';
+  'retail' | 'wholesale' | 'cafe-restaurant' | 'retail-wholesale' | 'manufacturing' | 'retail-wholesale-manufacturing';
 
 export interface BusinessCapabilityConfig {
   id: BusinessTypeId;

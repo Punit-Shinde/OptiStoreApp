@@ -219,11 +219,11 @@ interface AppContextType {
   language: AppLanguage;
   setLanguage: (lang: AppLanguage) => Promise<void>;
   t: Translations;
-  
+
   // Navigation State
   activeTab: PrimaryTab;
   setActiveTab: (tab: PrimaryTab) => void;
-  
+
   // Auth State & Handlers
   isAuthenticated: boolean;
   userSession: UserSession | null;
@@ -236,7 +236,7 @@ interface AppContextType {
   startTestSession: () => Promise<void>;
   signup: (email: string, name: string, storeName: string, password: string) => Promise<string>;
   updateUserDetails: (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => Promise<void>;
-  
+
   // Theme & Model
   setThemeMode: (mode: ThemeMode) => Promise<void>;
   setBusinessType: (type: BusinessTypeId) => Promise<void>;
@@ -251,22 +251,22 @@ interface AppContextType {
   addProduct: (product: Omit<Product, 'id'>) => Promise<Product>;
   updateProduct: (id: string, product: Partial<Product>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
-  
+
   addSupplier: (supplier: Omit<Supplier, 'id' | 'totalOrders'>) => Promise<Supplier>;
   updateSupplier: (id: string, supplier: Partial<Supplier>) => Promise<void>;
   deleteSupplier: (id: string) => Promise<void>;
-  
+
   addCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>) => Promise<Customer>;
   updateCustomer: (id: string, customer: Partial<Customer>) => Promise<void>;
   deleteCustomer: (id: string) => Promise<void>;
-  
+
   adjustStock: (productId: string, delta: number) => Promise<void>;
   executeProductionRun: (finishedProductId: string, batchQty: number) => Promise<{ success: boolean; message: string }>;
-  
+
   createInvoice: (invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }) => Promise<Invoice>;
   updateInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
   returnInvoiceItems: (invoiceId: string, returns: { productId: string; returnQty: number }[]) => Promise<void>;
-  
+
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
   printerConfig: PrinterConfig;
@@ -352,7 +352,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 1. Load Items & BOMs
     const itemRows = await db.getAllAsync<ItemRow>(
-      'SELECT * FROM items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC'
+      'SELECT * FROM items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC',
     );
 
     let bomRows: BillOfMaterialRow[] = [];
@@ -384,7 +384,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         wholesaleMinQty: extraMeta.wholesaleMinQty,
         unit: row.unit || 'pcs',
         bom: boms,
-        imageUrl: extraMeta.imageUrl || (row.image_path && !row.image_path.startsWith('meta:') ? row.image_path : undefined),
+        imageUrl:
+          extraMeta.imageUrl || (row.image_path && !row.image_path.startsWith('meta:') ? row.image_path : undefined),
         hsnCode: row.hsn_code || '0000',
         cgstRate: row.cgst_rate,
         sgstRate: row.sgst_rate,
@@ -394,7 +395,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 2. Load Contacts
     const contactRows = await db.getAllAsync<ContactRow>(
-      'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC'
+      'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC',
     );
 
     const contactMetaRaw = await getConfigValue('contacts_metadata');
@@ -425,7 +426,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           phone: c.phone,
           address: meta.address || '',
           status: meta.status || 'Active',
-          totalSpent: (meta.totalSpent || 0),
+          totalSpent: meta.totalSpent || 0,
           totalOrders: meta.totalOrders || 0,
           tier: meta.tier || 'Standard',
           gstin: c.gstin || '',
@@ -438,14 +439,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 3. Load Transactions & Scoped Items (Fixes query leak)
     const txRows = await db.getAllAsync<TransactionRow>(
-      "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type = 'SALE' ORDER BY created_at DESC"
+      "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type = 'SALE' ORDER BY created_at DESC",
     );
 
     let txItemRows: TransactionItemRow[] = [];
     if (txRows.length > 0) {
       const txIds = txRows.map((t) => `'${t.id}'`).join(',');
       txItemRows = await db.getAllAsync<TransactionItemRow>(
-        `SELECT * FROM transaction_items WHERE transaction_id IN (${txIds})`
+        `SELECT * FROM transaction_items WHERE transaction_id IN (${txIds})`,
       );
     }
 
@@ -454,7 +455,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Includes deleted customers, so their old bills keep the name
     const contactNames = new Map(
-      (await db.getAllAsync<{ id: string; name: string; phone: string }>('SELECT id, name, phone FROM contacts')).map((c) => [c.id, c])
+      (await db.getAllAsync<{ id: string; name: string; phone: string }>('SELECT id, name, phone FROM contacts')).map(
+        (c) => [c.id, c],
+      ),
     );
 
     const mappedInvoices: Invoice[] = txRows.map((tx) => {
@@ -491,7 +494,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         discount: meta.discount || 0,
         totalAmount: tx.net_payable / 100,
         status:
-          tx.status === 'PENDING_UPI' ? 'Pending' : tx.status === 'COMPLETED' ? 'Paid' : (tx.status as InvoiceStatus) || 'Paid',
+          tx.status === 'PENDING_UPI'
+            ? 'Pending'
+            : tx.status === 'COMPLETED'
+              ? 'Paid'
+              : (tx.status as InvoiceStatus) || 'Paid',
         khataAmount: (tx.khata_added || 0) / 100,
         paymentMethod: (tx.payment_mode as any) || 'UPI',
         channel: meta.channel || 'retail',
@@ -574,7 +581,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const hasLegacyData = Boolean(
             (savedProducts && savedProducts.length > 0) ||
             (savedCustomers && savedCustomers.length > 0) ||
-            (savedInvoices && savedInvoices.length > 0)
+            (savedInvoices && savedInvoices.length > 0),
           );
 
           await db.withTransactionAsync(async () => {
@@ -583,8 +590,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               for (const p of savedProducts) {
                 const now = Date.now();
                 // Check 1: Guaranteed Math.round((val || 0) * 100)
-                const costPaise = Math.round(((p.costPrice || 0)) * 100);
-                const sellPaise = Math.round(((p.sellingPrice || 0)) * 100);
+                const costPaise = Math.round((p.costPrice || 0) * 100);
+                const sellPaise = Math.round((p.sellingPrice || 0) * 100);
                 const packedMeta = packItemMetadata(p);
 
                 await db.runAsync(
@@ -595,19 +602,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     created_at, updated_at
                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                   [
-                    p.id, p.name, p.sku, p.barcode || null, '0000',
-                    p.itemType || 'trading_good', p.unit || 'pcs',
-                    costPaise, sellPaise, 900, 900, 1800,
-                    p.stockQuantity || 0, p.reorderLevel || 5, packedMeta, 1, 0,
-                    now, now
-                  ]
+                    p.id,
+                    p.name,
+                    p.sku,
+                    p.barcode || null,
+                    '0000',
+                    p.itemType || 'trading_good',
+                    p.unit || 'pcs',
+                    costPaise,
+                    sellPaise,
+                    900,
+                    900,
+                    1800,
+                    p.stockQuantity || 0,
+                    p.reorderLevel || 5,
+                    packedMeta,
+                    1,
+                    0,
+                    now,
+                    now,
+                  ],
                 );
 
                 if (p.bom && p.bom.length > 0) {
                   for (const b of p.bom) {
                     await db.runAsync(
                       'INSERT OR REPLACE INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-                      [generateUUID(), p.id, b.componentProductId, b.quantity, now]
+                      [generateUUID(), p.id, b.componentProductId, b.quantity, now],
                     );
                   }
                 }
@@ -622,7 +643,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 const now = Date.now();
                 await db.runAsync(
                   'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                  [s.id, 'SUPPLIER', s.name, s.phone || '', null, 0, s.status === 'Active' ? 1 : 0, 0, now, now]
+                  [s.id, 'SUPPLIER', s.name, s.phone || '', null, 0, s.status === 'Active' ? 1 : 0, 0, now, now],
                 );
                 contactMetaMap[s.id] = {
                   company: s.company,
@@ -638,10 +659,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               for (const c of savedCustomers) {
                 const now = Date.now();
                 // Check 1: Guaranteed Math.round((val || 0) * 100)
-                const credPaise = Math.round(((c.creditLimit || 0)) * 100);
+                const credPaise = Math.round((c.creditLimit || 0) * 100);
                 await db.runAsync(
                   'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                  [c.id, 'CUSTOMER', c.name, c.phone || '', c.gstin || null, credPaise, 1, 0, now, now]
+                  [c.id, 'CUSTOMER', c.name, c.phone || '', c.gstin || null, credPaise, 1, 0, now, now],
                 );
                 contactMetaMap[c.id] = {
                   email: c.email,
@@ -667,9 +688,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               for (const inv of savedInvoices) {
                 const now = inv.date ? new Date(inv.date).getTime() : Date.now();
                 // Check 1: Guaranteed Math.round((val || 0) * 100)
-                const totalPaise = Math.round(((inv.subtotal || 0)) * 100);
-                const taxPaise = Math.round(((inv.tax || 0)) * 100);
-                const netPaise = Math.round(((inv.totalAmount || 0)) * 100);
+                const totalPaise = Math.round((inv.subtotal || 0) * 100);
+                const taxPaise = Math.round((inv.tax || 0) * 100);
+                const netPaise = Math.round((inv.totalAmount || 0) * 100);
                 const fy = getCurrentFinancialYear();
 
                 await db.runAsync(
@@ -681,39 +702,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     created_at, updated_at
                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                   [
-                    inv.id, inv.invoiceNumber, fy, inv.customerId, 'SALE',
-                    totalPaise, taxPaise, netPaise, inv.paymentMethod || 'UPI',
-                    0, 0, 0, null,
-                    'COMPLETED', inv.status || 'Paid', null, 0,
-                    now, now
-                  ]
+                    inv.id,
+                    inv.invoiceNumber,
+                    fy,
+                    inv.customerId,
+                    'SALE',
+                    totalPaise,
+                    taxPaise,
+                    netPaise,
+                    inv.paymentMethod || 'UPI',
+                    0,
+                    0,
+                    0,
+                    null,
+                    'COMPLETED',
+                    inv.status || 'Paid',
+                    null,
+                    0,
+                    now,
+                    now,
+                  ],
                 );
 
                 if (inv.items && inv.items.length > 0) {
                   for (const it of inv.items) {
-                      const prodMatch = savedProducts?.find((p) => p.id === it.productId);
-                      const cgst = prodMatch?.cgstRate ?? 900;
-                      const sgst = prodMatch?.sgstRate ?? 900;
-                      const igst = prodMatch?.igstRate ?? 1800;
-                      const taxable = Math.round(((it.total || 0)) * 100);
-                      const taxTot = Math.round((taxable * (cgst + sgst)) / 10000);
-                      await db.runAsync(
-                        `INSERT OR REPLACE INTO transaction_items (
+                    const prodMatch = savedProducts?.find((p) => p.id === it.productId);
+                    const cgst = prodMatch?.cgstRate ?? 900;
+                    const sgst = prodMatch?.sgstRate ?? 900;
+                    const igst = prodMatch?.igstRate ?? 1800;
+                    const taxable = Math.round((it.total || 0) * 100);
+                    const taxTot = Math.round((taxable * (cgst + sgst)) / 10000);
+                    await db.runAsync(
+                      `INSERT OR REPLACE INTO transaction_items (
                           id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
                           unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
                           sgst_rate_snapshot, igst_rate_snapshot, quantity,
                           taxable_amount, tax_total, line_total
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                        [
-                          generateUUID(), inv.id, it.productId, it.name, prodMatch?.hsnCode || '0000',
-                          Math.round(((it.originalPrice || it.price) || 0) * 100),
-                          Math.round(((it.price || 0)) * 100),
-                          cgst, sgst, igst, it.quantity,
-                          taxable,
-                          taxTot,
-                          taxable + taxTot
-                        ]
-                      );
+                      [
+                        generateUUID(),
+                        inv.id,
+                        it.productId,
+                        it.name,
+                        prodMatch?.hsnCode || '0000',
+                        Math.round((it.originalPrice || it.price || 0) * 100),
+                        Math.round((it.price || 0) * 100),
+                        cgst,
+                        sgst,
+                        igst,
+                        it.quantity,
+                        taxable,
+                        taxTot,
+                        taxable + taxTot,
+                      ],
+                    );
                   }
                 }
 
@@ -884,8 +926,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const now = Date.now();
       for (const p of dataset.products) {
         // Check 1: Guaranteed Math.round((val || 0) * 100)
-        const costPaise = Math.round(((p.costPrice || 0)) * 100);
-        const sellPaise = Math.round(((p.sellingPrice || 0)) * 100);
+        const costPaise = Math.round((p.costPrice || 0) * 100);
+        const sellPaise = Math.round((p.sellingPrice || 0) * 100);
         const packedMeta = packItemMetadata(p);
 
         await db.runAsync(
@@ -896,12 +938,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             created_at, updated_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            p.id, p.name, p.sku, p.barcode || null, '0000',
-            p.itemType || 'trading_good', p.unit || 'pcs',
-            costPaise, sellPaise, 900, 900, 1800,
-            p.stockQuantity, p.reorderLevel, packedMeta, 1, 0,
-            now, now
-          ]
+            p.id,
+            p.name,
+            p.sku,
+            p.barcode || null,
+            '0000',
+            p.itemType || 'trading_good',
+            p.unit || 'pcs',
+            costPaise,
+            sellPaise,
+            900,
+            900,
+            1800,
+            p.stockQuantity,
+            p.reorderLevel,
+            packedMeta,
+            1,
+            0,
+            now,
+            now,
+          ],
         );
       }
 
@@ -909,7 +965,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         for (const b of p.bom || []) {
           await db.runAsync(
             'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-            [generateUUID(), p.id, b.componentProductId, b.quantity, now]
+            [generateUUID(), p.id, b.componentProductId, b.quantity, now],
           );
         }
       }
@@ -918,15 +974,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       for (const s of dataset.suppliers) {
         await db.runAsync(
           'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now]
+          [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now],
         );
-        contactMeta[s.id] = { company: s.company, email: s.email, address: s.address, category: s.category, totalOrders: s.totalOrders };
+        contactMeta[s.id] = {
+          company: s.company,
+          email: s.email,
+          address: s.address,
+          category: s.category,
+          totalOrders: s.totalOrders,
+        };
       }
 
       for (const c of dataset.customers) {
         await db.runAsync(
           'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round(((c.creditLimit || 0)) * 100), 1, 0, now, now]
+          [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round((c.creditLimit || 0) * 100), 1, 0, now, now],
         );
         if (c.currentBalance && c.currentBalance > 0) {
           const ledgerEntryId = generateUUID();
@@ -935,10 +997,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               id, contact_id, transaction_id, account_category, entry_type,
               amount, receipt_image_path, notes, is_deleted, created_at
             ) VALUES (?, ?, null, 'RECEIVABLE', 'DEBIT', ?, null, 'Opening Khata Balance', 0, ?)`,
-            [ledgerEntryId, c.id, Math.round(c.currentBalance * 100), now]
+            [ledgerEntryId, c.id, Math.round(c.currentBalance * 100), now],
           );
         }
-        contactMeta[c.id] = { email: c.email, address: c.address, status: c.status, totalSpent: c.totalSpent, totalOrders: c.totalOrders, tier: c.tier, stateCode: c.stateCode, currentBalance: c.currentBalance };
+        contactMeta[c.id] = {
+          email: c.email,
+          address: c.address,
+          status: c.status,
+          totalSpent: c.totalSpent,
+          totalOrders: c.totalOrders,
+          tier: c.tier,
+          stateCode: c.stateCode,
+          currentBalance: c.currentBalance,
+        };
       }
 
       await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
@@ -1001,10 +1072,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Auto-close open shifts when Cash Register is disabled
     if (key === 'enableCashRegister' && !value) {
-      await db.runAsync(
-        "UPDATE cash_shifts SET status = 'CLOSED', closed_at = ? WHERE status = 'OPEN'",
-        [Date.now()]
-      );
+      await db.runAsync("UPDATE cash_shifts SET status = 'CLOSED', closed_at = ? WHERE status = 'OPEN'", [Date.now()]);
     }
 
     // 1. DISK WRITE FIRST (Pessimistic Write Ordering)
@@ -1036,7 +1104,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const db = await getDatabase();
     const owner = await db.getFirstAsync<{ id: string; name: string; is_deleted: number }>(
       'SELECT id, name, is_deleted FROM items WHERE sku = ? AND id != ?',
-      [skuCode, productId]
+      [skuCode, productId],
     );
     if (!owner) return;
     if (!owner.is_deleted) {
@@ -1054,9 +1122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       itemType: productData.itemType || 'trading_good',
       unit: productData.unit || 'pcs',
       wholesalePrice:
-        typeof productData.wholesalePrice === 'number'
-          ? productData.wholesalePrice
-          : productData.sellingPrice,
+        typeof productData.wholesalePrice === 'number' ? productData.wholesalePrice : productData.sellingPrice,
       wholesaleMinQty: productData.wholesaleMinQty || 1,
       bom: productData.bom || [],
     };
@@ -1064,8 +1130,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const db = await getDatabase();
     const now = Date.now();
     // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const costPaise = Math.round(((newProduct.costPrice || 0)) * 100);
-    const sellPaise = Math.round(((newProduct.sellingPrice || 0)) * 100);
+    const costPaise = Math.round((newProduct.costPrice || 0) * 100);
+    const sellPaise = Math.round((newProduct.sellingPrice || 0) * 100);
     const packedMeta = packItemMetadata(newProduct);
     await claimSku(newProduct.sku, newProduct.id);
 
@@ -1079,19 +1145,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          newProduct.id, newProduct.name, newProduct.sku, newProduct.barcode || null, newProduct.hsnCode || '0000',
-          newProduct.itemType || 'trading_good', newProduct.unit || 'pcs',
-          costPaise, sellPaise, newProduct.cgstRate ?? 900, newProduct.sgstRate ?? 900, newProduct.igstRate ?? 1800,
-          newProduct.stockQuantity, newProduct.reorderLevel, packedMeta, 1, 0,
-          now, now
-        ]
+          newProduct.id,
+          newProduct.name,
+          newProduct.sku,
+          newProduct.barcode || null,
+          newProduct.hsnCode || '0000',
+          newProduct.itemType || 'trading_good',
+          newProduct.unit || 'pcs',
+          costPaise,
+          sellPaise,
+          newProduct.cgstRate ?? 900,
+          newProduct.sgstRate ?? 900,
+          newProduct.igstRate ?? 1800,
+          newProduct.stockQuantity,
+          newProduct.reorderLevel,
+          packedMeta,
+          1,
+          0,
+          now,
+          now,
+        ],
       );
 
       if (newProduct.bom && newProduct.bom.length > 0) {
         for (const b of newProduct.bom) {
           await db.runAsync(
             'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-            [generateUUID(), newProduct.id, b.componentProductId, b.quantity, now]
+            [generateUUID(), newProduct.id, b.componentProductId, b.quantity, now],
           );
         }
       }
@@ -1113,8 +1193,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const merged = { ...target, ...productData };
     const now = Date.now();
     // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const costPaise = Math.round(((merged.costPrice || 0)) * 100);
-    const sellPaise = Math.round(((merged.sellingPrice || 0)) * 100);
+    const costPaise = Math.round((merged.costPrice || 0) * 100);
+    const sellPaise = Math.round((merged.sellingPrice || 0) * 100);
     const packedMeta = packItemMetadata(merged);
     await claimSku(merged.sku, id);
 
@@ -1127,10 +1207,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           current_stock = ?, reorder_level = ?, image_path = ?, updated_at = ?
         WHERE id = ?`,
         [
-          merged.name, merged.sku, merged.barcode || null, merged.hsnCode || '0000', merged.itemType || 'trading_good', merged.unit || 'pcs',
-          costPaise, sellPaise, merged.cgstRate ?? 900, merged.sgstRate ?? 900, merged.igstRate ?? 1800,
-          merged.stockQuantity, merged.reorderLevel, packedMeta, now, id
-        ]
+          merged.name,
+          merged.sku,
+          merged.barcode || null,
+          merged.hsnCode || '0000',
+          merged.itemType || 'trading_good',
+          merged.unit || 'pcs',
+          costPaise,
+          sellPaise,
+          merged.cgstRate ?? 900,
+          merged.sgstRate ?? 900,
+          merged.igstRate ?? 1800,
+          merged.stockQuantity,
+          merged.reorderLevel,
+          packedMeta,
+          now,
+          id,
+        ],
       );
 
       if (productData.bom !== undefined) {
@@ -1138,7 +1231,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         for (const b of productData.bom) {
           await db.runAsync(
             'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-            [generateUUID(), id, b.componentProductId, b.quantity, now]
+            [generateUUID(), id, b.componentProductId, b.quantity, now],
           );
         }
       }
@@ -1148,9 +1241,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await recordSyncOutbox('items', id, 'UPDATE', merged);
 
     // 2. STATE UPDATE AFTER DISK WRITE
-    setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...productData } : p))
-    );
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...productData } : p)));
   };
 
   const deleteProduct = async (id: string): Promise<void> => {
@@ -1167,10 +1258,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const adjustStock = async (productId: string, delta: number): Promise<void> => {
     const db = await getDatabase();
     // 1. DISK WRITE FIRST
-    await db.runAsync(
-      'UPDATE items SET current_stock = MAX(0, current_stock + ?), updated_at = ? WHERE id = ?',
-      [delta, Date.now(), productId]
-    );
+    await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock + ?), updated_at = ? WHERE id = ?', [
+      delta,
+      Date.now(),
+      productId,
+    ]);
     await logAuditEvent('STOCK_ADJUSTED', { productId, delta });
 
     // 2. STATE UPDATE AFTER DISK WRITE
@@ -1181,13 +1273,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return { ...p, stockQuantity: newQty };
         }
         return p;
-      })
+      }),
     );
   };
 
   const executeProductionRun = async (
     finishedProductId: string,
-    batchQty: number
+    batchQty: number,
   ): Promise<{ success: boolean; message: string }> => {
     if (batchQty <= 0) {
       return { success: false, message: 'Production batch quantity must be at least 1 unit.' };
@@ -1218,17 +1310,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     await db.withTransactionAsync(async () => {
       // Increase finished good
-      await db.runAsync(
-        'UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?',
-        [batchQty, now, finishedProductId]
-      );
+      await db.runAsync('UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?', [
+        batchQty,
+        now,
+        finishedProductId,
+      ]);
 
       // Deduct required raw items
       for (const req of feasibility.requirements) {
-        await db.runAsync(
-          'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
-          [req.requiredQty, now, req.componentProductId]
-        );
+        await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+          req.requiredQty,
+          now,
+          req.componentProductId,
+        ]);
       }
     });
 
@@ -1274,7 +1368,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // 1. DISK WRITE FIRST
     await db.runAsync(
       'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [newId, 'SUPPLIER', newSupplier.name, newSupplier.phone, null, 0, 1, 0, now, now]
+      [newId, 'SUPPLIER', newSupplier.name, newSupplier.phone, null, 0, 1, 0, now, now],
     );
 
     const contactMetaRaw = await getConfigValue('contacts_metadata');
@@ -1302,10 +1396,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const merged = { ...target, ...supplierData };
 
     // 1. DISK WRITE FIRST
-    await db.runAsync(
-      'UPDATE contacts SET name = ?, phone = ?, is_active = ?, updated_at = ? WHERE id = ?',
-      [merged.name, merged.phone, merged.status === 'Active' ? 1 : 0, Date.now(), id]
-    );
+    await db.runAsync('UPDATE contacts SET name = ?, phone = ?, is_active = ?, updated_at = ? WHERE id = ?', [
+      merged.name,
+      merged.phone,
+      merged.status === 'Active' ? 1 : 0,
+      Date.now(),
+      id,
+    ]);
 
     const contactMetaRaw = await getConfigValue('contacts_metadata');
     const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
@@ -1319,9 +1416,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
 
     // 2. STATE UPDATE AFTER DISK WRITE
-    setSuppliers((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, ...supplierData } : s))
-    );
+    setSuppliers((prev) => prev.map((s) => (s.id === id ? { ...s, ...supplierData } : s)));
   };
 
   const deleteSupplier = async (id: string): Promise<void> => {
@@ -1351,12 +1446,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const db = await getDatabase();
     const now = Date.now();
     // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const credPaise = Math.round(((newCustomer.creditLimit || 0)) * 100);
+    const credPaise = Math.round((newCustomer.creditLimit || 0) * 100);
 
     // 1. DISK WRITE FIRST
     await db.runAsync(
       'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [newId, 'CUSTOMER', newCustomer.name, newCustomer.phone, newCustomer.gstin || null, credPaise, 1, 0, now, now]
+      [newId, 'CUSTOMER', newCustomer.name, newCustomer.phone, newCustomer.gstin || null, credPaise, 1, 0, now, now],
     );
 
     const contactMetaRaw = await getConfigValue('contacts_metadata');
@@ -1386,12 +1481,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!target) return;
     const merged = { ...target, ...customerData };
     // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const credPaise = Math.round(((merged.creditLimit || 0)) * 100);
+    const credPaise = Math.round((merged.creditLimit || 0) * 100);
 
     // 1. DISK WRITE FIRST
     await db.runAsync(
       'UPDATE contacts SET name = ?, phone = ?, gstin = ?, credit_limit = ?, updated_at = ? WHERE id = ?',
-      [merged.name, merged.phone, merged.gstin || null, credPaise, Date.now(), id]
+      [merged.name, merged.phone, merged.gstin || null, credPaise, Date.now(), id],
     );
 
     const contactMetaRaw = await getConfigValue('contacts_metadata');
@@ -1408,9 +1503,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
 
     // 2. STATE UPDATE AFTER DISK WRITE
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, ...customerData } : c))
-    );
+    setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, ...customerData } : c)));
   };
 
   const deleteCustomer = async (id: string): Promise<void> => {
@@ -1424,7 +1517,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Invoices & Billing (Check 2: Pessimistic Write Ordering & Check 3: Sequence Consistency)
   const createInvoice = async (
-    invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }
+    invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string },
   ): Promise<Invoice> => {
     const db = await getDatabase();
     const dateStr = invoiceData.date || localDateString();
@@ -1434,9 +1527,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const activeBizConfig = getBusinessConfig(businessType);
 
     // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const totalPaise = Math.round(((invoiceData.subtotal || 0)) * 100);
-    const taxPaise = Math.round(((invoiceData.tax || 0)) * 100);
-    const netPaise = Math.round(((invoiceData.totalAmount || 0)) * 100);
+    const totalPaise = Math.round((invoiceData.subtotal || 0) * 100);
+    const taxPaise = Math.round((invoiceData.tax || 0) * 100);
+    const netPaise = Math.round((invoiceData.totalAmount || 0) * 100);
 
     let officialInvoiceNum = '';
 
@@ -1445,21 +1538,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Allocate official sequential invoice number INSIDE transaction
       const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
         'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
-        [fy]
+        [fy],
       );
       const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
       const prefix = seqRow ? seqRow.prefix : `INV-${fy.slice(0, 4)}-`;
       officialInvoiceNum = `${prefix}${String(nextSeq).padStart(3, '0')}`;
 
       if (seqRow) {
-        await db.runAsync(
-          'UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?',
-          [nextSeq, fy]
-        );
+        await db.runAsync('UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?', [
+          nextSeq,
+          fy,
+        ]);
       } else {
         await db.runAsync(
           'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
-          [fy, prefix, nextSeq]
+          [fy, prefix, nextSeq],
         );
       }
 
@@ -1473,20 +1566,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           is_deleted, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          newId, officialInvoiceNum, fy, invoiceData.customerId, 'SALE',
-          totalPaise, taxPaise, netPaise, invoiceData.paymentMethod,
+          newId,
+          officialInvoiceNum,
+          fy,
+          invoiceData.customerId,
+          'SALE',
+          totalPaise,
+          taxPaise,
+          netPaise,
+          invoiceData.paymentMethod,
           invoiceData.paymentMethod === 'Cash' ? netPaise : 0,
           invoiceData.paymentMethod === 'UPI' ? netPaise : 0,
           invoiceData.status === 'Pending' ? netPaise : 0,
           null,
-          'PENDING_PRINT', invoiceData.status, null,
+          'PENDING_PRINT',
+          invoiceData.status,
+          null,
           businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
           businessProfile.gstin || '',
           businessProfile.address || '',
           businessProfile.phone || '',
           0,
-          now, now
-        ]
+          now,
+          now,
+        ],
       );
 
       for (const item of invoiceData.items) {
@@ -1494,7 +1597,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const cgstRate = prod?.cgstRate ?? 900;
         const sgstRate = prod?.sgstRate ?? 900;
         const igstRate = prod?.igstRate ?? 1800;
-        const taxablePaise = Math.round(((item.total || 0)) * 100);
+        const taxablePaise = Math.round((item.total || 0) * 100);
 
         const isInterState = Boolean(invoiceData.taxSplit?.isInterState);
         const taxTotalPaise = isInterState
@@ -1515,8 +1618,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             item.productId,
             item.name,
             prod?.hsnCode || '0000',
-            Math.round(((item.originalPrice || prod?.costPrice || item.price) || 0) * 100),
-            Math.round(((item.price || 0)) * 100),
+            Math.round((item.originalPrice || prod?.costPrice || item.price || 0) * 100),
+            Math.round((item.price || 0) * 100),
             isInterState ? 0 : cgstRate,
             isInterState ? 0 : sgstRate,
             isInterState ? igstRate : 0,
@@ -1524,24 +1627,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             taxablePaise,
             taxTotalPaise,
             lineTotalPaise,
-          ]
+          ],
         );
 
         // Deduct stock in items table
-        await db.runAsync(
-          'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
-          [item.quantity, now, item.productId]
-        );
+        await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+          item.quantity,
+          now,
+          item.productId,
+        ]);
 
         if (activeBizConfig.deductRawMaterialsOnSale) {
           const bomRows = await db.getAllAsync<{ raw_item_id: string; quantity_required: number }>(
             'SELECT raw_item_id, quantity_required FROM bill_of_materials WHERE parent_item_id = ?',
-            [item.productId]
+            [item.productId],
           );
           for (const b of bomRows) {
             await db.runAsync(
               'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
-              [b.quantity_required * item.quantity, now, b.raw_item_id]
+              [b.quantity_required * item.quantity, now, b.raw_item_id],
             );
           }
         }
@@ -1613,7 +1717,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
         return c;
-      })
+      }),
     );
 
     setInvoices((prev) => [newInvoice, ...prev]);
@@ -1624,18 +1728,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<void> => {
     const db = await getDatabase();
     // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [status === 'Paid' ? 'COMPLETED' : status, Date.now(), id]);
+    await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [
+      status === 'Paid' ? 'COMPLETED' : status,
+      Date.now(),
+      id,
+    ]);
     await logAuditEvent('INVOICE_STATUS_UPDATED', { id, status });
 
     // 2. STATE UPDATE AFTER DISK WRITE
-    setInvoices((prev) =>
-      prev.map((inv) => (inv.id === id ? { ...inv, status } : inv))
-    );
+    setInvoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
   };
 
   const returnInvoiceItems = async (
     invoiceId: string,
-    returns: { productId: string; returnQty: number }[]
+    returns: { productId: string; returnQty: number }[],
   ): Promise<void> => {
     const db = await getDatabase();
     const now = Date.now();
@@ -1644,10 +1750,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await db.withTransactionAsync(async () => {
       for (const ret of returns) {
         if (ret.returnQty > 0) {
-          await db.runAsync(
-            'UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?',
-            [ret.returnQty, now, ret.productId]
-          );
+          await db.runAsync('UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?', [
+            ret.returnQty,
+            now,
+            ret.productId,
+          ]);
         }
       }
     });
@@ -1665,10 +1772,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (actualReturn > 0) {
                 setProducts((pPrev) =>
                   pPrev.map((p) =>
-                    p.id === item.productId
-                      ? { ...p, stockQuantity: p.stockQuantity + actualReturn }
-                      : p
-                  )
+                    p.id === item.productId ? { ...p, stockQuantity: p.stockQuantity + actualReturn } : p,
+                  ),
                 );
                 return {
                   ...item,
@@ -1679,9 +1784,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return item;
           });
 
-          const isFullyReturned = updatedItems.every(
-            (i) => (i.returnedQuantity || 0) >= i.quantity
-          );
+          const isFullyReturned = updatedItems.every((i) => (i.returnedQuantity || 0) >= i.quantity);
           const hasAnyReturn = updatedItems.some((i) => (i.returnedQuantity || 0) > 0);
           let newStatus: InvoiceStatus = inv.status;
           if (isFullyReturned) newStatus = 'Returned';
@@ -1690,7 +1793,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return { ...inv, items: updatedItems, status: newStatus };
         }
         return inv;
-      })
+      }),
     );
   };
 

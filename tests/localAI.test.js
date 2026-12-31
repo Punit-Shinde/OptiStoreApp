@@ -8,7 +8,15 @@ const FLAGS = { enableKhataCRM: true, enableStaffPayroll: true };
 
 /** The app's Local AI code with a pretend engine, phone storage and downloader. */
 function createLocalAI() {
-  const fake = { files: {}, log: [], script: [], hash: 'ok', prompt: '', download: async () => {}, resumedFrom: undefined };
+  const fake = {
+    files: {},
+    log: [],
+    script: [],
+    hash: 'ok',
+    prompt: '',
+    download: async () => {},
+    resumedFrom: undefined,
+  };
   const saved = {};
   const listeners = {};
   let sessions = 0;
@@ -70,8 +78,14 @@ function createLocalAI() {
   const commands = fs.readFileSync(path.join(SRC, 'lib', 'assistantCommands.ts'), 'utf8');
   const [, pattern, patternFlags] = commands.match(/WRITE_VERB =\s*\/(.*)\/(\w*)/);
   const load = createLoader({
-    stubs: { '@react-native-async-storage/async-storage': { __esModule: true, default: storage }, 'expo-file-system/legacy': fileSystem },
-    replace: { 'lib/LiteRTLM': { getLiteRTLM: () => engine }, 'lib/assistantCommands': { WRITE_VERB: new RegExp(pattern, patternFlags) } },
+    stubs: {
+      '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
+      'expo-file-system/legacy': fileSystem,
+    },
+    replace: {
+      'lib/LiteRTLM': { getLiteRTLM: () => engine },
+      'lib/assistantCommands': { WRITE_VERB: new RegExp(pattern, patternFlags) },
+    },
   });
   return { fake, load, ai: load('lib/localAI') };
 }
@@ -102,7 +116,8 @@ test('a request is refused when the model made up a name, amount or payment mode
     ['price of 3D TOP', '3d tops ka rate', 'price of 3D TOP'],
     ['delete customer Ravi', 'usko hata do', null],
   ];
-  for (const [command, said, expected, answers] of cases) assert.equal(groundCommand(command, said, answers), expected, `${command} / ${said}`);
+  for (const [command, said, expected, answers] of cases)
+    assert.equal(groundCommand(command, said, answers), expected, `${command} / ${said}`);
 });
 
 test('menu examples are kept when said, and refused when only copied from the instructions', () => {
@@ -117,8 +132,20 @@ test('menu examples are kept when said, and refused when only copied from the in
 
 test('store requests are never shown as text while they are written', () => {
   const { readReply, visibleReply } = createLocalAI().load('lib/localPrompt');
-  assert.deepEqual(readReply('<think>x</think>\n`STORE: received 1 from A.`'), { command: 'received 1 from A.', text: '' });
-  const partial = { S: '', STO: '', STORE: '', 'STORE: gi': '', Sure: 'Sure', 'Hi\nSTO': 'Hi', 'Hi\nSTORE: x': 'Hi', '<think>abc': '' };
+  assert.deepEqual(readReply('<think>x</think>\n`STORE: received 1 from A.`'), {
+    command: 'received 1 from A.',
+    text: '',
+  });
+  const partial = {
+    S: '',
+    STO: '',
+    STORE: '',
+    'STORE: gi': '',
+    Sure: 'Sure',
+    'Hi\nSTO': 'Hi',
+    'Hi\nSTORE: x': 'Hi',
+    '<think>abc': '',
+  };
   for (const [written, shown] of Object.entries(partial)) assert.equal(visibleReply(written), shown, written);
 });
 
@@ -126,7 +153,15 @@ test('replies: one session per chat, retry, stop and runaway text', async (t) =>
   const { fake, ai } = createLocalAI();
   const shown = [];
   const ask = (question, options = {}) =>
-    ai.localReply({ model: ai.models[0], question, chatId: 'c', past: [], flags: FLAGS, onText: (text) => shown.push(text), ...options });
+    ai.localReply({
+      model: ai.models[0],
+      question,
+      chatId: 'c',
+      past: [],
+      flags: FLAGS,
+      onText: (text) => shown.push(text),
+      ...options,
+    });
 
   await t.test('a store request, then advice, in one session', async () => {
     fake.script = [{ text: 'STORE: How much did we sell today?' }, { text: 'Give a small gift.' }];
@@ -135,14 +170,20 @@ test('replies: one session per chat, retry, stop and runaway text', async (t) =>
     ai.noteAppAnswer('', '₹360');
     assert.equal((await ask('how to get more buyers')).text, 'Give a small gift.');
     assert.ok(shown.filter(Boolean).length > 3, 'words appear while they are written');
-    assert.deepEqual(fake.log.map((x) => x.slice(0, 22)), ['init', 'session', 'send:aaj kitna bika|/n', 'init', 'send:App showed: ₹360|']);
+    assert.deepEqual(
+      fake.log.map((x) => x.slice(0, 22)),
+      ['init', 'session', 'send:aaj kitna bika|/n', 'init', 'send:App showed: ₹360|'],
+    );
   });
 
   await t.test('a full session is replaced and the question asked again', async () => {
     fake.log.length = 0;
     fake.script = [{ error: 'context full' }, { text: 'ok now' }];
     assert.equal((await ask('again')).text, 'ok now');
-    assert.deepEqual(fake.log.map((x) => x.slice(0, 6)), ['init', 'send:a', 'destro', 'init', 'sessio', 'send:a']);
+    assert.deepEqual(
+      fake.log.map((x) => x.slice(0, 6)),
+      ['init', 'send:a', 'destro', 'init', 'sessio', 'send:a'],
+    );
   });
 
   await t.test('stopping keeps what was written and closes the session', async () => {

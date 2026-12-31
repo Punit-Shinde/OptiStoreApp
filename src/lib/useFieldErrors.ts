@@ -15,8 +15,7 @@ export function useFieldErrors(...resetOn: unknown[]) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what resets the error
   useEffect(() => setCurrent(null), resetOn);
 
-  const fail = (name: string, message: string) =>
-    setCurrent((prev) => ({ name, message, key: (prev?.key ?? 0) + 1 }));
+  const fail = (name: string, message: string) => setCurrent((prev) => ({ name, message, key: (prev?.key ?? 0) + 1 }));
 
   const field = (name: string, setValue: (value: string) => void) => {
     const mine = current?.name === name ? current : null;

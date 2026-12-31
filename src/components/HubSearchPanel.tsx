@@ -1,10 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  ScrollView,
-  Animated,
-} from 'react-native';
+import { View, TouchableOpacity, ScrollView, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
 import { animated, computed, HIT_SLOP, type ThemeColors } from '../styles/global';
@@ -15,7 +10,6 @@ import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { useAppStore, type PrimaryTab } from '../lib/store';
 import { useStyles } from '../styles/useStyles';
 import { hubSearchPanelStyles as styles } from '../styles/screens';
-
 
 export interface HubSearchItem {
   id: string;
@@ -89,7 +83,19 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         breadcrumb: 'Staff > Add Staff',
         desc: 'Register employee, set monthly/daily salary & phone number',
         icon: 'lucide:user-plus',
-        keywords: ['staff', 'employee', 'worker', 'salary', 'payroll', 'hire', 'add staff', 'new staff', 'wage', 'team', 'member'],
+        keywords: [
+          'staff',
+          'employee',
+          'worker',
+          'salary',
+          'payroll',
+          'hire',
+          'add staff',
+          'new staff',
+          'wage',
+          'team',
+          'member',
+        ],
         isPopular: true,
         action: () => onNavigateTab('Payroll'),
       },
@@ -133,7 +139,17 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         breadcrumb: 'Inventory > Add Product',
         desc: 'Create retail/wholesale products with pricing, tax & photo',
         icon: 'lucide:plus-circle',
-        keywords: ['add product', 'new product', 'create item', 'sku', 'barcode', 'cost price', 'retail price', 'photo', 'image'],
+        keywords: [
+          'add product',
+          'new product',
+          'create item',
+          'sku',
+          'barcode',
+          'cost price',
+          'retail price',
+          'photo',
+          'image',
+        ],
         isPopular: true,
         action: () => onNavigateTab('Inventory'),
       },
@@ -155,7 +171,15 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         breadcrumb: 'Inventory > Stock Adjustment',
         desc: 'Quickly add or deduct physical inventory units',
         icon: 'lucide:sliders-horizontal',
-        keywords: ['adjust stock', 'damage', 'return', 'stock count', 'increase stock', 'decrease stock', 'inventory count'],
+        keywords: [
+          'adjust stock',
+          'damage',
+          'return',
+          'stock count',
+          'increase stock',
+          'decrease stock',
+          'inventory count',
+        ],
         action: () => onNavigateTab('Inventory'),
       },
       {
@@ -176,7 +200,15 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         breadcrumb: 'Inventory > Assemblies & BOM',
         desc: 'Manage raw material bill-of-materials and trigger production runs',
         icon: 'lucide:layers',
-        keywords: ['raw materials', 'bom', 'bill of materials', 'recipe', 'manufacturing', 'assembly', 'production run'],
+        keywords: [
+          'raw materials',
+          'bom',
+          'bill of materials',
+          'recipe',
+          'manufacturing',
+          'assembly',
+          'production run',
+        ],
         action: () => onNavigateTab('Inventory'),
       },
 
@@ -312,7 +344,22 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         breadcrumb: 'Account > Store Details',
         desc: 'Store name, phone, address, GSTIN, UPI ID and bank',
         icon: 'lucide:store',
-        keywords: ['store name', 'shop name', 'gst', 'gstin', 'trade name', 'pan', 'tax', 'state', 'address', 'phone', 'upi id', 'bank', 'ifsc', 'legal'],
+        keywords: [
+          'store name',
+          'shop name',
+          'gst',
+          'gstin',
+          'trade name',
+          'pan',
+          'tax',
+          'state',
+          'address',
+          'phone',
+          'upi id',
+          'bank',
+          'ifsc',
+          'legal',
+        ],
         isPopular: true,
         action: () => onOpenAccount('store'),
       },
@@ -461,7 +508,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         action: () => onLogout(),
       },
     ],
-    [onNavigateTab, onOpenAccount, onLogout]
+    [onNavigateTab, onOpenAccount, onLogout],
   );
 
   // Filter Search Items based on Query and Category Chip
@@ -511,11 +558,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   if (!isSearchActive) {
     return (
       <TouchableOpacity
-        style={[
-          styles.bottomSearchTrigger,
-          s.shadowDropdown,
-          s.fillSurface, s.line,
-        ]}
+        style={[styles.bottomSearchTrigger, s.shadowDropdown, s.fillSurface, s.line]}
         activeOpacity={0.85}
         onPress={() => setIsSearchActive(true)}
       >
@@ -524,9 +567,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         </View>
 
         <View style={styles.searchTriggerTextWrap}>
-          <Text style={[styles.searchTriggerTitle, s.text]}>
-            Jump to any screen or setting
-          </Text>
+          <Text style={[styles.searchTriggerTitle, s.text]}>Jump to any screen or setting</Text>
           <Text style={[styles.searchTriggerSub, s.textMuted]} numberOfLines={1}>
             Try &quot;Add staff&quot;, &quot;GST&quot;, &quot;Scan bill&quot;, or &quot;Backup&quot;
           </Text>
@@ -561,7 +602,12 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
             autoCorrect={false}
           />
           {!!searchQuery && (
-            <TouchableOpacity onPress={handleClearSearch} style={styles.clearBtn} hitSlop={HIT_SLOP} accessibilityLabel="Clear search">
+            <TouchableOpacity
+              onPress={handleClearSearch}
+              style={styles.clearBtn}
+              hitSlop={HIT_SLOP}
+              accessibilityLabel="Clear search"
+            >
               <IconifyIcon name="lucide:x" size={14} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
@@ -585,10 +631,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
             return (
               <TouchableOpacity
                 key={cat}
-                style={[
-                  styles.categoryChip,
-                  isActive ? s.fillSelected : [s.fillSurface, s.line],
-                ]}
+                style={[styles.categoryChip, isActive ? s.fillSelected : [s.fillSurface, s.line]]}
                 activeOpacity={0.7}
                 onPress={() => setSelectedCategory(cat)}
               >
@@ -632,17 +675,15 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
             </View>
             <Text style={[styles.emptyTitle, s.text]}>No Matching Options</Text>
             <Text style={[styles.emptySub, s.textMuted]}>
-              We couldn't find anything matching "{searchQuery}". Try searching for keywords like "staff", "product", "gst", "backup", or "theme".
+              We couldn't find anything matching "{searchQuery}". Try searching for keywords like "staff", "product",
+              "gst", "backup", or "theme".
             </Text>
           </View>
         ) : (
           filteredResults.map((item) => (
             <TouchableOpacity
               key={item.id}
-              style={[
-                styles.resultCard,
-                s.fillSurface, s.line,
-              ]}
+              style={[styles.resultCard, s.fillSurface, s.line]}
               activeOpacity={0.75}
               onPress={() => handleSelectResult(item)}
             >

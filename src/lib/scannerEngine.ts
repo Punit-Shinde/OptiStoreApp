@@ -34,7 +34,7 @@ export interface TextLine {
 export interface ParsedBillItem {
   description: string;
   qty: number;
-  rate: number;      // In Paise
+  rate: number; // In Paise
   lineTotal: number; // In Paise
   matchedItemId?: string;
 }
@@ -48,9 +48,8 @@ export interface ExtractedBillData {
   relativeImagePath: string;
 }
 
-export type ScanResult = 
-  | { mode: 'AUTO_PARSED'; data: ExtractedBillData }
-  | { mode: 'PINNED_FALLBACK'; relativeImagePath: string };
+export type ScanResult =
+  { mode: 'AUTO_PARSED'; data: ExtractedBillData } | { mode: 'PINNED_FALLBACK'; relativeImagePath: string };
 
 /**
  * Regex definitions according to Phase 5 specification
@@ -112,7 +111,7 @@ export async function scanAndParseDocument(): Promise<ScanResult | null> {
               });
             },
           },
-        ]
+        ],
       );
     });
   }
@@ -238,7 +237,7 @@ export async function parseDocumentImage(scannedUri: string): Promise<ScanResult
         const potentialQty = parseInt(numberMatches[numberMatches.length - 3]);
         if (potentialQty > 0 && potentialQty <= 5000) {
           qty = potentialQty;
-          ratePaise = Math.round((lastTwo[0] || (lineTotalPaise / qty / 100)) * 100);
+          ratePaise = Math.round((lastTwo[0] || lineTotalPaise / qty / 100) * 100);
         }
       }
 

@@ -35,7 +35,14 @@ async function storeProductPhoto(uri: string): Promise<string> {
   const { width, height } = await ImageManipulator.manipulateAsync(uri, []);
   const size = Math.min(width, height);
   const square = await ImageManipulator.manipulateAsync(uri, [
-    { crop: { originX: Math.floor((width - size) / 2), originY: Math.floor((height - size) / 2), width: size, height: size } },
+    {
+      crop: {
+        originX: Math.floor((width - size) / 2),
+        originY: Math.floor((height - size) / 2),
+        width: size,
+        height: size,
+      },
+    },
   ]);
   return compressAndStoreMedia(square.uri, 'PRODUCT');
 }
@@ -45,21 +52,28 @@ export async function answerPhoto(
   question: string,
   uri: string,
   db: SQLite.SQLiteDatabase,
-  store: AssistantStore
+  store: AssistantStore,
 ): Promise<AssistantAnswer> {
   const text = question.trim().replace(/[?!.\s]+$/, '');
 
   if (text.toLowerCase() === PRODUCT_PHOTO_PREFIX.trim()) {
-    return { text: 'Which product is this photo for?', actions: [{ label: 'Pick a Product', type: 'productPhoto', uri }] };
+    return {
+      text: 'Which product is this photo for?',
+      actions: [{ label: 'Pick a Product', type: 'productPhoto', uri }],
+    };
   }
-  const wanted = text.match(/^(?:(?:use|set|save|add) )?(?:this )?(?:as )?(?:the |a )?(?:product )?(?:photo|picture|image) (?:of|for|to) (.+)$/i)?.[1];
+  const wanted = text.match(
+    /^(?:(?:use|set|save|add) )?(?:this )?(?:as )?(?:the |a )?(?:product )?(?:photo|picture|image) (?:of|for|to) (.+)$/i,
+  )?.[1];
   if (wanted) {
     const found = matching(store.products, wanted, (p) => p.sku);
     if (!found.length) return { text: `I could not find a product called "${wanted}". Nothing was changed.` };
     if (found.length > 1) {
       return {
         text: 'Which product do you mean?',
-        actions: found.slice(0, 6).map((p) => ({ label: p.name, type: 'ask', question: `${PRODUCT_PHOTO_PREFIX}${p.sku}` })),
+        actions: found
+          .slice(0, 6)
+          .map((p) => ({ label: p.name, type: 'ask', question: `${PRODUCT_PHOTO_PREFIX}${p.sku}` })),
       };
     }
     const item = found[0];
@@ -68,7 +82,10 @@ export async function answerPhoto(
       text: title,
       confirm: {
         title,
-        lines: [item.imageUrl ? 'This replaces the photo it has now.' : 'It has no photo yet.', 'The middle of the picture is used.'],
+        lines: [
+          item.imageUrl ? 'This replaces the photo it has now.' : 'It has no photo yet.',
+          'The middle of the picture is used.',
+        ],
         confirmLabel: 'Save Photo',
         run: async () => {
           await store.updateProduct(item.id, { imageUrl: await storeProductPhoto(uri) });
@@ -80,7 +97,10 @@ export async function answerPhoto(
 
   if (text && !/\b(this|photo|picture|image|read|scan)\b/i.test(text)) {
     const answer = await answerQuestion(question, db, store);
-    return { ...answer, text: `${answer.text}\n\nThe photo was not used for this. To use it, send it without a message.` };
+    return {
+      ...answer,
+      text: `${answer.text}\n\nThe photo was not used for this. To use it, send it without a message.`,
+    };
   }
 
   const actions: AssistantAnswer['actions'] = [
@@ -89,7 +109,10 @@ export async function answerPhoto(
   ];
   let lines: string[] = [];
   try {
-    lines = (await readTextInPhoto(uri)).split('\n').map((l) => l.trim()).filter(Boolean);
+    lines = (await readTextInPhoto(uri))
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
   } catch (err) {
     console.warn('[AssistantPhoto] Could not read the photo:', err);
   }
@@ -107,7 +130,10 @@ export async function answerPhoto(
       (items.length
         ? `\n\nFrom your products:\n${items
             .slice(0, 5)
-            .map((p) => `• ${p.name}: ${rupees(Math.round(p.sellingPrice * 100))}, ${p.stockQuantity} ${p.unit || 'pcs'} in stock`)
+            .map(
+              (p) =>
+                `• ${p.name}: ${rupees(Math.round(p.sellingPrice * 100))}, ${p.stockQuantity} ${p.unit || 'pcs'} in stock`,
+            )
             .join('\n')}`
         : ''),
     source: 'your photo, read on this phone',

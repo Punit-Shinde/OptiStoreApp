@@ -44,7 +44,11 @@ export function cropSquare(photo: Photo, frame: number, placement: Placement) {
 }
 
 const edit = async (uri: string, actions: Action[]): Promise<Photo> => {
-  const { uri: edited, width, height } = await manipulateAsync(uri, actions, { compress: 0.95, format: SaveFormat.JPEG });
+  const {
+    uri: edited,
+    width,
+    height,
+  } = await manipulateAsync(uri, actions, { compress: 0.95, format: SaveFormat.JPEG });
   return { uri: edited, width, height };
 };
 
@@ -62,7 +66,7 @@ export async function cropProfilePhoto(photo: Photo, frame: number, placement: P
   const { base64 } = await manipulateAsync(
     photo.uri,
     [{ crop: cropSquare(photo, frame, placement) }, { resize: { width: PROFILE_SIDE, height: PROFILE_SIDE } }],
-    { compress: 0.8, format: SaveFormat.JPEG, base64: true }
+    { compress: 0.8, format: SaveFormat.JPEG, base64: true },
   );
   if (!base64) throw new Error('The photo could not be saved.');
   return base64.startsWith('data:') ? base64 : `data:image/jpeg;base64,${base64}`;

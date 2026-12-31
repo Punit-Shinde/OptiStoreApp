@@ -56,9 +56,14 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
   if (/\b(today|aaj)\b/.test(q)) return { label: 'today', start: day(0), end: tomorrow };
   const sinceMonday = (now.getDay() + 6) % 7;
   if (/\bthis week\b/.test(q)) return { label: 'this week', start: day(-sinceMonday), end: tomorrow };
-  if (/\b(last|pichle) (week|hafte)\b/.test(q)) return { label: 'last week', start: day(-sinceMonday - 7), end: day(-sinceMonday) };
+  if (/\b(last|pichle) (week|hafte)\b/.test(q))
+    return { label: 'last week', start: day(-sinceMonday - 7), end: day(-sinceMonday) };
   if (/\b(last|pichle) (month|mahine)\b/.test(q)) {
-    return { label: 'last month', start: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(), end: month.start };
+    return {
+      label: 'last month',
+      start: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(),
+      end: month.start,
+    };
   }
   const lastDays = parseInt(q.match(/\blast (\d{1,3}) days?\b/)?.[1] || '0', 10);
   if (lastDays) return { label: `in the last ${lastDays} days`, start: day(1 - lastDays), end: tomorrow };
@@ -68,7 +73,9 @@ function parsePeriod(q: string, fallback: 'today' | 'month'): Period | null {
   }
   if (/\b(this month|is mahine)\b/.test(q)) return month;
   if (
-    /\b(last|previous|pichl\w*|year|saal|week|month|quarter|days?|\d+ (din|weeks?|months?|years?|saal|mahine)|20\d\d|\d{1,2} \d{1,2}|jan\w*|feb\w*|march|april|may|june|july|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/.test(q)
+    /\b(last|previous|pichl\w*|year|saal|week|month|quarter|days?|\d+ (din|weeks?|months?|years?|saal|mahine)|20\d\d|\d{1,2} \d{1,2}|jan\w*|feb\w*|march|april|may|june|july|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/.test(
+      q,
+    )
   ) {
     return null;
   }
@@ -81,7 +88,10 @@ const UNSUPPORTED_PERIOD: AssistantAnswer = {
 };
 
 const list = (rows: string[], max = 5) =>
-  rows.slice(0, max).map((r) => `• ${r}`).join('\n') + (rows.length > max ? `\n...and ${rows.length - max} more` : '');
+  rows
+    .slice(0, max)
+    .map((r) => `• ${r}`)
+    .join('\n') + (rows.length > max ? `\n...and ${rows.length - max} more` : '');
 
 const SALE_FILTER = "transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0";
 
@@ -90,11 +100,15 @@ async function describeByName(
   text: string,
   db: SQLite.SQLiteDatabase,
   store: AssistantStore,
-  exact: boolean
+  exact: boolean,
 ): Promise<AssistantAnswer | null> {
-  const staff = await db.getAllAsync<{ id: string; name: string; role: string; salary_type: string; base_salary: number }>(
-    'SELECT id, name, role, salary_type, base_salary FROM staff WHERE is_active = 1'
-  );
+  const staff = await db.getAllAsync<{
+    id: string;
+    name: string;
+    role: string;
+    salary_type: string;
+    base_salary: number;
+  }>('SELECT id, name, role, salary_type, base_salary FROM staff WHERE is_active = 1');
   const name = text.trim().toLowerCase();
   const pick = <T extends { name: string }>(rows: T[], code?: (row: T) => string) =>
     exact ? rows.filter((r) => r.name.trim().toLowerCase() === name) : matching(rows, text, code);
@@ -119,7 +133,7 @@ async function describeByName(
     const due = (await getContactBalances(db, type)).find((b) => b.id === person.id)?.calculatedBalance || 0;
     const entries = await db.getAllAsync<{ entry_type: string; amount: number; created_at: number }>(
       'SELECT entry_type, amount, created_at FROM ledger_entries WHERE contact_id = ? AND is_deleted = 0 ORDER BY created_at DESC LIMIT 3',
-      [person.id]
+      [person.id],
     );
     const owed = person.isCustomer ? 'Owes you' : 'You owe';
     const rows = [
@@ -139,7 +153,7 @@ async function describeByName(
       `SELECT (SELECT status FROM staff_attendance WHERE staff_id = ? AND date = ?) AS status,
          (SELECT COALESCE(SUM(amount), 0) FROM ledger_entries
           WHERE staff_id = ? AND account_category = 'SALARY' AND is_deleted = 0 AND created_at >= ?) AS paid`,
-      [s.id, today, s.id, new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime()]
+      [s.id, today, s.id, new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime()],
     );
     const rows = [
       `Today: ${row?.status ? row.status.replace('_', ' ').toLowerCase() : 'not marked'}`,
@@ -157,15 +171,17 @@ async function describeByName(
     ];
     parts.push(`${p.name}, product\n${list(rows)}`);
   }
-  const sources = [people.length && 'Khata', workers.length && 'staff records', items.length && 'products'].filter(Boolean);
+  const sources = [people.length && 'Khata', workers.length && 'staff records', items.length && 'products'].filter(
+    Boolean,
+  );
   return {
     text: parts.join('\n\n'),
     source: sources.join(', '),
     actions: people.length
       ? [{ label: 'Open Khata', type: 'tab', tab: 'Khata' }]
       : items.length
-      ? [{ label: 'View Stock', type: 'tab', tab: 'Inventory' }]
-      : undefined,
+        ? [{ label: 'View Stock', type: 'tab', tab: 'Inventory' }]
+        : undefined,
   };
 }
 
@@ -173,11 +189,13 @@ async function describeByName(
 export async function answerQuestion(
   question: string,
   db: SQLite.SQLiteDatabase,
-  store: AssistantStore
+  store: AssistantStore,
 ): Promise<AssistantAnswer> {
   const command = await parseCommand(question, db, store);
   if (command) return command;
-  const webQuery = question.trim().match(/^(?:google|(?:web )?search)(?: (?:on )?(?:the )?(?:web|internet|google|online))?(?: for)? (.+)$/i)?.[1];
+  const webQuery = question
+    .trim()
+    .match(/^(?:google|(?:web )?search)(?: (?:on )?(?:the )?(?:web|internet|google|online))?(?: for)? (.+)$/i)?.[1];
   if (webQuery) {
     return {
       text: `Search the web for "${webQuery}"? This opens your browser and sends these words to Google.`,
@@ -187,26 +205,37 @@ export async function answerQuestion(
   const record = await describeByName(question, db, store, true);
   if (record) return record;
   const { products } = store;
-  const q = question.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const q = question
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  if (/\bcan (you|i|u)\b.*\b(change|edit|delete|do)\b/.test(q) || /^(help|commands?)$/.test(q)) return { text: COMMAND_HELP };
+  if (/\bcan (you|i|u)\b.*\b(change|edit|delete|do)\b/.test(q) || /^(help|commands?)$/.test(q))
+    return { text: COMMAND_HELP };
 
   // A single bill, by its number
   const billNo = q.match(/\b(?:bill|invoice) (?:no |number )?(\d+)$/)?.[1];
   if (billNo) {
-    const bill = store.invoices.find((inv) => parseInt(inv.invoiceNumber.split(/[/-]/).pop() || '', 10) === parseInt(billNo, 10));
+    const bill = store.invoices.find(
+      (inv) => parseInt(inv.invoiceNumber.split(/[/-]/).pop() || '', 10) === parseInt(billNo, 10),
+    );
     if (!bill) return { text: `I could not find bill ${billNo}.`, source: 'bills' };
     return {
       text:
         `Bill ${bill.invoiceNumber}, ${bill.date}\nCustomer: ${bill.customerName}\n` +
-        `${list(bill.items.map((i) => `${i.name}: ${i.quantity}`), 10)}\nTotal: ${rupees(Math.round(bill.totalAmount * 100))}\n` +
+        `${list(
+          bill.items.map((i) => `${i.name}: ${i.quantity}`),
+          10,
+        )}\nTotal: ${rupees(Math.round(bill.totalAmount * 100))}\n` +
         `Status: ${bill.khataAmount ? 'Udhar' : bill.status}`,
       source: 'bills',
     };
   }
 
   // Price of a named item
-  const priced = q.match(/\b(?:price|rate|cost) (?:of|for) (.+)$/)?.[1] || q.match(/^(.+?) (?:ka |ki )?(?:price|rate|cost)\b/)?.[1];
+  const priced =
+    q.match(/\b(?:price|rate|cost) (?:of|for) (.+)$/)?.[1] || q.match(/^(.+?) (?:ka |ki )?(?:price|rate|cost)\b/)?.[1];
   if (priced) {
     const words = priced.split(' ').filter((w) => !['what', 'is', 'the', 'my', 'selling'].includes(w));
     const found = words.length
@@ -219,7 +248,10 @@ export async function answerQuestion(
     const inRupees = (value: number) => rupees(Math.round(value * 100));
     return {
       text: list(
-        found.map((p) => `${p.name}: ${inRupees(p.sellingPrice)}, wholesale ${inRupees(p.wholesalePrice ?? p.sellingPrice)}, cost ${inRupees(p.costPrice)}`)
+        found.map(
+          (p) =>
+            `${p.name}: ${inRupees(p.sellingPrice)}, wholesale ${inRupees(p.wholesalePrice ?? p.sellingPrice)}, cost ${inRupees(p.costPrice)}`,
+        ),
       ),
       source: 'products (prices before GST)',
     };
@@ -229,7 +261,11 @@ export async function answerQuestion(
   // Checked first because item names can contain words like "top".
   let unknownItem = '';
   if (/\b(stock|left|available|kitna|kitne|how many)\b/.test(q)) {
-    const filler = new Set('how many much what which show is are the of in on for do we have stock left available kitna kitne hai ka ki ke our my pcs units items item low kam khatam out reorder restock'.split(' '));
+    const filler = new Set(
+      'how many much what which show is are the of in on for do we have stock left available kitna kitne hai ka ki ke our my pcs units items item low kam khatam out reorder restock'.split(
+        ' ',
+      ),
+    );
     const words = q.split(' ').filter((w) => !filler.has(w));
     const matches = (p: Product) => {
       const parts = `${p.name} ${p.sku}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
@@ -263,7 +299,7 @@ export async function answerQuestion(
     return {
       text: due.length
         ? `You owe ${rupees(due.reduce((sum, b) => sum + b.calculatedBalance, 0))} to suppliers:\n${list(
-            due.map((b) => `${b.name}: ${rupees(b.calculatedBalance)}`)
+            due.map((b) => `${b.name}: ${rupees(b.calculatedBalance)}`),
           )}`
         : 'You have no supplier dues.',
       source: 'Khata, suppliers',
@@ -274,7 +310,12 @@ export async function answerQuestion(
   if (/\b(udhar|udhaar|khata|owes?|dues?|overdue|lena|credit|balance)\b/.test(q)) {
     const balances = await getContactBalances(db, 'CUSTOMER');
     const asked = q.split(' ');
-    const named = balances.filter((b) => b.name.toLowerCase().split(/\s+/).some((part) => part.length > 2 && asked.includes(part)));
+    const named = balances.filter((b) =>
+      b.name
+        .toLowerCase()
+        .split(/\s+/)
+        .some((part) => part.length > 2 && asked.includes(part)),
+    );
     if (named.length) {
       return {
         text: list(
@@ -282,9 +323,9 @@ export async function answerQuestion(
             b.calculatedBalance > 0
               ? `${b.name} owes ${rupees(b.calculatedBalance)}`
               : b.calculatedBalance < 0
-              ? `${b.name} has paid ${rupees(-b.calculatedBalance)} in advance`
-              : `${b.name} owes nothing`
-          )
+                ? `${b.name} has paid ${rupees(-b.calculatedBalance)} in advance`
+                : `${b.name} owes nothing`,
+          ),
         ),
         source: 'Khata, customers',
         actions: [{ label: 'Open Khata', type: 'tab', tab: 'Khata' }],
@@ -301,7 +342,13 @@ export async function answerQuestion(
       }`,
       source: 'Khata, customers',
       actions: [
-        { label: `Remind ${top.name}`, type: 'remind', name: top.name, phone: top.phone, amountRupees: top.calculatedBalance / 100 },
+        {
+          label: `Remind ${top.name}`,
+          type: 'remind',
+          name: top.name,
+          phone: top.phone,
+          amountRupees: top.calculatedBalance / 100,
+        },
         { label: 'Open Khata', type: 'tab', tab: 'Khata' },
       ],
     };
@@ -326,14 +373,17 @@ export async function answerQuestion(
           WHERE staff_id = s.id AND account_category = 'SALARY' AND is_deleted = 0 AND created_at >= ?) AS advance
        FROM staff s LEFT JOIN staff_attendance a ON a.staff_id = s.id AND a.date = ?
        WHERE s.is_active = 1 ORDER BY s.created_at`,
-      [new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime(), today]
+      [new Date(`${today.slice(0, 7)}-01T00:00:00`).getTime(), today],
     );
     if (!staff.length) return { text: 'You have not added any staff yet.', source: 'staff records' };
     const label: Record<string, string> = { PRESENT: 'present', HALF_DAY: 'half day', ABSENT: 'absent' };
     return {
       text: `Staff today:\n${list(
-        staff.map((s) => `${s.name}: ${label[s.status || ''] || 'not marked'}${s.advance ? `, paid ${rupees(s.advance)} this month` : ''}`),
-        20
+        staff.map(
+          (s) =>
+            `${s.name}: ${label[s.status || ''] || 'not marked'}${s.advance ? `, paid ${rupees(s.advance)} this month` : ''}`,
+        ),
+        20,
       )}`,
       source: 'staff records',
     };
@@ -348,7 +398,7 @@ export async function answerQuestion(
       `SELECT COALESCE(SUM(CASE WHEN account_category = 'EXPENSE' THEN amount END), 0) AS expenses,
               COALESCE(SUM(CASE WHEN account_category = 'SALARY' THEN amount END), 0) AS salaries
        FROM ledger_entries WHERE is_deleted = 0 AND created_at >= ? AND created_at < ?`,
-      range
+      range,
     );
     const expenses = spent?.expenses || 0;
     const salaries = spent?.salaries || 0;
@@ -364,7 +414,7 @@ export async function answerQuestion(
               COALESCE(SUM(CASE WHEN ${SALE_FILTER} THEN tax_amount END), 0) AS tax,
               COALESCE(SUM(CASE WHEN transaction_type = 'PURCHASE' AND status = 'COMPLETED' AND is_deleted = 0 THEN tax_amount END), 0) AS input
        FROM transactions WHERE created_at >= ? AND created_at < ?`,
-      range
+      range,
     );
     if (/\b(gst|tax)\b/.test(q)) {
       const net = (totals?.tax || 0) - (totals?.input || 0);
@@ -381,7 +431,7 @@ export async function answerQuestion(
        FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
        WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?`,
-      range
+      range,
     );
     const net = (totals?.sales || 0) - (cost?.cost || 0) - expenses - salaries;
     return {
@@ -403,11 +453,14 @@ export async function answerQuestion(
        WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?
        GROUP BY ti.item_id ORDER BY qty DESC LIMIT ?`,
-      [period.start, period.end, limit]
+      [period.start, period.end, limit],
     );
     return {
       text: rows.length
-        ? `Top sellers ${period.label}:\n${list(rows.map((r) => `${r.name}: ${r.qty} sold`), limit)}`
+        ? `Top sellers ${period.label}:\n${list(
+            rows.map((r) => `${r.name}: ${r.qty} sold`),
+            limit,
+          )}`
         : `No sales recorded ${period.label}.`,
       source: 'completed bills',
       actions: [{ label: 'Open Analytics', type: 'tab', tab: 'Analytics' }],
@@ -415,7 +468,9 @@ export async function answerQuestion(
   }
 
   if (/\b(low|reorder|restock|kam|khatam|out of stock)\b/.test(q)) {
-    const low = products.filter((p) => p.stockQuantity <= p.reorderLevel).sort((a, b) => a.stockQuantity - b.stockQuantity);
+    const low = products
+      .filter((p) => p.stockQuantity <= p.reorderLevel)
+      .sort((a, b) => a.stockQuantity - b.stockQuantity);
     if (!low.length) return { text: 'Nothing is low. Every item is above its reorder level.', source: 'stock levels' };
     const rows = low.map((p) => `${p.name}: ${p.stockQuantity} ${p.unit || 'pcs'} left (reorder at ${p.reorderLevel})`);
     return {
@@ -435,7 +490,7 @@ export async function answerQuestion(
       `SELECT COUNT(*) AS bills, COALESCE(SUM(net_payable), 0) AS total, COALESCE(SUM(cash_paid), 0) AS cash,
               COALESCE(SUM(upi_paid), 0) AS upi, COALESCE(SUM(khata_added), 0) AS khata
        FROM transactions WHERE ${SALE_FILTER} AND created_at >= ? AND created_at < ?`,
-      [period.start, period.end]
+      [period.start, period.end],
     );
     if (!row?.bills) return { text: `No sales recorded ${period.label}.`, source: 'completed bills' };
     return {

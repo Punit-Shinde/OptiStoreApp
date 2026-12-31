@@ -96,7 +96,12 @@ export const AlertsPanel: React.FC<Props> = ({
               : `Last backup was ${backupHealth.hoursElapsed} hours ago.`}
           </Text>
           <View style={styles.pills}>
-            <ActionPill label={backingUp ? 'Backing up...' : 'Backup Now'} primary disabled={backingUp} onPress={backupNow} />
+            <ActionPill
+              label={backingUp ? 'Backing up...' : 'Backup Now'}
+              primary
+              disabled={backingUp}
+              onPress={backupNow}
+            />
             <ActionPill label="Remind Tomorrow" onPress={onRemindLater} />
           </View>
         </View>
@@ -118,7 +123,12 @@ export const AlertsPanel: React.FC<Props> = ({
             <View style={s.mt12}>
               <QtyStepper value={qty} onChange={setQty} quickAdds={[10, 50]} />
               <View style={[styles.pills, s.mt0, s.justifyCenter]}>
-                <ActionPill label={`Add ${parseInt(qty, 10) || 0} to Stock`} primary disabled={saving || !parseInt(qty, 10)} onPress={() => addStock(p)} />
+                <ActionPill
+                  label={`Add ${parseInt(qty, 10) || 0} to Stock`}
+                  primary
+                  disabled={saving || !parseInt(qty, 10)}
+                  onPress={() => addStock(p)}
+                />
                 <ActionPill label="Cancel" onPress={() => setAdjustingId(null)} />
               </View>
             </View>

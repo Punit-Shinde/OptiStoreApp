@@ -9,11 +9,7 @@ export interface PriceResolutionParams {
 }
 
 export type PricingReason =
-  | 'retail_standard'
-  | 'wholesale_channel'
-  | 'bulk_quantity_slab'
-  | 'wholesale_customer_tier'
-  | 'custom_override';
+  'retail_standard' | 'wholesale_channel' | 'bulk_quantity_slab' | 'wholesale_customer_tier' | 'custom_override';
 
 export interface PriceResolutionResult {
   unitPrice: number;
@@ -44,8 +40,7 @@ export function resolveItemPrice({
     };
   }
 
-  const hasWholesalePrice =
-    typeof product.wholesalePrice === 'number' && product.wholesalePrice > 0;
+  const hasWholesalePrice = typeof product.wholesalePrice === 'number' && product.wholesalePrice > 0;
   const minWholesaleQty = product.wholesaleMinQty || 1;
 
   if (hasWholesalePrice) {

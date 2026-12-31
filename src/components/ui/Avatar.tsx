@@ -24,7 +24,8 @@ interface Props {
 export const Avatar: React.FC<Props> = ({ value, name, size = 'medium' }) => {
   const { s, colors } = useStyles();
   const box = { small: s.avatarSmall, medium: s.avatarMedium, large: s.avatarLarge }[size];
-  if (isPhoto(value)) return <Image source={{ uri: value }} style={box} resizeMode="cover" accessibilityLabel="Profile photo" />;
+  if (isPhoto(value))
+    return <Image source={{ uri: value }} style={box} resizeMode="cover" accessibilityLabel="Profile photo" />;
 
   const icon = AVATAR_ICONS.find((x) => x.id === value);
   if (icon) {
@@ -36,7 +37,9 @@ export const Avatar: React.FC<Props> = ({ value, name, size = 'medium' }) => {
   }
   return (
     <View style={[s.avatar, box, s.fillPrimary]}>
-      <Text style={[s.avatarInitials, size === 'small' && s.avatarInitialsSmall, size === 'large' && s.avatarInitialsLarge]}>
+      <Text
+        style={[s.avatarInitials, size === 'small' && s.avatarInitialsSmall, size === 'large' && s.avatarInitialsLarge]}
+      >
         {name.slice(0, 2).toUpperCase()}
       </Text>
     </View>

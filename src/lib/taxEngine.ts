@@ -80,8 +80,7 @@ export function calculateGST({
   const safeTaxable = Math.max(0, taxableAmount);
   const totalTax = (safeTaxable * rate) / 100;
 
-  const isInterState =
-    Boolean(sellerStateCode && buyerStateCode && sellerStateCode.trim() !== buyerStateCode.trim());
+  const isInterState = Boolean(sellerStateCode && buyerStateCode && sellerStateCode.trim() !== buyerStateCode.trim());
 
   if (isInterState) {
     return {

@@ -45,7 +45,11 @@ export const COMMAND_HELP =
 export const WRITE_VERB =
   /^(add|new|create|remove|reduce|set|change|update|rename|sell|make|mark|give|got|received?|pay|paid|spent|log|advance|delete|undo|clear|erase|cancel|restore)\b/i;
 
-export const wordsOf = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export const wordsOf = (s: string) =>
+  s
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
 
 export function matching<T extends { name: string }>(rows: T[], query: string, code?: (row: T) => string): T[] {
   const q = query.trim().toLowerCase();
@@ -78,7 +82,7 @@ const money = (value: number) => rupees(Math.round(value * 100));
 export async function parseCommand(
   raw: string,
   db: SQLite.SQLiteDatabase,
-  store: AssistantStore
+  store: AssistantStore,
 ): Promise<AssistantAnswer | null> {
   const text = raw
     .replace(/₹|\brs\.?(?=\s|\d)|\brupees?\b/gi, ' ')
@@ -94,13 +98,15 @@ export async function parseCommand(
     if (err instanceof Reply) return err.answer;
     throw err;
   }
-  return WRITE_VERB.test(text) ? { text: `I did not understand that change, so nothing was saved.\n\n${COMMAND_HELP}` } : null;
+  return WRITE_VERB.test(text)
+    ? { text: `I did not understand that change, so nothing was saved.\n\n${COMMAND_HELP}` }
+    : null;
 }
 
 async function buildChange(
   text: string,
   db: SQLite.SQLiteDatabase,
-  store: AssistantStore
+  store: AssistantStore,
 ): Promise<PendingChange | null> {
   const { products, customers, suppliers, invoices, featureFlags, businessProfile, businessConfig } = store;
   let m: RegExpMatchArray | null;
@@ -121,12 +127,22 @@ async function buildChange(
         label: name,
         type: 'ask',
         question: text.slice(0, at) + name + text.slice(at + query.length),
-      }))
+      })),
     );
   };
-  const product = (q: string) => choose<Product>(matching(products, q, (p) => p.sku), q, 'product');
+  const product = (q: string) =>
+    choose<Product>(
+      matching(products, q, (p) => p.sku),
+      q,
+      'product',
+    );
   const customer = (q: string) => choose<Customer>(matching(customers, q), q, 'customer');
-  const supplier = (q: string) => choose<Supplier>(matching(suppliers, q, (s) => s.company || ''), q, 'supplier');
+  const supplier = (q: string) =>
+    choose<Supplier>(
+      matching(suppliers, q, (s) => s.company || ''),
+      q,
+      'supplier',
+    );
   const allStaff = () =>
     db.getAllAsync<StaffMember>('SELECT id, name, salary_type, base_salary FROM staff WHERE is_active = 1');
   const staffMember = async (q: string) => choose(matching(await allStaff(), q), q, 'staff member');
@@ -134,7 +150,11 @@ async function buildChange(
   const askMode = (modes: string[]): never =>
     stop(
       'How was it paid?',
-      modes.map((mode) => ({ label: mode === 'upi' ? 'UPI' : mode[0].toUpperCase() + mode.slice(1), type: 'ask', question: `${text} ${mode}` }))
+      modes.map((mode) => ({
+        label: mode === 'upi' ? 'UPI' : mode[0].toUpperCase() + mode.slice(1),
+        type: 'ask',
+        question: `${text} ${mode}`,
+      })),
     );
   /** Splits a payment mode off the end. Asks for it when it is missing. */
   const withMode = (rest: string): { rest: string; mode: Mode } => {
@@ -145,32 +165,44 @@ async function buildChange(
   const needOpenDrawer = async (mode: string) => {
     if (mode !== 'CASH' || !featureFlags.enableCashRegister) return;
     const shift = await db.getFirstAsync<{ id: string }>("SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1");
-    if (!shift) stop('The cash drawer is not open. Open a shift first.', [{ label: 'Open Register', type: 'tab', tab: 'Register' }]);
+    if (!shift)
+      stop('The cash drawer is not open. Open a shift first.', [
+        { label: 'Open Register', type: 'tab', tab: 'Register' },
+      ]);
   };
   const dueOf = async (type: 'CUSTOMER' | 'SUPPLIER', id: string) =>
     (await getContactBalances(db, type)).find((b) => b.id === id)?.calculatedBalance || 0;
   const dueText = (value: number) => (value < 0 ? `${rupees(-value)} advance` : rupees(value));
 
   /** Money paid out of the shop that is not a supplier payment */
-  const payOut = async (category: 'EXPENSE' | 'SALARY', amount: number, mode: Mode, notes: string, staffId: string | null) => {
+  const payOut = async (
+    category: 'EXPENSE' | 'SALARY',
+    amount: number,
+    mode: Mode,
+    notes: string,
+    staffId: string | null,
+  ) => {
     await db.withTransactionAsync(async () => {
       await db.runAsync(
         `INSERT INTO ledger_entries (
           id, staff_id, account_category, entry_type, amount, notes, is_deleted, created_at, payment_mode
         ) VALUES (?, ?, ?, 'DEBIT', ?, ?, 0, ?, ?)`,
-        [generateUUID(), staffId, category, amount, notes, Date.now(), mode]
+        [generateUUID(), staffId, category, amount, notes, Date.now(), mode],
       );
       if (mode === 'CASH') {
-        await db.runAsync("UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE status = 'OPEN'", [amount]);
+        await db.runAsync("UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE status = 'OPEN'", [
+          amount,
+        ]);
       }
     });
   };
 
   // ---------- Things only the owner should do by hand ----------
   if (is(/^(?:delete|clear|erase|remove|reset) (?:all|everything|every)\b/i) || is(/^restore\b/i)) {
-    return stop('I only change one record at a time. To clear or restore everything, tap your profile picture and open Backup.', [
-      { label: 'Open Backup', type: 'account', page: 'backup' },
-    ]);
+    return stop(
+      'I only change one record at a time. To clear or restore everything, tap your profile picture and open Backup.',
+      [{ label: 'Open Backup', type: 'account', page: 'backup' }],
+    );
   }
   if (is(/^(?:delete|cancel|remove|undo) (?:the )?(?:last )?(?:bill|invoice|sale)\b/i)) {
     return stop('Bills cannot be deleted, because GST bill numbers must stay in order.');
@@ -185,7 +217,7 @@ async function buildChange(
     const contact = choose<{ id: string; name: string }>(
       [...matching(customers, query), ...matching(suppliers, query)],
       query,
-      'customer or supplier'
+      'customer or supplier',
     );
     return deleteLastEntry('contact_id = ?', [contact.id], `Khata entry of ${contact.name}`);
   }
@@ -201,7 +233,9 @@ async function buildChange(
     if (new Set(options.map((o) => o.kind)).size > 1) {
       return stop(
         'Which one do you want to delete?',
-        options.slice(0, 6).map((o) => ({ label: `${o.name} (${o.kind})`, type: 'ask', question: `delete ${o.kind} ${o.name}` }))
+        options
+          .slice(0, 6)
+          .map((o) => ({ label: `${o.name} (${o.kind})`, type: 'ask', question: `delete ${o.kind} ${o.name}` })),
       );
     }
     const target = choose(options, query, wanted || 'record');
@@ -232,9 +266,17 @@ async function buildChange(
 
   async function deleteLastEntry(where: string, params: string[], label: string): Promise<PendingChange> {
     const entry = await db.getFirstAsync<{
-      id: string; amount: number; notes: string | null; created_at: number;
-      transaction_id: string | null; payment_mode: string | null; account_category: string;
-    }>(`SELECT * FROM ledger_entries WHERE ${where} AND is_deleted = 0 ORDER BY created_at DESC, rowid DESC LIMIT 1`, params);
+      id: string;
+      amount: number;
+      notes: string | null;
+      created_at: number;
+      transaction_id: string | null;
+      payment_mode: string | null;
+      account_category: string;
+    }>(
+      `SELECT * FROM ledger_entries WHERE ${where} AND is_deleted = 0 ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      params,
+    );
     if (!entry) return stop(`There is no ${label} to delete.`);
     if (entry.transaction_id) return stop('The last entry came from a bill, so it cannot be deleted on its own.');
     return {
@@ -253,7 +295,7 @@ async function buildChange(
             const back = entry.account_category === 'RECEIVABLE' ? -entry.amount : entry.amount;
             await db.runAsync(
               "UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash + ?) WHERE status = 'OPEN' AND opened_at <= ?",
-              [back, entry.created_at]
+              [back, entry.created_at],
             );
           }
         });
@@ -267,7 +309,10 @@ async function buildChange(
     const wanted = g(1).toLowerCase();
     const found = invoices.filter((inv) => {
       const number = inv.invoiceNumber.toLowerCase();
-      return number === wanted || (/^\d+$/.test(wanted) && parseInt(number.split(/[/-]/).pop() || '', 10) === parseInt(wanted, 10));
+      return (
+        number === wanted ||
+        (/^\d+$/.test(wanted) && parseInt(number.split(/[/-]/).pop() || '', 10) === parseInt(wanted, 10))
+      );
     });
     if (!found.length) return stop(`I could not find bill ${g(1)}.`);
     const pending = found.filter((inv) => inv.status === 'Pending');
@@ -275,14 +320,18 @@ async function buildChange(
       return stop(
         found[0].khataAmount
           ? 'That bill was given on udhar. Record the money in Khata instead, for example "received 200 from Ravi cash".'
-          : `Bill ${found[0].invoiceNumber} is not waiting for payment.`
+          : `Bill ${found[0].invoiceNumber} is not waiting for payment.`,
       );
     }
     if (pending.length > 1) return stop('More than one bill matches. Please type the full bill number.');
     const bill = pending[0];
     return {
       title: `Mark bill ${bill.invoiceNumber} as paid?`,
-      lines: [`Customer: ${bill.customerName}`, `Amount: ${money(bill.totalAmount)}`, 'Confirm only after the money has arrived.'],
+      lines: [
+        `Customer: ${bill.customerName}`,
+        `Amount: ${money(bill.totalAmount)}`,
+        'Confirm only after the money has arrived.',
+      ],
       confirmLabel: 'Mark as Paid',
       run: async () => {
         await store.updateInvoiceStatus(bill.id, 'Paid');
@@ -312,9 +361,13 @@ async function buildChange(
       }
       return { item, quantity, ...resolveItemPrice({ product: item, quantity, customerTier: buyer?.tier }) };
     });
-    if (new Set(cart.map((c) => c.item.id)).size < cart.length) return stop('The same item is listed twice. Please write it once with the full quantity.');
+    if (new Set(cart.map((c) => c.item.id)).size < cart.length)
+      return stop('The same item is listed twice. Please write it once with the full quantity.');
     const free = cart.find((c) => !(c.unitPrice > 0));
-    if (free) return stop(`${free.item.name} has no selling price yet. Set it first, for example: set ${free.item.name} price to 100`);
+    if (free)
+      return stop(
+        `${free.item.name} has no selling price yet. Set it first, for example: set ${free.item.name} price to 100`,
+      );
 
     const buyerState = buyer?.stateCode || businessProfile.stateCode || '27';
     const isInterState = !!businessProfile.stateCode && businessProfile.stateCode.trim() !== buyerState.trim();
@@ -361,7 +414,7 @@ async function buildChange(
                   resolveAtomicBOM(products, c.item.id, c.quantity).map((need) => ({
                     itemId: need.componentProductId,
                     qty: need.requiredQty,
-                  }))
+                  })),
                 )
               : [],
             meta: {
@@ -389,7 +442,7 @@ async function buildChange(
               },
             },
           },
-          featureFlags
+          featureFlags,
         );
         return `Bill ${result.invoiceNumber} for ${rupees(result.netPayable)} is saved. You can share it from Invoices History.`;
       },
@@ -407,9 +460,13 @@ async function buildChange(
 
   // ---------- Khata ----------
   const isCredit =
-    is(/^give (?:(?:credit|udhar) (?:of )?)?(\d+(?:\.\d+)?) (?:(?:credit|udhar) )?to (.+?)(?: (?:on |as |in )?(?:credit|udhar))?$/i) ||
-    is(/^add (\d+(?:\.\d+)?) (?:credit|udhar) (?:to|for) (.+)$/i);
-  const creditOther = !isCredit && (is(/^give (.+?) (\d+(?:\.\d+)?) (?:(?:on|as|in) )?(?:credit|udhar)$/i) || is(/^(.+?) ko (\d+(?:\.\d+)?) (?:ka )?udhar(?: (?:diya|do|dena))?$/i));
+    is(
+      /^give (?:(?:credit|udhar) (?:of )?)?(\d+(?:\.\d+)?) (?:(?:credit|udhar) )?to (.+?)(?: (?:on |as |in )?(?:credit|udhar))?$/i,
+    ) || is(/^add (\d+(?:\.\d+)?) (?:credit|udhar) (?:to|for) (.+)$/i);
+  const creditOther =
+    !isCredit &&
+    (is(/^give (.+?) (\d+(?:\.\d+)?) (?:(?:on|as|in) )?(?:credit|udhar)$/i) ||
+      is(/^(.+?) ko (\d+(?:\.\d+)?) (?:ka )?udhar(?: (?:diya|do|dena))?$/i));
   if (isCredit || creditOther) {
     const who = customer(isCredit ? g(2) : g(1));
     const amount = paise(isCredit ? g(1) : g(2));
@@ -433,7 +490,12 @@ async function buildChange(
       lines: [`Paid by: ${mode}`, `Balance after this: ${dueText(due - amount)} (now ${dueText(due)})`],
       confirmLabel: 'Record Payment',
       run: async () => {
-        await recordKhataPayment(db, { contactId: who.id, contactType: 'CUSTOMER', amountPaise: amount, paymentMode: mode });
+        await recordKhataPayment(db, {
+          contactId: who.id,
+          contactType: 'CUSTOMER',
+          amountPaise: amount,
+          paymentMode: mode,
+        });
         return `${rupees(amount)} from ${who.name} is recorded.`;
       },
     };
@@ -447,7 +509,10 @@ async function buildChange(
     const day = localDateString(date);
     const status = /present/i.test(g(2)) ? 'PRESENT' : /absent/i.test(g(2)) ? 'ABSENT' : 'HALF_DAY';
     const label = { PRESENT: 'present', ABSENT: 'absent', HALF_DAY: 'half day' }[status];
-    const old = await db.getFirstAsync<{ status: string }>('SELECT status FROM staff_attendance WHERE staff_id = ? AND date = ?', [who.id, day]);
+    const old = await db.getFirstAsync<{ status: string }>(
+      'SELECT status FROM staff_attendance WHERE staff_id = ? AND date = ?',
+      [who.id, day],
+    );
     return {
       title: `Mark ${who.name} ${label}?`,
       lines: [`Date: ${day}`, ...(old ? [`This replaces: ${old.status.replace('_', ' ').toLowerCase()}`] : [])],
@@ -456,7 +521,7 @@ async function buildChange(
         await db.runAsync(
           `INSERT INTO staff_attendance (id, staff_id, date, status) VALUES (?, ?, ?, ?)
            ON CONFLICT(staff_id, date) DO UPDATE SET status = excluded.status`,
-          [generateUUID(), who.id, day, status]
+          [generateUUID(), who.id, day, status],
         );
         return `${who.name} is marked ${label} for ${day}.`;
       },
@@ -469,7 +534,7 @@ async function buildChange(
     await needOpenDrawer(mode);
     return {
       title: `Pay ${rupees(amount)} advance to ${who.name}?`,
-      lines: [`Paid by: ${mode}`, 'It will be cut from this month\'s salary.'],
+      lines: [`Paid by: ${mode}`, "It will be cut from this month's salary."],
       confirmLabel: 'Pay Advance',
       run: async () => {
         await payOut('SALARY', amount, mode, `Salary Advance to ${who.name} [${mode}]`, who.id);
@@ -477,25 +542,33 @@ async function buildChange(
       },
     };
   }
-  if (is(/^(?:add|new|create) staff (.+?) (?:salary |wage )?(\d+(?:\.\d+)?) ?(?:per |a |\/ ?)?(day|daily|month|monthly)$/i)) {
+  if (
+    is(
+      /^(?:add|new|create) staff (.+?) (?:salary |wage )?(\d+(?:\.\d+)?) ?(?:per |a |\/ ?)?(day|daily|month|monthly)$/i,
+    )
+  ) {
     const name = g(1);
     const amount = paise(g(2));
     const daily = /^da/i.test(g(3));
     const exists = matching(await allStaff(), name).some((s) => s.name.toLowerCase() === name.toLowerCase());
     return {
       title: `Add staff member ${name}?`,
-      lines: [`Pay: ${rupees(amount)} per ${daily ? 'day' : 'month'}`, ...(exists ? ['Someone with this name is already on your staff.'] : [])],
+      lines: [
+        `Pay: ${rupees(amount)} per ${daily ? 'day' : 'month'}`,
+        ...(exists ? ['Someone with this name is already on your staff.'] : []),
+      ],
       confirmLabel: 'Add Staff',
       run: async () => {
         await db.runAsync(
           'INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
-          [generateUUID(), name, '+91 00000 00000', 'Staff', daily ? 'DAILY' : 'MONTHLY', amount, Date.now()]
+          [generateUUID(), name, '+91 00000 00000', 'Staff', daily ? 'DAILY' : 'MONTHLY', amount, Date.now()],
         );
         return `${name} was added to your staff.`;
       },
     };
   }
-  if (is(/^(?:add|new|create) staff\b/i)) return stop('Please include the pay. For example: add staff Asha 500 per day');
+  if (is(/^(?:add|new|create) staff\b/i))
+    return stop('Please include the pay. For example: add staff Asha 500 per day');
 
   // ---------- Expenses and suppliers ----------
   const isExpense =
@@ -528,7 +601,12 @@ async function buildChange(
       lines: [`Paid by: ${mode}`, `You will owe: ${dueText(due - amount)} (now ${dueText(due)})`],
       confirmLabel: 'Record Payment',
       run: async () => {
-        await recordKhataPayment(db, { contactId: who.id, contactType: 'SUPPLIER', amountPaise: amount, paymentMode: mode });
+        await recordKhataPayment(db, {
+          contactId: who.id,
+          contactType: 'SUPPLIER',
+          amountPaise: amount,
+          paymentMode: mode,
+        });
         return `${rupees(amount)} paid to ${who.name} is recorded.`;
       },
     };
@@ -563,15 +641,21 @@ async function buildChange(
   if (is(/^(?:add|new|create) (?:a )?(?:new )?(?:product|item)\b ?(.*)$/i)) {
     const values: Record<string, string> = {};
     const name = g(1)
-      .replace(/\b(price|cost|wholesale|stock|reorder|hsn|gst) (\d+(?:\.\d+)?)(?=\s|$)/gi, (_all, key: string, value: string) => {
-        values[key.toLowerCase()] = value;
-        return '\n';
-      })
+      .replace(
+        /\b(price|cost|wholesale|stock|reorder|hsn|gst) (\d+(?:\.\d+)?)(?=\s|$)/gi,
+        (_all, key: string, value: string) => {
+          values[key.toLowerCase()] = value;
+          return '\n';
+        },
+      )
       .trim();
     if (!name || name.includes('\n') || !values.price) {
-      return stop('Please write the name first, then the price. For example: add product Bell price 80 cost 50 stock 20');
+      return stop(
+        'Please write the name first, then the price. For example: add product Bell price 80 cost 50 stock 20',
+      );
     }
-    if (products.some((p) => p.name.toLowerCase() === name.toLowerCase())) return stop(`${name} is already in your products.`);
+    if (products.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+      return stop(`${name} is already in your products.`);
     const gst = Number(values.gst ?? businessProfile.defaultGstRate ?? 18);
     if (![0, 5, 12, 18, 28].includes(gst)) return stop('GST must be 0, 5, 12, 18 or 28.');
     const price = positive(values.price);
@@ -628,8 +712,11 @@ async function buildChange(
     };
   }
 
-  const FIELD = '((?:selling |retail |cost |wholesale )?price|cost|stock|reorder level|hsn(?: code)?|credit limit|phone(?: number)?)';
-  const fieldFirst = is(new RegExp(`^(?:set|change|update) (?:the )?${FIELD} (?:of|for) (.+?) (?:to|as|=) (\\+?[\\d.]+)$`, 'i'));
+  const FIELD =
+    '((?:selling |retail |cost |wholesale )?price|cost|stock|reorder level|hsn(?: code)?|credit limit|phone(?: number)?)';
+  const fieldFirst = is(
+    new RegExp(`^(?:set|change|update) (?:the )?${FIELD} (?:of|for) (.+?) (?:to|as|=) (\\+?[\\d.]+)$`, 'i'),
+  );
   if (fieldFirst || is(new RegExp(`^(?:set|change|update) (.+?)(?:'s)? ${FIELD} (?:to|as|=) (\\+?[\\d.]+)$`, 'i'))) {
     const field = g(fieldFirst ? 1 : 2).toLowerCase();
     const query = g(fieldFirst ? 2 : 1);
@@ -640,7 +727,11 @@ async function buildChange(
       if (!isLimit && !/^\+?\d{10,14}$/.test(value)) return stop('Please use a phone number of at least 10 digits.');
       const who = isLimit
         ? customer(query)
-        : choose<Customer | Supplier>([...matching(customers, query), ...matching(suppliers, query)], query, 'customer or supplier');
+        : choose<Customer | Supplier>(
+            [...matching(customers, query), ...matching(suppliers, query)],
+            query,
+            'customer or supplier',
+          );
       const isCustomer = customers.some((c) => c.id === who.id);
       const limit = isLimit ? positive(value) : 0;
       return {
@@ -664,7 +755,10 @@ async function buildChange(
     let change: Partial<Product>;
     if (field === 'stock') {
       change = { stockQuantity: wholeNumber(value) };
-      lines.push(`Now: ${item.stockQuantity} ${item.unit || 'pcs'}`, `New: ${change.stockQuantity} ${item.unit || 'pcs'}`);
+      lines.push(
+        `Now: ${item.stockQuantity} ${item.unit || 'pcs'}`,
+        `New: ${change.stockQuantity} ${item.unit || 'pcs'}`,
+      );
     } else if (field === 'reorder level') {
       change = { reorderLevel: wholeNumber(value) };
       lines.push(`Now: ${item.reorderLevel}`, `New: ${change.reorderLevel}`);
@@ -674,11 +768,16 @@ async function buildChange(
       lines.push(`Now: ${item.hsnCode || 'not set'}`, `New: ${value}`);
     } else {
       const amount = positive(value);
-      const key = field.startsWith('cost') ? 'costPrice' : field.startsWith('wholesale') ? 'wholesalePrice' : 'sellingPrice';
+      const key = field.startsWith('cost')
+        ? 'costPrice'
+        : field.startsWith('wholesale')
+          ? 'wholesalePrice'
+          : 'sellingPrice';
       change = { [key]: amount };
       lines.push(`Now: ${item[key] === undefined ? 'not set' : money(item[key] || 0)}`, `New: ${money(amount)}`);
       const next = { ...item, ...change };
-      if (next.costPrice > (key === 'wholesalePrice' ? amount : next.sellingPrice)) lines.push('This is below cost, so you would sell at a loss.');
+      if (next.costPrice > (key === 'wholesalePrice' ? amount : next.sellingPrice))
+        lines.push('This is below cost, so you would sell at a loss.');
     }
     const label = field === 'price' ? 'selling price' : field.replace('hsn', 'HSN');
     return {
@@ -693,12 +792,17 @@ async function buildChange(
   }
 
   // Last, because "add 10 ..." is the loosest pattern
-  if (is(/^(add|remove|reduce) (\d+(?:\.\d+)?) (?:(?:pcs|pieces|units?) )?(?:stock )?(?:of |to |from |in )?(.+?)(?: (?:to|in|from) stock)?$/i)) {
+  if (
+    is(
+      /^(add|remove|reduce) (\d+(?:\.\d+)?) (?:(?:pcs|pieces|units?) )?(?:stock )?(?:of |to |from |in )?(.+?)(?: (?:to|in|from) stock)?$/i,
+    )
+  ) {
     const adding = g(1).toLowerCase() === 'add';
     const quantity = wholeNumber(g(2));
     const item = product(g(3));
     if (!quantity) return stop('The quantity must be at least 1.');
-    if (!adding && quantity > item.stockQuantity) return stop(`${item.name} has only ${item.stockQuantity} ${item.unit || 'pcs'} in stock.`);
+    if (!adding && quantity > item.stockQuantity)
+      return stop(`${item.name} has only ${item.stockQuantity} ${item.unit || 'pcs'} in stock.`);
     const delta = adding ? quantity : -quantity;
     return {
       title: `${adding ? 'Add' : 'Remove'} ${quantity} ${item.name}?`,

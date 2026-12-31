@@ -1,8 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, StyleSheet, TouchableOpacity, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+  type GestureResponderEvent,
+} from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { cropProfilePhoto, keepCovered, openPhoto, rotatePhoto, shownSize, type Photo, type Placement } from '../lib/photoCrop';
+import {
+  cropProfilePhoto,
+  keepCovered,
+  openPhoto,
+  rotatePhoto,
+  shownSize,
+  type Photo,
+  type Placement,
+} from '../lib/photoCrop';
 import { computed, HIT_SLOP } from '../styles/global';
 import { useStyles } from '../styles/useStyles';
 import { Button } from './ui/Button';
@@ -58,7 +75,12 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
     const touches = nativeEvent.touches?.length ? nativeEvent.touches : [nativeEvent];
     const [a, b] = touches;
     return b
-      ? { fingers: 2, x: (a.pageX + b.pageX) / 2, y: (a.pageY + b.pageY) / 2, spread: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) }
+      ? {
+          fingers: 2,
+          x: (a.pageX + b.pageX) / 2,
+          y: (a.pageY + b.pageY) / 2,
+          spread: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
+        }
       : { fingers: 1, x: a.pageX, y: a.pageY, spread: 0 };
   };
   const onTouch = (event: GestureResponderEvent) => {
@@ -112,7 +134,13 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
   return (
     <View style={[s.fill, s.fillCanvas, computed.padTop(insets.top), computed.padBottom(Math.max(insets.bottom, 16))]}>
       <View style={s.pageBar}>
-        <TouchableOpacity style={s.pageBack} onPress={onCancel} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel="Cancel">
+        <TouchableOpacity
+          style={s.pageBack}
+          onPress={onCancel}
+          hitSlop={HIT_SLOP}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel"
+        >
           <IconifyIcon name="lucide:x" size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={s.pageTitle}>Adjust Photo</Text>
@@ -134,7 +162,7 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
                 (frame - shown.width) / 2 + placement.x,
                 (frame - shown.height) / 2 + placement.y,
                 shown.width,
-                shown.height
+                shown.height,
               )}
             />
           ) : (
@@ -147,11 +175,27 @@ const Editor: React.FC<Props> = ({ uri, onCancel, onDone }) => {
             </Svg>
           </View>
         </View>
-        <Text style={[s.pageNote, s.textCentre, !!problem && s.textDanger]}>{problem || 'Drag to move. Pinch, or use the buttons, to zoom.'}</Text>
+        <Text style={[s.pageNote, s.textCentre, !!problem && s.textDanger]}>
+          {problem || 'Drag to move. Pinch, or use the buttons, to zoom.'}
+        </Text>
         <View style={s.cropTools}>
-          <Button title="−" variant="outline" size="sm" disabled={locked} onPress={() => zoomTo(placement.zoom - 0.25)} accessibilityLabel="Zoom out" />
+          <Button
+            title="−"
+            variant="outline"
+            size="sm"
+            disabled={locked}
+            onPress={() => zoomTo(placement.zoom - 0.25)}
+            accessibilityLabel="Zoom out"
+          />
           <Text style={s.cropZoom}>{placement.zoom.toFixed(1)}×</Text>
-          <Button title="+" variant="outline" size="sm" disabled={locked} onPress={() => zoomTo(placement.zoom + 0.25)} accessibilityLabel="Zoom in" />
+          <Button
+            title="+"
+            variant="outline"
+            size="sm"
+            disabled={locked}
+            onPress={() => zoomTo(placement.zoom + 0.25)}
+            accessibilityLabel="Zoom in"
+          />
           <Button title="Rotate" variant="outline" size="sm" disabled={locked} onPress={rotate} />
           <Button title="Reset" variant="outline" size="sm" disabled={locked} onPress={() => setPlacement(CENTRED)} />
         </View>

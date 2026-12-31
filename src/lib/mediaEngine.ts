@@ -22,10 +22,7 @@ export function getAbsoluteMediaPath(relativePath: string): string {
  * and stores them in the sandboxed app documents directory.
  * Returns relative path only (e.g. "media/receipts/{uuid}.webp") for database storage.
  */
-export async function compressAndStoreMedia(
-  sourceUri: string,
-  type: MediaType
-): Promise<string> {
+export async function compressAndStoreMedia(sourceUri: string, type: MediaType): Promise<string> {
   const subfolder = type === 'PRODUCT' ? 'products' : 'receipts';
   const baseDir = FileSystem.documentDirectory;
   if (!baseDir) {
@@ -51,14 +48,10 @@ export async function compressAndStoreMedia(
     quality = 0.65;
   }
 
-  const result = await ImageManipulator.manipulateAsync(
-    sourceUri,
-    actions,
-    {
-      compress: quality,
-      format: ImageManipulator.SaveFormat.WEBP,
-    }
-  );
+  const result = await ImageManipulator.manipulateAsync(sourceUri, actions, {
+    compress: quality,
+    format: ImageManipulator.SaveFormat.WEBP,
+  });
 
   // Move or copy manipulated WebP to sandboxed destination
   await FileSystem.copyAsync({
@@ -77,9 +70,7 @@ export async function compressAndStoreMedia(
 /**
  * Scans sandboxed media directories and purges physical files lacking active SQLite references
  */
-export async function purgeOrphanMediaFiles(
-  db: SQLite.SQLiteDatabase
-): Promise<{ purgedCount: number }> {
+export async function purgeOrphanMediaFiles(db: SQLite.SQLiteDatabase): Promise<{ purgedCount: number }> {
   let purgedCount = 0;
   const baseDir = FileSystem.documentDirectory;
   if (!baseDir) return { purgedCount: 0 };
@@ -87,13 +78,13 @@ export async function purgeOrphanMediaFiles(
   try {
     // 1. Gather all active non-deleted database image paths
     const itemRows = await db.getAllAsync<{ path: string | null }>(
-      'SELECT image_path AS path FROM items WHERE image_path IS NOT NULL AND is_deleted = 0'
+      'SELECT image_path AS path FROM items WHERE image_path IS NOT NULL AND is_deleted = 0',
     );
     const ledgerRows = await db.getAllAsync<{ path: string | null }>(
-      'SELECT receipt_image_path AS path FROM ledger_entries WHERE receipt_image_path IS NOT NULL AND is_deleted = 0'
+      'SELECT receipt_image_path AS path FROM ledger_entries WHERE receipt_image_path IS NOT NULL AND is_deleted = 0',
     );
     const txRows = await db.getAllAsync<{ path: string | null }>(
-      'SELECT receipt_image_path AS path FROM transactions WHERE receipt_image_path IS NOT NULL AND is_deleted = 0'
+      'SELECT receipt_image_path AS path FROM transactions WHERE receipt_image_path IS NOT NULL AND is_deleted = 0',
     );
 
     const activePaths = new Set<string>();

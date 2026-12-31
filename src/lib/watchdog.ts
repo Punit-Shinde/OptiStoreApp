@@ -9,12 +9,10 @@ export interface BackupHealthResult {
 /**
  * Checks if a WAL-safe cloud backup has succeeded within the last 48 hours.
  */
-export async function checkBackupHealth(
-  db: SQLite.SQLiteDatabase
-): Promise<BackupHealthResult> {
+export async function checkBackupHealth(db: SQLite.SQLiteDatabase): Promise<BackupHealthResult> {
   try {
     const row = await db.getFirstAsync<{ value: string }>(
-      "SELECT value FROM app_config WHERE key = 'last_backup_timestamp'"
+      "SELECT value FROM app_config WHERE key = 'last_backup_timestamp'",
     );
 
     if (!row || !row.value) {

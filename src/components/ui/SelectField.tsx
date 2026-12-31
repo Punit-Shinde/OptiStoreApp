@@ -125,7 +125,9 @@ export const SelectField: React.FC<SelectFieldProps> = ({
             </TouchableOpacity>
           );
         })}
-        {!matches.length && !canAdd ? <Text style={s.emptyLine}>{options.length ? 'No match.' : emptyText}</Text> : null}
+        {!matches.length && !canAdd ? (
+          <Text style={s.emptyLine}>{options.length ? 'No match.' : emptyText}</Text>
+        ) : null}
       </Modal>
     </>
   );

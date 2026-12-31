@@ -51,8 +51,7 @@ export const KhataScreen: React.FC = () => {
         onMoveShouldSetPanResponderCapture: () => false,
         onMoveShouldSetPanResponder: (_, gestureState) => {
           const isDominantHorizontal =
-            Math.abs(gestureState.dx) > 28 &&
-            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
+            Math.abs(gestureState.dx) > 28 && Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
           return isDominantHorizontal;
         },
         onPanResponderRelease: (_, gestureState) => {
@@ -71,14 +70,11 @@ export const KhataScreen: React.FC = () => {
           }
         },
       }),
-    [activeSegment]
+    [activeSegment],
   );
 
   return (
-    <View
-      style={[styles.container, s.fillCanvas]}
-      {...panResponder.panHandlers}
-    >
+    <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
       <Tabs
         bar
         options={[

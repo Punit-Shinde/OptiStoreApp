@@ -77,7 +77,7 @@ export const CashRegisterScreen: React.FC = () => {
     try {
       const db = await getDatabase();
       const shift = await db.getFirstAsync<CashShiftRow>(
-        "SELECT * FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+        "SELECT * FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
       );
 
       if (!shift) {
@@ -95,7 +95,7 @@ export const CashRegisterScreen: React.FC = () => {
          FROM transactions 
          WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid', 'PENDING_UPI')
            AND is_deleted = 0 AND created_at >= ?`,
-        [shift.opened_at]
+        [shift.opened_at],
       );
       const salesTotal = salesRow?.total_cash_sales || 0;
       setCashSalesPaise(salesTotal);
@@ -114,7 +114,7 @@ export const CashRegisterScreen: React.FC = () => {
          WHERE created_at >= ? AND is_deleted = 0 
            AND (account_category = 'CASH_FLOAT' OR payment_mode = 'CASH')
          ORDER BY created_at DESC`,
-        [shift.opened_at]
+        [shift.opened_at],
       );
 
       const mapped: CashMovement[] = ledgerRows.map((r) => ({
@@ -123,21 +123,21 @@ export const CashRegisterScreen: React.FC = () => {
           r.account_category === 'RECEIVABLE'
             ? 'in'
             : r.account_category === 'PAYABLE' || r.account_category === 'EXPENSE' || r.account_category === 'SALARY'
-            ? 'out'
-            : r.entry_type === 'CREDIT'
-            ? 'in'
-            : 'out',
+              ? 'out'
+              : r.entry_type === 'CREDIT'
+                ? 'in'
+                : 'out',
         amountPaise: r.amount,
         category:
           r.account_category === 'EXPENSE'
             ? 'Petty Expense'
             : r.account_category === 'SALARY'
-            ? 'Salary Advance'
-            : r.account_category === 'RECEIVABLE'
-            ? 'Khata Repayment'
-            : r.account_category === 'PAYABLE'
-            ? 'Vendor Settlement'
-            : 'Owner Drawing / Float',
+              ? 'Salary Advance'
+              : r.account_category === 'RECEIVABLE'
+                ? 'Khata Repayment'
+                : r.account_category === 'PAYABLE'
+                  ? 'Vendor Settlement'
+                  : 'Owner Drawing / Float',
         notes: r.notes || '',
         timestamp: r.created_at,
       }));
@@ -168,13 +168,7 @@ export const CashRegisterScreen: React.FC = () => {
   const coinsRupees = parseFloat(denomCounts.coins) || 0;
 
   const totalCountedRupees =
-    count500 * 500 +
-    count200 * 200 +
-    count100 * 100 +
-    count50 * 50 +
-    count20 * 20 +
-    count10 * 10 +
-    coinsRupees;
+    count500 * 500 + count200 * 200 + count100 * 100 + count50 * 50 + count20 * 20 + count10 * 10 + coinsRupees;
 
   const totalCountedPaise = Math.round(totalCountedRupees * 100);
   const liveVariancePaise = totalCountedPaise - expectedCashPaise;
@@ -196,7 +190,7 @@ export const CashRegisterScreen: React.FC = () => {
       await db.runAsync(
         `INSERT INTO cash_shifts (id, opened_at, opening_float, expected_cash, status) 
          VALUES (?, ?, ?, ?, 'OPEN')`,
-        [newShiftId, now, floatPaise, floatPaise]
+        [newShiftId, now, floatPaise, floatPaise],
       );
 
       setOpenShiftModalVisible(false);
@@ -224,7 +218,7 @@ export const CashRegisterScreen: React.FC = () => {
           id, contact_id, transaction_id, account_category, entry_type,
           amount, notes, is_deleted, created_at, payment_mode
         ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 'CASH')`,
-        [ledgerId, null, null, 'CASH_FLOAT', 'CREDIT', amtPaise, cashInNotes || 'Petty cash float added', now]
+        [ledgerId, null, null, 'CASH_FLOAT', 'CREDIT', amtPaise, cashInNotes || 'Petty cash float added', now],
       );
 
       setCashInModalVisible(false);
@@ -261,9 +255,10 @@ export const CashRegisterScreen: React.FC = () => {
           cashOutCategory,
           'DEBIT',
           amtPaise,
-          cashOutNotes || (cashOutCategory === 'EXPENSE' ? 'Store cash expense payout' : 'Owner cash withdrawal [Till Draw]'),
+          cashOutNotes ||
+            (cashOutCategory === 'EXPENSE' ? 'Store cash expense payout' : 'Owner cash withdrawal [Till Draw]'),
           now,
-        ]
+        ],
       );
 
       setCashOutModalVisible(false);
@@ -291,7 +286,7 @@ export const CashRegisterScreen: React.FC = () => {
             style: 'destructive',
             onPress: () => finalizeReconcile(totalCountedPaise, liveVariancePaise),
           },
-        ]
+        ],
       );
       return;
     }
@@ -315,7 +310,7 @@ export const CashRegisterScreen: React.FC = () => {
               id, contact_id, transaction_id, account_category, entry_type, 
               amount, notes, is_deleted, created_at
             ) VALUES (?, null, null, 'EXPENSE', 'DEBIT', ?, 'Cash Drawer Shortage Variance (Shift Audit)', 0, ?)`,
-            [shortageId, Math.abs(variancePaise), now]
+            [shortageId, Math.abs(variancePaise), now],
           );
         } else if (variancePaise > 0) {
           // Surplus: Record drawer cash surplus
@@ -325,7 +320,7 @@ export const CashRegisterScreen: React.FC = () => {
               id, contact_id, transaction_id, account_category, entry_type, 
               amount, notes, is_deleted, created_at
             ) VALUES (?, null, null, 'CASH_FLOAT', 'CREDIT', ?, 'Cash Drawer Surplus Variance (Shift Audit)', 0, ?)`,
-            [surplusId, variancePaise, now]
+            [surplusId, variancePaise, now],
           );
         }
 
@@ -334,7 +329,7 @@ export const CashRegisterScreen: React.FC = () => {
           `UPDATE cash_shifts 
            SET closed_at = ?, actual_cash = ?, variance = ?, expected_cash = ?, status = 'RECONCILED' 
            WHERE id = ?`,
-          [now, actualPaise, variancePaise, expectedCashPaise, activeShift.id]
+          [now, actualPaise, variancePaise, expectedCashPaise, activeShift.id],
         );
       });
 
@@ -354,27 +349,23 @@ export const CashRegisterScreen: React.FC = () => {
               diffRupees > 0 ? '+' : ''
             }₹${diffRupees.toFixed(2)} (${diffRupees < 0 ? 'Shortage posted to Expenses' : 'Surplus logged to Drawer Float'})`;
 
-      Alert.alert(
-        'Shift Reconciled ✅',
-        `${reconciliationMsg}\n\nDrawer reconciled. Run automated cloud backup now?`,
-        [
-          { text: 'Skip', style: 'cancel' },
-          {
-            text: 'Yes, Backup',
-            onPress: async () => {
-              try {
-                const backupResult = await executeSafeCloudBackup(db);
-                Alert.alert(
-                  'Cloud Backup Complete ✅',
-                  `Uploaded ${backupResult.fileName} (${Math.round(backupResult.sizeBytes / 1024)} KB) to Google Drive.`
-                );
-              } catch (backupErr: any) {
-                Alert.alert('Backup Error', backupErr?.message || 'Could not complete Google Drive backup.');
-              }
-            },
+      Alert.alert('Shift Reconciled ✅', `${reconciliationMsg}\n\nDrawer reconciled. Run automated cloud backup now?`, [
+        { text: 'Skip', style: 'cancel' },
+        {
+          text: 'Yes, Backup',
+          onPress: async () => {
+            try {
+              const backupResult = await executeSafeCloudBackup(db);
+              Alert.alert(
+                'Cloud Backup Complete ✅',
+                `Uploaded ${backupResult.fileName} (${Math.round(backupResult.sizeBytes / 1024)} KB) to Google Drive.`,
+              );
+            } catch (backupErr: any) {
+              Alert.alert('Backup Error', backupErr?.message || 'Could not complete Google Drive backup.');
+            }
           },
-        ]
-      );
+        },
+      ]);
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to reconcile shift.');
     }
@@ -462,19 +453,14 @@ export const CashRegisterScreen: React.FC = () => {
             <View style={[styles.cashDivider, s.fillBorder]} />
             <View style={s.metricRowClean}>
               <Text style={s.metricRowLabelStrong}>{t.register.expectedCash}</Text>
-              <Text style={[styles.cashVal, s.text, s.weight800, s.size20]}>
-                {formatRupees(expectedCashPaise)}
-              </Text>
+              <Text style={[styles.cashVal, s.text, s.weight800, s.size20]}>{formatRupees(expectedCashPaise)}</Text>
             </View>
           </Card>
 
           {/* QUICK ACTION BUTTONS - Monochromatic Elevated Cards */}
           <View style={styles.actionRow}>
             <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                s.fillCard,
-              ]}
+              style={[styles.actionBtn, s.fillCard]}
               activeOpacity={0.7}
               onPress={() => setCashInModalVisible(true)}
             >
@@ -487,10 +473,7 @@ export const CashRegisterScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                s.fillCard,
-              ]}
+              style={[styles.actionBtn, s.fillCard]}
               activeOpacity={0.7}
               onPress={() => setCashOutModalVisible(true)}
             >
@@ -521,19 +504,12 @@ export const CashRegisterScreen: React.FC = () => {
             </View>
 
             {movements.length === 0 ? (
-              <Text style={[styles.emptyText, s.textMuted]}>
-                No cash movements logged yet for this shift.
-              </Text>
+              <Text style={[styles.emptyText, s.textMuted]}>No cash movements logged yet for this shift.</Text>
             ) : (
               <>
                 {(showAllMovements ? movements : movements.slice(0, 5)).map((txn) => (
                   <View key={txn.id} style={[styles.txnRow, s.lineBottom]}>
-                    <View
-                      style={[
-                        styles.typeIconWrap,
-                        s.fillElevated,
-                      ]}
-                    >
+                    <View style={[styles.typeIconWrap, s.fillElevated]}>
                       <IconifyIcon
                         name={txn.type === 'in' ? 'lucide:arrow-down-left' : 'lucide:arrow-up-right'}
                         size={16}
@@ -549,12 +525,7 @@ export const CashRegisterScreen: React.FC = () => {
                     </View>
 
                     <View style={s.alignEnd}>
-                      <Text
-                        style={[
-                          styles.txnAmount,
-                          s.text,
-                        ]}
-                      >
+                      <Text style={[styles.txnAmount, s.text]}>
                         {txn.type === 'in' ? '+' : '-'}
                         {formatRupees(txn.amountPaise)}
                       </Text>
@@ -573,7 +544,11 @@ export const CashRegisterScreen: React.FC = () => {
                     <Text style={s.detailsToggleText}>
                       {showAllMovements ? 'Show latest 5' : `Show all ${movements.length} movements`}
                     </Text>
-                    <IconifyIcon name={showAllMovements ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={14} color={colors.primary} />
+                    <IconifyIcon
+                      name={showAllMovements ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+                      size={14}
+                      color={colors.primary}
+                    />
                   </TouchableOpacity>
                 )}
               </>
@@ -595,20 +570,11 @@ export const CashRegisterScreen: React.FC = () => {
           keyboardType="numeric"
           placeholder="2000"
         />
-        <Button
-          title="Confirm & Open Drawer"
-          variant="primary"
-          style={s.mt12}
-          onPress={handleOpenShift}
-        />
+        <Button title="Confirm & Open Drawer" variant="primary" style={s.mt12} onPress={handleOpenShift} />
       </Modal>
 
       {/* Cash In Modal */}
-      <Modal
-        visible={cashInModalVisible}
-        title="Add Cash to Drawer"
-        onClose={() => setCashInModalVisible(false)}
-      >
+      <Modal visible={cashInModalVisible} title="Add Cash to Drawer" onClose={() => setCashInModalVisible(false)}>
         <Input
           label="Amount to Add (₹) *"
           value={cashInAmount}
@@ -622,20 +588,11 @@ export const CashRegisterScreen: React.FC = () => {
           onChangeText={setCashInNotes}
           placeholder="e.g. Added change float from bank"
         />
-        <Button
-          title="Add Cash In"
-          variant="primary"
-          style={s.mt12}
-          onPress={handleAddCashIn}
-        />
+        <Button title="Add Cash In" variant="primary" style={s.mt12} onPress={handleAddCashIn} />
       </Modal>
 
       {/* Cash Out Modal */}
-      <Modal
-        visible={cashOutModalVisible}
-        title="Record Cash Outflow"
-        onClose={() => setCashOutModalVisible(false)}
-      >
+      <Modal visible={cashOutModalVisible} title="Record Cash Outflow" onClose={() => setCashOutModalVisible(false)}>
         <Input
           label="Amount (₹) *"
           value={cashOutAmount}
@@ -647,31 +604,19 @@ export const CashRegisterScreen: React.FC = () => {
         <Text style={[styles.formLabel, s.text]}>Classification</Text>
         <View style={styles.categoryPills}>
           <TouchableOpacity
-            style={[
-              styles.catChip,
-              cashOutCategory === 'EXPENSE' && s.fillSelected,
-              s.line,
-            ]}
+            style={[styles.catChip, cashOutCategory === 'EXPENSE' && s.fillSelected, s.line]}
             onPress={() => setCashOutCategory('EXPENSE')}
           >
-            <Text
-              style={[s.size12, s.weight700, cashOutCategory === 'EXPENSE' ? s.textSelected : s.text]}
-            >
+            <Text style={[s.size12, s.weight700, cashOutCategory === 'EXPENSE' ? s.textSelected : s.text]}>
               Store Expense (Tea/Fuel/Supplies) → P&L Expense
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.catChip,
-              cashOutCategory === 'CASH_FLOAT' && s.fillSelected,
-              s.line,
-            ]}
+            style={[styles.catChip, cashOutCategory === 'CASH_FLOAT' && s.fillSelected, s.line]}
             onPress={() => setCashOutCategory('CASH_FLOAT')}
           >
-            <Text
-              style={[s.size12, s.weight700, cashOutCategory === 'CASH_FLOAT' ? s.textSelected : s.text]}
-            >
+            <Text style={[s.size12, s.weight700, cashOutCategory === 'CASH_FLOAT' ? s.textSelected : s.text]}>
               Owner Drawing / Bank Deposit → Balance Sheet Equity
             </Text>
           </TouchableOpacity>
@@ -683,12 +628,7 @@ export const CashRegisterScreen: React.FC = () => {
           onChangeText={setCashOutNotes}
           placeholder="e.g. Afternoon tea snacks or personal drawing"
         />
-        <Button
-          title="Record Outflow"
-          variant="primary"
-          style={s.mt12}
-          onPress={handleAddCashOut}
-        />
+        <Button title="Record Outflow" variant="primary" style={s.mt12} onPress={handleAddCashOut} />
       </Modal>
 
       {/* Interactive Indian Currency Denomination Sheet Modal */}
@@ -699,12 +639,7 @@ export const CashRegisterScreen: React.FC = () => {
       >
         <View>
           {/* Expected vs Counted Summary Banner */}
-          <View
-            style={[
-              styles.reconcileSummaryBox,
-              s.fillElevated, s.line,
-            ]}
-          >
+          <View style={[styles.reconcileSummaryBox, s.fillElevated, s.line]}>
             <View style={styles.summaryCol}>
               <Text style={[styles.summaryLabel, s.textMuted]}>{t.register.expectedCash.toUpperCase()}</Text>
               <Text style={[styles.summaryVal, s.text]}>{formatRupees(expectedCashPaise)}</Text>
@@ -721,11 +656,7 @@ export const CashRegisterScreen: React.FC = () => {
           <View
             style={[
               styles.varianceBadge,
-              liveVariancePaise === 0
-                ? s.noticeSuccess
-                : liveVariancePaise < 0
-                ? s.noticeDanger
-                : s.noticeWarning,
+              liveVariancePaise === 0 ? s.noticeSuccess : liveVariancePaise < 0 ? s.noticeDanger : s.noticeWarning,
             ]}
           >
             <IconifyIcon
@@ -733,17 +664,11 @@ export const CashRegisterScreen: React.FC = () => {
                 liveVariancePaise === 0
                   ? 'lucide:check-circle'
                   : liveVariancePaise < 0
-                  ? 'lucide:alert-triangle'
-                  : 'lucide:sparkles'
+                    ? 'lucide:alert-triangle'
+                    : 'lucide:sparkles'
               }
               size={18}
-              color={
-                liveVariancePaise === 0
-                  ? colors.success
-                  : liveVariancePaise < 0
-                  ? colors.danger
-                  : colors.warning
-              }
+              color={liveVariancePaise === 0 ? colors.success : liveVariancePaise < 0 ? colors.danger : colors.warning}
             />
             <Text
               style={[
@@ -754,8 +679,8 @@ export const CashRegisterScreen: React.FC = () => {
               {liveVariancePaise === 0
                 ? 'Drawer matches expected cash (Balanced)'
                 : liveVariancePaise < 0
-                ? t.register.differenceShort(`₹${(Math.abs(liveVariancePaise) / 100).toFixed(2)}`)
-                : t.register.differenceSurplus(`₹${(liveVariancePaise / 100).toFixed(2)}`)}
+                  ? t.register.differenceShort(`₹${(Math.abs(liveVariancePaise) / 100).toFixed(2)}`)
+                  : t.register.differenceSurplus(`₹${(liveVariancePaise / 100).toFixed(2)}`)}
             </Text>
           </View>
 
@@ -776,20 +701,12 @@ export const CashRegisterScreen: React.FC = () => {
             const subtotal = count * denom;
             return (
               <View key={denom} style={[styles.denomRow, s.lineBottom]}>
-                <View
-                  style={[
-                    styles.denomPill,
-                    s.fillElevated, s.line,
-                  ]}
-                >
+                <View style={[styles.denomPill, s.fillElevated, s.line]}>
                   <Text style={[styles.denomLabel, s.text]}>₹{denom}</Text>
                 </View>
                 <Text style={[styles.multiplySymbol, s.textMuted]}>×</Text>
                 <TextInput
-                  style={[
-                    styles.denomInput,
-                    s.fillElevated, s.line, s.text,
-                  ]}
+                  style={[styles.denomInput, s.fillElevated, s.line, s.text]}
                   keyboardType="number-pad"
                   placeholder="0"
                   placeholderTextColor={colors.textTertiary}
@@ -800,29 +717,19 @@ export const CashRegisterScreen: React.FC = () => {
                   }}
                 />
                 <Text style={[styles.equalsSymbol, s.textMuted]}>=</Text>
-                <Text style={[styles.denomSubtotal, s.text]}>
-                  ₹{subtotal.toLocaleString('en-IN')}
-                </Text>
+                <Text style={[styles.denomSubtotal, s.text]}>₹{subtotal.toLocaleString('en-IN')}</Text>
               </View>
             );
           })}
 
           {/* Loose Coins Row */}
           <View style={[styles.denomRow, s.lineBottom]}>
-            <View
-              style={[
-                styles.denomPill,
-                s.fillElevated, s.line,
-              ]}
-            >
+            <View style={[styles.denomPill, s.fillElevated, s.line]}>
               <Text style={[styles.denomLabel, s.text]}>Coins (₹)</Text>
             </View>
             <Text style={[styles.multiplySymbol, s.textMuted]}>loose</Text>
             <TextInput
-              style={[
-                styles.denomInput,
-                s.fillElevated, s.line, s.text,
-              ]}
+              style={[styles.denomInput, s.fillElevated, s.line, s.text]}
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={colors.textTertiary}
@@ -833,9 +740,7 @@ export const CashRegisterScreen: React.FC = () => {
               }}
             />
             <Text style={[styles.equalsSymbol, s.textMuted]}>=</Text>
-            <Text style={[styles.denomSubtotal, s.text]}>
-              ₹{coinsRupees.toFixed(2)}
-            </Text>
+            <Text style={[styles.denomSubtotal, s.text]}>₹{coinsRupees.toFixed(2)}</Text>
           </View>
 
           <Button

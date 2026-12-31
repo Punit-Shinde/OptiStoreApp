@@ -12,7 +12,10 @@ try {
 export const speakableText = (text: string) =>
   text
     .replace(/^\s*•\s*/gm, '')
-    .replace(/₹([\d,]+(?:\.\d+)?)/g, (_all, amount: string) => `${amount.replace(/,/g, '').replace(/\.00$/, '')} rupees`)
+    .replace(
+      /₹([\d,]+(?:\.\d+)?)/g,
+      (_all, amount: string) => `${amount.replace(/,/g, '').replace(/\.00$/, '')} rupees`,
+    )
     .replace(/\n+/g, '.\n')
     .replace(/([.:?!])\.\n/g, '$1\n')
     .trim();

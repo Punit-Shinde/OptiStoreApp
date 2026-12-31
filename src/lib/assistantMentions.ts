@@ -53,14 +53,34 @@ export function findMentions(search: string, from: MentionSources, flags: AppFea
   };
   const named = (name: string, detail?: string): Mention => ({ label: name, insert: name, detail });
   return [
-    group('Store data', STORE_DATA.filter((d) => !d.module || flags[d.module]), STORE_DATA.length),
+    group(
+      'Store data',
+      STORE_DATA.filter((d) => !d.module || flags[d.module]),
+      STORE_DATA.length,
+    ),
     ...(flags.enableKhataCRM
       ? [
-          group('Customers', from.customers.map((c) => named(c.name, c.phone))),
-          group('Suppliers', from.suppliers.map((s) => named(s.name, s.company !== s.name ? s.company : s.phone))),
+          group(
+            'Customers',
+            from.customers.map((c) => named(c.name, c.phone)),
+          ),
+          group(
+            'Suppliers',
+            from.suppliers.map((s) => named(s.name, s.company !== s.name ? s.company : s.phone)),
+          ),
         ]
       : []),
-    ...(flags.enableStaffPayroll ? [group('Labour and staff', from.staff.map((s) => named(s.name, s.role)))] : []),
-    group('Products', from.products.map((p) => named(p.name, `${p.stockQuantity} ${p.unit || 'pcs'} in stock`))),
+    ...(flags.enableStaffPayroll
+      ? [
+          group(
+            'Labour and staff',
+            from.staff.map((s) => named(s.name, s.role)),
+          ),
+        ]
+      : []),
+    group(
+      'Products',
+      from.products.map((p) => named(p.name, `${p.stockQuantity} ${p.unit || 'pcs'} in stock`)),
+    ),
   ].filter((g) => g.options.length);
 }

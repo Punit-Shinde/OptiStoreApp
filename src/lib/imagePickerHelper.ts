@@ -55,10 +55,7 @@ export async function capturePhotoFromCamera(crop = true): Promise<string | null
 /**
  * Presents options to capture photo, select from library, or remove image
  */
-export function promptProductImageOptions(
-  onSelect: (uri: string | null) => void,
-  hasExistingImage: boolean = false
-) {
+export function promptProductImageOptions(onSelect: (uri: string | null) => void, hasExistingImage: boolean = false) {
   const buttons: {
     text: string;
     style?: 'default' | 'cancel' | 'destructive';

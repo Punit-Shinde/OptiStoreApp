@@ -21,14 +21,16 @@ const EXPENSES = [
 ];
 
 /** The same day always gets the same bills, so two test runs can be compared. */
-const pick = <T,>(list: T[], n: number): T => list[n % list.length];
+const pick = <T>(list: T[], n: number): T => list[n % list.length];
 
 /** Adds past bills, expenses, staff and attendance, so reports have something to show. */
 export async function addPracticeHistory(db: SQLite.SQLiteDatabase): Promise<void> {
   const items = await db.getAllAsync<ItemRow>(
-    "SELECT * FROM items WHERE is_deleted = 0 AND selling_price > 0 AND item_type != 'raw_material' ORDER BY id"
+    "SELECT * FROM items WHERE is_deleted = 0 AND selling_price > 0 AND item_type != 'raw_material' ORDER BY id",
   );
-  const customers = await db.getAllAsync<ContactRow>("SELECT * FROM contacts WHERE type = 'CUSTOMER' AND is_deleted = 0 ORDER BY id");
+  const customers = await db.getAllAsync<ContactRow>(
+    "SELECT * FROM contacts WHERE type = 'CUSTOMER' AND is_deleted = 0 ORDER BY id",
+  );
   if (items.length === 0) return;
 
   const now = new Date();
@@ -48,12 +50,15 @@ export async function addPracticeHistory(db: SQLite.SQLiteDatabase): Promise<voi
       const id = demoId();
       await db.runAsync(
         'INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
-        [id, person.name, '+91 00000 00000', person.role, person.type, person.pay, at(PRACTICE_DAYS, 0).getTime()]
+        [id, person.name, '+91 00000 00000', person.role, person.type, person.pay, at(PRACTICE_DAYS, 0).getTime()],
       );
       for (let day = PRACTICE_DAYS; day >= 1; day--) {
         const n = day * 7 + i * 5;
         await db.runAsync('INSERT INTO staff_attendance (id, staff_id, date, status) VALUES (?, ?, ?, ?)', [
-          demoId(), id, localDateString(at(day, 0)), n % 13 === 0 ? 'ABSENT' : n % 11 === 0 ? 'HALF_DAY' : 'PRESENT',
+          demoId(),
+          id,
+          localDateString(at(day, 0)),
+          n % 13 === 0 ? 'ABSENT' : n % 11 === 0 ? 'HALF_DAY' : 'PRESENT',
         ]);
       }
     }
@@ -64,7 +69,7 @@ export async function addPracticeHistory(db: SQLite.SQLiteDatabase): Promise<voi
             id, contact_id, transaction_id, account_category, entry_type,
             amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
           ) VALUES (?, null, null, 'EXPENSE', 'DEBIT', ?, null, ?, 0, ?, ?)`,
-          [demoId(), expense.paise, `${expense.notes} [${expense.mode}]`, at(day, 30).getTime(), expense.mode]
+          [demoId(), expense.paise, `${expense.notes} [${expense.mode}]`, at(day, 30).getTime(), expense.mode],
         );
       }
     }
@@ -109,7 +114,7 @@ export async function addPracticeHistory(db: SQLite.SQLiteDatabase): Promise<voi
           meta: { customerName: name, customerPhone: customer?.phone, channel: 'retail', invoiceType: 'tax-invoice' },
         },
         // Past cash bills do not need an open shift
-        { ...DEFAULT_FEATURE_FLAGS, enableCashRegister: false }
+        { ...DEFAULT_FEATURE_FLAGS, enableCashRegister: false },
       );
     }
   }

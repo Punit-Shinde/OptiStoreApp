@@ -17,7 +17,12 @@ function createLoader({ stubs = {}, replace = {} } = {}) {
     const module = (cache[name] = { exports: {} });
     const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
       fileName: file,
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
     });
     const requireFrom = (wanted) => {
       if (!wanted.startsWith('.')) return stubs[wanted] ?? {};

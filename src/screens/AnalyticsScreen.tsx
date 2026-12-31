@@ -115,7 +115,7 @@ export const AnalyticsScreen: React.FC = () => {
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ?`,
-        [currentStart]
+        [currentStart],
       );
       const revenuePaise = revRow?.rev || 0;
       const txCount = revRow?.tx_count || 0;
@@ -127,7 +127,7 @@ export const AnalyticsScreen: React.FC = () => {
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ? AND created_at < ?`,
-        [priorStart, priorEnd]
+        [priorStart, priorEnd],
       );
       const priorRevenuePaise = priorRevRow?.prior_rev || 0;
 
@@ -141,7 +141,7 @@ export const AnalyticsScreen: React.FC = () => {
            AND t.status IN ('COMPLETED', 'Paid') 
            AND t.is_deleted = 0 
            AND t.created_at >= ?`,
-        [currentStart]
+        [currentStart],
       );
       const cogsPaise = cogsRow?.cogs || 0;
       const totalUnitsSold = cogsRow?.total_units || 0;
@@ -152,7 +152,7 @@ export const AnalyticsScreen: React.FC = () => {
          WHERE account_category IN ('EXPENSE', 'SALARY') 
            AND is_deleted = 0 
            AND created_at >= ?`,
-        [currentStart]
+        [currentStart],
       );
       const overheadPaise = expRow?.total_exp || 0;
 
@@ -189,7 +189,7 @@ export const AnalyticsScreen: React.FC = () => {
            AND status IN ('COMPLETED', 'Paid') 
            AND is_deleted = 0 
            AND created_at >= ?`,
-        [currentStart]
+        [currentStart],
       );
 
       const cashPaise = tenderRow?.total_cash || 0;
@@ -232,7 +232,7 @@ export const AnalyticsScreen: React.FC = () => {
          GROUP BY ti.item_id
          ORDER BY total_revenue_paise DESC 
          LIMIT 5`,
-        [currentStart]
+        [currentStart],
       );
       setTopProducts(topRows);
 
@@ -267,15 +267,16 @@ export const AnalyticsScreen: React.FC = () => {
   const formatRupees = (paise: number) =>
     `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const formatRupeesShort = (paise: number) =>
-    `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+  const formatRupeesShort = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 
   const handleShareSummary = () =>
     shareText(
       buildSummary({
         title: 'Business Summary',
         tradeName: businessProfile.tradeName,
-        period: { '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days', YTD: `${fyLabel} to date` }[timeRange],
+        period: { '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days', YTD: `${fyLabel} to date` }[
+          timeRange
+        ],
         sections: [
           {
             heading: 'Performance',
@@ -295,17 +296,28 @@ export const AnalyticsScreen: React.FC = () => {
             ],
           },
           ...(topProducts.length
-            ? [{
-                heading: 'Top products',
-                rows: topProducts.map((p): [string, string] => [p.name, `${p.total_qty_sold} sold, ${formatRupees(p.total_revenue_paise)} incl. GST`]),
-              }]
+            ? [
+                {
+                  heading: 'Top products',
+                  rows: topProducts.map((p): [string, string] => [
+                    p.name,
+                    `${p.total_qty_sold} sold, ${formatRupees(p.total_revenue_paise)} incl. GST`,
+                  ]),
+                },
+              ]
             : []),
         ],
-      })
+      }),
     );
 
-  const cogsShare = metrics.revenuePaise > 0 ? Math.min(100, Math.max(0, Math.round((metrics.cogsPaise / metrics.revenuePaise) * 100))) : 0;
-  const overheadShare = metrics.revenuePaise > 0 ? Math.min(100 - cogsShare, Math.max(0, Math.round((metrics.overheadPaise / metrics.revenuePaise) * 100))) : 0;
+  const cogsShare =
+    metrics.revenuePaise > 0
+      ? Math.min(100, Math.max(0, Math.round((metrics.cogsPaise / metrics.revenuePaise) * 100)))
+      : 0;
+  const overheadShare =
+    metrics.revenuePaise > 0
+      ? Math.min(100 - cogsShare, Math.max(0, Math.round((metrics.overheadPaise / metrics.revenuePaise) * 100)))
+      : 0;
   const profitShare = Math.max(0, 100 - cogsShare - overheadShare);
 
   const detailData: Record<Exclude<BreakdownKind, null>, { title: string; rows: [string, string][] }> = {
@@ -357,9 +369,7 @@ export const AnalyticsScreen: React.FC = () => {
         <View style={[s.row, s.gap8]}>
           <View style={s.fill}>
             <Text style={[styles.headerTitle, s.text]}>Sales Report</Text>
-            <Text style={[styles.headerSub, s.textMuted]}>
-              Based on your completed sales
-            </Text>
+            <Text style={[styles.headerSub, s.textMuted]}>Based on your completed sales</Text>
           </View>
           <TouchableOpacity
             style={[s.pill, s.fillElevated, s.row, s.gap6]}
@@ -460,7 +470,9 @@ export const AnalyticsScreen: React.FC = () => {
                     </View>
                   </View>
                   <Text style={s.kpiTileVal}>{metrics.totalUnitsSold}</Text>
-                  <Text style={s.kpiTileSub} numberOfLines={1}>Top: {metrics.topMoverName}</Text>
+                  <Text style={s.kpiTileSub} numberOfLines={1}>
+                    Top: {metrics.topMoverName}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
@@ -503,7 +515,9 @@ export const AnalyticsScreen: React.FC = () => {
 
                 <View style={s.metricRowClean}>
                   <Text style={s.metricRowLabelStrong}>Net Profit ({metrics.netMarginPct}%)</Text>
-                  <Text style={[s.metricRowVal, s.weight800, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}>
+                  <Text
+                    style={[s.metricRowVal, s.weight800, metrics.netProfitPaise >= 0 ? s.textSuccess : s.textDanger]}
+                  >
                     {formatRupees(metrics.netProfitPaise)}
                   </Text>
                 </View>
@@ -516,14 +530,25 @@ export const AnalyticsScreen: React.FC = () => {
                 labels={period.labels}
                 titles={period.titles}
                 series={[
-                  { name: 'This period', color: colors.chart1, values: period.labels.map((_, i) => trend.current[i] ?? 0) },
+                  {
+                    name: 'This period',
+                    color: colors.chart1,
+                    values: period.labels.map((_, i) => trend.current[i] ?? 0),
+                  },
                   {
                     name: timeRange === 'YTD' ? 'Last year' : 'Period before',
                     color: colors.chartPast,
                     values: period.labels.map((_, i) => trend.previous[i] ?? 0),
                   },
                 ]}
-                summary={{ '7D': 'Last 7 days', '30D': 'Last 30 days', '90D': 'Last 90 days, by week', YTD: `${fyLabel} so far, by month` }[timeRange]}
+                summary={
+                  {
+                    '7D': 'Last 7 days',
+                    '30D': 'Last 30 days',
+                    '90D': 'Last 90 days, by week',
+                    YTD: `${fyLabel} so far, by month`,
+                  }[timeRange]
+                }
                 emptyText="No sales in this period yet."
               />
             </>
@@ -545,9 +570,27 @@ export const AnalyticsScreen: React.FC = () => {
               <Card style={[styles.dashCard, s.fillCard, s.gap10]}>
                 <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>PAYMENT CHANNELS</Text>
                 {[
-                  { label: 'Digital UPI', icon: 'lucide:qr-code' as const, amt: tenders.upiPaise, pct: tenders.upiPct, fill: s.fillPrimary },
-                  { label: 'Cash Counter', icon: 'lucide:banknote' as const, amt: tenders.cashPaise, pct: tenders.cashPct, fill: s.fillWarning },
-                  { label: 'Customer Khata', icon: 'lucide:users' as const, amt: tenders.khataPaise, pct: tenders.khataPct, fill: s.fillSuccess },
+                  {
+                    label: 'Digital UPI',
+                    icon: 'lucide:qr-code' as const,
+                    amt: tenders.upiPaise,
+                    pct: tenders.upiPct,
+                    fill: s.fillPrimary,
+                  },
+                  {
+                    label: 'Cash Counter',
+                    icon: 'lucide:banknote' as const,
+                    amt: tenders.cashPaise,
+                    pct: tenders.cashPct,
+                    fill: s.fillWarning,
+                  },
+                  {
+                    label: 'Customer Khata',
+                    icon: 'lucide:users' as const,
+                    amt: tenders.khataPaise,
+                    pct: tenders.khataPct,
+                    fill: s.fillSuccess,
+                  },
                 ].map((ch) => (
                   <View key={ch.label} style={s.gap4}>
                     <View style={s.metricRowClean}>
@@ -555,7 +598,9 @@ export const AnalyticsScreen: React.FC = () => {
                         <View style={s.iconCircleSm}>
                           <IconifyIcon name={ch.icon} size={14} color={colors.text} />
                         </View>
-                        <Text style={s.metricRowLabel}>{ch.label} ({ch.pct}%)</Text>
+                        <Text style={s.metricRowLabel}>
+                          {ch.label} ({ch.pct}%)
+                        </Text>
                       </View>
                       <Text style={s.metricRowVal}>{formatRupees(ch.amt)}</Text>
                     </View>

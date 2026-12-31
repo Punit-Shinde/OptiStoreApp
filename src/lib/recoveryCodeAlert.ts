@@ -6,6 +6,6 @@ export function showRecoveryCode(code: string): void {
     'Write Down This Code',
     `${code}\n\nYou need this recovery code if you forget your password. It will not be shown again.`,
     [{ text: 'I Have Saved It' }],
-    { cancelable: false }
+    { cancelable: false },
   );
 }

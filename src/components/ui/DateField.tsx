@@ -25,7 +25,16 @@ export interface DateFieldProps {
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 /** Date field: type DD/MM/YYYY, or tap the calendar. */
-export const DateField: React.FC<DateFieldProps> = ({ label, value, onChangeText, max, error, errorKey, helperText, containerStyle }) => {
+export const DateField: React.FC<DateFieldProps> = ({
+  label,
+  value,
+  onChangeText,
+  max,
+  error,
+  errorKey,
+  helperText,
+  containerStyle,
+}) => {
   const { s, colors } = useStyles();
   const [text, setText] = useState(value ? showDate(value) : '');
   const [open, setOpen] = useState(false);
@@ -35,7 +44,7 @@ export const DateField: React.FC<DateFieldProps> = ({ label, value, onChangeText
   // The date can also change from outside, such as Prev Day
   useEffect(() => {
     if (value && parseDate(text) !== value) setText(showDate(value));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- typing must not be overwritten, only a change from outside
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- typing must not be overwritten, only a change from outside
   }, [value]);
 
   const today = localDateString();
@@ -115,15 +124,33 @@ export const DateField: React.FC<DateFieldProps> = ({ label, value, onChangeText
         } as object)}
       />
 
-      <RNModal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+      <RNModal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}
+        statusBarTranslucent
+      >
         <View style={s.dialogBackdrop}>
-          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setOpen(false)} accessibilityLabel="Close calendar" />
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setOpen(false)}
+            accessibilityLabel="Close calendar"
+          />
           <View style={[s.calendar, s.shadowDialog]}>
             <View style={s.calendarHeader}>
-              <TouchableOpacity style={s.calendarArrow} onPress={() => setMonth(new Date(year, monthIndex - 1, 1))} accessibilityRole="button" accessibilityLabel="Previous month">
+              <TouchableOpacity
+                style={s.calendarArrow}
+                onPress={() => setMonth(new Date(year, monthIndex - 1, 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Previous month"
+              >
                 <IconifyIcon name="lucide:arrow-left" size={20} color={colors.text} />
               </TouchableOpacity>
-              <Text style={s.calendarTitle}>{month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
+              <Text style={s.calendarTitle}>
+                {month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+              </Text>
               <TouchableOpacity
                 style={[s.calendarArrow, nextBlocked && s.dimmed]}
                 disabled={nextBlocked}
@@ -156,7 +183,9 @@ export const DateField: React.FC<DateFieldProps> = ({ label, value, onChangeText
                     accessibilityState={{ selected, disabled: blocked }}
                   >
                     <View style={[s.calendarDay, iso === today && s.calendarToday, selected && s.calendarSelected]}>
-                      <Text style={[s.calendarDayText, blocked && s.calendarBlocked, selected && s.textOnPrimary]}>{day}</Text>
+                      <Text style={[s.calendarDayText, blocked && s.calendarBlocked, selected && s.textOnPrimary]}>
+                        {day}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );

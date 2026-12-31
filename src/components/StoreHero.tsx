@@ -31,11 +31,24 @@ export const StoreHero: React.FC<{ size: number }> = ({ size }) => {
       <Circle cx={196} cy={183} r={2.5} fill={primary} />
       {/* Bill */}
       <G>
-        <Path d="M190 162h52v74l-8.7-6-8.7 6-8.6-6-8.7 6-8.6-6-8.7 6Z" fill={background} stroke={primary} strokeWidth={3} strokeLinejoin="round" />
+        <Path
+          d="M190 162h52v74l-8.7-6-8.7 6-8.6-6-8.7 6-8.6-6-8.7 6Z"
+          fill={background}
+          stroke={primary}
+          strokeWidth={3}
+          strokeLinejoin="round"
+        />
         <Rect x={200} y={174} width={32} height={4} rx={2} fill={primary} />
         <Rect x={200} y={185} width={22} height={4} rx={2} fill={textTertiary} />
         <Rect x={200} y={196} width={28} height={4} rx={2} fill={textTertiary} />
-        <Path d="M203 212l6 6 12-12" fill="none" stroke={primary} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+        <Path
+          d="M203 212l6 6 12-12"
+          fill="none"
+          stroke={primary}
+          strokeWidth={4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </G>
     </Svg>
   );

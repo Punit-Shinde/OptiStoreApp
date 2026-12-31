@@ -2,7 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createLoader } = require('./helpers/loadModule');
 
-const { cropSquare, keepCovered } = createLoader({ stubs: { 'expo-image-manipulator': { SaveFormat: {} } } })('lib/photoCrop');
+const { cropSquare, keepCovered } = createLoader({ stubs: { 'expo-image-manipulator': { SaveFormat: {} } } })(
+  'lib/photoCrop',
+);
 const PHOTO = { uri: '', width: 1200, height: 800 };
 const crop = (zoom, x, y) => cropSquare(PHOTO, 300, { zoom, x, y });
 

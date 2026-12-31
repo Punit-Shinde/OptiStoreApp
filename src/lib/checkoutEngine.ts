@@ -7,11 +7,11 @@ export interface CheckoutLineItem {
   itemId: string;
   name: string;
   hsn: string;
-  costPrice: number;    // In Paise
+  costPrice: number; // In Paise
   sellingPrice: number; // In Paise
-  cgstRate: number;     // Basis points (e.g. 900 = 9%)
-  sgstRate: number;     // Basis points
-  igstRate: number;     // Basis points
+  cgstRate: number; // Basis points (e.g. 900 = 9%)
+  sgstRate: number; // Basis points
+  igstRate: number; // Basis points
   qty: number;
 }
 
@@ -20,12 +20,12 @@ export interface CheckoutPayload {
   customerName?: string;
   isInterState: boolean;
   mode: 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
-  cashPaid: number;   // In Paise
-  upiPaid: number;    // In Paise
+  cashPaid: number; // In Paise
+  upiPaid: number; // In Paise
   khataAdded: number; // In Paise
   upiRef?: string;
   items: CheckoutLineItem[];
-  discount?: number;  // In Paise, taken off before GST
+  discount?: number; // In Paise, taken off before GST
   /** Ingredients to take out of stock, for shops that make items to order */
   rawMaterials?: { itemId: string; qty: number }[];
   /** Bill details that have no column of their own */
@@ -72,7 +72,7 @@ export function getIndianFinancialYear(date: Date = new Date()): { fyString: str
 export async function executeBulletproofCheckout(
   db: SQLite.SQLiteDatabase,
   payload: CheckoutPayload,
-  featureFlags?: AppFeatureFlags
+  featureFlags?: AppFeatureFlags,
 ): Promise<CheckoutResult> {
   if (!payload.items || payload.items.length === 0) {
     throw new Error('Cannot checkout an empty cart.');
@@ -95,14 +95,14 @@ export async function executeBulletproofCheckout(
   const tenderSum = payload.cashPaid + payload.upiPaid + payload.khataAdded;
   if (tenderSum !== netPayable) {
     throw new Error(
-      `Tender mismatch: cash (${payload.cashPaid}) + upi (${payload.upiPaid}) + khata (${payload.khataAdded}) = ${tenderSum} paise, but net payable is ${netPayable} paise.`
+      `Tender mismatch: cash (${payload.cashPaid}) + upi (${payload.upiPaid}) + khata (${payload.khataAdded}) = ${tenderSum} paise, but net payable is ${netPayable} paise.`,
     );
   }
 
   // 2.1. Cash Shift Guard: Cash checkout requires an active drawer shift (bypassed when Cash Register module is disabled)
   if (payload.cashPaid > 0 && featureFlags?.enableCashRegister !== false) {
     const activeShift = await db.getFirstAsync<{ id: string }>(
-      "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
+      "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1",
     );
     if (!activeShift) {
       throw new Error('No active cash register shift. Open a shift with float before taking cash.');
@@ -126,7 +126,7 @@ export async function executeBulletproofCheckout(
   if (!sellerTradeName) {
     try {
       const profRow = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM app_config WHERE key = 'business_profile'"
+        "SELECT value FROM app_config WHERE key = 'business_profile'",
       );
       if (profRow?.value) {
         const prof = JSON.parse(profRow.value);
@@ -143,7 +143,7 @@ export async function executeBulletproofCheckout(
     // 5.1. CGST Rule 46 Sequential Numbering
     const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
       'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
-      [fyString]
+      [fyString],
     );
 
     const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
@@ -151,22 +151,19 @@ export async function executeBulletproofCheckout(
     officialInvoiceNum = `${prefix}/${fyShort}/${nextSeq.toString().padStart(4, '0')}`;
 
     if (seqRow) {
-      await db.runAsync(
-        'UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?',
-        [nextSeq, fyString]
-      );
+      await db.runAsync('UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?', [
+        nextSeq,
+        fyString,
+      ]);
     } else {
       await db.runAsync(
         'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
-        [fyString, prefix, nextSeq]
+        [fyString, prefix, nextSeq],
       );
     }
 
     // 5.2. Master row into transactions (stamping point-in-time seller snapshots)
-    const txStatus =
-      payload.upiPaid > 0 && payload.upiRef === 'PENDING'
-        ? 'PENDING_UPI'
-        : 'COMPLETED';
+    const txStatus = payload.upiPaid > 0 && payload.upiRef === 'PENDING' ? 'PENDING_UPI' : 'COMPLETED';
 
     await db.runAsync(
       `INSERT INTO transactions (
@@ -201,7 +198,7 @@ export async function executeBulletproofCheckout(
         0,
         timestamp,
         timestamp,
-      ]
+      ],
     );
 
     // 4.3. Insert line items & decrement stock
@@ -229,26 +226,28 @@ export async function executeBulletproofCheckout(
           line.taxableAmount,
           line.taxTotal,
           line.lineTotal,
-        ]
+        ],
       );
 
       // Decrement stock in items table
-      await db.runAsync(
-        'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
-        [line.qty, timestamp, line.itemId]
-      );
+      await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+        line.qty,
+        timestamp,
+        line.itemId,
+      ]);
     }
 
     for (const raw of payload.rawMaterials || []) {
-      await db.runAsync(
-        'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
-        [raw.qty, timestamp, raw.itemId]
-      );
+      await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+        raw.qty,
+        timestamp,
+        raw.itemId,
+      ]);
     }
 
     if (payload.meta) {
       const metaRow = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM app_config WHERE key = 'transactions_metadata'"
+        "SELECT value FROM app_config WHERE key = 'transactions_metadata'",
       );
       const allMeta = metaRow?.value ? JSON.parse(metaRow.value) : {};
       allMeta[transactionId] = payload.meta;
@@ -276,7 +275,7 @@ export async function executeBulletproofCheckout(
           `Khata sale against invoice ${officialInvoiceNum}`,
           0,
           timestamp,
-        ]
+        ],
       );
     }
 
@@ -306,7 +305,7 @@ export async function executeBulletproofCheckout(
         }),
         timestamp,
         'PENDING',
-      ]
+      ],
     );
   });
 

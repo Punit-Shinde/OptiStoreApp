@@ -22,7 +22,7 @@ function writeOldBackup(file) {
   const old = createDatabase(file, { isOldVersion: true }).raw;
   old
     .prepare(
-      "INSERT INTO items(id,name,sku,hsn_code,item_type,cost_price,selling_price,image_path,created_at,updated_at) VALUES('a','a','RICE-5KG','1006','t',1,1,?,1,1)"
+      "INSERT INTO items(id,name,sku,hsn_code,item_type,cost_price,selling_price,image_path,created_at,updated_at) VALUES('a','a','RICE-5KG','1006','t',1,1,?,1,1)",
     )
     .run(`meta:${JSON.stringify({ imageUrl: 'media/products/keep.webp' })}`);
   old.exec(`
@@ -33,7 +33,7 @@ function writeOldBackup(file) {
     INSERT INTO app_config VALUES('local_account','OLDPASS'),('business_profile','shop');
   `);
   const addEntry = old.prepare(
-    'INSERT INTO ledger_entries(id,contact_id,account_category,entry_type,amount,notes,created_at) VALUES(?,?,?,?,100,?,1)'
+    'INSERT INTO ledger_entries(id,contact_id,account_category,entry_type,amount,notes,created_at) VALUES(?,?,?,?,100,?,1)',
   );
   for (const entry of LEDGER) addEntry.run(...entry);
   old.close();
@@ -65,13 +65,19 @@ test('restoring a backup, repairing old records, and selling afterwards', async 
     INSERT INTO contacts(id,type,name,phone,created_at,updated_at) VALUES('z','CUSTOMER','Gone','1',1,1);
     INSERT INTO ledger_entries(id,contact_id,account_category,entry_type,amount,created_at) VALUES('zz','z','RECEIVABLE','DEBIT',1,1);
   `);
-  const all = (sql) => db.raw.prepare(sql).all().map((row) => ({ ...row }));
+  const all = (sql) =>
+    db.raw
+      .prepare(sql)
+      .all()
+      .map((row) => ({ ...row }));
   const { restoreFromDatabaseFile } = load('lib/restoreEngine');
   const uri = (name) => `file://${encodeURI(path.join(folder, name).replace(/\\/g, '/'))}`;
 
   await t.test('a file that is not a backup is refused and changes nothing', async () => {
     fs.writeFileSync(path.join(folder, 'junk.db'), 'not a database at all');
-    await assert.rejects(restoreFromDatabaseFile(db, uri('junk.db')), { message: 'This file is not a valid OptiStore backup.' });
+    await assert.rejects(restoreFromDatabaseFile(db, uri('junk.db')), {
+      message: 'This file is not a valid OptiStore backup.',
+    });
     assert.deepEqual(all('SELECT name FROM contacts'), [{ name: 'Gone' }]);
   });
 
@@ -79,17 +85,21 @@ test('restoring a backup, repairing old records, and selling afterwards', async 
     writeOldBackup(path.join(folder, 'old.db'));
     await restoreFromDatabaseFile(db, uri('old.db'));
     assert.deepEqual(all('SELECT name FROM contacts ORDER BY name'), [{ name: 'Cus' }, { name: 'Sup' }]);
-    assert.deepEqual(all("SELECT value FROM app_config WHERE key IN('local_account','business_profile') ORDER BY key"), [
-      { value: 'shop' },
-      { value: 'MYPASS' },
-    ]);
+    assert.deepEqual(
+      all("SELECT value FROM app_config WHERE key IN('local_account','business_profile') ORDER BY key"),
+      [{ value: 'shop' }, { value: 'MYPASS' }],
+    );
     assert.deepEqual(all('PRAGMA foreign_keys'), [{ foreign_keys: 1 }]);
     assert.deepEqual(all('PRAGMA foreign_key_check'), []);
   });
 
   await t.test('mistakes from old versions are repaired', async () => {
     assert.deepEqual(all('SELECT hsn_code_snapshot h FROM transaction_items'), [{ h: '1006' }]);
-    assert.deepEqual(all("SELECT id FROM ledger_entries WHERE payment_mode='CASH' ORDER BY id"), [{ id: 'k2' }, { id: 'pay' }, { id: 'tea' }]);
+    assert.deepEqual(all("SELECT id FROM ledger_entries WHERE payment_mode='CASH' ORDER BY id"), [
+      { id: 'k2' },
+      { id: 'pay' },
+      { id: 'tea' },
+    ]);
     assert.deepEqual(all("SELECT entry_type e FROM ledger_entries WHERE id='k1'"), [{ e: 'CREDIT' }]);
     assert.equal((await load('lib/khataEngine').getContactBalances(db, 'SUPPLIER'))[0].calculatedBalance, 100);
   });
@@ -101,13 +111,33 @@ test('restoring a backup, repairing old records, and selling afterwards', async 
 
   await t.test('a discounted split sale is saved as pending and uses up ingredients', async () => {
     db.raw.exec('UPDATE items SET current_stock=10');
-    const line = { itemId: 'a', name: 'a', hsn: '1006', costPrice: 1, sellingPrice: 36000, cgstRate: 900, sgstRate: 900, igstRate: 1800, qty: 1 };
+    const line = {
+      itemId: 'a',
+      name: 'a',
+      hsn: '1006',
+      costPrice: 1,
+      sellingPrice: 36000,
+      cgstRate: 900,
+      sgstRate: 900,
+      igstRate: 1800,
+      qty: 1,
+    };
     const sale = {
-      isInterState: false, mode: 'SPLIT', cashPaid: 20000, upiPaid: 21300, khataAdded: 0, upiRef: 'PENDING',
-      items: [line], discount: 1000, rawMaterials: [{ itemId: 'a', qty: 2 }], meta: { customerName: 'Neha' },
+      isInterState: false,
+      mode: 'SPLIT',
+      cashPaid: 20000,
+      upiPaid: 21300,
+      khataAdded: 0,
+      upiRef: 'PENDING',
+      items: [line],
+      discount: 1000,
+      rawMaterials: [{ itemId: 'a', qty: 2 }],
+      meta: { customerName: 'Neha' },
     };
     await load('lib/checkoutEngine').executeBulletproofCheckout(db, sale, { enableCashRegister: false });
-    assert.deepEqual(all("SELECT status,net_payable n FROM transactions WHERE id!='t'"), [{ status: 'PENDING_UPI', n: 41300 }]);
+    assert.deepEqual(all("SELECT status,net_payable n FROM transactions WHERE id!='t'"), [
+      { status: 'PENDING_UPI', n: 41300 },
+    ]);
     assert.deepEqual(all('SELECT current_stock c FROM items'), [{ c: 7 }]);
   });
 });

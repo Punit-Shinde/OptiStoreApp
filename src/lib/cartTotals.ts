@@ -34,7 +34,7 @@ export interface CartTotals {
 export function calculateCartTotals(
   items: TotalsLineInput[],
   discountPaise: number,
-  isInterState: boolean
+  isInterState: boolean,
 ): CartTotals {
   const gross = items.map((i) => Math.round(i.sellingPrice * i.qty));
   const subtotal = gross.reduce((sum, g) => sum + g, 0);

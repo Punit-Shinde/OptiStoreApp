@@ -10,7 +10,5 @@ export interface CardProps {
 
 export const Card: React.FC<CardProps> = ({ children, style, elevated = false }) => {
   const { s } = useStyles();
-  return (
-    <View style={[s.card, elevated ? [s.cardElevated, s.shadowDropdown] : s.shadowCard, style]}>{children}</View>
-  );
+  return <View style={[s.card, elevated ? [s.cardElevated, s.shadowDropdown] : s.shadowCard, style]}>{children}</View>;
 };

@@ -6,37 +6,55 @@ import { buildPrompt, clip, estimateTokens, readReply, visibleReply, type PastTu
 
 export const models = [
   {
-    name: 'Lite', noThink: true, ram: 6, bytes: 613722264, file: 'Qwen3-0.6B.litertlm',
+    name: 'Lite',
+    noThink: true,
+    ram: 6,
+    bytes: 613722264,
+    file: 'Qwen3-0.6B.litertlm',
     repo: 'Qwen3-0.6B/resolve/8d42ab5f1db14cad987fac57aeb17d070f9e180d',
     digest: 'c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108',
   },
   {
-    name: 'Balanced', noThink: true, ram: 6, bytes: 977184032, file: 'Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm',
+    name: 'Balanced',
+    noThink: true,
+    ram: 6,
+    bytes: 977184032,
+    file: 'Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm',
     repo: 'Qwen3-1.7B/resolve/3e71fdc616e563401dead2e0992fbf39c79390f6',
     digest: '2a72330b504a6596d53a2c00923c57173b10f1b83e6a541213ffec08d1fc5de8',
   },
   {
-    name: 'Enhanced', noThink: true, ram: 7, bytes: 1754890240, file: 'Qwen3_1.7B.litertlm',
+    name: 'Enhanced',
+    noThink: true,
+    ram: 7,
+    bytes: 1754890240,
+    file: 'Qwen3_1.7B.litertlm',
     repo: 'Qwen3-1.7B/resolve/3e71fdc616e563401dead2e0992fbf39c79390f6',
     digest: 'e40599625f3e446d6522674586a40566d6a3a117af608f6e9ea46ac86d326461',
   },
   {
-    name: 'Advanced', noThink: false, ram: 8, bytes: 2588147712, file: 'gemma-4-E2B-it.litertlm',
+    name: 'Advanced',
+    noThink: false,
+    ram: 8,
+    bytes: 2588147712,
+    file: 'gemma-4-E2B-it.litertlm',
     repo: 'gemma-4-E2B-it-litert-lm/resolve/0cf3bf1bda4b23e529296ca85ea8ba97807e027c',
     digest: '181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c',
   },
 ];
 
 export function assistantText(text: string) {
-  return text.replace(/^(?:Qwen3 0\.6B|Qwen3 1\.7B INT[48]|Gemma 4 E2B) - /i, 'Local AI - ')
+  return text
+    .replace(/^(?:Qwen3 0\.6B|Qwen3 1\.7B INT[48]|Gemma 4 E2B) - /i, 'Local AI - ')
     .replace(/\b(?:qwen|gemma)[ -]?\d*(?:[ _-]+E?\d+(?:\.\d+)?B)?(?: INT[48])?\b/gi, 'Local AI');
 }
 
-export type Model = typeof models[number];
+export type Model = (typeof models)[number];
 const uri = (m: Model) => FS.documentDirectory + m.file;
 const partUri = (m: Model) => uri(m) + '.part';
 const path = (value: string) => decodeURIComponent(value.slice('file://'.length));
-export const size = (bytes: number) => bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : Math.round(bytes / 1e6) + ' MB';
+export const size = (bytes: number) =>
+  bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : Math.round(bytes / 1e6) + ' MB';
 const selectedKey = 'localAI.selected';
 const cpuKey = 'localAI.cpu';
 export const selectModel = (m: Model) => AsyncStorage.setItem(selectedKey, m.file);
@@ -52,12 +70,12 @@ export async function inventory() {
   /** Bytes already downloaded of the unfinished models, by file name */
   const partial: Record<string, number> = {};
   for (const m of models) {
-    if (await fileSize(uri(m)) === m.bytes) installed.push(m);
+    if ((await fileSize(uri(m))) === m.bytes) installed.push(m);
     else partial[m.file] = await fileSize(partUri(m));
   }
   const selected = await AsyncStorage.getItem(selectedKey);
-  const active = installed.find(m => m.file === selected) ?? installed[0];
-  const cpu = await AsyncStorage.getItem(cpuKey) === 'true';
+  const active = installed.find((m) => m.file === selected) ?? installed[0];
+  const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
   return { installed, partial, active, cpu, free: await FS.getFreeDiskStorageAsync() };
 }
 
@@ -66,7 +84,7 @@ export async function deleteModel(m: Model) {
   releaseLocalAI();
   await FS.deleteAsync(uri(m), { idempotent: true });
   await FS.deleteAsync(partUri(m), { idempotent: true });
-  if (await AsyncStorage.getItem(selectedKey) === m.file) await AsyncStorage.removeItem(selectedKey);
+  if ((await AsyncStorage.getItem(selectedKey)) === m.file) await AsyncStorage.removeItem(selectedKey);
 }
 
 export class ModelSetupError extends Error {}
@@ -83,11 +101,13 @@ const watchers = new Set<() => void>();
 export const getDownload = () => download;
 export const watchDownload = (watcher: () => void) => {
   watchers.add(watcher);
-  return () => { watchers.delete(watcher); };
+  return () => {
+    watchers.delete(watcher);
+  };
 };
 const setDownload = (next: DownloadState | null) => {
   download = next;
-  watchers.forEach(watcher => watcher());
+  watchers.forEach((watcher) => watcher());
 };
 export const pauseDownload = () => pause?.();
 
@@ -106,13 +126,24 @@ export async function installModel(m: Model): Promise<boolean> {
     }
     if (have < m.bytes) {
       const needed = m.bytes - have + 100000000;
-      if (await FS.getFreeDiskStorageAsync() < needed) throw new ModelSetupError('You need ' + size(needed) + ' of free space.');
+      if ((await FS.getFreeDiskStorageAsync()) < needed)
+        throw new ModelSetupError('You need ' + size(needed) + ' of free space.');
       const url = 'https://huggingface.co/litert-community/' + m.repo + '/' + m.file;
       let paused = false;
-      const task = FS.createDownloadResumable(url, temp, {}, event => {
-        if (paused) return;
-        setDownload({ model: m, status: m.name + '  ' + Math.min(100, Math.floor(event.totalBytesWritten * 100 / m.bytes)) + '%', canPause: true });
-      }, have ? String(have) : undefined);
+      const task = FS.createDownloadResumable(
+        url,
+        temp,
+        {},
+        (event) => {
+          if (paused) return;
+          setDownload({
+            model: m,
+            status: m.name + '  ' + Math.min(100, Math.floor((event.totalBytesWritten * 100) / m.bytes)) + '%',
+            canPause: true,
+          });
+        },
+        have ? String(have) : undefined,
+      );
       pause = () => {
         paused = true;
         setDownload({ model: m, status: 'Pausing', canPause: false });
@@ -123,7 +154,8 @@ export async function installModel(m: Model): Promise<boolean> {
       try {
         result = await (have ? task.resumeAsync() : task.downloadAsync());
       } catch {
-        if (!paused) throw new ModelSetupError('The connection was lost. What was downloaded is kept. Tap Resume to go on.');
+        if (!paused)
+          throw new ModelSetupError('The connection was lost. What was downloaded is kept. Tap Resume to go on.');
       }
       pause = null;
       if (paused) return false;
@@ -134,7 +166,7 @@ export async function installModel(m: Model): Promise<boolean> {
       }
     }
     setDownload({ model: m, status: 'Checking ' + m.name, canPause: false });
-    if (await engine.sha256File(path(temp)) !== m.digest) {
+    if ((await engine.sha256File(path(temp))) !== m.digest) {
       await FS.deleteAsync(temp, { idempotent: true });
       throw new ModelSetupError('The downloaded file was damaged and has been removed. Please download it again.');
     }
@@ -179,7 +211,9 @@ export function releaseLocalAI() {
   notes = '';
   if (!isLoaded) return;
   isLoaded = false;
-  void getLiteRTLM()?.releaseEngine().catch(() => {});
+  void getLiteRTLM()
+    ?.releaseEngine()
+    .catch(() => {});
 }
 
 export interface LocalRequest {
@@ -211,7 +245,7 @@ export async function localReply({ model, question, chatId, past, flags, onText 
   stopReply = stop;
 
   const run = async (): Promise<string> => {
-    const cpu = await AsyncStorage.getItem(cpuKey) === 'true';
+    const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
     if (isStopped) return '';
     isLoaded = true;
     await engine.initializeEngine({ modelPath: path(uri(model)), preferGpu: !cpu, maxNumTokens: MAX_TOKENS });
@@ -244,28 +278,34 @@ export async function localReply({ model, question, chatId, past, flags, onText 
         };
         interrupt = () => resolve(output);
         waitForMore();
-        listeners.push(engine.addListener('onToken', e => {
-          if (e.sessionId !== current.id) return;
-          output += e.text;
-          waitForMore();
-          onText(assistantText(visibleReply(output)));
-          // Small models can repeat themselves without end
-          if (estimateTokens(output) > MAX_REPLY) resolve(output);
-        }));
-        listeners.push(engine.addListener('onError', e => {
-          if (e.sessionId === current.id) reject(new Error(e.message));
-        }));
-        listeners.push(engine.addListener('onComplete', e => {
-          if (e.sessionId !== current.id) return;
-          isFinished = true;
-          resolve(output);
-        }));
+        listeners.push(
+          engine.addListener('onToken', (e) => {
+            if (e.sessionId !== current.id) return;
+            output += e.text;
+            waitForMore();
+            onText(assistantText(visibleReply(output)));
+            // Small models can repeat themselves without end
+            if (estimateTokens(output) > MAX_REPLY) resolve(output);
+          }),
+        );
+        listeners.push(
+          engine.addListener('onError', (e) => {
+            if (e.sessionId === current.id) reject(new Error(e.message));
+          }),
+        );
+        listeners.push(
+          engine.addListener('onComplete', (e) => {
+            if (e.sessionId !== current.id) return;
+            isFinished = true;
+            resolve(output);
+          }),
+        );
         engine.sendMessage(current.id, message).catch(reject);
       });
     } finally {
       interrupt = undefined;
       clearTimeout(silence);
-      listeners.forEach(listener => listener.remove());
+      listeners.forEach((listener) => listener.remove());
       current.used += estimateTokens(output);
       // A session that was cut off is not used again. Closing it also ends the reply still being written.
       if (!isFinished && session === current) await endSession(engine);

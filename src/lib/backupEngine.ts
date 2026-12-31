@@ -100,10 +100,12 @@ async function getDriveAccessToken(): Promise<string> {
  * under a 7-day rolling retention schedule (e.g. OptiStore_Backup_Mon.db).
  */
 export async function executeSafeCloudBackup(
-  db: SQLite.SQLiteDatabase
+  db: SQLite.SQLiteDatabase,
 ): Promise<{ fileName: string; sizeBytes: number }> {
   if (!isGoogleSignInAvailable()) {
-    throw new Error('Google Drive backup is not available in this version of the app. Use "Share Backup File" on the Backup page instead.');
+    throw new Error(
+      'Google Drive backup is not available in this version of the app. Use "Share Backup File" on the Backup page instead.',
+    );
   }
 
   configureGoogleSignIn();
@@ -169,10 +171,9 @@ export async function executeSafeCloudBackup(
 
     // 6. Record last backup timestamp in SQLite app_config
     const now = Date.now();
-    await db.runAsync(
-      "INSERT OR REPLACE INTO app_config (key, value) VALUES ('last_backup_timestamp', ?)",
-      [String(now)]
-    );
+    await db.runAsync("INSERT OR REPLACE INTO app_config (key, value) VALUES ('last_backup_timestamp', ?)", [
+      String(now),
+    ]);
 
     const fileInfo = await FileSystem.getInfoAsync(snapshotUri);
     const sizeBytes = (fileInfo.exists && fileInfo.size) || 0;
@@ -230,14 +231,16 @@ export async function exportDatabaseFile(db: SQLite.SQLiteDatabase): Promise<voi
  */
 export async function restoreLatestCloudBackup(db: SQLite.SQLiteDatabase): Promise<Date> {
   if (!isGoogleSignInAvailable()) {
-    throw new Error('Google Drive is not available in this version of the app. Use "Restore from Backup File" instead.');
+    throw new Error(
+      'Google Drive is not available in this version of the app. Use "Restore from Backup File" instead.',
+    );
   }
   configureGoogleSignIn();
   const headers = { Authorization: `Bearer ${await getDriveAccessToken()}` };
 
   const listRes = await fetch(
     'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)',
-    { headers }
+    { headers },
   );
   if (!listRes.ok) {
     throw new Error('Could not read your Google Drive backups. Please try again.');
@@ -252,7 +255,7 @@ export async function restoreLatestCloudBackup(db: SQLite.SQLiteDatabase): Promi
     const download = await FileSystem.downloadAsync(
       `https://www.googleapis.com/drive/v3/files/${latest.id}?alt=media`,
       target,
-      { headers }
+      { headers },
     );
     if (download.status !== 200) {
       throw new Error('The backup could not be downloaded. Please try again.');

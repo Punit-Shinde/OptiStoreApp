@@ -49,9 +49,7 @@
         {
           "microphonePermission": "The microphone lets you speak to the Store Assistant instead of typing.",
           "speechRecognitionPermission": "Speech recognition turns what you say to the Store Assistant into text.",
-          "androidSpeechServicePackages": [
-            "com.google.android.googlequicksearchbox"
-          ]
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
         }
       ],
       "expo-font",

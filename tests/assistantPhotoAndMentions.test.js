@@ -25,7 +25,10 @@ test('photos: reading, product photo and supplier bill', async () => {
       return { uri: 'file:///c.webp', width: 900, height: 1600 };
     },
   });
-  Object.assign(shop.stubs['expo-file-system/legacy'], { makeDirectoryAsync: async () => {}, copyAsync: async () => {} });
+  Object.assign(shop.stubs['expo-file-system/legacy'], {
+    makeDirectoryAsync: async () => {},
+    copyAsync: async () => {},
+  });
 
   const { answerPhoto } = shop.load('lib/assistantPhoto');
   const send = (words) => answerPhoto(words, 'file:///x.jpg', shop.db, shop.store);
@@ -40,7 +43,7 @@ test('photos: reading, product photo and supplier bill', async () => {
   assert.match(await productPhoto.confirm.run(), /saved/);
   assert.match(
     JSON.stringify(shop.calls.at(-1)) + JSON.stringify(croppedWith),
-    /updateProduct.*p1.*media.products.*originY":350.*900.*512/
+    /updateProduct.*p1.*media.products.*originY":350.*900.*512/,
   );
 
   assert.match(show(await send('use as photo of top')), /Which product.*3D-TOP-015/);
@@ -54,7 +57,7 @@ test('photos: reading, product photo and supplier bill', async () => {
   printed = 'Total 600\nBamboo Top 2 300 600';
   assert.match(
     JSON.stringify(await parseDocumentImage('file:///x.jpg')),
-    /AUTO_PARSED.*Bamboo Top.*"qty":2,"rate":30000,"lineTotal":60000/
+    /AUTO_PARSED.*Bamboo Top.*"qty":2,"rate":30000,"lineTotal":60000/,
   );
   printed = null;
   assert.match(JSON.stringify(await parseDocumentImage('u')), /PINNED/);
@@ -99,7 +102,7 @@ test('mentions: data and names on their own are answered', async (t) => {
   ];
   shop.db.raw.exec(
     `INSERT INTO ledger_entries(id,contact_id,account_category,entry_type,amount,created_at)
-     VALUES('q','c3','RECEIVABLE','DEBIT',50000,${now}),('q2','c3','RECEIVABLE','CREDIT',10000,${now + 1})`
+     VALUES('q','c3','RECEIVABLE','DEBIT',50000,${now}),('q2','c3','RECEIVABLE','CREDIT',10000,${now + 1})`,
   );
   for (const [question, expected] of cases) {
     await t.test(question, async () => assert.match((await shop.ask(question)).text, expected));
@@ -109,10 +112,13 @@ test('mentions: data and names on their own are answered', async (t) => {
 test('chat history keeps no link to a photo or a supplier bill', async () => {
   const shop = createShop();
   const { saveChat, listChats, loadChat } = shop.load('lib/assistantHistory');
-  const actions = [{ type: 'supplierBill', uri: 'u', label: 'l' }, { type: 'web', query: 'z', label: 'w' }];
+  const actions = [
+    { type: 'supplierBill', uri: 'u', label: 'l' },
+    { type: 'web', query: 'z', label: 'w' },
+  ];
   await saveChat(shop.db, 'k', [{ question: '', photo: 'file:///x', answer: { text: 't', actions } }]);
   assert.match(
     JSON.stringify([await listChats(shop.db), await loadChat(shop.db, 'k')]),
-    /"title":"Photo".*"question":"Photo".*"actions":\[{"type":"web"/
+    /"title":"Photo".*"question":"Photo".*"actions":\[{"type":"web"/,
   );
 });

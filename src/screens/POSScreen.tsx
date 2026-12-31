@@ -26,9 +26,8 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFoot
     if (!startOn) return;
     setActiveSegment(startOn);
     onStarted?.();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each request to open a tab
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each request to open a tab
   }, [startOn]);
-
 
   // Counts for badges
   const totalInvoicesCount = invoices.length;
@@ -42,8 +41,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFoot
         onMoveShouldSetPanResponderCapture: () => false,
         onMoveShouldSetPanResponder: (_, gestureState) => {
           const isDominantHorizontal =
-            Math.abs(gestureState.dx) > 28 &&
-            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
+            Math.abs(gestureState.dx) > 28 && Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 2.2;
           return isDominantHorizontal;
         },
         onPanResponderRelease: (_, gestureState) => {
@@ -62,14 +60,11 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, onFoot
           }
         },
       }),
-    [activeSegment]
+    [activeSegment],
   );
 
   return (
-    <View
-      style={[styles.container, s.fillCanvas]}
-      {...panResponder.panHandlers}
-    >
+    <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
       <Tabs
         bar
         options={[

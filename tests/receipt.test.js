@@ -21,12 +21,22 @@ const BILL = {
   paymentMethod: 'Cash',
 };
 
-for (const [paper, columnWidth] of [['58mm', 32], ['80mm', 48]]) {
+for (const [paper, columnWidth] of [
+  ['58mm', 32],
+  ['80mm', 48],
+]) {
   for (const rupeeSymbolMode of ['fallback_rs', 'wpc1252']) {
     test(`every line fits ${paper} paper (${rupeeSymbolMode})`, () => {
-      const receipt = generateReceiptText(BILL, { tradeName: 'T' }, { ...DEFAULT_PRINTER_CONFIG, columnWidth, rupeeSymbolMode });
+      const receipt = generateReceiptText(
+        BILL,
+        { tradeName: 'T' },
+        { ...DEFAULT_PRINTER_CONFIG, columnWidth, rupeeSymbolMode },
+      );
       assert.ok(receipt.includes('Bell'));
-      assert.deepEqual(receipt.split('\n').filter((line) => line.length > columnWidth), []);
+      assert.deepEqual(
+        receipt.split('\n').filter((line) => line.length > columnWidth),
+        [],
+      );
     });
   }
 }

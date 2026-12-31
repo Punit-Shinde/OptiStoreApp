@@ -28,11 +28,7 @@ import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 
 import { resolveItemPrice } from '../lib/pricingEngine';
 import { DynamicUpiModal } from '../components/DynamicUpiModal';
-import {
-  executeBulletproofCheckout,
-  type CheckoutLineItem,
-  getIndianFinancialYear,
-} from '../lib/checkoutEngine';
+import { executeBulletproofCheckout, type CheckoutLineItem, getIndianFinancialYear } from '../lib/checkoutEngine';
 import { getDatabase } from '../lib/db';
 import { calculateCartTotals } from '../lib/cartTotals';
 import { resolveAtomicBOM } from '../lib/bomEngine';
@@ -115,7 +111,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         (p.barcode && p.barcode.toLowerCase().includes(q)) ||
-        (p.category && p.category.toLowerCase().includes(q))
+        (p.category && p.category.toLowerCase().includes(q)),
     );
   }, [searchQuery, products]);
 
@@ -127,7 +123,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.phone.toLowerCase().includes(q) ||
-        (c.gstin && c.gstin.toLowerCase().includes(q))
+        (c.gstin && c.gstin.toLowerCase().includes(q)),
     );
   }, [customerSearchQuery, customers]);
 
@@ -168,7 +164,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                 total: priceResult.lineTotal,
                 isWholesaleApplied: priceResult.isWholesaleApplied,
               }
-            : item
+            : item,
         );
       }
 
@@ -195,11 +191,21 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       prevCart.map((item) => {
         const product = products.find((p) => p.id === item.productId);
         if (!product) return item;
-        const price = resolveItemPrice({ product, quantity: item.quantity, channel, customerTier: selectedCustomer?.tier });
-        return { ...item, price: price.unitPrice, total: price.lineTotal, isWholesaleApplied: price.isWholesaleApplied };
-      })
+        const price = resolveItemPrice({
+          product,
+          quantity: item.quantity,
+          channel,
+          customerTier: selectedCustomer?.tier,
+        });
+        return {
+          ...item,
+          price: price.unitPrice,
+          total: price.lineTotal,
+          isWholesaleApplied: price.isWholesaleApplied,
+        };
+      }),
     );
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a price edited in Stock must not change a bill in progress
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a price edited in Stock must not change a bill in progress
   }, [channel, selectedCustomer?.tier]);
 
   const updateQuantity = (productId: string, delta: number) => {
@@ -268,9 +274,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
 
     const scannedCode = data.trim();
     const matchedProduct = products.find(
-      (p) =>
-        (p.barcode && p.barcode.trim() === scannedCode) ||
-        p.sku.toLowerCase() === scannedCode.toLowerCase()
+      (p) => (p.barcode && p.barcode.trim() === scannedCode) || p.sku.toLowerCase() === scannedCode.toLowerCase(),
     );
 
     if (matchedProduct) {
@@ -295,7 +299,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
 
   const buyerStateCode = selectedCustomer?.stateCode || businessProfile.stateCode || '27';
   const isInterState = Boolean(
-    businessProfile.stateCode && buyerStateCode && businessProfile.stateCode.trim() !== buyerStateCode.trim()
+    businessProfile.stateCode && buyerStateCode && businessProfile.stateCode.trim() !== buyerStateCode.trim(),
   );
 
   const checkoutItems: CheckoutLineItem[] = cart.map((c) => {
@@ -378,7 +382,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
           'Tender Mismatch',
           `Allocated amount must equal ₹${(totalPaise / 100).toFixed(2)}. Remaining unallocated: ₹${(
             remainingUnallocatedPaise / 100
-          ).toFixed(2)}.`
+          ).toFixed(2)}.`,
         );
         return;
       }
@@ -399,7 +403,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Give Credit Anyway', onPress: () => handleInitiateCheckout(true) },
-          ]
+          ],
         );
         return;
       }
@@ -409,23 +413,19 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
     if (cashPaise > 0 && featureFlags.enableCashRegister) {
       const db = await getDatabase();
       const activeShift = await db.getFirstAsync<{ id: string }>(
-        "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
+        "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1",
       );
       if (!activeShift) {
-        Alert.alert(
-          t.alerts.shiftRequiredTitle,
-          t.alerts.shiftRequiredMsg,
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Open Register',
-              onPress: () => {
-                setTenderSheetVisible(false);
-                setActiveTab('Register');
-              },
+        Alert.alert(t.alerts.shiftRequiredTitle, t.alerts.shiftRequiredMsg, [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Open Register',
+            onPress: () => {
+              setTenderSheetVisible(false);
+              setActiveTab('Register');
             },
-          ]
-        );
+          },
+        ]);
         return;
       }
     }
@@ -472,20 +472,16 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
 
       if (params.cashPaise > 0 && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string }>(
-          "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1"
+          "SELECT id FROM cash_shifts WHERE status = 'OPEN' LIMIT 1",
         );
         if (!activeShift) {
-          Alert.alert(
-            t.alerts.shiftRequiredTitle,
-            t.alerts.shiftRequiredMsg,
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Open Register',
-                onPress: () => setActiveTab('Register'),
-              },
-            ]
-          );
+          Alert.alert(t.alerts.shiftRequiredTitle, t.alerts.shiftRequiredMsg, [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Open Register',
+              onPress: () => setActiveTab('Register'),
+            },
+          ]);
           return;
         }
       }
@@ -504,41 +500,45 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
             resolveAtomicBOM(products, c.productId, c.quantity).map((need) => ({
               itemId: need.componentProductId,
               qty: need.requiredQty,
-            }))
+            })),
           )
         : [];
 
-      const checkoutResult = await executeBulletproofCheckout(db, {
-        customerId,
-        customerName,
-        isInterState,
-        discount: discountPaise,
-        rawMaterials,
-        meta: {
+      const checkoutResult = await executeBulletproofCheckout(
+        db,
+        {
+          customerId,
           customerName,
-          customerPhone: selectedCustomer?.phone,
-          customerEmail: selectedCustomer?.email,
-          customerAddress: selectedCustomer?.address,
-          discount: numericDiscount,
-          discountBeforeTax: true,
-          channel,
-          invoiceType: 'tax-invoice',
-          b2bDetails,
-          taxSplit,
+          isInterState,
+          discount: discountPaise,
+          rawMaterials,
+          meta: {
+            customerName,
+            customerPhone: selectedCustomer?.phone,
+            customerEmail: selectedCustomer?.email,
+            customerAddress: selectedCustomer?.address,
+            discount: numericDiscount,
+            discountBeforeTax: true,
+            channel,
+            invoiceType: 'tax-invoice',
+            b2bDetails,
+            taxSplit,
+          },
+          mode: tenderMode,
+          cashPaid: params.cashPaise,
+          upiPaid: params.upiPaise,
+          khataAdded: params.khataPaise,
+          upiRef: params.upiRef,
+          items: checkoutItems,
+          sellerSnapshot: {
+            tradeName: businessProfile.tradeName || 'OptiStore Flagship',
+            gstin: businessProfile.gstin || '',
+            address: businessProfile.address || '',
+            phone: businessProfile.phone || '',
+          },
         },
-        mode: tenderMode,
-        cashPaid: params.cashPaise,
-        upiPaid: params.upiPaise,
-        khataAdded: params.khataPaise,
-        upiRef: params.upiRef,
-        items: checkoutItems,
-        sellerSnapshot: {
-          tradeName: businessProfile.tradeName || 'OptiStore Flagship',
-          gstin: businessProfile.gstin || '',
-          address: businessProfile.address || '',
-          phone: businessProfile.phone || '',
-        },
-      }, featureFlags);
+        featureFlags,
+      );
       billed = true;
 
       const createdInvoice: Invoice = {
@@ -560,10 +560,10 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
           tenderMode === 'CASH'
             ? 'Cash'
             : tenderMode === 'UPI'
-            ? 'UPI'
-            : tenderMode === 'KHATA'
-            ? 'Bank Transfer'
-            : 'Split Payment',
+              ? 'UPI'
+              : tenderMode === 'KHATA'
+                ? 'Bank Transfer'
+                : 'Split Payment',
         channel,
         invoiceType: 'tax-invoice',
         b2bDetails,
@@ -579,7 +579,10 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       setReceiptInvoice(createdInvoice);
       setPrintStatus('PENDING_PRINT');
       setReceiptVisible(true);
-      Alert.alert('Success', t.alerts.saleSuccessToast(createdInvoice.invoiceNumber, `₹${createdInvoice.totalAmount.toFixed(2)}`));
+      Alert.alert(
+        'Success',
+        t.alerts.saleSuccessToast(createdInvoice.invoiceNumber, `₹${createdInvoice.totalAmount.toFixed(2)}`),
+      );
       setCart([]);
       setSelectedCustomer(null);
       setDiscountAmount('0');
@@ -601,10 +604,11 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       const result = await executePrintOrSpool(text, printerConfig);
       if (!result.success) return;
       const db = await getDatabase();
-      await db.runAsync(
-        'UPDATE transactions SET print_status = ?, updated_at = ? WHERE id = ?',
-        ['PRINTED', Date.now(), receiptInvoice.id]
-      );
+      await db.runAsync('UPDATE transactions SET print_status = ?, updated_at = ? WHERE id = ?', [
+        'PRINTED',
+        Date.now(),
+        receiptInvoice.id,
+      ]);
       setPrintStatus('PRINTED');
     } catch (err: any) {
       Alert.alert('Printer Error', err?.message || 'Failed to communicate with printer driver.');
@@ -662,46 +666,27 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
         {businessConfig.showPOSChannelToggle && (
           <View style={styles.channelSegmentRow}>
             <TouchableOpacity
-              style={[
-                styles.channelBtn,
-                channel === 'retail'
-                  ? s.fillSelected
-                  : [s.fillNone, s.line, s.border1],
-              ]}
+              style={[styles.channelBtn, channel === 'retail' ? s.fillSelected : [s.fillNone, s.line, s.border1]]}
               onPress={() => setChannel('retail')}
             >
-              <Text
-                style={[
-                  styles.channelBtnText,
-                  channel === 'retail' ? s.textSelected : s.text,
-                ]}
-              >
-                Retail
-              </Text>
+              <Text style={[styles.channelBtnText, channel === 'retail' ? s.textSelected : s.text]}>Retail</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[
-                styles.channelBtn,
-                channel === 'wholesale'
-                  ? s.fillSelected
-                  : [s.fillNone, s.line, s.border1],
-              ]}
+              style={[styles.channelBtn, channel === 'wholesale' ? s.fillSelected : [s.fillNone, s.line, s.border1]]}
               onPress={() => setChannel('wholesale')}
             >
-              <Text
-                style={[
-                  styles.channelBtnText,
-                  channel === 'wholesale' ? s.textSelected : s.text,
-                ]}
-              >
-                Wholesale
-              </Text>
+              <Text style={[styles.channelBtnText, channel === 'wholesale' ? s.textSelected : s.text]}>Wholesale</Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
 
-      <ScrollView style={s.fill} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={s.fill}
+        contentContainerStyle={styles.scrollBody}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Instant Search Matches Overlay Card */}
         {filteredProducts.length > 0 && (
           <View style={[styles.searchMatchesCard, s.fillSurface, s.line]}>
@@ -709,9 +694,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
               <Text style={[styles.sectionHeading, s.textMuted, s.mb0, s.fill]}>
                 Search Results ({filteredProducts.length})
               </Text>
-              {filteredProducts.length > 6 && (
-                <Text style={[s.size12, s.textMuted]}>Showing top 6</Text>
-              )}
+              {filteredProducts.length > 6 && <Text style={[s.size12, s.textMuted]}>Showing top 6</Text>}
             </View>
             {filteredProducts.slice(0, 6).map((item) => (
               <TouchableOpacity
@@ -735,9 +718,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                     Stock: {item.stockQuantity} {item.unit || 'pcs'}
                   </Text>
                 </View>
-                <Text style={[styles.searchItemPrice, s.text]}>
-                  ₹{item.sellingPrice.toFixed(2)}
-                </Text>
+                <Text style={[styles.searchItemPrice, s.text]}>₹{item.sellingPrice.toFixed(2)}</Text>
                 <View style={[styles.addBadge, s.fillPrimary]}>
                   <Text style={[styles.addBadgeText, s.textOnPrimary]}>+ Add</Text>
                 </View>
@@ -750,7 +731,11 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
         <View style={[styles.cardContainer, s.fillSurface]}>
           <View style={[s.row, s.gap8]}>
             <View style={s.iconCircleSm}>
-              <IconifyIcon name="lucide:user" size={16} color={selectedCustomer ? colors.primary : colors.textSecondary} />
+              <IconifyIcon
+                name="lucide:user"
+                size={16}
+                color={selectedCustomer ? colors.primary : colors.textSecondary}
+              />
             </View>
             <View style={s.fill}>
               <Text style={[styles.customerActiveName, s.text]} numberOfLines={1}>
@@ -799,10 +784,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                 return (
                   <TouchableOpacity
                     key={item.id}
-                    style={[
-                      styles.fastMovingCard,
-                      s.fillRaised,
-                    ]}
+                    style={[styles.fastMovingCard, s.fillRaised]}
                     onPress={() => addToCart(item)}
                     activeOpacity={0.7}
                   >
@@ -822,16 +804,12 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                     </View>
 
                     <View style={styles.fastMovingBottomRow}>
-                      <Text style={[styles.fastMovingPrice, s.text]}>
-                        ₹{item.sellingPrice.toFixed(2)}
-                      </Text>
+                      <Text style={[styles.fastMovingPrice, s.text]}>₹{item.sellingPrice.toFixed(2)}</Text>
 
                       {isLowStock && (
                         <View style={styles.lowStockBadgeRow}>
                           <View style={[styles.amberDot, s.fillWarning]} />
-                          <Text style={[styles.lowStockText, s.textWarning]}>
-                            Low ({item.stockQuantity})
-                          </Text>
+                          <Text style={[styles.lowStockText, s.textWarning]}>Low ({item.stockQuantity})</Text>
                         </View>
                       )}
                     </View>
@@ -867,9 +845,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                   <View style={styles.cartRowBody}>
                     <View style={styles.cartRowLine}>
                       <View style={styles.cartRowInfo}>
-                        <Text style={[styles.cartRowName, s.text]}>
-                          {item.name}
-                        </Text>
+                        <Text style={[styles.cartRowName, s.text]}>{item.name}</Text>
                         <Text style={[styles.cartRowUnitPrice, s.textMuted]}>
                           ₹{item.price.toFixed(2)} / {item.unit || 'pcs'}
                           {item.isWholesaleApplied ? ' (Wholesale)' : ''}
@@ -911,9 +887,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                       </View>
 
                       {/* Total Line Price */}
-                      <Text style={[styles.cartRowLineTotal, s.text]}>
-                        ₹{item.total.toFixed(2)}
-                      </Text>
+                      <Text style={[styles.cartRowLineTotal, s.text]}>₹{item.total.toFixed(2)}</Text>
                     </View>
                   </View>
                 </View>
@@ -928,10 +902,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                   value={discountAmount}
                   onChangeText={setDiscountAmount}
                   keyboardType="numeric"
-                  style={[
-                    styles.discountInputBox,
-                    s.fillRaisedStrong, s.line, s.text,
-                  ]}
+                  style={[styles.discountInputBox, s.fillRaisedStrong, s.line, s.text]}
                   placeholder="0.00"
                   placeholderTextColor={colors.textSecondary}
                 />
@@ -951,12 +922,13 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       </ScrollView>
 
       {/* 5. Checkout Action Footer (always visible) */}
-      <View onLayout={(e) => onFooterHeight(e.nativeEvent.layout.height)} style={[styles.footerContainer, s.fillSurface, s.lineTop]}>
+      <View
+        onLayout={(e) => onFooterHeight(e.nativeEvent.layout.height)}
+        style={[styles.footerContainer, s.fillSurface, s.lineTop]}
+      >
         {/* Top Row: Taxable & GST Split */}
         <View style={styles.footerTopRow}>
-          <Text style={[styles.footerTaxText, s.textMuted]}>
-            Taxable: ₹{taxableAmount.toFixed(2)}
-          </Text>
+          <Text style={[styles.footerTaxText, s.textMuted]}>Taxable: ₹{taxableAmount.toFixed(2)}</Text>
           <Text style={[styles.footerDividerText, s.textFaint]}>|</Text>
           <Text style={[styles.footerTaxText, s.textMuted]}>
             GST ({businessProfile.defaultGstRate || 18}%): ₹{taxSplit.totalTax.toFixed(2)}
@@ -969,26 +941,16 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
             <Text style={[styles.footerTotalQty, s.textMuted]}>
               {totalItemsCount} {totalItemsCount === 1 ? 'unit' : 'units'}
             </Text>
-            <Text style={[styles.footerTotalAmount, s.text]}>
-              ₹{totalAmount.toFixed(2)}
-            </Text>
+            <Text style={[styles.footerTotalAmount, s.text]}>₹{totalAmount.toFixed(2)}</Text>
           </View>
 
           <TouchableOpacity
-            style={[
-              styles.primaryChargeButton,
-              cart.length === 0 ? s.fillBorder : s.fillPrimary,
-            ]}
+            style={[styles.primaryChargeButton, cart.length === 0 ? s.fillBorder : s.fillPrimary]}
             disabled={cart.length === 0}
             onPress={handleOpenTenderSheet}
             activeOpacity={0.85}
           >
-            <Text
-              style={[
-                styles.primaryChargeButtonText,
-                cart.length === 0 ? s.textMuted : s.textOnPrimary,
-              ]}
-            >
+            <Text style={[styles.primaryChargeButtonText, cart.length === 0 ? s.textMuted : s.textOnPrimary]}>
               {t.pos.chargeButton(`₹${totalAmount.toFixed(2)}`)}
             </Text>
           </TouchableOpacity>
@@ -1050,18 +1012,11 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       </Modal>
 
       {/* 7. Camera Barcode Scanner Modal */}
-      <RNModal
-        visible={cameraVisible}
-        animationType="slide"
-        onRequestClose={() => setCameraVisible(false)}
-      >
+      <RNModal visible={cameraVisible} animationType="slide" onRequestClose={() => setCameraVisible(false)}>
         <View style={[styles.cameraModalContainer, s.fillCamera]}>
           <View style={styles.cameraHeader}>
             <Text style={styles.cameraTitle}>Scan Product Barcode</Text>
-            <TouchableOpacity
-              style={styles.cameraCloseBtn}
-              onPress={() => setCameraVisible(false)}
-            >
+            <TouchableOpacity style={styles.cameraCloseBtn} onPress={() => setCameraVisible(false)}>
               <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
             </TouchableOpacity>
           </View>
@@ -1089,50 +1044,32 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       </RNModal>
 
       {/* 8. Split-Tender Payment Sheet Modal */}
-      <Modal
-        visible={tenderSheetVisible}
-        title="Payment Tender Breakdown"
-        onClose={() => setTenderSheetVisible(false)}
-      >
+      <Modal visible={tenderSheetVisible} title="Payment Tender Breakdown" onClose={() => setTenderSheetVisible(false)}>
         <View style={styles.modalBody}>
-          <Text style={[styles.tenderTotalAmountDisplay, s.text]}>
-            Total: ₹{totalAmount.toFixed(2)}
-          </Text>
+          <Text style={[styles.tenderTotalAmountDisplay, s.text]}>Total: ₹{totalAmount.toFixed(2)}</Text>
 
           {/* Segmented Tender Mode Cards (2x2 with icons) */}
           <View style={styles.tenderModesRow}>
-            {(
-              [
-                { id: 'CASH' as const, label: t.pos.cashTendered, icon: 'lucide:banknote' as IconifyName },
-                { id: 'UPI' as const, label: t.pos.upiTendered, icon: 'lucide:qr-code' as IconifyName },
-                ...(featureFlags.enableKhataCRM ? [{ id: 'KHATA' as const, label: t.pos.khataCredit, icon: 'lucide:users' as IconifyName }] : []),
-                { id: 'SPLIT' as const, label: 'Custom Split', icon: 'lucide:layers' as IconifyName },
-              ]
-            ).map((m) => {
+            {[
+              { id: 'CASH' as const, label: t.pos.cashTendered, icon: 'lucide:banknote' as IconifyName },
+              { id: 'UPI' as const, label: t.pos.upiTendered, icon: 'lucide:qr-code' as IconifyName },
+              ...(featureFlags.enableKhataCRM
+                ? [{ id: 'KHATA' as const, label: t.pos.khataCredit, icon: 'lucide:users' as IconifyName }]
+                : []),
+              { id: 'SPLIT' as const, label: 'Custom Split', icon: 'lucide:layers' as IconifyName },
+            ].map((m) => {
               const isSelected = tenderMode === m.id;
 
               return (
                 <TouchableOpacity
                   key={m.id}
-                  style={[
-                    styles.tenderChip,
-                    isSelected
-                      ? s.fillSelected
-                      : [s.fillSurface, s.line],
-                  ]}
+                  style={[styles.tenderChip, isSelected ? s.fillSelected : [s.fillSurface, s.line]]}
                   onPress={() => setTenderMode(m.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                 >
                   <IconifyIcon name={m.icon} size={18} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    style={[
-                      styles.tenderChipText,
-                      isSelected ? s.textSelected : s.text,
-                    ]}
-                  >
-                    {m.label}
-                  </Text>
+                  <Text style={[styles.tenderChipText, isSelected ? s.textSelected : s.text]}>{m.label}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -1141,9 +1078,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
           {/* Custom Split-Tender Numeric Inputs */}
           {tenderMode === 'SPLIT' && (
             <View style={[styles.splitTenderBox, s.fillSurface, s.line]}>
-              <Text style={[styles.splitTenderHeading, s.text]}>
-                Custom Split Allocation
-              </Text>
+              <Text style={[styles.splitTenderHeading, s.text]}>Custom Split Allocation</Text>
 
               <View style={styles.splitInputColumns}>
                 <View>
@@ -1237,11 +1172,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
       )}
 
       {/* 10. Printable Tax Invoice Modal with Thermal Status */}
-      <Modal
-        visible={receiptVisible}
-        title="Tax Invoice Generated"
-        onClose={() => setReceiptVisible(false)}
-      >
+      <Modal visible={receiptVisible} title="Tax Invoice Generated" onClose={() => setReceiptVisible(false)}>
         {receiptInvoice && (
           <View style={styles.receiptModalContainer}>
             <View style={styles.receiptHeaderRow}>
@@ -1262,12 +1193,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                   printStatus === 'PRINTED' ? [s.softSuccess, s.lineSuccess] : [s.softWarning, s.lineWarning],
                 ]}
               >
-                <Text
-                  style={[
-                    styles.printStatusText,
-                    printStatus === 'PRINTED' ? s.textSuccess : s.textWarning,
-                  ]}
-                >
+                <Text style={[styles.printStatusText, printStatus === 'PRINTED' ? s.textSuccess : s.textWarning]}>
                   {printStatus === 'PRINTED' ? 'SENT' : 'NOT PRINTED'}
                 </Text>
               </View>
@@ -1275,9 +1201,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
 
             <View style={[styles.receiptDivider, s.fillBorder]} />
 
-            <Text style={[styles.receiptInvNumber, s.text]}>
-              Invoice #{receiptInvoice.invoiceNumber}
-            </Text>
+            <Text style={[styles.receiptInvNumber, s.text]}>Invoice #{receiptInvoice.invoiceNumber}</Text>
             <Text style={[styles.receiptMetaText, s.textMuted]}>Date: {receiptInvoice.date}</Text>
             <Text style={[styles.receiptMetaText, s.textMuted]}>Customer: {receiptInvoice.customerName}</Text>
             <Text style={[styles.receiptMetaText, s.textMuted]}>Payment: {receiptInvoice.paymentMethod}</Text>
@@ -1289,9 +1213,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
                 <Text style={[styles.receiptItemTitle, s.text]}>
                   {i.name} x{i.quantity}
                 </Text>
-                <Text style={[styles.receiptItemTotal, s.text]}>
-                  ₹{i.total.toFixed(2)}
-                </Text>
+                <Text style={[styles.receiptItemTotal, s.text]}>₹{i.total.toFixed(2)}</Text>
               </View>
             ))}
 
@@ -1299,11 +1221,11 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
 
             <View style={styles.receiptSummaryLine}>
               <Text style={s.textMuted}>
-                {receiptInvoice.discount > 0 ? `Taxable (after ₹${receiptInvoice.discount.toFixed(2)} discount):` : 'Taxable Amount:'}
+                {receiptInvoice.discount > 0
+                  ? `Taxable (after ₹${receiptInvoice.discount.toFixed(2)} discount):`
+                  : 'Taxable Amount:'}
               </Text>
-              <Text style={s.text}>
-                ₹{(receiptInvoice.subtotal - receiptInvoice.discount).toFixed(2)}
-              </Text>
+              <Text style={s.text}>₹{(receiptInvoice.subtotal - receiptInvoice.discount).toFixed(2)}</Text>
             </View>
             <View style={styles.receiptSummaryLine}>
               <Text style={s.textMuted}>GST Total:</Text>
@@ -1311,9 +1233,7 @@ export const BillingScreen: React.FC<{ onFooterHeight: (height: number) => void 
             </View>
             <View style={styles.receiptSummaryLine}>
               <Text style={[styles.receiptTotalLabel, s.text]}>Net Payable:</Text>
-              <Text style={[styles.receiptTotalVal, s.text]}>
-                ₹{receiptInvoice.totalAmount.toFixed(2)}
-              </Text>
+              <Text style={[styles.receiptTotalVal, s.text]}>₹{receiptInvoice.totalAmount.toFixed(2)}</Text>
             </View>
 
             {/* Print & Share Actions */}

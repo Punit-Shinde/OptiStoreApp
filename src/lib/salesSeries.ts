@@ -48,7 +48,8 @@ export function getPeriod(range: TimeHorizon, now = new Date()): Period {
   const size = range === '90D' ? 7 : 1;
   const count = Math.ceil(days / size);
   const today = new Date(startOfDay(now));
-  const dayAt = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days + 1 + offset).getTime();
+  const dayAt = (offset: number) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() - days + 1 + offset).getTime();
   const currentStart = dayAt(0);
   // Whole weeks end today, so only the oldest week can be short
   const firstDayOf = (i: number) => Math.max(0, days - (count - i) * size);
@@ -57,8 +58,12 @@ export function getPeriod(range: TimeHorizon, now = new Date()): Period {
     currentStart,
     priorStart: dayAt(-days),
     priorEnd: now.getTime() - (currentStart - dayAt(-days)),
-    labels: starts.map((t) => (range === '7D' ? new Date(t).toLocaleDateString('en-IN', { weekday: 'short' }) : dayLabel(t))),
-    titles: starts.map((t, i) => (size === 1 ? dayLabel(t) : `${dayLabel(t)} to ${dayLabel(dayAt(days - (count - 1 - i) * size - 1))}`)),
+    labels: starts.map((t) =>
+      range === '7D' ? new Date(t).toLocaleDateString('en-IN', { weekday: 'short' }) : dayLabel(t),
+    ),
+    titles: starts.map((t, i) =>
+      size === 1 ? dayLabel(t) : `${dayLabel(t)} to ${dayLabel(dayAt(days - (count - 1 - i) * size - 1))}`,
+    ),
     indexOf: (time, periodStart) => {
       const day = Math.round((startOfDay(time) - periodStart) / DAY);
       return count - 1 - Math.floor((days - 1 - day) / size);
@@ -67,16 +72,20 @@ export function getPeriod(range: TimeHorizon, now = new Date()): Period {
 }
 
 /** Sales excluding GST for each point, for this period and the one before. */
-export async function loadSalesTrend(db: SQLite.SQLiteDatabase, period: Period): Promise<{ current: number[]; previous: number[] }> {
+export async function loadSalesTrend(
+  db: SQLite.SQLiteDatabase,
+  period: Period,
+): Promise<{ current: number[]; previous: number[] }> {
   const rows = await db.getAllAsync<{ created_at: number; total_amount: number }>(
     `SELECT created_at, total_amount FROM transactions
      WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
-    [period.priorStart]
+    [period.priorStart],
   );
   const current = period.labels.map(() => 0);
   const previous = period.labels.map(() => 0);
   for (const row of rows) {
-    const [list, start] = row.created_at >= period.currentStart ? [current, period.currentStart] : [previous, period.priorStart];
+    const [list, start] =
+      row.created_at >= period.currentStart ? [current, period.currentStart] : [previous, period.priorStart];
     if (list === previous && row.created_at >= period.priorEnd) continue;
     const i = period.indexOf(row.created_at, start);
     if (i >= 0 && i < list.length) list[i] += row.total_amount;
@@ -118,9 +127,10 @@ export async function loadMonthlyAccounts(db: SQLite.SQLiteDatabase, now = new D
   const bills = await db.getAllAsync<{ created_at: number; type: string; total: number; tax: number }>(
     `SELECT created_at, transaction_type AS type, total_amount AS total, tax_amount AS tax FROM transactions
      WHERE transaction_type IN ('SALE', 'PURCHASE') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
-    [start]
+    [start],
   );
-  for (const b of bills) if (b.type === 'PURCHASE') add(result.gstPaid, b.created_at, b.tax);
+  for (const b of bills)
+    if (b.type === 'PURCHASE') add(result.gstPaid, b.created_at, b.tax);
     else add(result.sales, b.created_at, b.total);
 
   const sold = await db.getAllAsync<{ created_at: number; cost: number; tax: number }>(
@@ -128,7 +138,7 @@ export async function loadMonthlyAccounts(db: SQLite.SQLiteDatabase, now = new D
      FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
      WHERE t.transaction_type = 'SALE' AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0 AND t.created_at >= ?
      GROUP BY t.id`,
-    [start]
+    [start],
   );
   for (const row of sold) {
     add(result.costs, row.created_at, row.cost);
@@ -138,7 +148,7 @@ export async function loadMonthlyAccounts(db: SQLite.SQLiteDatabase, now = new D
   const spent = await db.getAllAsync<{ created_at: number; amount: number }>(
     `SELECT created_at, amount FROM ledger_entries
      WHERE account_category IN ('EXPENSE', 'SALARY') AND is_deleted = 0 AND created_at >= ?`,
-    [start]
+    [start],
   );
   for (const row of spent) add(result.costs, row.created_at, row.amount);
   return result;

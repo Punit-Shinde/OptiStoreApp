@@ -68,7 +68,7 @@ export function formatReceiptItem(
   unitPrice: number,
   total: number,
   config: PrinterConfig,
-  hsn?: string
+  hsn?: string,
 ): string {
   const width = config.columnWidth;
   const currSym = config.rupeeSymbolMode === 'fallback_rs' ? 'Rs.' : '₹';
@@ -98,11 +98,7 @@ export function formatReceiptItem(
 /**
  * Generates dynamic receipt string formatted strictly to active printer pitch
  */
-export function generateReceiptText(
-  invoice: Invoice,
-  profile: BusinessProfile,
-  config: PrinterConfig
-): string {
+export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, config: PrinterConfig): string {
   const width = config.columnWidth;
   const sep = '-'.repeat(width);
   const dSep = '='.repeat(width);
@@ -130,7 +126,9 @@ export function generateReceiptText(
 
   // Bill Metadata
   lines.push(padBetween(`INV: #${invoice.invoiceNumber}`, `DATE: ${invoice.date || localDateString()}`, width));
-  lines.push(padBetween(`CUST: ${invoice.customerName || 'Walk-in'}`, `PAY: ${invoice.paymentMethod || 'CASH'}`, width));
+  lines.push(
+    padBetween(`CUST: ${invoice.customerName || 'Walk-in'}`, `PAY: ${invoice.paymentMethod || 'CASH'}`, width),
+  );
   if (invoice.b2bDetails?.buyerGstin) {
     lines.push(`BUYER GSTIN: ${invoice.b2bDetails.buyerGstin}`);
   }
@@ -146,16 +144,7 @@ export function generateReceiptText(
 
   // Items
   for (const it of invoice.items) {
-    lines.push(
-      formatReceiptItem(
-        it.name,
-        it.quantity,
-        it.price,
-        it.total,
-        config,
-        it.hsnCode
-      )
-    );
+    lines.push(formatReceiptItem(it.name, it.quantity, it.price, it.total, config, it.hsnCode));
   }
   lines.push(sep);
 
@@ -187,10 +176,7 @@ export function generateReceiptText(
 /**
  * Generates an idempotent test receipt strictly formatted for 32 or 48 characters
  */
-export function generateTestReceipt(
-  profile: BusinessProfile,
-  config: PrinterConfig
-): string {
+export function generateTestReceipt(profile: BusinessProfile, config: PrinterConfig): string {
   const dummyInvoice: Invoice = {
     id: 'test-tx-001',
     invoiceNumber: 'TEST/26-27/0001',
@@ -249,7 +235,7 @@ export function generateTestReceipt(
  */
 export async function executePrintOrSpool(
   receiptText: string,
-  config: PrinterConfig
+  config: PrinterConfig,
 ): Promise<{ success: boolean; message: string }> {
   try {
     // In mobile React Native environment, check if native sharing or print driver is reachable
@@ -264,7 +250,10 @@ export async function executePrintOrSpool(
       return { success: true, message: 'Receipt shared.' };
     }
 
-    Alert.alert('Cannot Print Here', 'Printing needs a printer app on your phone. You can share the receipt text instead.');
+    Alert.alert(
+      'Cannot Print Here',
+      'Printing needs a printer app on your phone. You can share the receipt text instead.',
+    );
     return { success: false, message: 'Sharing is not available on this device.' };
   } catch (err: any) {
     return { success: false, message: err?.message || 'Could not share the receipt.' };

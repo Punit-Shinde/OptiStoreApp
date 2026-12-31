@@ -203,16 +203,16 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
 
     // Execute DDL Statements inside an atomic transaction block
     await db.withTransactionAsync(async () => {
-    // 1. app_config
-    await db.execAsync(`
+      // 1. app_config
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS app_config (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
     `);
 
-    // 2. items
-    await db.execAsync(`
+      // 2. items
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS items (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -238,8 +238,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_items_barcode ON items(barcode);
     `);
 
-    // 3. bill_of_materials
-    await db.execAsync(`
+      // 3. bill_of_materials
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS bill_of_materials (
         id TEXT PRIMARY KEY,
         parent_item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
@@ -250,8 +250,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_bom_parent ON bill_of_materials(parent_item_id);
     `);
 
-    // 4. contacts
-    await db.execAsync(`
+      // 4. contacts
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS contacts (
         id TEXT PRIMARY KEY,
         type TEXT NOT NULL,
@@ -268,8 +268,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_contacts_type ON contacts(type);
     `);
 
-    // 5. invoice_sequences
-    await db.execAsync(`
+      // 5. invoice_sequences
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS invoice_sequences (
         financial_year TEXT PRIMARY KEY,
         prefix TEXT NOT NULL,
@@ -277,8 +277,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       );
     `);
 
-    // 6. transactions
-    await db.execAsync(`
+      // 6. transactions
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS transactions (
         id TEXT PRIMARY KEY,
         invoice_number TEXT UNIQUE NOT NULL,
@@ -309,8 +309,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_transactions_created ON transactions(created_at);
     `);
 
-    // 7. transaction_items
-    await db.execAsync(`
+      // 7. transaction_items
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS transaction_items (
         id TEXT PRIMARY KEY,
         transaction_id TEXT NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
@@ -330,8 +330,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_trans_items_tx ON transaction_items(transaction_id);
     `);
 
-    // 8. ledger_entries
-    await db.execAsync(`
+      // 8. ledger_entries
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS ledger_entries (
         id TEXT PRIMARY KEY,
         contact_id TEXT REFERENCES contacts(id),
@@ -348,8 +348,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_ledger_contact_active ON ledger_entries(contact_id, is_deleted, entry_type, amount);
     `);
 
-    // 9. cash_shifts
-    await db.execAsync(`
+      // 9. cash_shifts
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS cash_shifts (
         id TEXT PRIMARY KEY,
         opened_at INTEGER NOT NULL,
@@ -362,8 +362,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       );
     `);
 
-    // 10. audit_events
-    await db.execAsync(`
+      // 10. audit_events
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS audit_events (
         id TEXT PRIMARY KEY,
         event_type TEXT NOT NULL,
@@ -372,8 +372,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       );
     `);
 
-    // 11. sync_outbox
-    await db.execAsync(`
+      // 11. sync_outbox
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS sync_outbox (
         mutation_id TEXT PRIMARY KEY,
         table_name TEXT NOT NULL,
@@ -386,8 +386,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_sync_outbox_status ON sync_outbox(sync_status);
     `);
 
-    // 12. staff
-    await db.execAsync(`
+      // 12. staff
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS staff (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -400,8 +400,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       );
     `);
 
-    // 13. staff_attendance
-    await db.execAsync(`
+      // 13. staff_attendance
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS staff_attendance (
         id TEXT PRIMARY KEY,
         staff_id TEXT NOT NULL REFERENCES staff(id),
@@ -412,8 +412,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       CREATE INDEX IF NOT EXISTS idx_attendance_date ON staff_attendance(date);
     `);
 
-    // 13b. Store Assistant chats
-    await db.execAsync(`
+      // 13b. Store Assistant chats
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS assistant_chats (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
@@ -422,49 +422,51 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
       );
     `);
 
-    // Seed default invoice sequence for FY 2026-2027 if absent
-    const currentFY = getCurrentFinancialYear();
-    const existingSeq = await db.getFirstAsync<InvoiceSequenceRow>(
-      'SELECT financial_year FROM invoice_sequences WHERE financial_year = ?',
-      [currentFY]
-    );
-
-    if (!existingSeq) {
-      await db.runAsync(
-        'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
-        [currentFY, `INV-${currentFY.slice(0, 4)}-`, 0]
+      // Seed default invoice sequence for FY 2026-2027 if absent
+      const currentFY = getCurrentFinancialYear();
+      const existingSeq = await db.getFirstAsync<InvoiceSequenceRow>(
+        'SELECT financial_year FROM invoice_sequences WHERE financial_year = ?',
+        [currentFY],
       );
-    }
 
-    // 14. Idempotent migration: seller snapshot columns on transactions (CGST Rule 46)
-    try {
-      const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions);');
-      const colNames = txColumns.map((c) => c.name);
-      if (!colNames.includes('seller_trade_name_snapshot')) {
-        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_trade_name_snapshot TEXT;');
+      if (!existingSeq) {
+        await db.runAsync(
+          'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
+          [currentFY, `INV-${currentFY.slice(0, 4)}-`, 0],
+        );
       }
-      if (!colNames.includes('seller_gstin_snapshot')) {
-        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_gstin_snapshot TEXT;');
-      }
-      if (!colNames.includes('seller_address_snapshot')) {
-        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_address_snapshot TEXT;');
-      }
-      if (!colNames.includes('seller_phone_snapshot')) {
-        await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_phone_snapshot TEXT;');
-      }
-    } catch (migErr) {
-      console.warn('[SQLite] Seller snapshot column migration notice:', migErr);
-    }
 
-    // 15. How an entry was paid, and which staff member it was for (staff are not in contacts)
-    const ledgerColumns = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(ledger_entries);')).map((c) => c.name);
-    if (!ledgerColumns.includes('payment_mode')) {
-      await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT;');
-    }
-    if (!ledgerColumns.includes('staff_id')) {
-      await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT;');
-    }
-  });
+      // 14. Idempotent migration: seller snapshot columns on transactions (CGST Rule 46)
+      try {
+        const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions);');
+        const colNames = txColumns.map((c) => c.name);
+        if (!colNames.includes('seller_trade_name_snapshot')) {
+          await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_trade_name_snapshot TEXT;');
+        }
+        if (!colNames.includes('seller_gstin_snapshot')) {
+          await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_gstin_snapshot TEXT;');
+        }
+        if (!colNames.includes('seller_address_snapshot')) {
+          await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_address_snapshot TEXT;');
+        }
+        if (!colNames.includes('seller_phone_snapshot')) {
+          await db.execAsync('ALTER TABLE transactions ADD COLUMN seller_phone_snapshot TEXT;');
+        }
+      } catch (migErr) {
+        console.warn('[SQLite] Seller snapshot column migration notice:', migErr);
+      }
+
+      // 15. How an entry was paid, and which staff member it was for (staff are not in contacts)
+      const ledgerColumns = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(ledger_entries);')).map(
+        (c) => c.name,
+      );
+      if (!ledgerColumns.includes('payment_mode')) {
+        await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT;');
+      }
+      if (!ledgerColumns.includes('staff_id')) {
+        await db.execAsync('ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT;');
+      }
+    });
 
     await runDataFixes(db);
 
@@ -498,19 +500,19 @@ export async function getNextInvoiceNumber(prefix = 'INV-2026-'): Promise<string
   await db.withTransactionAsync(async () => {
     const row = await db.getFirstAsync<InvoiceSequenceRow>(
       'SELECT last_sequence_number FROM invoice_sequences WHERE financial_year = ?',
-      [fy]
+      [fy],
     );
 
     if (row) {
       nextNum = row.last_sequence_number + 1;
-      await db.runAsync(
-        'UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?',
-        [nextNum, fy]
-      );
+      await db.runAsync('UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?', [
+        nextNum,
+        fy,
+      ]);
     } else {
       await db.runAsync(
         'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
-        [fy, prefix, 1]
+        [fy, prefix, 1],
       );
     }
   });
@@ -529,10 +531,7 @@ export async function getConfigValue(key: string): Promise<string | null> {
 
 export async function setConfigValue(key: string, value: string): Promise<void> {
   const db = await getDatabase();
-  await db.runAsync(
-    'INSERT OR REPLACE INTO app_config (key, value) VALUES (?, ?)',
-    [key, value]
-  );
+  await db.runAsync('INSERT OR REPLACE INTO app_config (key, value) VALUES (?, ?)', [key, value]);
 }
 
 /**
@@ -542,10 +541,12 @@ export async function logAuditEvent(eventType: string, payload: Record<string, a
   try {
     const db = await getDatabase();
     const strPayload = typeof payload === 'string' ? payload : JSON.stringify(payload);
-    await db.runAsync(
-      'INSERT INTO audit_events (id, event_type, payload, created_at) VALUES (?, ?, ?, ?)',
-      [generateUUID(), eventType, strPayload, Date.now()]
-    );
+    await db.runAsync('INSERT INTO audit_events (id, event_type, payload, created_at) VALUES (?, ?, ?, ?)', [
+      generateUUID(),
+      eventType,
+      strPayload,
+      Date.now(),
+    ]);
   } catch (err) {
     console.warn('[SQLite] Failed to log audit event:', err);
   }
@@ -558,13 +559,13 @@ export async function recordSyncOutbox(
   tableName: string,
   recordId: string,
   action: 'INSERT' | 'UPDATE' | 'DELETE',
-  payload: Record<string, any>
+  payload: Record<string, any>,
 ): Promise<void> {
   try {
     const db = await getDatabase();
     await db.runAsync(
       'INSERT INTO sync_outbox (mutation_id, table_name, record_id, action, payload, created_at, sync_status) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [generateUUID(), tableName, recordId, action, JSON.stringify(payload), Date.now(), 'PENDING']
+      [generateUUID(), tableName, recordId, action, JSON.stringify(payload), Date.now(), 'PENDING'],
     );
   } catch (err) {
     console.warn('[SQLite] Failed to write sync_outbox:', err);

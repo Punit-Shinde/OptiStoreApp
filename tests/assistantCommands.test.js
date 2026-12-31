@@ -45,7 +45,11 @@ const CASES = [
   ['add expense 150 tea cash', /For: tea/, RUN],
   ['spent 90 on auto fare', /How was/],
   // Bills
-  ['sell 2 3D TOP and 1 seat and cover to meena udhar', /2 x 3D TOP.*1 x Seat and Cover.*Total: ₹967.60.*Meena.*over/, RUN],
+  [
+    'sell 2 3D TOP and 1 seat and cover to meena udhar',
+    /2 x 3D TOP.*1 x Seat and Cover.*Total: ₹967.60.*Meena.*over/,
+    RUN,
+  ],
   ['sell 1 3D TOP cash', /Walk-in/, RUN],
   ['sell 1 3D TOP udhar', /needs a customer/],
   ['sell 5 bamboo cash', /Only 1/],

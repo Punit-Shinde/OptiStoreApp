@@ -41,7 +41,7 @@ export async function getLocalAccount(): Promise<LocalAccount | null> {
 /** Saves the account with a new password and returns the recovery code to show once. */
 export async function saveLocalAccount(
   who: { email: string; name: string; role: string; avatar?: string },
-  password: string
+  password: string,
 ): Promise<string> {
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
@@ -61,7 +61,11 @@ export async function saveLocalAccount(
   return recoveryCode;
 }
 
-export async function updateLocalAccountDetails(details: { name: string; role: string; avatar?: string }): Promise<void> {
+export async function updateLocalAccountDetails(details: {
+  name: string;
+  role: string;
+  avatar?: string;
+}): Promise<void> {
   const account = await getLocalAccount();
   if (account) await setConfigValue(KEY, JSON.stringify({ ...account, ...details }));
 }

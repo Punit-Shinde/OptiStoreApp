@@ -132,17 +132,7 @@ export async function sendInvoiceWhatsApp(params: {
   items: { name: string; quantity: number; price: number }[];
   upiId?: string;
 }): Promise<boolean> {
-  const {
-    customerName,
-    phone,
-    invoiceNumber,
-    date,
-    totalAmount,
-    tradeName,
-    paymentMethod,
-    items,
-    upiId,
-  } = params;
+  const { customerName, phone, invoiceNumber, date, totalAmount, tradeName, paymentMethod, items, upiId } = params;
 
   if (!phone) {
     Alert.alert('No Phone Number', 'This invoice does not have a customer phone number linked.');
@@ -194,10 +184,7 @@ export async function sendInvoiceWhatsApp(params: {
         await Linking.openURL(fallbackSmsUrl);
         return true;
       } else {
-        Alert.alert(
-          'Messaging App Not Available',
-          'Neither WhatsApp nor SMS app could be launched on this device.'
-        );
+        Alert.alert('Messaging App Not Available', 'Neither WhatsApp nor SMS app could be launched on this device.');
         return false;
       }
     }
@@ -212,4 +199,3 @@ export async function sendInvoiceWhatsApp(params: {
     }
   }
 }
-

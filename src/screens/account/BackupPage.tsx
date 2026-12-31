@@ -65,7 +65,8 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
       Alert.alert('Backup Done', `${Math.round(result.sizeBytes / 1024)} KB saved to your Google Drive.`);
     });
 
-  const share = () => run('Backup File Not Shared', 'Please try again.', async () => exportDatabaseFile(await getDatabase()));
+  const share = () =>
+    run('Backup File Not Shared', 'Please try again.', async () => exportDatabaseFile(await getDatabase()));
 
   const confirmed = (title: string, message: string, action: string, job: () => void) =>
     Alert.alert(title, message, [
@@ -86,7 +87,7 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
           else if (!(await restoreFromPickedFile(db))) return;
           await reloadFromDatabase();
           Alert.alert('Backup Restored', `Your store data${when} is back.`);
-        })
+        }),
     );
 
   const closeClear = () => {
@@ -107,7 +108,8 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
       <Card style={s.gap10}>
         <Text style={s.fieldTitle}>Google Drive</Text>
         <Text style={s.pageNote}>
-          {googleEmail ? `Connected as ${googleEmail}.` : 'You will be asked to sign in to Google.'} The last 7 days are kept.
+          {googleEmail ? `Connected as ${googleEmail}.` : 'You will be asked to sign in to Google.'} The last 7 days are
+          kept.
         </Text>
         <Button
           title="Back Up Now"
@@ -120,19 +122,43 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
       <Card>
         <MoreOptions title="Use a backup file">
           <Button title="Share Backup File" variant="outline" disabled={isBusy} onPress={share} style={s.mb10} />
-          <Button title="Restore From File" variant="outline" disabled={isBusy} onPress={() => restore('file')} style={s.mb10} />
+          <Button
+            title="Restore From File"
+            variant="outline"
+            disabled={isBusy}
+            onPress={() => restore('file')}
+            style={s.mb10}
+          />
         </MoreOptions>
         <MoreOptions title="Advanced">
-          <Button title="Delete All Data" variant="outline" textStyle={s.textDanger} disabled={isBusy} onPress={() => setClearVisible(true)} />
+          <Button
+            title="Delete All Data"
+            variant="outline"
+            textStyle={s.textDanger}
+            disabled={isBusy}
+            onPress={() => setClearVisible(true)}
+          />
         </MoreOptions>
       </Card>
 
       <Modal visible={clearVisible} title="Delete All Data?" onClose={closeClear}>
         <Text style={s.pageNote}>
-          This removes every product, bill, customer, supplier, Khata entry and staff record from this phone. It cannot be undone, so make a backup first.
+          This removes every product, bill, customer, supplier, Khata entry and staff record from this phone. It cannot
+          be undone, so make a backup first.
         </Text>
-        <Input label="Type DELETE to confirm" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
-        <Button title="Delete All Data" variant="destructive" disabled={typed.trim().toUpperCase() !== 'DELETE'} onPress={clearAll} />
+        <Input
+          label="Type DELETE to confirm"
+          value={typed}
+          onChangeText={setTyped}
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+        <Button
+          title="Delete All Data"
+          variant="destructive"
+          disabled={typed.trim().toUpperCase() !== 'DELETE'}
+          onPress={clearAll}
+        />
       </Modal>
     </>
   );

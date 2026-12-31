@@ -63,7 +63,12 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
         <Text style={s.pageNote}>
           Products and customers, plus {PRACTICE_DAYS} days of bills, expenses and staff attendance.
         </Text>
-        <SelectField label="Business Type" value={type} options={TYPES} onChangeText={(value) => setType(value as BusinessTypeId)} />
+        <SelectField
+          label="Business Type"
+          value={type}
+          options={TYPES}
+          onChangeText={(value) => setType(value as BusinessTypeId)}
+        />
         <Button
           title={busy === 'sample' ? 'Loading...' : 'Load Sample Store'}
           disabled={!!busy}
@@ -72,7 +77,7 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
               'Load Sample Store?',
               'This replaces your products, customers, suppliers, bills and Khata.',
               'Load',
-              () => run('sample', () => loadSampleStore(type), 'The sample store is ready.')
+              () => run('sample', () => loadSampleStore(type), 'The sample store is ready.'),
             )
           }
         />
@@ -81,7 +86,9 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
       <Card style={s.gap10}>
         <Text style={s.fieldTitle}>Saved copy</Text>
         <Text style={s.pageNote}>
-          {copyTime ? `Saved on ${new Date(copyTime).toLocaleString('en-IN')}.` : 'Save your data, test something, then go back.'}
+          {copyTime
+            ? `Saved on ${new Date(copyTime).toLocaleString('en-IN')}.`
+            : 'Save your data, test something, then go back.'}
         </Text>
         <Button
           title={copyTime ? 'Save Again' : 'Save a Copy'}
@@ -102,8 +109,8 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
                     await goBackToCopy(await getDatabase());
                     await reloadFromDatabase();
                   },
-                  'Your data is back as it was.'
-                )
+                  'Your data is back as it was.',
+                ),
               )
             }
           />
@@ -112,7 +119,9 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
 
       <Card>
         <Text style={s.fieldTitle}>Test date</Text>
-        <Text style={s.pageNote}>Makes the app think it is another day. The app restarts. New bills get this date.</Text>
+        <Text style={s.pageNote}>
+          Makes the app think it is another day. The app restarts. New bills get this date.
+        </Text>
         <DateField label="App Date" value={date} onChangeText={setDate} />
         <Button
           title="Use This Date"
@@ -121,7 +130,12 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
           onPress={() => run('date', () => setTestDate(daysFromToday(date)))}
         />
         {getShiftedDays() !== 0 && (
-          <Button title="Back to Real Date" disabled={!!busy} onPress={() => run('date', () => setTestDate(0))} style={s.mt10} />
+          <Button
+            title="Back to Real Date"
+            disabled={!!busy}
+            onPress={() => run('date', () => setTestDate(0))}
+            style={s.mt10}
+          />
         )}
       </Card>
 
@@ -149,7 +163,7 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
               run('erase', async () => {
                 await eraseEverything(await getDatabase());
                 await restartApp();
-              })
+              }),
           )
         }
       />

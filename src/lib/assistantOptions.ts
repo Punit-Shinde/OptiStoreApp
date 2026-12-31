@@ -84,7 +84,10 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
     ],
   },
   { title: 'Backup', options: [ask('When was my last backup?')] },
-  { title: 'Web', options: [change('Search the web', 'search the web for ', 'search the web for GST rate on seat covers')] },
+  {
+    title: 'Web',
+    options: [change('Search the web', 'search the web for ', 'search the web for GST rate on seat covers')],
+  },
 ];
 
 export function findOptions(search: string, flags: AppFeatureFlags): AssistantOptionGroup[] {

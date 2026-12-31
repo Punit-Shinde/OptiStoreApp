@@ -20,7 +20,10 @@ const MESSAGES: Record<string, string> = {
   'language-not-supported': 'Indian English voice is not available on this phone.',
 };
 
-const UNITS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const UNITS =
+  'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(
+    ' ',
+  );
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 const SCALES: Record<string, number> = { hundred: 100, thousand: 1000, lakh: 100000 };
 
@@ -137,12 +140,13 @@ export function useVoiceInput(onText: (text: string) => void, onDone?: () => voi
         }),
         speech.addListener('error', (e) => {
           end();
-          if (e.error !== 'aborted') setError(MESSAGES[e.error] || 'Voice did not work. Please try again or type instead.');
+          if (e.error !== 'aborted')
+            setError(MESSAGES[e.error] || 'Voice did not work. Please try again or type instead.');
         }),
         speech.addListener('end', () => {
           end();
           latestOnDone.current?.();
-        })
+        }),
       );
       speech.start({ lang: LOCALE, interimResults: true, continuous: false });
       started.current = true;

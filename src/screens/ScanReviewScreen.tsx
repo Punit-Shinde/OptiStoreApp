@@ -1,10 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-} from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
@@ -36,11 +31,7 @@ export interface ScanReviewScreenProps {
   onSaved: () => void;
 }
 
-export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
-  scanResult,
-  onClose,
-  onSaved,
-}) => {
+export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, onClose, onSaved }) => {
   const { colors, products, suppliers, reloadFromDatabase } = useAppStore();
   const { s } = useStyles();
 
@@ -61,11 +52,9 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
   const [invoiceNumber, setInvoiceNumber] = useState(isAutoParsed ? scanResult.data.invoiceNumber || '' : '');
   const [selectedSupplierId, setSelectedSupplierId] = useState(
     // Never guess between suppliers, as the due would go to the wrong one
-    suppliers.length === 1 ? suppliers[0].id : ''
+    suppliers.length === 1 ? suppliers[0].id : '',
   );
-  const [reviewItems, setReviewItems] = useState<ParsedBillItem[]>(
-    isAutoParsed ? scanResult.data.items : []
-  );
+  const [reviewItems, setReviewItems] = useState<ParsedBillItem[]>(isAutoParsed ? scanResult.data.items : []);
 
   // Mode B: Kaccha Slip Fallback State
   const [fallbackTab, setFallbackTab] = useState<'voucher' | 'itemized'>('voucher');
@@ -88,7 +77,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           (p) =>
             p.name.toLowerCase() === cleanDesc ||
             p.name.toLowerCase().includes(cleanDesc) ||
-            cleanDesc.includes(p.name.toLowerCase())
+            cleanDesc.includes(p.name.toLowerCase()),
         );
         return {
           ...item,
@@ -97,7 +86,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
       });
       setReviewItems(updated);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the scan does not change while it is being checked
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the scan does not change while it is being checked
   }, [isAutoParsed, products]);
 
   // Mode A calculations
@@ -110,7 +99,12 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
   const hasSupplier = () => {
     if (selectedSupplierId) return true;
-    fail('supplier', suppliers.length ? 'Choose which supplier this bill is from.' : 'Add a supplier in Khata first, so this due has a name.');
+    fail(
+      'supplier',
+      suppliers.length
+        ? 'Choose which supplier this bill is from.'
+        : 'Add a supplier in Khata first, so this due has a name.',
+    );
     return false;
   };
 
@@ -143,7 +137,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
       let billNumber = invoiceNumber.trim() || `PUR-${txId.slice(0, 8)}`;
       const sameNumber = await db.getFirstAsync<{ contact_id: string; transaction_type: string }>(
         'SELECT contact_id, transaction_type FROM transactions WHERE invoice_number = ?',
-        [billNumber]
+        [billNumber],
       );
       if (sameNumber?.transaction_type === 'PURCHASE' && sameNumber.contact_id === selectedSupplierId) {
         Alert.alert('Already Saved', `Bill ${billNumber} from this supplier was saved before.`);
@@ -173,7 +167,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
             relativeImagePath,
             billTime,
             now,
-          ]
+          ],
         );
 
         // 2. Insert items and update catalog current_stock
@@ -196,12 +190,12 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                 item.qty,
                 now,
                 now,
-              ]
+              ],
             );
           } else {
             await db.runAsync(
               'UPDATE items SET current_stock = current_stock + ?, cost_price = ?, updated_at = ? WHERE id = ?',
-              [item.qty, item.rate, now, targetItemId]
+              [item.qty, item.rate, now, targetItemId],
             );
           }
 
@@ -223,7 +217,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
               item.qty,
               item.lineTotal,
               item.lineTotal,
-            ]
+            ],
           );
         }
 
@@ -242,7 +236,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
               relativeImagePath,
               `Inward bill: ${invoiceNumber || 'Vendor Slip'}`,
               billTime,
-            ]
+            ],
           );
         }
       });
@@ -295,12 +289,12 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
             `Kaccha Slip Memo #${voucherMemoNo || 'N/A'}${isPaidCash ? ' (Paid from Till Cash)' : ' (Unpaid/Due)'}`,
             now,
             isPaidCash ? 'CASH' : 'CREDIT',
-          ]
+          ],
         );
 
         if (isPaidCash) {
           const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
-            "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+            "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
           );
           if (activeShift) {
             await db.runAsync('UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?', [
@@ -336,7 +330,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
       await db.runAsync(
         'UPDATE items SET current_stock = current_stock + ?, cost_price = ?, updated_at = ? WHERE id = ?',
-        [qtyNum, ratePaise, now, selectedProductId]
+        [qtyNum, ratePaise, now, selectedProductId],
       );
 
       await reloadFromDatabase();
@@ -367,7 +361,12 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
           />
         </View>
 
-        <TouchableOpacity style={styles.headerBtn} hitSlop={HIT_SLOP} onPress={() => setZoomModalVisible(true)} accessibilityLabel="View full bill">
+        <TouchableOpacity
+          style={styles.headerBtn}
+          hitSlop={HIT_SLOP}
+          onPress={() => setZoomModalVisible(true)}
+          accessibilityLabel="View full bill"
+        >
           <IconifyIcon name="lucide:maximize-2" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
@@ -396,12 +395,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
             <View style={[s.horizontal, s.gap10]}>
               <View style={s.fill}>
-                <Input
-                  label="Vendor GSTIN"
-                  value={gstin}
-                  onChangeText={setGstin}
-                  placeholder="27AAAAA0000A1Z5"
-                />
+                <Input label="Vendor GSTIN" value={gstin} onChangeText={setGstin} placeholder="27AAAAA0000A1Z5" />
               </View>
               <View style={s.fill}>
                 <Input
@@ -445,12 +439,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                         size={14}
                         color={matchedProd ? colors.success : colors.warning}
                       />
-                      <Text
-                        style={[
-                          styles.skuMatchText,
-                          matchedProd ? s.textSuccess : s.textWarning,
-                        ]}
-                      >
+                      <Text style={[styles.skuMatchText, matchedProd ? s.textSuccess : s.textWarning]}>
                         {matchedProd ? `Matched SKU: ${matchedProd.sku}` : 'Unmatched (Will create new SKU)'}
                       </Text>
                     </View>
@@ -524,11 +513,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   <Text style={[styles.fieldLabel, s.textMuted]}>Payment Status</Text>
                   <View style={[s.horizontal, s.gap8, s.mb8]}>
                     <TouchableOpacity
-                      style={[
-                        styles.payChoiceBtn,
-                        voucherPaymentStatus === 'UNPAID' && s.fillSelected,
-                        s.line,
-                      ]}
+                      style={[styles.payChoiceBtn, voucherPaymentStatus === 'UNPAID' && s.fillSelected, s.line]}
                       onPress={() => setVoucherPaymentStatus('UNPAID')}
                     >
                       <Text
@@ -539,11 +524,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[
-                        styles.payChoiceBtn,
-                        voucherPaymentStatus === 'PAID_CASH' && s.fillSelected,
-                        s.line,
-                      ]}
+                      style={[styles.payChoiceBtn, voucherPaymentStatus === 'PAID_CASH' && s.fillSelected, s.line]}
                       onPress={() => setVoucherPaymentStatus('PAID_CASH')}
                     >
                       <Text
@@ -556,11 +537,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
 
                   {voucherPaymentStatus === 'UNPAID' && renderSupplierPicker()}
 
-                  <Button
-                    title="Save Slip"
-                    variant="primary"
-                    onPress={handleSaveQuickVoucher}
-                  />
+                  <Button title="Save Slip" variant="primary" onPress={handleSaveQuickVoucher} />
                 </View>
               ) : (
                 /* Fast Option 2: Itemized Stock Increment */
@@ -568,7 +545,11 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                   <SelectField
                     label="Product *"
                     value={selectedProductId}
-                    options={products.map((p) => ({ value: p.id, label: p.name, detail: `${p.stockQuantity} in stock` }))}
+                    options={products.map((p) => ({
+                      value: p.id,
+                      label: p.name,
+                      detail: `${p.stockQuantity} in stock`,
+                    }))}
                     {...field('product', (id) => {
                       setSelectedProductId(id);
                       setItemizedRate(String(products.find((p) => p.id === id)?.costPrice || ''));
@@ -591,11 +572,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({
                     placeholder="100.00"
                   />
 
-                  <Button
-                    title="Add Stock Directly"
-                    variant="primary"
-                    onPress={handleSaveFastItemStock}
-                  />
+                  <Button title="Add Stock Directly" variant="primary" onPress={handleSaveFastItemStock} />
                 </View>
               )}
             </ScrollView>

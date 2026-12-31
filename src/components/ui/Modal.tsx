@@ -84,7 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
         if (!visibleRef.current) setRendered(false);
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each opening and closing
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each opening and closing
   }, [visible]);
 
   return (
@@ -96,10 +96,7 @@ export const Modal: React.FC<ModalProps> = ({
       statusBarTranslucent={true}
       navigationBarTranslucent={true}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={s.sheetOverlay}
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetOverlay}>
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
 
         <Animated.View
@@ -113,7 +110,9 @@ export const Modal: React.FC<ModalProps> = ({
           ]}
         >
           <View style={s.sheetHeader}>
-            <Text style={s.sheetTitle} numberOfLines={2}>{title}</Text>
+            <Text style={s.sheetTitle} numberOfLines={2}>
+              {title}
+            </Text>
             {headerActions && <View style={s.sheetActions}>{headerActions}</View>}
             <TouchableOpacity
               style={s.sheetCloseBtn}

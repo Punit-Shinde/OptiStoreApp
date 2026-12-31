@@ -18,7 +18,12 @@ export const QtyStepper: React.FC<Props> = ({ value, onChange, quickAdds = [] })
   return (
     <View style={s.stepper}>
       <View style={s.stepperRow}>
-        <TouchableOpacity style={s.stepperButton} onPress={() => bump(-1)} accessibilityRole="button" accessibilityLabel="Decrease quantity">
+        <TouchableOpacity
+          style={s.stepperButton}
+          onPress={() => bump(-1)}
+          accessibilityRole="button"
+          accessibilityLabel="Decrease quantity"
+        >
           <Text style={s.stepperSign}>−</Text>
         </TouchableOpacity>
         <TextInput
@@ -29,7 +34,12 @@ export const QtyStepper: React.FC<Props> = ({ value, onChange, quickAdds = [] })
           selectTextOnFocus
           accessibilityLabel="Quantity"
         />
-        <TouchableOpacity style={s.stepperButton} onPress={() => bump(1)} accessibilityRole="button" accessibilityLabel="Increase quantity">
+        <TouchableOpacity
+          style={s.stepperButton}
+          onPress={() => bump(1)}
+          accessibilityRole="button"
+          accessibilityLabel="Increase quantity"
+        >
           <Text style={s.stepperSign}>+</Text>
         </TouchableOpacity>
       </View>

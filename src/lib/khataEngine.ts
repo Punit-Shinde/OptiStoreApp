@@ -25,7 +25,7 @@ export interface LedgerEntryItem {
  */
 export async function getContactBalances(
   db: SQLite.SQLiteDatabase,
-  type: 'CUSTOMER' | 'SUPPLIER'
+  type: 'CUSTOMER' | 'SUPPLIER',
 ): Promise<ContactBalance[]> {
   return await db.getAllAsync<ContactBalance>(
     `SELECT 
@@ -46,7 +46,7 @@ export async function getContactBalances(
      WHERE c.type = ? AND c.is_active = 1 AND c.is_deleted = 0
      GROUP BY c.id
      ORDER BY calculatedBalance DESC`,
-    [type]
+    [type],
   );
 }
 
@@ -55,14 +55,14 @@ export async function getContactBalances(
  */
 export async function getContactLedgerEntries(
   db: SQLite.SQLiteDatabase,
-  contactId: string
+  contactId: string,
 ): Promise<LedgerEntryItem[]> {
   return await db.getAllAsync<LedgerEntryItem>(
     `SELECT id, contact_id, transaction_id, account_category, entry_type, amount, notes, created_at
      FROM ledger_entries
      WHERE contact_id = ? AND is_deleted = 0
      ORDER BY created_at DESC`,
-    [contactId]
+    [contactId],
   );
 }
 
@@ -72,7 +72,7 @@ export async function getContactLedgerEntries(
  */
 export async function recordKhataCredit(
   db: SQLite.SQLiteDatabase,
-  params: { contactId: string; amountPaise: number; notes?: string }
+  params: { contactId: string; amountPaise: number; notes?: string },
 ): Promise<{ ledgerId: string }> {
   const { contactId, amountPaise, notes } = params;
   if (amountPaise <= 0) {
@@ -85,7 +85,18 @@ export async function recordKhataCredit(
       id, contact_id, transaction_id, account_category, entry_type,
       amount, receipt_image_path, notes, is_deleted, created_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [ledgerId, contactId, null, 'RECEIVABLE', 'DEBIT', amountPaise, null, notes || 'Credit given (Udhar)', 0, Date.now()]
+    [
+      ledgerId,
+      contactId,
+      null,
+      'RECEIVABLE',
+      'DEBIT',
+      amountPaise,
+      null,
+      notes || 'Credit given (Udhar)',
+      0,
+      Date.now(),
+    ],
   );
 
   return { ledgerId };
@@ -102,7 +113,7 @@ export async function recordKhataPayment(
     amountPaise: number;
     paymentMode: 'CASH' | 'UPI' | 'BANK';
     notes?: string;
-  }
+  },
 ): Promise<{ ledgerId: string }> {
   const { contactId, contactType, amountPaise, paymentMode, notes } = params;
   if (amountPaise <= 0) {
@@ -132,27 +143,25 @@ export async function recordKhataPayment(
         entryType,
         amountPaise,
         null,
-        notes || `${contactType === 'CUSTOMER' ? 'Customer Payment Received' : 'Supplier Payment Disbursed'} (${paymentMode})`,
+        notes ||
+          `${contactType === 'CUSTOMER' ? 'Customer Payment Received' : 'Supplier Payment Disbursed'} (${paymentMode})`,
         0,
         now,
         paymentMode,
-      ]
+      ],
     );
 
     // 2. If paid in cash, reflect in active cash shift if currently open
     if (paymentMode === 'CASH') {
       const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
-        "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+        "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
       );
 
       if (activeShift) {
         // Inward customer cash adds to drawer; outward supplier cash subtracts from drawer
         const delta = contactType === 'CUSTOMER' ? amountPaise : -amountPaise;
         const newExpected = Math.max(0, activeShift.expected_cash + delta);
-        await db.runAsync(
-          'UPDATE cash_shifts SET expected_cash = ? WHERE id = ?',
-          [newExpected, activeShift.id]
-        );
+        await db.runAsync('UPDATE cash_shifts SET expected_cash = ? WHERE id = ?', [newExpected, activeShift.id]);
       }
     }
   });

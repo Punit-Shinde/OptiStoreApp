@@ -74,15 +74,16 @@ export const Button: React.FC<ButtonProps> = ({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: disabled || busy, busy }}
-      style={[
-        s.button,
-        sizeBox,
-        box,
-        disabled && !busy && s.buttonDisabled,
-        style,
-      ]}
+      style={[s.button, sizeBox, box, disabled && !busy && s.buttonDisabled, style]}
     >
-      {busy ? <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : solid ? colors.onStatus : colors.text} size="small" /> : icon}
+      {busy ? (
+        <ActivityIndicator
+          color={variant === 'primary' ? colors.onPrimary : solid ? colors.onStatus : colors.text}
+          size="small"
+        />
+      ) : (
+        icon
+      )}
       <Text
         style={[
           s.buttonText,

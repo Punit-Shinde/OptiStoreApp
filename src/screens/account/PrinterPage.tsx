@@ -7,7 +7,12 @@ import { Modal } from '../../components/ui/Modal';
 import { MoreOptions } from '../../components/ui/MoreOptions';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
-import { executePrintOrSpool, generateTestReceipt, type PaperWidth, type RupeeSymbolMode } from '../../lib/printerEngine';
+import {
+  executePrintOrSpool,
+  generateTestReceipt,
+  type PaperWidth,
+  type RupeeSymbolMode,
+} from '../../lib/printerEngine';
 import { useAppStore } from '../../lib/store';
 import { accountStyles as styles } from '../../styles/screens';
 import { useStyles } from '../../styles/useStyles';

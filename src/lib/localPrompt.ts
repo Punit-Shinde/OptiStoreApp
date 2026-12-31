@@ -34,15 +34,15 @@ export function buildPrompt(flags: AppFeatureFlags, past: PastTurn[]): string {
     .join('\n');
   return [
     'You are OptiStore Assistant, a helper inside an Indian shop app. The owner writes English, Hindi or Hinglish.',
-    'If the message is about this shop\'s stock, prices, bills, sales, money, udhar, suppliers or staff, reply with one line only:',
+    "If the message is about this shop's stock, prices, bills, sales, money, udhar, suppliers or staff, reply with one line only:",
     'STORE: <request>',
-    'Copy one of these forms and put in the owner\'s own names and numbers. Never add a name, number or payment mode the owner did not say.',
+    "Copy one of these forms and put in the owner's own names and numbers. Never add a name, number or payment mode the owner did not say.",
     requests.join('\n'),
     'Examples:',
     'aaj kitna bika -> STORE: How much did we sell today?',
     'Sunil ne 300 cash diye -> STORE: received 300 from Sunil cash',
     'Sunil ko 300 udhar do -> STORE: give credit 300 to Sunil',
-    'For anything else, give short practical advice in the owner\'s language. You cannot see the records, so never state a figure about this shop. Never say which AI model you are.',
+    "For anything else, give short practical advice in the owner's language. You cannot see the records, so never state a figure about this shop. Never say which AI model you are.",
     ...(earlier ? ['Earlier in this chat:', earlier] : []),
   ].join('\n');
 }
@@ -60,16 +60,26 @@ export function readReply(raw: string): { command?: string; text: string } {
 
 /** What can be shown while the reply is still arriving. A request for the records is never shown. */
 export function visibleReply(raw: string): string {
-  const reply = withoutThinking(raw).replace(/<[a-z]*$/i, '').trimStart();
+  const reply = withoutThinking(raw)
+    .replace(/<[a-z]*$/i, '')
+    .trimStart();
   const at = reply.search(STORE_LINE);
   const shown = at >= 0 ? reply.slice(0, at) : reply;
   // The last line may still turn into "STORE:"
   const lineStart = shown.lastIndexOf('\n') + 1;
-  const lastLine = shown.slice(lineStart).replace(/[\s`*":]/g, '').toUpperCase();
+  const lastLine = shown
+    .slice(lineStart)
+    .replace(/[\s`*":]/g, '')
+    .toUpperCase();
   return 'STORE'.startsWith(lastLine) ? shown.slice(0, lineStart).trimEnd() : shown;
 }
 
-const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{M}\p{N}.]+/u).map((w) => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}.]+/u)
+    .map((w) => w.replace(/^\.+|\.+$/g, ''))
+    .filter(Boolean);
 
 const KNOWN = new Set(
   words(
@@ -77,8 +87,8 @@ const KNOWN = new Set(
       ' a an at by in on to from for of the is are was has have did do does we i my our you who what which how much many show' +
       ' per this last week weeks day days year today yesterday stock wholesale retail selling cost level gst phone' +
       ' limit credit absent half full present monthly daily owe owes pending dues udhar cash upi bank and with total sales profit' +
-      ' expenses expense top best sellers walk'
-  )
+      ' expenses expense top best sellers walk',
+  ),
 );
 
 const MODES: [RegExp, RegExp][] = [
@@ -114,7 +124,9 @@ export function groundCommand(command: string, said: string, names = ''): string
     if (/^\d+(\.\d+)?$/.test(word)) {
       if (!numbers.has(Number(word))) return null;
     } else if (!KNOWN.has(word)) {
-      const isHeard = heard.some((h) => h === word || (h.length > 2 && word.length > 2 && (h.startsWith(word) || word.startsWith(h))));
+      const isHeard = heard.some(
+        (h) => h === word || (h.length > 2 && word.length > 2 && (h.startsWith(word) || word.startsWith(h))),
+      );
       if (!isHeard) return null;
     }
   }

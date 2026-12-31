@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Modal,
-  View,
-  TouchableOpacity,
-  Animated,
-  TouchableWithoutFeedback,
-  type ViewStyle,
-} from 'react-native';
+import { Modal, View, TouchableOpacity, Animated, TouchableWithoutFeedback, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { Button } from './Button';
 import { customAlert, type AlertOptions, type AlertButton } from '../../lib/customAlert';
@@ -79,7 +72,8 @@ export const CustomAlertModal: React.FC = () => {
   const lowerTitle = (title || '').toLowerCase();
 
   if (type === 'danger') {
-    iconName = lowerTitle.includes('delete') || lowerTitle.includes('remove') ? 'lucide:trash-2' : 'lucide:alert-circle';
+    iconName =
+      lowerTitle.includes('delete') || lowerTitle.includes('remove') ? 'lucide:trash-2' : 'lucide:alert-circle';
     iconColor = colors.danger;
     iconBox = s.softDanger;
   } else if (type === 'warning') {
@@ -120,9 +114,7 @@ export const CustomAlertModal: React.FC = () => {
       <TouchableWithoutFeedback onPress={() => cancelable && handleClose()}>
         <Animated.View style={[s.dialogBackdrop, animated.fade(fadeAnim)]}>
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-            <Animated.View
-              style={[s.dialog, s.shadowDialog, animated.grow(scaleAnim)]}
-            >
+            <Animated.View style={[s.dialog, s.shadowDialog, animated.grow(scaleAnim)]}>
               <View style={[s.dialogIcon, iconBox]}>
                 <IconifyIcon name={iconName} size={26} color={iconColor} />
               </View>
@@ -155,12 +147,20 @@ export const CustomAlertModal: React.FC = () => {
                       >
                         <IconifyIcon name={btnIcon} size={18} color={tone} />
                         <Text style={[s.dialogOptionText, isDestructive && s.textDanger]}>{btn.text}</Text>
-                        <IconifyIcon name="lucide:chevron-right" size={16} color={isDestructive ? tone : colors.textTertiary} />
+                        <IconifyIcon
+                          name="lucide:chevron-right"
+                          size={16}
+                          color={isDestructive ? tone : colors.textTertiary}
+                        />
                       </TouchableOpacity>
                     );
                   })}
                   {cancelBtn && (
-                    <Button title={cancelBtn.text || 'Cancel'} variant="ghost" onPress={() => handleButtonPress(cancelBtn)} />
+                    <Button
+                      title={cancelBtn.text || 'Cancel'}
+                      variant="ghost"
+                      onPress={() => handleButtonPress(cancelBtn)}
+                    />
                   )}
                 </View>
               ) : (

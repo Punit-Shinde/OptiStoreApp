@@ -4,19 +4,10 @@ import { useAppStore } from '../lib/store';
 import { StoreHero } from './StoreHero';
 
 export type EmptyIllustrationKind =
-  | 'inventory'
-  | 'invoices'
-  | 'customers'
-  | 'suppliers'
-  | 'register'
-  | 'alerts'
-  | 'analytics';
+  'inventory' | 'invoices' | 'customers' | 'suppliers' | 'register' | 'alerts' | 'analytics';
 
 /** Theme-aware spot illustrations for empty states and zero-data screens. */
-export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: number }> = ({
-  kind,
-  size = 96,
-}) => {
+export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: number }> = ({ kind, size = 96 }) => {
   const { colors } = useAppStore();
   const { primary, primaryLight, card, border, textTertiary, success, successLight } = colors;
 
@@ -89,7 +80,14 @@ export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: n
         <Svg width={size} height={size} viewBox="0 0 120 120">
           <Circle cx={60} cy={60} r={54} fill={successLight} />
           <Circle cx={60} cy={60} r={30} fill={card} stroke={success} strokeWidth={3} />
-          <Path d="M47 60L56 69L74 51" fill="none" stroke={success} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
+          <Path
+            d="M47 60L56 69L74 51"
+            fill="none"
+            stroke={success}
+            strokeWidth={4.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </Svg>
       );
 
@@ -100,7 +98,14 @@ export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: n
           <Rect x={26} y={66} width={14} height={24} rx={4} fill={primary} opacity={0.45} />
           <Rect x={46} y={50} width={14} height={40} rx={4} fill={primary} opacity={0.75} />
           <Rect x={66} y={36} width={14} height={54} rx={4} fill={primary} />
-          <Path d="M26 52L48 38L66 44L88 26" fill="none" stroke={primary} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <Path
+            d="M26 52L48 38L66 44L88 26"
+            fill="none"
+            stroke={primary}
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
           <Circle cx={88} cy={26} r={4} fill={card} stroke={primary} strokeWidth={2.5} />
         </Svg>
       );
@@ -137,7 +142,14 @@ export const OnboardingSlideHero: React.FC<{ slide: number; size: number }> = ({
         <Rect x={104} y={166} width={14} height={14} rx={2} fill={primary} />
         <Rect x={126} y={168} width={10} height={10} rx={2} fill={textTertiary} />
         <Circle cx={196} cy={176} r={26} fill={success} />
-        <Path d="M184 176L193 185L209 167" fill="none" stroke={card} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+        <Path
+          d="M184 176L193 185L209 167"
+          fill="none"
+          stroke={card}
+          strokeWidth={5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </Svg>
     );
   }
@@ -170,9 +182,22 @@ export const OnboardingSlideHero: React.FC<{ slide: number; size: number }> = ({
         <Rect x={52} y={150} width={54} height={54} rx={10} fill={card} stroke={border} strokeWidth={3} />
         <Rect x={66} y={164} width={26} height={26} rx={4} fill={textTertiary} />
       </G>
-      <Path d="M118 105H144M118 175H144M144 105V175M144 140H168" fill="none" stroke={primary} strokeWidth={4} strokeLinecap="round" />
+      <Path
+        d="M118 105H144M118 175H144M144 105V175M144 140H168"
+        fill="none"
+        stroke={primary}
+        strokeWidth={4}
+        strokeLinecap="round"
+      />
       <Rect x={170} y={100} width={66} height={80} rx={12} fill={primary} />
-      <Path d="M188 136L199 147L219 126" fill="none" stroke={card} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+      <Path
+        d="M188 136L199 147L219 126"
+        fill="none"
+        stroke={card}
+        strokeWidth={5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 };

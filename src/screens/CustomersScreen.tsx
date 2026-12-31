@@ -156,21 +156,21 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
   const handleDelete = (id: string, custName: string) => {
     setModalVisible(false);
     // iOS cannot show the confirmation while the edit sheet is still closing
-    setTimeout(() => Alert.alert(
-      'Delete Customer',
-      `Delete customer profile ${custName}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            await deleteCustomer(id);
-            await loadDynamicBalances();
+    setTimeout(
+      () =>
+        Alert.alert('Delete Customer', `Delete customer profile ${custName}?`, [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: async () => {
+              await deleteCustomer(id);
+              await loadDynamicBalances();
+            },
           },
-        },
-      ]
-    ), Platform.OS === 'ios' ? 400 : 0);
+        ]),
+      Platform.OS === 'ios' ? 400 : 0,
+    );
   };
 
   // WhatsApp Payment Reminder
@@ -238,7 +238,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
 
   return (
     <View style={[styles.container, s.fillCanvas]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.header}>
           <Text style={[styles.title, s.text]}>Customer CRM & Khata ({customers.length})</Text>
           <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
@@ -274,7 +278,8 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
             const hasDue = dynamicBalanceRupees > 0;
             const limitVal = c.creditLimit || 20000;
             const isOverLimit = dynamicBalanceRupees > limitVal;
-            const usagePct = limitVal > 0 ? Math.min(100, Math.round((Math.max(0, dynamicBalanceRupees) / limitVal) * 100)) : 0;
+            const usagePct =
+              limitVal > 0 ? Math.min(100, Math.round((Math.max(0, dynamicBalanceRupees) / limitVal) * 100)) : 0;
             const isExpanded = expandedCustomerId === c.id;
 
             return (
@@ -292,7 +297,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                   </View>
                   <View style={s.alignEnd}>
                     <Text style={[styles.statLabel, s.textMuted]}>
-                      {hasDue ? t.khata.dueBalance('') : dynamicBalancePaise < 0 ? t.khata.advanceBalance('') : 'Settled'}
+                      {hasDue
+                        ? t.khata.dueBalance('')
+                        : dynamicBalancePaise < 0
+                          ? t.khata.advanceBalance('')
+                          : 'Settled'}
                     </Text>
                     <Text style={[styles.statVal, hasDue ? s.textDanger : s.textSuccess]}>
                       ₹{Math.abs(dynamicBalanceRupees).toFixed(2)}
@@ -365,7 +374,9 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                       </View>
                       <View style={s.fill}>
                         <Text style={[styles.statLabel, s.textMuted]}>Lifetime</Text>
-                        <Text style={[styles.statVal, s.text]}>₹{Math.round(c.totalSpent).toLocaleString('en-IN')}</Text>
+                        <Text style={[styles.statVal, s.text]}>
+                          ₹{Math.round(c.totalSpent).toLocaleString('en-IN')}
+                        </Text>
                       </View>
                       <View style={s.fill}>
                         <Text style={[styles.statLabel, s.textMuted]}>Limit</Text>
@@ -419,7 +430,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     onPress={() => setExpandedCustomerId(isExpanded ? null : c.id)}
                   >
                     <Text style={s.detailsToggleText}>{isExpanded ? 'Hide Details' : 'More Details'}</Text>
-                    <IconifyIcon name={isExpanded ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={14} color={colors.primary} />
+                    <IconifyIcon
+                      name={isExpanded ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+                      size={14}
+                      color={colors.primary}
+                    />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[s.pill, s.fillElevated]}
@@ -441,12 +456,47 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         title={editingId ? 'Edit Customer Profile' : 'Add New Customer'}
         onClose={() => setModalVisible(false)}
       >
-        <Input label="Customer / Business Name *" value={name} {...field('name', setName)} placeholder="Maharashtra Auto Spares" />
-        <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91 98000 00000" />
-        <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="buyer@example.com" />
-        <Input label="GSTIN (15 Digits)" value={gstin} onChangeText={setGstin} autoCapitalize="characters" placeholder="27AAAAA0000A1Z5" />
-        <Input label="State Code" value={stateCode} onChangeText={setStateCode} keyboardType="numeric" placeholder="27" />
-        <Input label="Credit Limit (₹)" value={creditLimit} onChangeText={setCreditLimit} keyboardType="numeric" placeholder="20000" />
+        <Input
+          label="Customer / Business Name *"
+          value={name}
+          {...field('name', setName)}
+          placeholder="Maharashtra Auto Spares"
+        />
+        <Input
+          label="Phone Number"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          placeholder="+91 98000 00000"
+        />
+        <Input
+          label="Email Address"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          placeholder="buyer@example.com"
+        />
+        <Input
+          label="GSTIN (15 Digits)"
+          value={gstin}
+          onChangeText={setGstin}
+          autoCapitalize="characters"
+          placeholder="27AAAAA0000A1Z5"
+        />
+        <Input
+          label="State Code"
+          value={stateCode}
+          onChangeText={setStateCode}
+          keyboardType="numeric"
+          placeholder="27"
+        />
+        <Input
+          label="Credit Limit (₹)"
+          value={creditLimit}
+          onChangeText={setCreditLimit}
+          keyboardType="numeric"
+          placeholder="20000"
+        />
 
         <Text style={[styles.formLabel, s.text]}>Customer Tier Classification</Text>
         <View style={styles.tierRow}>
@@ -457,20 +507,20 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
           ].map((t) => (
             <TouchableOpacity
               key={t.id}
-              style={[
-                styles.tierChip,
-                tier === t.id ? s.fillSelected : s.fillInput,
-              ]}
+              style={[styles.tierChip, tier === t.id ? s.fillSelected : s.fillInput]}
               onPress={() => setTier(t.id as CustomerTier)}
             >
-              <Text style={[tier === t.id ? s.textSelected : s.text, s.size11, s.weight700]}>
-                {t.label}
-              </Text>
+              <Text style={[tier === t.id ? s.textSelected : s.text, s.size11, s.weight700]}>{t.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <Button title={editingId ? 'Save Changes' : 'Create Profile'} variant="primary" style={s.mt14} onPress={handleSave} />
+        <Button
+          title={editingId ? 'Save Changes' : 'Create Profile'}
+          variant="primary"
+          style={s.mt14}
+          onPress={handleSave}
+        />
 
         {editingId && (
           <Button
@@ -505,10 +555,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
               {(['UPI', 'CASH', 'BANK'] as const).map((m) => (
                 <TouchableOpacity
                   key={m}
-                  style={[
-                    styles.tierChip,
-                    paymentMode === m ? s.fillSelected : s.fillInput,
-                  ]}
+                  style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillInput]}
                   onPress={() => setPaymentMode(m)}
                 >
                   <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
@@ -544,7 +591,11 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
         {statementLoading ? (
           <Skeleton cards={3} />
         ) : statementEntries.length === 0 ? (
-          <EmptyState icon="lucide:file-text" title="No entries yet" description="Credit given and payments received will show here." />
+          <EmptyState
+            icon="lucide:file-text"
+            title="No entries yet"
+            description="Credit given and payments received will show here."
+          />
         ) : (
           <View style={[s.gap8, s.pv6]}>
             {statementEntries.map((entry) => {
@@ -558,13 +609,7 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
               });
 
               return (
-                <View
-                  key={entry.id}
-                  style={[
-                    styles.statementRow,
-                    s.fillElevated, s.line,
-                  ]}
-                >
+                <View key={entry.id} style={[styles.statementRow, s.fillElevated, s.line]}>
                   <View style={s.fill}>
                     <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
                     <Text style={[styles.statementNotes, s.text]}>
@@ -572,18 +617,10 @@ export const CustomersScreen: React.FC<CustomersScreenProps> = ({ onKhataUpdated
                     </Text>
                   </View>
                   <View style={s.alignEnd}>
-                    <Text
-                      style={[
-                        styles.statementAmount,
-                        isDebit ? s.textDanger : s.textSuccess,
-                      ]}
-                    >
+                    <Text style={[styles.statementAmount, isDebit ? s.textDanger : s.textSuccess]}>
                       {isDebit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
                     </Text>
-                    <Badge
-                      label={isDebit ? 'DEBIT' : 'CREDIT'}
-                      variant={isDebit ? 'danger' : 'success'}
-                    />
+                    <Badge label={isDebit ? 'DEBIT' : 'CREDIT'} variant={isDebit ? 'danger' : 'success'} />
                   </View>
                 </View>
               );

@@ -13,7 +13,11 @@ test('₹360 less ₹10 at 18% GST is ₹413', () => {
 test('20,000 random carts add up to the paisa', () => {
   for (let run = 0; run < 20000; run++) {
     const items = Array.from({ length: 1 + (run % 6) }, () => ({
-      sellingPrice: random(99999), qty: random(9), cgstRate: 250, sgstRate: 250, igstRate: 500,
+      sellingPrice: random(99999),
+      qty: random(9),
+      cgstRate: 250,
+      sgstRate: 250,
+      igstRate: 500,
     }));
     const totals = calculateCartTotals(items, Math.random() * 200000, run % 2 > 0);
     const sum = (key) => totals.lines.reduce((n, line) => n + line[key], 0);

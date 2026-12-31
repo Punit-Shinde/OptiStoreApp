@@ -30,7 +30,8 @@ export interface SuppliersScreenProps {
 }
 
 export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated }) => {
-  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, reloadFromDatabase } = useAppStore();
+  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, reloadFromDatabase } =
+    useAppStore();
   const { s } = useStyles();
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -149,21 +150,21 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
   const handleDelete = (id: string, supName: string) => {
     setModalVisible(false);
     // iOS cannot show the confirmation while the edit sheet is still closing
-    setTimeout(() => Alert.alert(
-      'Delete Supplier',
-      `Delete vendor ${supName}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteSupplier(id);
-            loadDynamicBalances();
+    setTimeout(
+      () =>
+        Alert.alert('Delete Supplier', `Delete vendor ${supName}?`, [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: () => {
+              deleteSupplier(id);
+              loadDynamicBalances();
+            },
           },
-        },
-      ]
-    ), Platform.OS === 'ios' ? 400 : 0);
+        ]),
+      Platform.OS === 'ios' ? 400 : 0,
+    );
   };
 
   const handleScanVendorSlip = async () => {
@@ -205,7 +206,11 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
 
   return (
     <View style={[styles.container, s.fillCanvas]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.header}>
           <Text style={[styles.title, s.text]}>Suppliers ({suppliers.length})</Text>
           <View style={[s.horizontal, s.gap8]}>
@@ -250,7 +255,9 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
                   </View>
                   <View style={[s.fill, s.mr8]}>
                     <Text style={[styles.name, s.text]}>{supplier.name}</Text>
-                    <Text style={[styles.company, s.textMuted]} numberOfLines={1}>{supplier.company} • {supplier.category}</Text>
+                    <Text style={[styles.company, s.textMuted]} numberOfLines={1}>
+                      {supplier.company} • {supplier.category}
+                    </Text>
                   </View>
                   <View style={s.alignEnd}>
                     <Text style={[styles.statLabel, s.textMuted]}>Payable</Text>
@@ -313,13 +320,40 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         onClose={() => setModalVisible(false)}
       >
         <Input label="Contact Person Name *" value={name} {...field('name', setName)} placeholder="e.g. Ramesh Kumar" />
-        <Input label="Company / Business Name" value={company} onChangeText={setCompany} placeholder="e.g. ABC Textiles Ltd." />
-        <Input label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+91 98000 00000" />
-        <Input label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="vendor@example.com" />
-        <Input label="Category" value={category} onChangeText={setCategory} placeholder="Raw Materials, Packaging, etc." />
+        <Input
+          label="Company / Business Name"
+          value={company}
+          onChangeText={setCompany}
+          placeholder="e.g. ABC Textiles Ltd."
+        />
+        <Input
+          label="Phone Number"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          placeholder="+91 98000 00000"
+        />
+        <Input
+          label="Email Address"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          placeholder="vendor@example.com"
+        />
+        <Input
+          label="Category"
+          value={category}
+          onChangeText={setCategory}
+          placeholder="Raw Materials, Packaging, etc."
+        />
         <Input label="Address" value={address} onChangeText={setAddress} placeholder="Vendor warehouse address" />
 
-        <Button title={editingId ? 'Save Changes' : 'Create Supplier'} variant="primary" style={s.mt14} onPress={handleSave} />
+        <Button
+          title={editingId ? 'Save Changes' : 'Create Supplier'}
+          variant="primary"
+          style={s.mt14}
+          onPress={handleSave}
+        />
 
         {editingId && (
           <Button
@@ -352,10 +386,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
           {(['BANK', 'UPI', 'CASH'] as const).map((m) => (
             <TouchableOpacity
               key={m}
-              style={[
-                styles.tierChip,
-                paymentMode === m ? s.fillSelected : s.fillInput,
-              ]}
+              style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillInput]}
               onPress={() => setPaymentMode(m)}
             >
               <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
@@ -389,7 +420,11 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
         {statementLoading ? (
           <Skeleton cards={3} />
         ) : statementEntries.length === 0 ? (
-          <EmptyState icon="lucide:file-text" title="No entries yet" description="Bills and payments for this vendor will show here." />
+          <EmptyState
+            icon="lucide:file-text"
+            title="No entries yet"
+            description="Bills and payments for this vendor will show here."
+          />
         ) : (
           <View style={[s.gap8, s.pv6]}>
             {statementEntries.map((entry) => {
@@ -403,13 +438,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
               });
 
               return (
-                <View
-                  key={entry.id}
-                  style={[
-                    styles.statementRow,
-                    s.fillElevated, s.line,
-                  ]}
-                >
+                <View key={entry.id} style={[styles.statementRow, s.fillElevated, s.line]}>
                   <View style={s.fill}>
                     <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
                     <Text style={[styles.statementNotes, s.text]}>
@@ -417,18 +446,10 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
                     </Text>
                   </View>
                   <View style={s.alignEnd}>
-                    <Text
-                      style={[
-                        styles.statementAmount,
-                        isCredit ? s.textWarning : s.textSuccess,
-                      ]}
-                    >
+                    <Text style={[styles.statementAmount, isCredit ? s.textWarning : s.textSuccess]}>
                       {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
                     </Text>
-                    <Badge
-                      label={isCredit ? 'BILL DUE' : 'SETTLED'}
-                      variant={isCredit ? 'warning' : 'success'}
-                    />
+                    <Badge label={isCredit ? 'BILL DUE' : 'SETTLED'} variant={isCredit ? 'warning' : 'success'} />
                   </View>
                 </View>
               );
@@ -439,11 +460,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ onKhataUpdated
 
       {/* Scan Review Staging Fullscreen Modal */}
       {scanResult && (
-        <RNModal
-          visible={reviewModalVisible}
-          animationType="slide"
-          onRequestClose={() => setReviewModalVisible(false)}
-        >
+        <RNModal visible={reviewModalVisible} animationType="slide" onRequestClose={() => setReviewModalVisible(false)}>
           <ScanReviewScreen
             scanResult={scanResult}
             onClose={() => setReviewModalVisible(false)}

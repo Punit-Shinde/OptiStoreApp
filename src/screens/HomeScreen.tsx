@@ -14,7 +14,8 @@ import { getContactBalances } from '../lib/khataEngine';
 import { getPeriod, loadSalesTrend } from '../lib/salesSeries';
 import { useStyles } from '../styles/useStyles';
 
-export type HomeAction = 'new-bill' | 'add-product' | 'receive-payment' | 'scan-bill' | 'register' | 'invoices' | 'khata' | 'alerts';
+export type HomeAction =
+  'new-bill' | 'add-product' | 'receive-payment' | 'scan-bill' | 'register' | 'invoices' | 'khata' | 'alerts';
 
 interface Props {
   lowStockCount: number;
@@ -44,7 +45,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
       const bills = await db.getFirstAsync<{ n: number }>(
         `SELECT COUNT(*) AS n FROM transactions
          WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
-        [midnight]
+        [midnight],
       );
       const owing = (await getContactBalances(db, 'CUSTOMER')).filter((c) => c.calculatedBalance > 0);
       setToday({
@@ -78,7 +79,8 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
     { action: 'scan-bill', label: 'Scan Bill', icon: 'lucide:scan-line' },
   ];
 
-  const attention: { key: string; text: string; icon: IconifyName; tone: 'danger' | 'warning'; action: HomeAction }[] = [];
+  const attention: { key: string; text: string; icon: IconifyName; tone: 'danger' | 'warning'; action: HomeAction }[] =
+    [];
   if (pendingCount) {
     attention.push({
       key: 'upi',
@@ -98,7 +100,13 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
     });
   }
   if (backupOverdue) {
-    attention.push({ key: 'backup', text: 'Backup is overdue', icon: 'lucide:alert-triangle', tone: 'danger', action: 'alerts' });
+    attention.push({
+      key: 'backup',
+      text: 'Backup is overdue',
+      icon: 'lucide:alert-triangle',
+      tone: 'danger',
+      action: 'alerts',
+    });
   }
 
   if (!today) {
@@ -128,11 +136,19 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
 
       <View style={s.quickRow}>
         {quick.map((q) => (
-          <TouchableOpacity key={q.action} style={s.quickButton} activeOpacity={0.8} onPress={() => onAction(q.action)} accessibilityRole="button">
+          <TouchableOpacity
+            key={q.action}
+            style={s.quickButton}
+            activeOpacity={0.8}
+            onPress={() => onAction(q.action)}
+            accessibilityRole="button"
+          >
             <View style={s.quickIcon}>
               <IconifyIcon name={q.icon} size={22} color={colors.primary} />
             </View>
-            <Text style={s.quickLabel} numberOfLines={2}>{q.label}</Text>
+            <Text style={s.quickLabel} numberOfLines={2}>
+              {q.label}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -164,7 +180,12 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
         <Card style={s.homeList}>
           <Text style={s.chartTitle}>Needs attention</Text>
           {attention.map((a) => (
-            <TouchableOpacity key={a.key} style={s.homeLine} onPress={() => onAction(a.action)} accessibilityRole="button">
+            <TouchableOpacity
+              key={a.key}
+              style={s.homeLine}
+              onPress={() => onAction(a.action)}
+              accessibilityRole="button"
+            >
               <View style={[s.iconCircleSm, a.tone === 'danger' ? s.softDanger : s.softWarning]}>
                 <IconifyIcon name={a.icon} size={16} color={colors[a.tone]} />
               </View>
@@ -185,7 +206,9 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
               <Text style={s.statTitle}>Total udhar to receive</Text>
               <Text style={s.homeValue}>{rupees(today.udhar)}</Text>
               <Text style={s.chartPoint}>
-                {today.owingCount ? `From ${today.owingCount} ${today.owingCount === 1 ? 'customer' : 'customers'}` : 'Nobody owes you anything'}
+                {today.owingCount
+                  ? `From ${today.owingCount} ${today.owingCount === 1 ? 'customer' : 'customers'}`
+                  : 'Nobody owes you anything'}
               </Text>
             </View>
             <IconifyIcon name="lucide:chevron-right" size={18} color={colors.textSecondary} />
@@ -204,34 +227,43 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
         </View>
         {recent.length === 0 ? <Text style={s.emptyLine}>Your bills will show here.</Text> : null}
         {recent.map((inv) => (
-          <TouchableOpacity key={inv.id} style={s.homeLine} onPress={() => onAction('invoices')} accessibilityRole="button">
+          <TouchableOpacity
+            key={inv.id}
+            style={s.homeLine}
+            onPress={() => onAction('invoices')}
+            accessibilityRole="button"
+          >
             <View style={s.avatarCircle}>
               <Text style={s.avatarText}>{(inv.customerName || 'W').slice(0, 1).toUpperCase()}</Text>
             </View>
             <View style={s.fill}>
-              <Text style={s.optionText} numberOfLines={1}>{inv.customerName}</Text>
+              <Text style={s.optionText} numberOfLines={1}>
+                {inv.customerName}
+              </Text>
               <Text style={s.optionDetail}>
                 {inv.invoiceNumber} • {inv.paymentMethod} • {inv.date}
               </Text>
             </View>
             <View style={s.homeLineEnd}>
               <Text style={s.legendValue}>{rupees(inv.totalAmount * 100)}</Text>
-              {inv.status !== 'Paid' ? <Badge label={inv.status} variant={inv.status === 'Pending' ? 'warning' : 'neutral'} /> : null}
+              {inv.status !== 'Paid' ? (
+                <Badge label={inv.status} variant={inv.status === 'Pending' ? 'warning' : 'neutral'} />
+              ) : null}
             </View>
           </TouchableOpacity>
         ))}
       </Card>
 
-      <TouchableOpacity
-        style={s.sectionGroupToggle}
-        onPress={() => setShowChart((v) => !v)}
-        accessibilityRole="button"
-      >
+      <TouchableOpacity style={s.sectionGroupToggle} onPress={() => setShowChart((v) => !v)} accessibilityRole="button">
         <View style={[s.row, s.gap8]}>
           <IconifyIcon name="lucide:bar-chart-2" size={18} color={colors.primary} />
           <Text style={s.sectionGroupTitle}>7-day sales chart</Text>
         </View>
-        <IconifyIcon name={showChart ? 'lucide:chevron-up' : 'lucide:chevron-down'} size={18} color={colors.textSecondary} />
+        <IconifyIcon
+          name={showChart ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+          size={18}
+          color={colors.textSecondary}
+        />
       </TouchableOpacity>
 
       {showChart && (

@@ -22,7 +22,8 @@ import { StoreDetailsPage } from './StoreDetailsPage';
 import { StoreFeaturesPage } from './StoreFeaturesPage';
 import { TestingPage } from './TestingPage';
 
-export type AccountPage = 'account' | 'profile' | 'store' | 'printer' | 'backup' | 'app' | 'features' | 'password' | 'testing';
+export type AccountPage =
+  'account' | 'profile' | 'store' | 'printer' | 'backup' | 'app' | 'features' | 'password' | 'testing';
 
 const TITLES: Record<AccountPage, string> = {
   account: 'Account',
@@ -84,36 +85,83 @@ const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupH
   return (
     <>
       <Card style={s.homeRow}>
-        <TouchableOpacity onPress={() => onOpen('profile')} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Edit profile photo">
+        <TouchableOpacity
+          onPress={() => onOpen('profile')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Edit profile photo"
+        >
           <Avatar value={userSession?.avatar} name={name} />
         </TouchableOpacity>
         <View style={s.fill}>
           <Text style={s.menuTitle}>{name}</Text>
           {!!userSession?.role && <Text style={s.menuDetail}>{userSession.role}</Text>}
-          {!!userSession?.email && <Text style={s.menuDetail} numberOfLines={1}>{userSession.email}</Text>}
+          {!!userSession?.email && (
+            <Text style={s.menuDetail} numberOfLines={1}>
+              {userSession.email}
+            </Text>
+          )}
         </View>
         <Button title="Edit" variant="outline" size="sm" onPress={() => onOpen('profile')} />
       </Card>
       <MenuList
         title="Store"
         items={[
-          { title: TITLES.store, icon: 'lucide:store', detail: businessProfile.tradeName || 'Name, address, GSTIN and UPI ID', onPress: () => onOpen('store') },
-          { title: TITLES.features, icon: 'lucide:layers', detail: BUSINESS_CONFIGS[businessType]?.title, onPress: () => onOpen('features') },
-          { title: TITLES.printer, icon: 'lucide:printer', detail: `${printerConfig.paperWidth} paper`, onPress: () => onOpen('printer') },
+          {
+            title: TITLES.store,
+            icon: 'lucide:store',
+            detail: businessProfile.tradeName || 'Name, address, GSTIN and UPI ID',
+            onPress: () => onOpen('store'),
+          },
+          {
+            title: TITLES.features,
+            icon: 'lucide:layers',
+            detail: BUSINESS_CONFIGS[businessType]?.title,
+            onPress: () => onOpen('features'),
+          },
+          {
+            title: TITLES.printer,
+            icon: 'lucide:printer',
+            detail: `${printerConfig.paperWidth} paper`,
+            onPress: () => onOpen('printer'),
+          },
         ]}
       />
       <MenuList
         title="App and security"
         items={[
-          { title: TITLES.app, icon: 'lucide:sliders-horizontal', detail: `${language === 'hinglish' ? 'Hinglish' : 'English'}, ${theme.toLowerCase()}`, onPress: () => onOpen('app') },
-          { title: TITLES.password, icon: 'lucide:lock', detail: 'Set or change it', onPress: () => onOpen('password') },
-          { title: TITLES.backup, icon: 'lucide:cloud', detail: backupStatus(backupHealth), isWarning: !backupHealth.isHealthy, onPress: () => onOpen('backup') },
+          {
+            title: TITLES.app,
+            icon: 'lucide:sliders-horizontal',
+            detail: `${language === 'hinglish' ? 'Hinglish' : 'English'}, ${theme.toLowerCase()}`,
+            onPress: () => onOpen('app'),
+          },
+          {
+            title: TITLES.password,
+            icon: 'lucide:lock',
+            detail: 'Set or change it',
+            onPress: () => onOpen('password'),
+          },
+          {
+            title: TITLES.backup,
+            icon: 'lucide:cloud',
+            detail: backupStatus(backupHealth),
+            isWarning: !backupHealth.isHealthy,
+            onPress: () => onOpen('backup'),
+          },
         ]}
       />
       {TEST_TOOLS_ALLOWED && (
         <MenuList
           title="For testing"
-          items={[{ title: TITLES.testing, icon: 'lucide:check-square', detail: 'Sample store and test date', onPress: () => onOpen('testing') }]}
+          items={[
+            {
+              title: TITLES.testing,
+              icon: 'lucide:check-square',
+              detail: 'Sample store and test date',
+              onPress: () => onOpen('testing'),
+            },
+          ]}
         />
       )}
       <Button

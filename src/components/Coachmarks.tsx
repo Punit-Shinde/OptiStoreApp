@@ -16,9 +16,21 @@ interface Props {
 }
 
 const STEPS: { tab: PrimaryTab; title: string; text: string }[] = [
-  { tab: 'Inventory', title: 'Add your first product', text: 'Tap the menu button below and choose Stock. Then tap Add Product or scan a supplier bill.' },
-  { tab: 'Home', title: 'Set your opening cash', text: 'On Home, tap Open Shift and enter the cash in your drawer. Cash bills need an open shift.' },
-  { tab: 'POS', title: 'Make your first bill', text: 'Choose POS from the menu, tap an item to add it to the cart, then tap Charge.' },
+  {
+    tab: 'Inventory',
+    title: 'Add your first product',
+    text: 'Tap the menu button below and choose Stock. Then tap Add Product or scan a supplier bill.',
+  },
+  {
+    tab: 'Home',
+    title: 'Set your opening cash',
+    text: 'On Home, tap Open Shift and enter the cash in your drawer. Cash bills need an open shift.',
+  },
+  {
+    tab: 'POS',
+    title: 'Make your first bill',
+    text: 'Choose POS from the menu, tap an item to add it to the cart, then tap Charge.',
+  },
 ];
 
 export const Coachmarks: React.FC<Props> = ({ bottom, cashRegister, onDone }) => {
@@ -49,7 +61,11 @@ export const Coachmarks: React.FC<Props> = ({ bottom, cashRegister, onDone }) =>
             <TouchableOpacity style={styles.skip} hitSlop={HIT_SLOP} onPress={onDone} accessibilityRole="button">
               <Text style={[styles.skipText, s.textMuted]}>{isLast ? '' : 'Skip'}</Text>
             </TouchableOpacity>
-            <Button title={isLast ? 'Start' : 'Next'} size="sm" onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
+            <Button
+              title={isLast ? 'Start' : 'Next'}
+              size="sm"
+              onPress={() => (isLast ? onDone() : setIndex(index + 1))}
+            />
           </View>
         </View>
         {/* Points at the menu button */}

@@ -71,7 +71,9 @@ export const ProfilePage: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
           <View style={s.photoButtons}>
             <Button title={hasPhoto ? 'Change Photo' : 'Upload Photo'} variant="outline" size="sm" onPress={upload} />
             {hasPhoto && <Button title="Adjust" variant="outline" size="sm" onPress={adjust} />}
-            {!!avatar && <Button title="Remove" variant="outline" size="sm" textStyle={s.textDanger} onPress={() => choose('')} />}
+            {!!avatar && (
+              <Button title="Remove" variant="outline" size="sm" textStyle={s.textDanger} onPress={() => choose('')} />
+            )}
           </View>
         </View>
         <Text style={s.menuDetail}>Or pick a picture</Text>
@@ -93,7 +95,12 @@ export const ProfilePage: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
       <Card>
         <Input label="Full Name *" value={name} {...field('name', setName)} />
         <Input label="Role" value={role} onChangeText={setRole} />
-        <Input label="Email Address" helperText="Your login email cannot be changed" value={userSession?.email || ''} editable={false} />
+        <Input
+          label="Email Address"
+          helperText="Your login email cannot be changed"
+          value={userSession?.email || ''}
+          editable={false}
+        />
         <Button title="Save" onPress={save} />
       </Card>
 

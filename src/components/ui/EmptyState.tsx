@@ -15,7 +15,14 @@ export interface EmptyStateProps {
   onAction?: () => void;
 }
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ icon, illustration, title, description, actionLabel, onAction }) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({
+  icon,
+  illustration,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}) => {
   const { s, colors } = useStyles();
   return (
     <View style={s.empty}>

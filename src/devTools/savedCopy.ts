@@ -59,7 +59,7 @@ export async function goBackToCopy(db: SQLite.SQLiteDatabase): Promise<void> {
         const columns = Object.keys(row);
         await db.runAsync(
           `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
-          Object.values(row)
+          Object.values(row),
         );
       }
     }
@@ -67,7 +67,8 @@ export async function goBackToCopy(db: SQLite.SQLiteDatabase): Promise<void> {
 }
 
 /** Removes everything, the account too. Old data from before SQLite must not come back, so that note stays. */
-export const eraseEverything = (db: SQLite.SQLiteDatabase): Promise<void> => replaceAll(db, "'legacy_migrated'", async () => {});
+export const eraseEverything = (db: SQLite.SQLiteDatabase): Promise<void> =>
+  replaceAll(db, "'legacy_migrated'", async () => {});
 
 export async function countRecords(db: SQLite.SQLiteDatabase): Promise<{ label: string; count: number }[]> {
   const count = async (label: string, from: string) => ({

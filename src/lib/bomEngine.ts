@@ -30,7 +30,7 @@ export function resolveAtomicBOM(
   products: Product[],
   finishedProductId: string,
   quantity: number,
-  visited: Set<string> = new Set()
+  visited: Set<string> = new Set(),
 ): AtomicComponentRequirement[] {
   if (visited.has(finishedProductId)) {
     console.warn(`Circular BOM detected for product ${finishedProductId}`);
@@ -87,7 +87,7 @@ export function resolveAtomicBOM(
 export function checkProductionFeasibility(
   products: Product[],
   finishedProductId: string,
-  batchQty: number
+  batchQty: number,
 ): ProductionFeasibility {
   const requirements = resolveAtomicBOM(products, finishedProductId, batchQty);
 

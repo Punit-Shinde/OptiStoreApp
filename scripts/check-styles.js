@@ -60,7 +60,7 @@ const allowed = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, '
 const worse = Object.entries(found).flatMap(([file, counts]) =>
   Object.keys(counts)
     .filter((k) => counts[k] > (allowed[file]?.[k] ?? 0))
-    .map((k) => `  ${file}: ${k} ${counts[k]}, allowed ${allowed[file]?.[k] ?? 0}`)
+    .map((k) => `  ${file}: ${k} ${counts[k]}, allowed ${allowed[file]?.[k] ?? 0}`),
 );
 
 if (process.argv.includes('--update')) {

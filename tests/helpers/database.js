@@ -32,7 +32,9 @@ function createDatabase(file = ':memory:', { isOldVersion = false } = {}) {
   const raw = new DatabaseSync(file);
   raw.exec(`PRAGMA foreign_keys = ON; ${schema}`);
   if (!isOldVersion) {
-    raw.exec('ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT; ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT;');
+    raw.exec(
+      'ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT; ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT;',
+    );
   }
   return wrap(raw);
 }

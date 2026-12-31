@@ -46,7 +46,9 @@ export const MenuList: React.FC<{ title?: string; items: MenuItem[] }> = ({ titl
   if (!title) return list;
   return (
     <View>
-      <Text style={s.menuGroup} accessibilityRole="header">{title}</Text>
+      <Text style={s.menuGroup} accessibilityRole="header">
+        {title}
+      </Text>
       {list}
     </View>
   );

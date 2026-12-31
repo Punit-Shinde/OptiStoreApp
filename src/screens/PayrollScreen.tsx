@@ -101,14 +101,12 @@ export const PayrollScreen: React.FC = () => {
       const db = await getDatabase();
 
       // 1. Fetch active staff
-      const rows = await db.getAllAsync<StaffRow>(
-        'SELECT * FROM staff WHERE is_active = 1 ORDER BY created_at ASC'
-      );
+      const rows = await db.getAllAsync<StaffRow>('SELECT * FROM staff WHERE is_active = 1 ORDER BY created_at ASC');
 
       // 2. Fetch selected date attendance
       const dateAttendance = await db.getAllAsync<{ staff_id: string; status: string }>(
         'SELECT staff_id, status FROM staff_attendance WHERE date = ?',
-        [selectedDate]
+        [selectedDate],
       );
       const dateAttendanceMap = new Map(dateAttendance.map((a) => [a.staff_id, a.status]));
 
@@ -122,7 +120,7 @@ export const PayrollScreen: React.FC = () => {
          FROM staff_attendance 
          WHERE date LIKE ? 
          GROUP BY staff_id, status`,
-        [`${currentMonthPrefix}%`]
+        [`${currentMonthPrefix}%`],
       );
 
       // Group attendance counts by staff
@@ -150,7 +148,7 @@ export const PayrollScreen: React.FC = () => {
          WHERE account_category = 'SALARY' 
            AND is_deleted = 0 
            AND created_at >= ?`,
-        [monthStartTimestamp]
+        [monthStartTimestamp],
       );
 
       // 5. Build StaffWithAttendance objects with weighted pro-rated wages
@@ -212,7 +210,7 @@ export const PayrollScreen: React.FC = () => {
         `INSERT INTO staff_attendance (id, staff_id, date, status) 
          VALUES (?, ?, ?, ?)
          ON CONFLICT(staff_id, date) DO UPDATE SET status = excluded.status`,
-        [attendanceId, staffId, selectedDate, status]
+        [attendanceId, staffId, selectedDate, status],
       );
 
       await loadStaffData();
@@ -246,7 +244,7 @@ export const PayrollScreen: React.FC = () => {
     newStaffModalVisible,
     editStaffModalVisible,
     advanceModalVisible,
-    settleModalVisible
+    settleModalVisible,
   );
 
   const handleSaveStaff = async () => {
@@ -269,7 +267,14 @@ export const PayrollScreen: React.FC = () => {
           `UPDATE staff 
            SET name = ?, phone = ?, role = ?, salary_type = ?, base_salary = ? 
            WHERE id = ?`,
-          [name.trim(), phone.trim() || '+91 00000 00000', role.trim() || 'Staff', salaryType, baseSalaryPaise, staffFormId]
+          [
+            name.trim(),
+            phone.trim() || '+91 00000 00000',
+            role.trim() || 'Staff',
+            salaryType,
+            baseSalaryPaise,
+            staffFormId,
+          ],
         );
         setEditStaffModalVisible(false);
         Alert.alert('Staff Updated', `${name}'s profile and wage parameters were updated.`);
@@ -279,7 +284,15 @@ export const PayrollScreen: React.FC = () => {
         await db.runAsync(
           `INSERT INTO staff (id, name, phone, role, salary_type, base_salary, is_active, created_at) 
            VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-          [newStaffId, name.trim(), phone.trim() || '+91 00000 00000', role.trim() || 'Staff', salaryType, baseSalaryPaise, now]
+          [
+            newStaffId,
+            name.trim(),
+            phone.trim() || '+91 00000 00000',
+            role.trim() || 'Staff',
+            salaryType,
+            baseSalaryPaise,
+            now,
+          ],
         );
         setNewStaffModalVisible(false);
         Alert.alert('Staff Added', `${name} successfully added to the staff directory.`);
@@ -312,7 +325,7 @@ export const PayrollScreen: React.FC = () => {
             }
           },
         },
-      ]
+      ],
     );
   };
 
@@ -341,12 +354,12 @@ export const PayrollScreen: React.FC = () => {
       // Cash Drawer Shift Guard
       if (deductFromTill && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
-          "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+          "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
         );
         if (!activeShift) {
           Alert.alert(
             'Active Cash Shift Required',
-            'You cannot pay a cash advance from the drawer without an open register shift. Open a cash shift with float or uncheck till deduction.'
+            'You cannot pay a cash advance from the drawer without an open register shift. Open a cash shift with float or uncheck till deduction.',
           );
           return;
         }
@@ -370,15 +383,15 @@ export const PayrollScreen: React.FC = () => {
             `Salary Advance to ${selectedStaff.name} ${payoutTag}${advanceReason ? ` - ${advanceReason}` : ''}`,
             now,
             deductFromTill ? 'CASH' : 'BANK',
-          ]
+          ],
         );
 
         // 2. If deducting from active till cash, decrement cash_shifts expected_cash
         if (deductFromTill && activeShiftId) {
-          await db.runAsync(
-            'UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?',
-            [advancePaise, activeShiftId]
-          );
+          await db.runAsync('UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?', [
+            advancePaise,
+            activeShiftId,
+          ]);
         }
       });
 
@@ -390,7 +403,7 @@ export const PayrollScreen: React.FC = () => {
         'Advance Recorded',
         `₹${advanceRupees.toFixed(2)} advance paid to ${selectedStaff.name}.${
           deductFromTill ? ' (Deducted from drawer till cash)' : ' (Logged via Bank Transfer)'
-        }`
+        }`,
       );
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to disburse advance.');
@@ -422,12 +435,12 @@ export const PayrollScreen: React.FC = () => {
       // Cash Drawer Shift Guard
       if (settlePaymentMode === 'CASH' && featureFlags.enableCashRegister) {
         const activeShift = await db.getFirstAsync<{ id: string; expected_cash: number }>(
-          "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1"
+          "SELECT id, expected_cash FROM cash_shifts WHERE status = 'OPEN' ORDER BY opened_at DESC LIMIT 1",
         );
         if (!activeShift) {
           Alert.alert(
             'Active Cash Shift Required',
-            'Cannot disburse cash settlement without an open cash register shift. Please open a shift first or choose Bank/UPI.'
+            'Cannot disburse cash settlement without an open cash register shift. Please open a shift first or choose Bank/UPI.',
           );
           return;
         }
@@ -445,15 +458,15 @@ export const PayrollScreen: React.FC = () => {
             id, staff_id, transaction_id, account_category, entry_type,
             amount, receipt_image_path, notes, is_deleted, created_at, payment_mode
           ) VALUES (?, ?, null, 'SALARY', 'DEBIT', ?, null, ?, 0, ?, ?)`,
-          [ledgerId, selectedStaff.id, settlePaise, notes, now, settlePaymentMode]
+          [ledgerId, selectedStaff.id, settlePaise, notes, now, settlePaymentMode],
         );
 
         // 2. Decrement cash register shift if cash was disbursed
         if (settlePaymentMode === 'CASH' && activeShiftId) {
-          await db.runAsync(
-            'UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?',
-            [settlePaise, activeShiftId]
-          );
+          await db.runAsync('UPDATE cash_shifts SET expected_cash = MAX(0, expected_cash - ?) WHERE id = ?', [
+            settlePaise,
+            activeShiftId,
+          ]);
         }
       });
 
@@ -462,7 +475,7 @@ export const PayrollScreen: React.FC = () => {
       await loadStaffData();
       Alert.alert(
         'Salary Settled ✅',
-        `₹${settleRupees.toFixed(2)} wage settlement disbursed to ${selectedStaff.name} for ${monthName}.`
+        `₹${settleRupees.toFixed(2)} wage settlement disbursed to ${selectedStaff.name} for ${monthName}.`,
       );
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to settle salary.');
@@ -485,12 +498,7 @@ export const PayrollScreen: React.FC = () => {
           <IconifyIcon name="lucide:user" size={24} color={colors.text} />
           <Text style={[styles.title, s.text]}>Staff &amp; Payroll</Text>
         </View>
-        <Button
-          title="+ Add Staff"
-          variant="primary"
-          size="sm"
-          onPress={handleOpenNewStaffModal}
-        />
+        <Button title="+ Add Staff" variant="primary" size="sm" onPress={handleOpenNewStaffModal} />
       </View>
 
       <Tabs
@@ -507,11 +515,20 @@ export const PayrollScreen: React.FC = () => {
         <Card style={[styles.dateStepperCard, s.fillCard]}>
           <View style={styles.stepperTopRow}>
             <View style={[s.row, s.gap6, s.fill]}>
-              <TouchableOpacity style={s.dayStepperButton} onPress={handlePrevDate} accessibilityRole="button" accessibilityLabel="Previous day">
+              <TouchableOpacity
+                style={s.dayStepperButton}
+                onPress={handlePrevDate}
+                accessibilityRole="button"
+                accessibilityLabel="Previous day"
+              >
                 <IconifyIcon name="lucide:arrow-left" size={18} color={colors.text} />
               </TouchableOpacity>
               <Text style={[styles.stepperTitle, s.text, s.weight700, s.fill, s.textCentre]} numberOfLines={1}>
-                {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+                {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                })}
               </Text>
               <TouchableOpacity
                 style={[s.dayStepperButton, selectedDate === todayIso && s.dimmed]}
@@ -605,7 +622,9 @@ export const PayrollScreen: React.FC = () => {
                         <Text
                           style={[
                             styles.attBtnText,
-                            member.selectedDateStatus === 'PRESENT' ? [s.textSuccess, s.weight800] : [s.text, s.weight600],
+                            member.selectedDateStatus === 'PRESENT'
+                              ? [s.textSuccess, s.weight800]
+                              : [s.text, s.weight600],
                           ]}
                         >
                           {t.payroll.present}
@@ -632,7 +651,9 @@ export const PayrollScreen: React.FC = () => {
                         <Text
                           style={[
                             styles.attBtnText,
-                            member.selectedDateStatus === 'HALF_DAY' ? [s.textWarning, s.weight800] : [s.text, s.weight600],
+                            member.selectedDateStatus === 'HALF_DAY'
+                              ? [s.textWarning, s.weight800]
+                              : [s.text, s.weight600],
                           ]}
                         >
                           {t.payroll.halfDay}
@@ -659,7 +680,9 @@ export const PayrollScreen: React.FC = () => {
                         <Text
                           style={[
                             styles.attBtnText,
-                            member.selectedDateStatus === 'ABSENT' ? [s.textDanger, s.weight800] : [s.text, s.weight600],
+                            member.selectedDateStatus === 'ABSENT'
+                              ? [s.textDanger, s.weight800]
+                              : [s.text, s.weight600],
                           ]}
                         >
                           {t.payroll.absent}
@@ -689,9 +712,7 @@ export const PayrollScreen: React.FC = () => {
 
                       <View style={styles.statCol}>
                         <Text style={[styles.statColLabel, s.textMuted]}>ACCRUED WAGES</Text>
-                        <Text style={[styles.statColVal, s.text]}>
-                          {formatRupees(member.accruedWagesPaise)}
-                        </Text>
+                        <Text style={[styles.statColVal, s.text]}>{formatRupees(member.accruedWagesPaise)}</Text>
                       </View>
                     </View>
 
@@ -709,7 +730,9 @@ export const PayrollScreen: React.FC = () => {
 
                       <View style={styles.statCol}>
                         <Text style={[styles.statColLabel, s.textMuted]}>NET DUE</Text>
-                        <Text style={[styles.statColVal, member.netPayablePaise > 0 ? s.textSuccess : s.text, s.weight800]}>
+                        <Text
+                          style={[styles.statColVal, member.netPayablePaise > 0 ? s.textSuccess : s.text, s.weight800]}
+                        >
                           {formatRupees(Math.max(0, member.netPayablePaise))}
                         </Text>
                       </View>
@@ -753,17 +776,8 @@ export const PayrollScreen: React.FC = () => {
       )}
 
       {/* Add Staff Modal */}
-      <Modal
-        visible={newStaffModalVisible}
-        title="Add Staff Member"
-        onClose={() => setNewStaffModalVisible(false)}
-      >
-        <Input
-          label="Full Name *"
-          value={name}
-          {...field('name', setName)}
-          placeholder="e.g. Ramesh Patil"
-        />
+      <Modal visible={newStaffModalVisible} title="Add Staff Member" onClose={() => setNewStaffModalVisible(false)}>
+        <Input label="Full Name *" value={name} {...field('name', setName)} placeholder="e.g. Ramesh Patil" />
         <Input
           label="Phone Number"
           value={phone}
@@ -783,16 +797,10 @@ export const PayrollScreen: React.FC = () => {
           {(['DAILY', 'MONTHLY'] as const).map((t) => (
             <TouchableOpacity
               key={t}
-              style={[
-                styles.typeChip,
-                salaryType === t && s.fillSelected,
-                s.line,
-              ]}
+              style={[styles.typeChip, salaryType === t && s.fillSelected, s.line]}
               onPress={() => setSalaryType(t)}
             >
-              <Text
-                style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}
-              >
+              <Text style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}>
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
             </TouchableOpacity>
@@ -807,26 +815,12 @@ export const PayrollScreen: React.FC = () => {
           placeholder="500"
         />
 
-        <Button
-          title="Save Staff Member"
-          variant="primary"
-          style={s.mt16}
-          onPress={handleSaveStaff}
-        />
+        <Button title="Save Staff Member" variant="primary" style={s.mt16} onPress={handleSaveStaff} />
       </Modal>
 
       {/* Edit Staff Modal */}
-      <Modal
-        visible={editStaffModalVisible}
-        title="Edit Staff Member"
-        onClose={() => setEditStaffModalVisible(false)}
-      >
-        <Input
-          label="Full Name *"
-          value={name}
-          {...field('name', setName)}
-          placeholder="Staff Name"
-        />
+      <Modal visible={editStaffModalVisible} title="Edit Staff Member" onClose={() => setEditStaffModalVisible(false)}>
+        <Input label="Full Name *" value={name} {...field('name', setName)} placeholder="Staff Name" />
         <Input
           label="Phone Number"
           value={phone}
@@ -834,28 +828,17 @@ export const PayrollScreen: React.FC = () => {
           keyboardType="phone-pad"
           placeholder="+91 00000 00000"
         />
-        <Input
-          label="Role / Designation"
-          value={role}
-          onChangeText={setRole}
-          placeholder="Designation"
-        />
+        <Input label="Role / Designation" value={role} onChangeText={setRole} placeholder="Designation" />
 
         <Text style={[styles.formLabel, s.text]}>Salary / Wage Type</Text>
         <View style={styles.typeRow}>
           {(['DAILY', 'MONTHLY'] as const).map((t) => (
             <TouchableOpacity
               key={t}
-              style={[
-                styles.typeChip,
-                salaryType === t && s.fillSelected,
-                s.line,
-              ]}
+              style={[styles.typeChip, salaryType === t && s.fillSelected, s.line]}
               onPress={() => setSalaryType(t)}
             >
-              <Text
-                style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}
-              >
+              <Text style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}>
                 {t === 'DAILY' ? 'Daily Wage' : 'Monthly Salary'}
               </Text>
             </TouchableOpacity>
@@ -870,12 +853,7 @@ export const PayrollScreen: React.FC = () => {
           placeholder="500"
         />
 
-        <Button
-          title="Save Changes"
-          variant="primary"
-          style={s.mt16}
-          onPress={handleSaveStaff}
-        />
+        <Button title="Save Changes" variant="primary" style={s.mt16} onPress={handleSaveStaff} />
 
         {selectedStaff && (
           <Button
@@ -911,26 +889,12 @@ export const PayrollScreen: React.FC = () => {
         />
 
         {/* Deduct from till toggle */}
-        <TouchableOpacity
-          style={[styles.toggleRow, s.fillElevated]}
-          onPress={() => setDeductFromTill(!deductFromTill)}
-        >
-          <IconifyIcon
-            name={deductFromTill ? 'lucide:check-square' : 'lucide:square'}
-            size={18}
-            color={colors.text}
-          />
-          <Text style={[styles.toggleText, s.text]}>
-            Deduct cash directly from active till register
-          </Text>
+        <TouchableOpacity style={[styles.toggleRow, s.fillElevated]} onPress={() => setDeductFromTill(!deductFromTill)}>
+          <IconifyIcon name={deductFromTill ? 'lucide:check-square' : 'lucide:square'} size={18} color={colors.text} />
+          <Text style={[styles.toggleText, s.text]}>Deduct cash directly from active till register</Text>
         </TouchableOpacity>
 
-        <Button
-          title="Pay Advance"
-          variant="primary"
-          style={s.mt16}
-          onPress={handleDisburseAdvance}
-        />
+        <Button title="Pay Advance" variant="primary" style={s.mt16} onPress={handleDisburseAdvance} />
       </Modal>
 
       {/* Settle Salary Modal (Month Balance Settlement) */}
@@ -958,9 +922,7 @@ export const PayrollScreen: React.FC = () => {
           </View>
           <View style={[styles.settleSummaryDivider, s.fillBorder]} />
           <View style={styles.settleSummaryRow}>
-            <Text style={[styles.settleSummaryLabel, s.text, s.weight800]}>
-              Net Balance Due:
-            </Text>
+            <Text style={[styles.settleSummaryLabel, s.text, s.weight800]}>Net Balance Due:</Text>
             <Text style={[styles.settleSummaryVal, s.textSuccess, s.weight800, s.size16]}>
               {selectedStaff ? formatRupees(Math.max(0, selectedStaff.netPayablePaise)) : '₹0.00'}
             </Text>
@@ -980,28 +942,17 @@ export const PayrollScreen: React.FC = () => {
           {(['CASH', 'UPI', 'BANK'] as const).map((m) => (
             <TouchableOpacity
               key={m}
-              style={[
-                styles.typeChip,
-                settlePaymentMode === m && s.fillSelected,
-                s.line,
-              ]}
+              style={[styles.typeChip, settlePaymentMode === m && s.fillSelected, s.line]}
               onPress={() => setSettlePaymentMode(m)}
             >
-              <Text
-                style={[s.size12, s.weight700, settlePaymentMode === m ? s.textSelected : s.text]}
-              >
+              <Text style={[s.size12, s.weight700, settlePaymentMode === m ? s.textSelected : s.text]}>
                 {m === 'CASH' ? 'Cash Till' : m === 'UPI' ? 'Store UPI' : 'Bank Transfer'}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <Button
-          title="Confirm Salary Settlement"
-          variant="primary"
-          style={s.mt16}
-          onPress={handleDisburseSettlement}
-        />
+        <Button title="Confirm Salary Settlement" variant="primary" style={s.mt16} onPress={handleDisburseSettlement} />
       </Modal>
     </ScrollView>
   );
