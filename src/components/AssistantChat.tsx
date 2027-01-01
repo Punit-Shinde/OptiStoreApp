@@ -235,7 +235,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     const spoken = spokenNumbersToDigits(question);
     // A message the assistant already knows needs no model
     const known = await answerFor(spoken);
-    if (known.confirm || known.actions?.some((a) => a.type === 'ask')) {
+    if (known.source === 'stock levels' || known.confirm || known.actions?.some((a) => a.type === 'ask')) {
       noteAppAnswer(question, known.text);
       return { answer: known, command: spoken };
     }
@@ -679,24 +679,24 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 ))}
               </View>
             )}
+            <TouchableOpacity
+              style={[styles.readBtn, readAloud.reading === i && s.softPrimary]}
+              hitSlop={HIT_SLOP}
+              onPress={() => {
+                voice.cancel();
+                voice.clearError();
+                readAloud.toggle(i, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={readAloud.reading === i ? 'Stop reading' : 'Read aloud'}
+            >
+              <IconifyIcon
+                name={readAloud.reading === i ? 'lucide:circle-stop' : 'lucide:volume-2'}
+                size={18}
+                color={readAloud.reading === i ? colors.primary : colors.textSecondary}
+              />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            style={[styles.readBtn, readAloud.reading === i && s.softPrimary]}
-            hitSlop={HIT_SLOP}
-            onPress={() => {
-              voice.cancel();
-              voice.clearError();
-              readAloud.toggle(i, [answer.text, ...(answer.confirm?.lines || [])].join('\n'));
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={readAloud.reading === i ? 'Stop reading' : 'Read aloud'}
-          >
-            <IconifyIcon
-              name={readAloud.reading === i ? 'lucide:circle-stop' : 'lucide:volume-2'}
-              size={18}
-              color={readAloud.reading === i ? colors.primary : colors.textSecondary}
-            />
-          </TouchableOpacity>
         </View>
       ))}
       {writing && (
@@ -718,10 +718,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
 
   const renderEmptyChat = () => (
     <>
-      <Text style={[styles.note, s.textMuted]}>
-        Ask about your store, or make a change by typing. Nothing is changed or deleted until you confirm. To speak,
-        close this and hold the assistant button.
-      </Text>
+      <Text style={[styles.note, s.textMuted]}>Try a question about your store. Changes need your confirmation.</Text>
       <View style={styles.pills}>
         {SUGGESTED_QUESTIONS.map((q) => (
           <ActionPill key={q} label={q} disabled={busy} onPress={() => ask(q)} />
@@ -872,6 +869,21 @@ export const AssistantChat: React.FC<AssistantProps> = ({
               >
                 <IconifyIcon name="lucide:plus" size={20} color={plusOpen ? colors.primary : colors.text} />
               </TouchableOpacity>
+              {!localMode && !webMode && (!input || menuOpen) && (
+                <TouchableOpacity
+                  style={[styles.iconBtn, menuOpen ? s.softPrimary : s.fillElevated]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Store commands"
+                  accessibilityState={{ expanded: menuOpen }}
+                  disabled={busy}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    typeText(menuOpen ? '' : '/');
+                  }}
+                >
+                  <Text style={[styles.answerText, s.textPrimary, s.weight800]}>/</Text>
+                </TouchableOpacity>
+              )}
               <View style={styles.flex} />
               <TouchableOpacity
                 style={[styles.roundBtn, voice.listening && s.fillDanger]}
@@ -905,7 +917,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
             </View>
           </View>
           <Text style={[styles.disclaimer, s.textFaint]}>
-            Works without internet, except web search. Voice may need it too.
+            Offline ready • Internet needed only for voice &amp; web search.
           </Text>
         </View>
       }

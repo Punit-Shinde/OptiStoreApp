@@ -1,10 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, TouchableOpacity, Vibration, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  TouchableOpacity,
+  useWindowDimensions,
+  Vibration,
+  View,
+} from 'react-native';
 import { Text } from './ui/Text';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { VoiceOverlay } from './VoiceOverlay';
 import { useVoiceInput } from '../lib/voiceInput';
-import { animated, computed, CORNER_BUTTON } from '../styles/global';
+import { animated, computed, CORNER_BUTTON, outerFanAngle } from '../styles/global';
 import { GradientRing } from './ui/GradientRing';
 import { useStyles } from '../styles/useStyles';
 
@@ -33,9 +42,9 @@ interface Props {
 }
 
 /** From the left edge over the top to the right edge. The outer ring starts higher, so it stays on a narrow screen. */
-const angleOf = (ring: number, place: number, count: number) => {
+const angleOf = (ring: number, place: number, count: number, outerStart: number) => {
   if (count === 1) return 90;
-  const start = ring ? 36 : count === 2 ? 40 : 18;
+  const start = ring ? outerStart : count === 2 ? 40 : 18;
   return start + ((180 - 2 * start) * place) / (count - 1);
 };
 
@@ -113,6 +122,8 @@ export const FanMenu: React.FC<Props> = ({
     return () => animation.stop();
   }, [open, progress]);
 
+  const { width } = useWindowDimensions();
+  const outerStart = outerFanAngle(width);
   const innerCount = items.length > 5 ? 3 : 2;
   const rings = [items.slice(0, innerCount), items.slice(innerCount)];
 
@@ -150,7 +161,12 @@ export const FanMenu: React.FC<Props> = ({
               style={[
                 s.fanItem,
                 computed.fanItem(bottom),
-                animated.fanOut(progress, ring, angleOf(ring, i, ringItems.length)),
+                animated.fanOut(
+                  progress,
+                  ring,
+                  angleOf(ring, i, ringItems.length, outerStart),
+                  ringItems.length > 1 && (i === 0 || i === ringItems.length - 1),
+                ),
               ]}
             >
               <TouchableOpacity

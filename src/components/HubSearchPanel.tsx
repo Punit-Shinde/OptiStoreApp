@@ -9,6 +9,7 @@ import {
   Pressable,
   useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
 import { inHinglish } from '../lib/translate';
@@ -19,6 +20,20 @@ import { useAppStore, type PrimaryTab } from '../lib/store';
 import { useKeyboardOverlap } from '../lib/useKeyboardOverlap';
 import { useStyles } from '../styles/useStyles';
 import { hubSearchPanelStyles as styles } from '../styles/screens/hubSearchPanel';
+
+const dailyActions = [
+  'pos-billing',
+  'inv-add-prod',
+  'khata-repayment',
+  'staff-attendance',
+  'inv-inward-scan',
+  'inv-low-stock',
+  'acc-expense',
+];
+const priority = (id: string) => {
+  const index = dailyActions.indexOf(id);
+  return index < 0 ? dailyActions.length : index;
+};
 
 export interface HubSearchItem {
   id: string;
@@ -39,6 +54,7 @@ interface HubSearchPanelProps {
   onClose: () => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  onInventoryAction: (action: 'add-product' | 'scan-bill') => void;
   onNavigateTab: (tab: PrimaryTab) => void;
   onOpenAccount: (page: AccountPage) => void;
   onLogout: () => void;
@@ -51,6 +67,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   onClose,
   searchQuery,
   setSearchQuery,
+  onInventoryAction,
   onNavigateTab,
   onOpenAccount,
   onLogout,
@@ -59,6 +76,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [moreCategories, setMoreCategories] = useState(true);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { height } = useWindowDimensions();
   const slideY = useRef(new Animated.Value(0)).current;
@@ -182,7 +200,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
           'image',
         ],
         isPopular: true,
-        action: () => onNavigateTab('Inventory'),
+        action: () => onInventoryAction('add-product'),
       },
       {
         id: 'inv-inward-scan',
@@ -202,7 +220,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
           'camera scan',
         ],
         isPopular: true,
-        action: () => onNavigateTab('Inventory'),
+        action: () => onInventoryAction('scan-bill'),
       },
       {
         id: 'inv-adjust-stock',
@@ -265,11 +283,12 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       {
         id: 'pos-billing',
         category: 'Billing',
-        title: 'Make a Bill',
+        title: 'New Bill',
         breadcrumb: 'Billing > New Bill',
         desc: 'Tap items or scan barcodes, then take payment',
         icon: 'lucide:shopping-bag',
         keywords: [
+          'make a bill',
           'pos counter billing new sale & checkout',
           'pos',
           'billing',
@@ -400,7 +419,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       {
         id: 'khata-repayment',
         category: 'Money',
-        title: 'Got Payment',
+        title: 'Receive Payment',
         breadcrumb: 'Khata > Got Payment',
         desc: 'When a customer pays back udhar',
         icon: 'lucide:indian-rupee',
@@ -697,14 +716,14 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         action: () => onLogout(),
       },
     ],
-    [onNavigateTab, onOpenAccount, onLogout, testToolsOn],
+    [onInventoryAction, onNavigateTab, onOpenAccount, onLogout, testToolsOn],
   );
 
   // Filter Search Items based on Query and Category Chip
   const filteredResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    return searchRegistry.filter((item) => {
+    const results = searchRegistry.filter((item) => {
       // Category filter
       if (selectedCategory !== 'All' && item.category !== selectedCategory) {
         return false;
@@ -721,6 +740,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 
       return matchTitle || matchBreadcrumb || matchDesc || matchKeywords;
     });
+    return !q && selectedCategory === 'All' ? results.sort((a, b) => priority(a.id) - priority(b.id)) : results;
   }, [searchQuery, selectedCategory, searchRegistry]);
 
   const categories = ['All', 'Billing', 'Stock', 'Money', 'Staff', 'Reports', 'Settings', 'My Account'];
@@ -750,7 +770,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
         style={[
           styles.layer,
           computed.padTop(insets.top + 8),
-          computed.padBottom(keyboard.isOpen ? keyboard.covered + 8 : bottom),
+          computed.padBottom(keyboard.isOpen ? keyboard.covered + 12 : bottom),
         ]}
         collapsable={false}
       >
@@ -761,6 +781,11 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
           <View style={styles.categoryScrollWrap}>
             <ScrollView
               horizontal
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={32}
+              onScroll={({ nativeEvent: e }) =>
+                setMoreCategories(e.contentOffset.x + e.layoutMeasurement.width < e.contentSize.width - 2)
+              }
               showsHorizontalScrollIndicator={false}
               style={styles.categoryScrollView}
               contentContainerStyle={styles.categoryChipsContainer}
@@ -786,6 +811,19 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                 );
               })}
             </ScrollView>
+            {moreCategories && (
+              <View pointerEvents="none" style={styles.fade}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient id="edge" x1="0%" x2="100%" y1="0%" y2="0%">
+                      <Stop offset="0%" stopColor={colors.background} stopOpacity={0} />
+                      <Stop offset="100%" stopColor={colors.background} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill="url(#edge)" />
+                </Svg>
+              </View>
+            )}
           </View>
 
           {/* Results Header Status */}
@@ -827,15 +865,10 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 
                   {/* Middle Content */}
                   <View style={styles.resultMainContent}>
-                    {/* Breadcrumb Row */}
-                    <View style={styles.breadcrumbRow}>
-                      <Text style={[styles.breadcrumbText, s.textPrimary]} numberOfLines={1}>
-                        {item.breadcrumb}
-                      </Text>
-                    </View>
-
                     {/* Title */}
-                    <Text style={[styles.resultTitle, s.text]}>{item.title}</Text>
+                    <Text numberOfLines={1} style={[styles.resultTitle, s.text]}>
+                      {item.title}
+                    </Text>
 
                     {/* Description */}
                     <Text style={[styles.resultDesc, s.textMuted]} numberOfLines={1}>
@@ -843,10 +876,9 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                     </Text>
                   </View>
 
-                  {/* Right Arrow */}
-                  <View style={[styles.resultArrowWrap, s.fillInput]}>
-                    <IconifyIcon name="lucide:arrow-right" size={14} color={colors.textSecondary} />
-                  </View>
+                  <Text style={[styles.categoryBadge, s.softPrimary, s.textPrimary]} numberOfLines={1}>
+                    {item.category}
+                  </Text>
                 </TouchableOpacity>
               ))
             )}

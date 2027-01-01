@@ -31,11 +31,14 @@ export interface AssistantAnswer {
 
 export const SUGGESTED_QUESTIONS = [
   'Which items are low on stock?',
-  'How much did we collect yesterday?',
+  "Today's sales summary",
   'Who has udhar pending?',
-  'What sold the most this month?',
-  'What is my profit this month?',
-  'What can you change?',
+  'Which item has the least stock?',
+];
+
+const stockOptions: AssistantAction[] = [
+  { label: 'Show low stock items', type: 'ask', question: 'Which items are low on stock?' },
+  { label: 'View all stock', type: 'tab', tab: 'Inventory' },
 ];
 
 const HELP: AssistantAnswer = {
@@ -246,7 +249,8 @@ export async function answerQuestion(
           return words.every((w) => parts.some((part) => part.startsWith(w)));
         })
       : [];
-    if (!found.length) return { text: `I could not find an item matching "${priced}".`, source: 'products' };
+    if (!found.length)
+      return { text: `I could not find an item matching "${priced}".`, source: 'products', actions: stockOptions };
     const inRupees = (value: number) => rupees(Math.round(value * 100));
     return {
       text: list(
@@ -256,6 +260,25 @@ export async function answerQuestion(
         ),
       ),
       source: 'products (prices before GST)',
+    };
+  }
+
+  // Rank independently of each item's reorder threshold.
+  if (
+    /\b(least|lowest|fewest|minimum)\b/.test(q) &&
+    /\b(stock|inventory|units left|quantity left)\b/.test(q) &&
+    !/\b(sold|sales|selling|price|cost|reorder)\b/.test(q)
+  ) {
+    const item = products.reduce<Product | undefined>(
+      (min, p) => (!min || p.stockQuantity < min.stockQuantity ? p : min),
+      undefined,
+    );
+    return {
+      text: item
+        ? `Lowest stock: ${item.name}, ${item.stockQuantity} ${item.unit || 'pcs'} left.`
+        : 'No products in stock records yet.',
+      source: 'stock levels',
+      actions: [{ label: 'View all stock', type: 'tab', tab: 'Inventory' }],
     };
   }
 
@@ -524,7 +547,11 @@ export async function answerQuestion(
   }
 
   if (unknownItem) {
-    return { text: `I could not find an item matching "${unknownItem}".`, source: 'stock levels' };
+    return {
+      text: `I could not find an item matching "${unknownItem}".`,
+      source: 'stock levels',
+      actions: stockOptions,
+    };
   }
 
   return (

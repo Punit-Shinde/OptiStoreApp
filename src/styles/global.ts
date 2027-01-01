@@ -46,8 +46,14 @@ export const NAV_CLEARANCE = 88;
 export const VOICE_WAVES = 132;
 /** The border around the account picture in the header */
 export const AVATAR_RING = 48;
-/** The menu, a half circle above its button: how far out each ring sits, and the size of one item. It fits a 320 wide phone. */
-const FAN = { rings: [82, 156], edge: 38, item: 68 };
+// Leave room for labels below each icon and padding inside both circles.
+const FAN = { rings: [82, 156], edge: 38, item: 68, outerClearance: 12 };
+
+/** Lift the ends of the outer arc on narrow screens so the full touch targets fit. */
+export const outerFanAngle = (width: number) => {
+  const reach = Math.max(0, (width - FAN.item) / 2 - 4);
+  return Math.max(10, (Math.acos(Math.min(1, reach / FAN.rings[1])) * 180) / Math.PI);
+};
 
 export interface ThemeColors {
   background: string;
@@ -1041,6 +1047,7 @@ function createStyles(c: ThemeColors) {
     heroStatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     heroDate: { fontSize: 13, fontWeight: '600', color: c.textSecondary },
     heroValue: { fontSize: 34, fontWeight: '800', marginVertical: 2, color: c.text },
+    storeMark: { width: 54, height: 54 },
     quickRow: { flexDirection: 'row', gap: 8 },
     quickButton: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 },
     quickIcon: {
@@ -1186,14 +1193,16 @@ export const animated = {
   }),
   slideUp: (translateY: Animated.Value) => ({ transform: [{ translateY }] }),
   /** Moves a menu item out from the button to its place: ring 0 is the inner one, angle 0 is level with the button. */
-  fanOut: (progress: Animated.Value, ring: number, angle: number) => {
+  fanOut: (progress: Animated.Value, ring: number, angle: number, isEndpoint: boolean) => {
     const steps = { inputRange: [ring * 0.3, 0.7 + ring * 0.3], extrapolate: 'clamp' as const };
+    // Keep the two end buttons inside the screen while lifting the upper arc clear of the divider.
+    const radius = FAN.rings[ring] + (ring && !isEndpoint ? FAN.outerClearance : 0);
     const radians = (angle * Math.PI) / 180;
     return {
       opacity: progress.interpolate({ ...steps, outputRange: [0, 1] }),
       transform: [
-        { translateX: progress.interpolate({ ...steps, outputRange: [0, -Math.cos(radians) * FAN.rings[ring]] }) },
-        { translateY: progress.interpolate({ ...steps, outputRange: [0, -Math.sin(radians) * FAN.rings[ring]] }) },
+        { translateX: progress.interpolate({ ...steps, outputRange: [0, -Math.cos(radians) * radius] }) },
+        { translateY: progress.interpolate({ ...steps, outputRange: [0, -Math.sin(radians) * radius] }) },
         { scale: progress.interpolate({ ...steps, outputRange: [0.4, 1] }) },
       ],
     };
@@ -1218,7 +1227,7 @@ export const computed = {
   bottom: (bottom: number): ViewStyle => ({ bottom }),
   /** A menu layer, centred on the menu button. `bottom` is where the button starts. */
   fanDisc: (ring: number, bottom: number): ViewStyle => {
-    const radius = FAN.rings[ring] + FAN.edge;
+    const radius = FAN.rings[ring] + FAN.edge + (ring ? FAN.outerClearance : 0);
     return {
       width: radius * 2,
       height: radius * 2,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -9,7 +9,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { SeriesChart, rupees } from '../components/ui/Charts';
 import { Avatar } from '../components/ui/Avatar';
 import { HeroCard } from '../components/ui/HeroCard';
-import { StoreHero } from '../components/StoreHero';
+
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { useAppStore } from '../lib/store';
 import { getDatabase } from '../lib/db';
@@ -19,7 +19,14 @@ import { getPeriod, loadSalesTrend } from '../lib/salesSeries';
 import { useStyles } from '../styles/useStyles';
 
 export type HomeAction =
-  'new-bill' | 'add-product' | 'receive-payment' | 'scan-bill' | 'register' | 'invoices' | 'khata' | 'alerts';
+  | 'new-bill'
+  | 'add-product'
+  | 'receive-payment'
+  | 'scan-bill'
+  | 'register'
+  | 'invoices'
+  | 'khata'
+  | 'alerts';
 
 interface Props {
   lowStockCount: number;
@@ -135,7 +142,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
             ) : userSession?.avatar ? (
               <Avatar value={userSession.avatar} name={userSession.name} size="hero" />
             ) : (
-              <StoreHero size={54} />
+              <Image source={require('../../assets/logo.png')} style={s.storeMark} accessible={false} />
             )
           }
           title={businessProfile.tradeName || 'My Store'}

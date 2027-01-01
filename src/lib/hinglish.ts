@@ -73,8 +73,16 @@ export const HINGLISH: Record<string, string> = {
   'What do you want to search?': 'Kya search karna hai?',
   'Add a message, or just send': 'Message likhein, ya aise hi bhejein',
   'Ask, or type / for all options': 'Poochein, ya / likhein',
-  'Works without internet, except web search. Voice may need it too.':
-    'Web search ko chhodkar bina internet ke chalta hai. Voice ko bhi internet lag sakta hai.',
+  'Offline ready • Internet needed only for voice & web search.':
+    'Offline chalta hai • Sirf voice aur web search ke liye internet chahiye.',
+  "Today's sales summary": 'Aaj ki bikri ka hisaab',
+  'Which item has the least stock?': 'Kis item ka stock sabse kam hai?',
+  'Show low stock items': 'Kam stock wale item dikhayein',
+  'View all stock': 'Saara stock dekhein',
+  'Lowest stock: {}, {} {} left.': 'Sabse kam stock: {}, {} {} baaki.',
+  'No products in stock records yet.': 'Stock mein abhi koi product nahi hai.',
+  'Try a question about your store. Changes need your confirmation.':
+    'Store ke baare mein poochein. Aapki haan par hi badlav hoga.',
   'Attendance in {}': '{} ki hazri',
   'Staff member': 'Staff ka naam',
   'P: full day, H: half day, A: absent. Tap a day to mark it above.':

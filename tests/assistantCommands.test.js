@@ -83,6 +83,9 @@ const CASES = [
   ['sales in june', /only look up/],
   ['show bill 12', /Bill CE.*0012/],
   ['What can you change?', /I can make/],
+  ['what is the least product in stock', /Lowest stock: BAMBOO TOP, 1 /],
+  ['Which item has the lowest stock?', /Lowest stock: BAMBOO TOP/],
+  ['stock of Bell', /Bell: 9/],
   ['which items are low on stock', /BAMBOO/],
 ];
 
@@ -109,4 +112,14 @@ test('a store without a GSTIN makes bills without GST', async () => {
   await confirm.run();
   const bill = db.raw.prepare("SELECT tax_amount, net_payable FROM transactions WHERE transaction_type = 'SALE'").get();
   assert.deepEqual({ ...bill }, { tax_amount: 0, net_payable: 72000 });
+});
+
+test('minimum stock is independent of reorder alerts and supports recovery', async () => {
+  const { ask, store } = createShop();
+  for (const p of store.products) p.reorderLevel = 0;
+  assert.match((await ask('Which item has the least stock?')).text, /BAMBOO TOP/);
+  assert.match((await ask('Which items are low on stock?')).text, /Nothing is low/);
+  assert.match((await ask('stock of unknownwidget')).text, /Which items are low on stock.*View all stock/);
+  store.products = [];
+  assert.match((await ask('lowest stock')).text, /No products/);
 });

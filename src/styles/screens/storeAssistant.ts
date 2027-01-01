@@ -44,7 +44,15 @@ export const storeAssistantStyles = StyleSheet.create({
   nameInput: { borderWidth: 1, borderRadius: RADII.notice, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14 },
   iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   // Below the reply's bubble, close to it
-  readBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginTop: -4 },
+  readBtn: {
+    alignSelf: 'flex-end',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -4,
+  },
   footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, gap: 6 },
   inputBox: { borderWidth: 1, borderRadius: RADII.notice, padding: 6 },
   input: { fontSize: 15, paddingHorizontal: 10, paddingVertical: 8 },

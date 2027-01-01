@@ -51,6 +51,7 @@ export const hubSearchPanelStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fade: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 30 },
   categoryScrollWrap: {
     height: 46,
     flexGrow: 0,
@@ -64,6 +65,7 @@ export const hubSearchPanelStyles = StyleSheet.create({
   },
   categoryChipsContainer: {
     paddingHorizontal: 14,
+    paddingRight: 32,
     paddingVertical: 2,
     flexDirection: 'row',
     alignItems: 'center',
@@ -100,8 +102,8 @@ export const hubSearchPanelStyles = StyleSheet.create({
   },
   resultsContentContainer: {
     paddingHorizontal: 14,
-    paddingBottom: 28,
-    gap: 8,
+    paddingBottom: 16,
+    gap: 4,
   },
   resultCard: {
     flexDirection: 'row',
@@ -109,12 +111,13 @@ export const hubSearchPanelStyles = StyleSheet.create({
     borderRadius: RADII.notice,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 12,
+    minHeight: 48,
+    paddingVertical: 5,
+    gap: 9,
   },
   resultIconWrap: {
-    width: 40,
-    height: 40,
+    width: 32,
+    height: 32,
     borderRadius: RADII.notice,
     alignItems: 'center',
     justifyContent: 'center',
@@ -122,18 +125,14 @@ export const hubSearchPanelStyles = StyleSheet.create({
   resultMainContent: {
     flex: 1,
   },
-  breadcrumbRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 1,
-  },
-  breadcrumbText: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.1,
-    flex: 1,
-    marginRight: 8,
+  categoryBadge: {
+    fontSize: 11,
+    fontWeight: '700',
+    paddingVertical: 3,
+    paddingHorizontal: 7,
+    borderRadius: 8,
+    overflow: 'hidden',
+    maxWidth: '30%',
   },
   resultTitle: {
     fontSize: 15,
@@ -144,13 +143,6 @@ export const hubSearchPanelStyles = StyleSheet.create({
     fontSize: 12,
     marginTop: 1,
     lineHeight: 16,
-  },
-  resultArrowWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   emptyResultsWrap: {
     alignItems: 'center',

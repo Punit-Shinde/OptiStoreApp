@@ -468,6 +468,7 @@ export const AppNavigator: React.FC = () => {
         onClose={closeSearch}
         searchQuery={hubSearchQuery}
         setSearchQuery={setHubSearchQuery}
+        onInventoryAction={handleHomeAction}
         onNavigateTab={handleNavigateTab}
         onOpenAccount={openAccount}
         onLogout={logout}
