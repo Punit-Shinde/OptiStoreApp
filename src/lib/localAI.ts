@@ -218,7 +218,7 @@ const MAX_TOKENS = 2048;
 const SPARE = 178;
 const SILENCE_MS = 120000;
 
-let session: { id: string; key: string; chatId: string; used: number } | null = null;
+let session: { id: string; key: string; chatId: string; used: number; turns: number } | null = null;
 let isLoaded = false;
 /** What the app itself answered since the model last spoke, so that follow-up questions make sense */
 let notes = '';
@@ -262,7 +262,7 @@ export interface LocalRequest {
   model: Model;
   question: string;
   chatId: string;
-  /** The chat so far, used when a new session has to start */
+  /** The part of the chat it may know, used when a new session has to start */
   past: PastTurn[];
   flags: AppFeatureFlags;
   /** Whose instructions and skills the model is given */
@@ -300,7 +300,7 @@ export async function localReply({
   const run = async (): Promise<string> => {
     const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
     if (isStopped) return '';
-    const { style } = aiSettings.getState();
+    const { style, notes: shopNotes, localMemory } = aiSettings.getState();
     const longest = styleOf(style).length;
     isLoaded = true;
     const loaded = await engine.initializeEngine({
@@ -312,26 +312,25 @@ export async function localReply({
     // The engine could not start on the GPU and took the CPU itself
     if (!cpu && loaded?.backend === 'cpu') await rememberGpuFailed();
     if (isStopped) return '';
-    const key = [model.file, cpu, style].join();
+    const key = [model.file, cpu, style, localMemory, shopNotes].join();
     let message = question + (model.noThink ? '\n/no_think' : '');
     const cost = estimateTokens(notes + message);
-    if (
-      !session ||
-      session.key !== key ||
-      session.chatId !== chatId ||
-      session.used + cost > MAX_TOKENS - longest - SPARE
-    ) {
+    const limit = MAX_TOKENS - longest - SPARE;
+    // A session remembers all that was said in it, so it starts again before that is far more than the owner chose
+    const isFull = !!session && (session.used + cost > limit || session.turns >= localMemory * 2);
+    if (!session || isFull || session.key !== key || session.chatId !== chatId) {
       await endSession(engine);
       notes = ''; // the new session is told about the whole chat
-      const systemPrompt = buildPrompt(flags, past, assistant, { style });
+      const systemPrompt = buildPrompt(flags, past, assistant, { style, notes: shopNotes, room: limit - cost });
       const id = await engine.createSession({ systemPrompt, toolsJson: '[]', temperature: 0.2, topK: 40, topP: 0.9 });
-      session = { id, key, chatId, used: estimateTokens(systemPrompt) };
+      session = { id, key, chatId, used: estimateTokens(systemPrompt), turns: 0 };
       if (isStopped) return '';
     }
     const current = session;
     if (notes) message = notes + 'Owner: ' + message;
     notes = '';
     current.used += estimateTokens(message);
+    current.turns++;
 
     let output = '';
     const listeners: { remove(): void }[] = [];

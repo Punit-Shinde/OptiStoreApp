@@ -1,5 +1,6 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import { KEEP_DAYS, LOCAL_MEMORY, MAX_NOTES } from './aiMemory';
 import { getConfigValue, setConfigValue } from './db';
 
 /** How the assistant answers. Saved with the store, so a restored backup brings it back. */
@@ -47,9 +48,27 @@ export interface AiSettings {
   /** Who understands the owner: 'store' needs no model, 'local' runs on the phone */
   model: string;
   style: ReplyStyle;
+  /** Pairs of a question and its answer that Local AI is told */
+  localMemory: number;
+  /** AI models are told nothing from before this time */
+  memoryClearedAt: number;
+  /** Chats are deleted after this many days without use. 0 keeps them. */
+  keepDays: number;
+  /** What the owner wants every AI model to know */
+  notes: string;
 }
 
-export const DEFAULT_AI_SETTINGS: AiSettings = { model: 'store', style: 'normal' };
+export const DEFAULT_AI_SETTINGS: AiSettings = {
+  model: 'store',
+  style: 'normal',
+  localMemory: 3,
+  memoryClearedAt: 0,
+  keepDays: 0,
+  notes: '',
+};
+
+const oneOf = (value: unknown, choices: number[], first: number) =>
+  choices.includes(value as number) ? (value as number) : first;
 
 /** Anything missing or damaged goes back to its first value */
 export function readAiSettings(saved: string | null | undefined): AiSettings {
@@ -61,6 +80,10 @@ export function readAiSettings(saved: string | null | undefined): AiSettings {
   return {
     model: typeof found.model === 'string' && found.model ? found.model : DEFAULT_AI_SETTINGS.model,
     style: REPLY_STYLES.some(({ id }) => id === found.style) ? found.style! : DEFAULT_AI_SETTINGS.style,
+    localMemory: oneOf(found.localMemory, LOCAL_MEMORY, DEFAULT_AI_SETTINGS.localMemory),
+    memoryClearedAt: Number(found.memoryClearedAt) || 0,
+    keepDays: oneOf(found.keepDays, KEEP_DAYS, DEFAULT_AI_SETTINGS.keepDays),
+    notes: typeof found.notes === 'string' ? found.notes.trim().slice(0, MAX_NOTES) : '',
   };
 }
 

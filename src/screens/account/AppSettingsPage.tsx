@@ -1,21 +1,17 @@
 import React from 'react';
 import { Linking, Switch, View } from 'react-native';
-import { ModelManager } from '../../components/ModelManager';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { LanguageTabs } from '../../components/LanguageTabs';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
-import { AI_BLOCKED_REASON } from '../../lib/LiteRTLM';
-import { localAIBlocked } from '../../lib/localAI';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { allowPhoneAlerts, PHONE_ALERTS_SUPPORTED } from '../../lib/phoneAlerts';
 import { useAppStore } from '../../lib/store';
 import type { ThemeMode } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
-import { useFields } from '../../stores/useFields';
 
-export const AppSettingsPage: React.FC = () => {
+export const AppSettingsPage: React.FC<{ onAiSettings: () => void }> = ({ onAiSettings }) => {
   const { setThemeMode, themeMode, phoneAlertsOn, setPhoneAlertsOn } = useAppStore(
     'setThemeMode',
     'themeMode',
@@ -24,9 +20,6 @@ export const AppSettingsPage: React.FC = () => {
   );
   const { s, colors } = useStyles();
   const alertsOn = PHONE_ALERTS_SUPPORTED && phoneAlertsOn;
-  const [{ modelsVisible }, { modelsVisible: setModelsVisible }] = useFields(() => ({
-    modelsVisible: false,
-  }));
 
   const switchAlerts = async (on: boolean) => {
     try {
@@ -82,19 +75,13 @@ export const AppSettingsPage: React.FC = () => {
         </View>
       </Card>
       <Card>
-        <Text style={s.fieldTitle}>Local AI</Text>
+        <Text style={s.fieldTitle}>AI Assistant</Text>
         <Text style={s.pageNote}>
-          {localAIBlocked() ??
-            'The Store Assistant works without a model. To ask in your own words, download one here, then choose it with the model button in the assistant.'}
+          Choose who answers and the reply style, and what an AI model remembers. The Store Assistant works without a
+          model.
         </Text>
-        <Button
-          title="Manage Models"
-          variant="outline"
-          disabled={!!AI_BLOCKED_REASON}
-          onPress={() => setModelsVisible(true)}
-        />
+        <Button title="AI Settings" variant="outline" onPress={onAiSettings} />
       </Card>
-      {modelsVisible && <ModelManager close={() => setModelsVisible(false)} />}
     </>
   );
 };

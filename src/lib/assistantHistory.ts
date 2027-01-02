@@ -5,6 +5,8 @@ import type { AssistantAnswer } from './storeAssistant';
 export interface ChatEntry {
   question: string;
   answer: AssistantAnswer;
+  /** When it was answered. Older chats do not have it. */
+  at?: number;
   /** What Local AI understood. Confirming runs this instead of the owner's own words. */
   command?: string;
   /** The attached photo. Kept only while the app is open, not in the saved chat. */
@@ -50,7 +52,8 @@ export async function saveChat(
   entries: ChatEntry[],
   assistant: AssistantId = 'store',
 ): Promise<void> {
-  const saved = entries.slice(-MAX_ENTRIES).map(({ question, answer, photo }) => ({
+  const saved = entries.slice(-MAX_ENTRIES).map(({ question, answer, photo, at }) => ({
+    at,
     question: !photo ? question : question ? `${question} (with photo)` : 'Photo',
     answer: answer.confirm
       ? // An old change must never be confirmed later from history

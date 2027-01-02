@@ -1786,6 +1786,38 @@ export const HINGLISH: Record<string, string> = {
   'The model could not be chosen. Please try again.': 'Model nahi chuna gaya. Phir koshish karein.',
   Store: 'Store',
   Normal: 'Aam',
+  Off: 'Band',
+  'Choose who answers and the reply style, and what an AI model remembers. The Store Assistant works without a model.':
+    'Chunein kaun jawab de, jawab ka tareeka, aur AI model kya yaad rakhe. Store Assistant bina model ke chalta hai.',
+  'Conversation memory': 'Baatcheet ki yaad',
+  'About how many earlier questions and answers of a chat Local AI is told. More helps it follow you, but makes replies slower.':
+    'Chat ke kitne pichle sawal-jawab Local AI ko bataye jayein. Zyada se woh baat behtar samajhta hai, par jawab dheere aate hain.',
+  '{} pairs': '{} sawal-jawab',
+  'Clear AI Memory': 'AI ki Yaad Mitayein',
+  'Memory Cleared': 'Yaad Mita Di',
+  'AI models start fresh. Your chats and shop notes are still here.':
+    'AI model naye sire se shuru karenge. Aapki chat aur dukan ke note yahin hain.',
+  'Shop notes': 'Dukan ke note',
+  'Things an AI model should always know, such as what you sell and your opening hours. Do not write passwords here.':
+    'Jo baatein AI model ko hamesha pata honi chahiye, jaise aap kya bechte hain aur dukan ka samay. Yahan password na likhein.',
+  'Save Notes': 'Note Save Karein',
+  'Keep chats for': 'Chat kitne din rakhein',
+  'Counted from the last message in a chat. Your store records are never deleted.':
+    'Chat ke aakhri message se gina jata hai. Aapke store ke record kabhi delete nahi hote.',
+  '{} days': '{} din',
+  Always: 'Hamesha',
+  'Delete All Chats': 'Saari Chat Delete Karein',
+  'Delete Old Chats?': 'Purani Chat Delete Karein?',
+  '{} not used for {} days will be deleted now, and older ones from then on. Your store records stay.':
+    '{} jo {} din se istemal nahi hui, abhi delete hongi, aur aage bhi purani chat hatti rahengi. Store ke record rahenge.',
+  'No Chats': 'Koi Chat Nahi',
+  'There are no saved chats to delete.': 'Delete karne ke liye koi save ki hui chat nahi hai.',
+  'Delete All Chats?': 'Saari Chat Delete Karein?',
+  '{} with all assistants will be deleted. Your store records stay.':
+    'Sabhi assistant ki {} delete hongi. Store ke record rahenge.',
+  'Delete All': 'Sab Delete Karein',
+  'Model, reply style, memory, shop notes and old chats':
+    'Model, jawab ka tareeka, yaad, dukan ke note aur purani chat',
   'Products you add to Stock show here, ready to sell with one tap.':
     'Stock mein jode gaye product yahan dikhenge, ek tap mein bechne ke liye.',
   '{} of sales are items with no cost price, so the real profit is lower.':

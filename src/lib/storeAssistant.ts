@@ -15,7 +15,7 @@ import type { PrimaryTab, Product } from './store';
 
 export type AssistantAction =
   | { label: string; type: 'tab'; tab: PrimaryTab }
-  | { label: string; type: 'account'; page: 'backup' }
+  | { label: string; type: 'account'; page: 'backup' | 'ai' }
   | { label: string; type: 'remind'; name: string; phone: string; amountRupees: number }
   | { label: string; type: 'share'; text: string }
   /** Asks again with this text, for example after picking one of two matching names */

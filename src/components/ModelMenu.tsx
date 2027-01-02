@@ -11,14 +11,15 @@ import { Chip } from './ui/Chip';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { Text } from './ui/Text';
 
-interface Props {
-  onClose: () => void;
+interface ChoicesProps {
+  /** After a model was picked */
+  onPicked?: () => void;
   /** Opens the models screen, to download or delete one */
   onManage: () => void;
 }
 
-/** Who answers, and how. Opens above the message box. */
-export const ModelMenu: React.FC<Props> = ({ onClose, onManage }) => {
+/** Who answers, and how */
+export const ModelChoices: React.FC<ChoicesProps> = ({ onPicked, onManage }) => {
   const { s, colors } = useStyles();
   const settings = useAiSettings();
   const found = useLocalModels();
@@ -37,7 +38,7 @@ export const ModelMenu: React.FC<Props> = ({ onClose, onManage }) => {
   };
   const pickLocal = (model: Model) => {
     if (!found?.installed.includes(model)) return onManage();
-    onClose();
+    onPicked?.();
     change({ model: 'local' }, () => selectModel(model));
   };
 
@@ -59,13 +60,9 @@ export const ModelMenu: React.FC<Props> = ({ onClose, onManage }) => {
   );
 
   return (
-    <ScrollView
-      style={[styles.modelMenu, s.fillElevated, s.shadowDropdown]}
-      contentContainerStyle={styles.modelMenuInner}
-      keyboardShouldPersistTaps="handled"
-    >
+    <>
       {renderChoice('Store Assistant', 'Ready now, nothing to download', !hasLocal, () => {
-        onClose();
+        onPicked?.();
         change({ model: 'store' });
       })}
       <Text style={[eyebrow, s.textMuted, styles.modelGroup]}>On this phone</Text>
@@ -104,12 +101,36 @@ export const ModelMenu: React.FC<Props> = ({ onClose, onManage }) => {
         {REPLY_STYLES.find(({ id }) => id === settings.style)?.detail}. For replies an AI model writes, not for figures
         from your records.
       </Text>
-      {!blocked && (
-        <TouchableOpacity style={styles.plusOption} onPress={onManage} accessibilityRole="button">
-          <IconifyIcon name="lucide:sliders-horizontal" size={19} color={colors.textSecondary} />
-          <Text style={[styles.optionLabel, s.text]}>Manage Models</Text>
+    </>
+  );
+};
+
+interface Props {
+  onClose: () => void;
+  onManage: () => void;
+  onSettings: () => void;
+}
+
+/** The same choices above the message box, with the way to all AI settings */
+export const ModelMenu: React.FC<Props> = ({ onClose, onManage, onSettings }) => {
+  const { s, colors } = useStyles();
+  const links = [
+    ...(localAIBlocked() ? [] : [{ label: 'Manage Models', icon: 'lucide:sliders-horizontal', onPress: onManage }]),
+    { label: 'AI Settings', icon: 'lucide:sparkles', onPress: onSettings },
+  ];
+  return (
+    <ScrollView
+      style={[styles.modelMenu, s.fillElevated, s.shadowDropdown]}
+      contentContainerStyle={styles.modelMenuInner}
+      keyboardShouldPersistTaps="handled"
+    >
+      <ModelChoices onPicked={onClose} onManage={onManage} />
+      {links.map(({ label, icon, onPress }) => (
+        <TouchableOpacity key={label} style={styles.plusOption} onPress={onPress} accessibilityRole="button">
+          <IconifyIcon name={icon} size={19} color={colors.textSecondary} />
+          <Text style={[styles.optionLabel, s.text]}>{label}</Text>
         </TouchableOpacity>
-      )}
+      ))}
     </ScrollView>
   );
 };

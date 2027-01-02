@@ -15,6 +15,7 @@ import { HIT_SLOP } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
 import { TermsText } from '../../components/TermsText';
 import { AboutPage } from './AboutPage';
+import { AiSettingsPage } from './AiSettingsPage';
 import { AppSettingsPage } from './AppSettingsPage';
 import { BackupPage, backupStatus } from './BackupPage';
 import { HelpPage } from './HelpPage';
@@ -32,6 +33,7 @@ export type AccountPage =
   | 'printer'
   | 'backup'
   | 'app'
+  | 'ai'
   | 'features'
   | 'password'
   | 'help'
@@ -46,6 +48,7 @@ const TITLES: Record<AccountPage, string> = {
   printer: 'Printer',
   backup: 'Backup',
   app: 'App Settings',
+  ai: 'AI Settings',
   features: 'Store Features',
   password: 'Password',
   help: 'Help',
@@ -66,7 +69,7 @@ interface Props {
 
 /** The page that Back opens. null closes the account. */
 export const pageBefore = (page: AccountPage): AccountPage | null =>
-  page === 'account' ? null : page === 'terms' ? 'about' : 'account';
+  page === 'account' ? null : page === 'terms' ? 'about' : page === 'ai' ? 'app' : 'account';
 
 /** Everything about the owner, the store and the app, one short page at a time. */
 export const AccountScreen: React.FC<Props> = ({
@@ -99,7 +102,8 @@ export const AccountScreen: React.FC<Props> = ({
         {page === 'store' && <StoreDetailsPage />}
         {page === 'printer' && <PrinterPage />}
         {page === 'backup' && <BackupPage health={backupHealth} onChanged={onBackupChanged} />}
-        {page === 'app' && <AppSettingsPage />}
+        {page === 'app' && <AppSettingsPage onAiSettings={() => onOpen('ai')} />}
+        {page === 'ai' && <AiSettingsPage />}
         {page === 'features' && <StoreFeaturesPage onLeave={() => onOpen(null)} />}
         {page === 'password' && <PasswordPage />}
         {page === 'help' && <HelpPage onShowGuide={onShowGuide} onAskAssistant={onAskAssistant} />}

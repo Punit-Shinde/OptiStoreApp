@@ -203,8 +203,8 @@ test('replies: one session per chat, retry, stop and runaway text', async (t) =>
 
   await t.test('stopping keeps what was written and closes the session', async () => {
     fake.script = [{ text: 'Long answer here', hangs: true }];
-    setTimeout(ai.stopLocalReply, 60);
-    assert.deepEqual(await ask('x'), { text: 'Long answer here', isStopped: true });
+    const onText = (text) => text === 'Long answer here' && ai.stopLocalReply();
+    assert.deepEqual(await ask('x', { onText }), { text: 'Long answer here', isStopped: true });
     assert.equal(fake.log.at(-1), 'destroy');
   });
 
@@ -430,4 +430,29 @@ test('the best model is the biggest one that fits', () => {
     'Advanced',
     'Advanced',
   ]);
+});
+
+test('memory off starts fresh each time, and new shop notes reach the model', async () => {
+  const { fake, load, ai } = createLocalAI();
+  const { changeAiSettings } = load('lib/aiSettings');
+  const sessionsFor = async (count) => {
+    fake.log.length = 0;
+    fake.script = Array.from({ length: count }, () => ({ text: 'ok' }));
+    for (let i = 0; i < count; i++)
+      await ai.localReply({
+        model: ai.models[0],
+        question: 'x',
+        chatId: 'c',
+        past: [],
+        flags: FLAGS,
+        onText: () => {},
+      });
+    return fake.log.filter((x) => x === 'session').length;
+  };
+  assert.equal(await sessionsFor(6), 1);
+  await changeAiSettings({ localMemory: 0 });
+  assert.equal(await sessionsFor(3), 3);
+  await changeAiSettings({ localMemory: 3, notes: 'We open at 9' });
+  assert.equal(await sessionsFor(2), 1);
+  assert.match(fake.prompt, /About this shop: We open at 9/);
 });

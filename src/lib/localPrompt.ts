@@ -34,24 +34,24 @@ const EXAMPLES: [string, string][] = [
 
 export interface PromptOptions {
   style?: ReplyStyle;
+  /** The owner's own notes about the shop */
+  notes?: string;
+  /** The most tokens the instructions may take. Notes go in first, then the newest part of the chat. */
+  room?: number;
 }
 
 export function buildPrompt(
   flags: AppFeatureFlags,
   past: PastTurn[],
   assistant: Assistant = STORE,
-  { style = 'normal' }: PromptOptions = {},
+  { style = 'normal', notes = '', room = Infinity }: PromptOptions = {},
 ): string {
   const isStore = assistant.id === 'store';
   const others = openAssistants(flags).filter((a) => a.id !== 'store' && a.id !== assistant.id);
   const requests = findOptions('', flags, assistant)
     .filter((group) => group.title !== 'Web')
     .flatMap((group) => group.options.map((o) => o.example || o.insert));
-  const earlier = past
-    .slice(-3)
-    .map((t) => `Owner: ${clip(t.question, 50)}\nYou: ${clip(t.answer, 60)}`)
-    .join('\n');
-  return [
+  const base = [
     `You are ${isStore ? 'OptiStore Assistant' : `the ${assistant.name}`}, a helper inside an Indian shop app. The owner writes English, Hindi or Hinglish.`,
     ...(assistant.expertise ? [assistant.expertise] : []),
     "If the message is about this shop's stock, prices, bills, sales, money, udhar, suppliers or staff, reply with one line only:",
@@ -68,8 +68,18 @@ export function buildPrompt(
     ...EXAMPLES.map(([said, request]) => `${said} -> STORE: ${request}`),
     `For anything else, give practical advice in the owner's language. ${styleOf(style).expertise}`,
     'You cannot see the records, so never state a figure about this shop. Never say which AI model you are.',
-    ...(earlier ? ['Earlier in this chat:', earlier] : []),
   ].join('\n');
+  let left = room - estimateTokens(base);
+  const about = notes && left > 40 ? `\nAbout this shop: ${clip(notes.replace(/\s+/g, ' '), left - 20)}` : '';
+  left -= estimateTokens(about) + 10;
+  const earlier: string[] = [];
+  for (const turn of [...past].reverse()) {
+    const text = `Owner: ${clip(turn.question, 50)}\nYou: ${clip(turn.answer, 60)}`;
+    left -= estimateTokens(text) + 1;
+    if (left < 0) break;
+    earlier.unshift(text);
+  }
+  return base + about + (earlier.length ? `\nEarlier in this chat:\n${earlier.join('\n')}` : '');
 }
 
 const withoutThinking = (raw: string) => raw.replace(/<think>[\s\S]*?(<\/think>|$)/gi, '');

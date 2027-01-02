@@ -10,6 +10,7 @@ import {
 } from '../lib/localAI';
 import { groundCommand } from '../lib/localPrompt';
 import { useLocalModels } from '../lib/useHasModel';
+import { deleteOldChats, remembered } from '../lib/aiMemory';
 import { changeAiSettings, useAiSettings } from '../lib/aiSettings';
 import { ModelMenu } from './ModelMenu';
 import { ModelManager } from './ModelManager';
@@ -173,7 +174,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const voice = useVoiceInput(setInput);
   const voiceLanguage = useVoiceLanguage();
   const localModels = useLocalModels();
-  const { model: modelChoice } = useAiSettings();
+  const ai = useAiSettings();
+  const { model: modelChoice } = ai;
   /** Set while Local AI is chosen and its model is on this phone */
   const localModel = modelChoice === 'local' ? localModels?.active : undefined;
   const readAloud = useReadAloud();
@@ -237,6 +239,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     let isCurrent = true;
     const openLastChat = async () => {
       const db = await getDatabase();
+      await deleteOldChats(db, ai.keepDays);
       // A new page brings its own assistant. On the same page the one picked there stays.
       let next = answering.current;
       if (pageBefore.current !== page)
@@ -341,11 +344,12 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       return { answer: known, command: spoken };
     }
     setWriting({ text: '' });
+    const recent = remembered(thread, ai.localMemory, ai.memoryClearedAt);
     const reply = await localReply({
       model,
       question,
       chatId,
-      past: thread.map((e) => ({ question: e.question, answer: e.answer.text })),
+      past: recent.map((e) => ({ question: e.question, answer: e.answer.text })),
       flags: featureFlags,
       assistant: answering.current,
       onText: (text) => setWriting({ text }),
@@ -354,7 +358,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     if (reply.command === undefined) {
       return { answer: { text: reply.text, source: `${model.name}, general advice, not your records` } };
     }
-    const recent = thread.slice(-3);
     const said = [...recent.map((e) => spokenNumbersToDigits(e.question)), spoken].join('\n');
     const command = groundCommand(reply.command, said, recent.map((e) => e.answer.text).join('\n'));
     const answer = command ? await answerFor(command) : { ...NOT_SURE, actions: known.actions };
@@ -396,7 +399,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       // Only the newest change can be confirmed, so an old one is never saved by mistake
       updateThread((prev) => [
         ...prev.map((e) => (e.answer.confirm ? { ...e, answer: CANCELLED } : e)),
-        { question, answer, command, photo: photoUri },
+        { question, answer, command, photo: photoUri, at: Date.now() },
       ]);
       setWriting(null);
       setWaiting(null);
@@ -979,7 +982,16 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       footer={
         <View style={[styles.footer, s.lineTop]}>
           {manager && visible && <ModelManager close={() => setManager(false)} onUse={chooseLocalAI} />}
-          {modelsOpen && <ModelMenu onClose={() => setModelsOpen(false)} onManage={manageModels} />}
+          {modelsOpen && (
+            <ModelMenu
+              onClose={() => setModelsOpen(false)}
+              onManage={manageModels}
+              onSettings={() => {
+                setModelsOpen(false);
+                onNavigate({ label: 'AI Settings', type: 'account', page: 'ai' });
+              }}
+            />
+          )}
           {!!hint && (
             <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}
