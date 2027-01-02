@@ -13,6 +13,7 @@ export const checkCustomer: Skill = {
   question: 'check customer ',
   example: 'check customer Ravi',
   module: 'enableKhataCRM',
+  areas: ['khata'],
   says: [
     /^(?:check customer|customer check)(?: (.+))?$/,
     /^(?:can i|should i|is it safe to) give (?:more )?(?:udhar|credit) to (.+)$/,

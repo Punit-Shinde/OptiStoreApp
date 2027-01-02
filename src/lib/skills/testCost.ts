@@ -8,6 +8,7 @@ export const testCost: Skill = {
   question: 'can I afford ',
   example: 'can I afford 15000 a month',
   group: 'plan',
+  areas: ['business'],
   says: [
     /^(?:can i afford|test (?:a )?(?:new )?cost)(?: (?:of )?(.+?))?(?: (?:(?:a|per|every) month|monthly))?$/,
     /^(?:har mahine |mahine (?:ka|ke) )?(.+?) (?:ka )?(?:naya )?kharcha (?:utha sakte hain|utha sakta hu|utha sakta hun|chalega)(?: kya)?$/,

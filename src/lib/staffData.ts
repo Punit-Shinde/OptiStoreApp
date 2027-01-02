@@ -1,4 +1,5 @@
 import { generateUUID, getDatabase, type StaffRow } from './db';
+import { localDateString } from './utils';
 
 /** Reads and writes for staff, attendance and wages. Money is in paise. */
 
@@ -24,6 +25,16 @@ export function salaryMonthValues(month: string): [string, number, number] {
   const [year, number] = month.split('-').map(Number);
   return [month, new Date(year, number - 1, 1).getTime(), new Date(year, number, 1).getTime()];
 }
+
+/** The last day of last month, or today */
+export const salaryDate = (isLastMonth: boolean, now = new Date()) =>
+  localDateString(isLastMonth ? new Date(now.getFullYear(), now.getMonth(), 0) : now);
+
+export const salaryMonthName = (date: string) =>
+  new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, 1).toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+  });
 
 /** Active staff with their attendance on `date`, and wages and payments for that month */
 export async function loadStaffForDate(date: string): Promise<StaffWithAttendance[]> {

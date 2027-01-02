@@ -19,6 +19,7 @@ export const studySales: Skill = {
   detail: 'Growing or falling, best days and hours, and the size of a bill',
   question: 'Study my sales',
   group: 'plan',
+  areas: ['business'],
   says: [
     /^(?:study|analy[sz]e) (?:my |the )?(?:sales|business)$/,
     /^(?:sales|business) (?:analysis|analytics|pattern|patterns|trend|trends)$/,

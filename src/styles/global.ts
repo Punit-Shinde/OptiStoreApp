@@ -679,6 +679,7 @@ function createStyles(c: ThemeColors) {
       borderBottomColor: c.border,
     },
     sheetTitle: { flexShrink: 1, fontSize: 18, fontWeight: '700', color: c.text },
+    sheetTitleMenu: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     sheetTitleAfterIcon: { marginLeft: 14 },
     sheetStatus: { fontSize: 12, lineHeight: 16, color: c.textSecondary },
     sheetActions: { flexDirection: 'row', gap: 4, marginLeft: 'auto', marginRight: 8 },

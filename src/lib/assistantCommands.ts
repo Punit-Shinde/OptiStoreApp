@@ -1,6 +1,6 @@
+import type { Area } from './assistants';
 import { getOpenShiftId } from './counterData';
-import { salaryDate, salaryMonthName } from './skills/paySalaries';
-import { loadStaffForDate, recordSalaryPayment } from './staffData';
+import { loadStaffForDate, recordSalaryPayment, salaryDate, salaryMonthName } from './staffData';
 import { fromHinglish } from './hinglishCommands';
 import { closeNames } from './soundsLike';
 import type * as SQLite from 'expo-sqlite';
@@ -100,14 +100,45 @@ export async function parseCommand(
   const text = WRITE_VERB.test(words) ? words : fromHinglish(words);
   try {
     const confirm = await buildChange(text, db, store);
-    if (confirm) return { text: confirm.title, confirm };
+    // "delete Bell" only shows what Bell is once it is found
+    if (confirm) return { text: confirm.title, confirm, areas: areasOfCommand(text) ?? areasOfCommand(confirm.title) };
   } catch (err) {
-    if (err instanceof Reply) return err.answer;
+    if (err instanceof Reply)
+      return {
+        ...err.answer,
+        areas: areasOfCommand(text),
+        actions: err.answer.actions?.map((a) => (a.type === 'ask' ? { ...a, areas: areasOfCommand(a.question) } : a)),
+      };
     throw err;
   }
   return WRITE_VERB.test(text)
-    ? { text: `I did not understand that change, so nothing was saved.\n\n${COMMAND_HELP}` }
+    ? { text: `I did not understand that change, so nothing was saved.\n\n${COMMAND_HELP}`, isHelp: true }
     : null;
+}
+
+/** Which part of the shop a command is about, from its own words. None when it could be any. */
+export function areasOfCommand(text: string): Area[] | undefined {
+  const t = text.toLowerCase();
+  const kind = t.match(/^(?:delete|rename) (product|item|customer|supplier|staff)\b/)?.[1];
+  if (/^(?:delete|clear|erase|remove|reset) (?:all|everything|every)\b|^restore\b/.test(t)) return undefined;
+  if (/^(?:delete|undo|remove) (?:the )?last expense\b|^(?:add|log|new|record) .*\bexpense\b|^spent\b/.test(t))
+    return ['cash'];
+  if (kind) return kind === 'staff' ? ['staff'] : kind === 'product' || kind === 'item' ? ['stock'] : ['khata'];
+  if (
+    /^(?:sell|bill|mark (?:bill|invoice)|(?:make|create) |(?:delete|cancel|remove|undo) (?:the )?(?:last )?(?:bill|invoice|sale)\b)/.test(
+      t,
+    )
+  )
+    return ['bills'];
+  if (/^(?:add|new|create) staff\b|\b(?:salary|advance)\b|^mark .+ (?:present|absent|half ?day)\b/.test(t))
+    return ['staff'];
+  if (
+    /^(?:give|got|received?|pay|paid)\b|\b(?:credit|udhar|khata|customer|supplier|phone)\b|^(?:delete|undo|remove) (?:the )?last\b/.test(
+      t,
+    )
+  )
+    return ['khata'];
+  return /^(?:add|remove|set|change|update|rename|new|increase|decrease|reduce)\b/.test(t) ? ['stock'] : undefined;
 }
 
 async function buildChange(

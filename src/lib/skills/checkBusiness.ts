@@ -33,6 +33,7 @@ export const checkBusiness: Skill = {
   label: 'Check My Business',
   detail: 'Sales, profit and costs against the 30 days before, and items not selling',
   question: 'Check my business',
+  areas: ['business'],
   says: [
     /^check (?:my |the )?(?:business|shop|store)$/,
     /^(?:business|shop|store) (?:check|health|report)$/,

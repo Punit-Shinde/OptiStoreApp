@@ -8,7 +8,7 @@ const SRC = path.join(__dirname, '../../src');
 const SKIP_FILES =
   /styles|devTools|TestingPage|i18n|hinglish|localPrompt|terms\.ts|modelSampleData|messaging|printerEngine|shareSummary|taxEngine|scannerEngine|IconifyIcon|[\\/]db\.ts|GradientRing|useReceipt/;
 const SKIP_PROPS =
-  /^(style|icon|key|testID|keyboardType|autoCapitalize|accessibility.*|variant|size|contentContainerStyle|keywords|id|type|insert|question|category|tab|kind|event|mimeType|dialogTitle|className|role|name|d|url|file|status|mode|gstin|heading|rows|tradeName|sellerTradeName|customerName|notes|source|textContentType|autoComplete|supplierName|unit)$/;
+  /^(style|icon|key|testID|keyboardType|autoCapitalize|accessibility.*|variant|size|contentContainerStyle|keywords|id|type|insert|expertise|tabs|question|category|tab|kind|event|mimeType|dialogTitle|className|role|name|d|url|file|status|mode|gstin|heading|rows|tradeName|sellerTradeName|customerName|notes|source|textContentType|autoComplete|supplierName|unit)$/;
 const SKIP_CALLS =
   /^(console\.|require|logAudit|getConfig|setConfig|recordSync|buildSummary|shareText|Share\.|test|RegExp|new RegExp|includes|setActiveTab|onNavigateTab|navigate)|\.(runAsync|getAllAsync|getFirstAsync|execAsync|includes|startsWith|endsWith|match|test|replace|split|join|toLocale\w+|indexOf|localeCompare|fetch)$/;
 

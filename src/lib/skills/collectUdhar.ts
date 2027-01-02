@@ -11,6 +11,7 @@ export const collectUdhar: Skill = {
   detail: 'Who owes the most, when they last paid, and a reminder for each',
   question: 'Collect udhar',
   module: 'enableKhataCRM',
+  areas: ['khata'],
   says: [
     /^(?:collect|recover) (?:my |the |all )?(?:udhar|dues|khata)(?: (?:from |of )?(.+))?$/,
     /^(?:(.+?) (?:se|ka) )?(?:udhar|paise|paisa) (?:vasoo?l|wasoo?l|collect)(?: (?:karo|karna hai|kar lo))?$/,

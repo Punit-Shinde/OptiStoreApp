@@ -1,4 +1,5 @@
 import type { AppFeatureFlags } from './businessConfig';
+import { type Area, type Assistant, knows, STORE } from './assistants';
 import { SKILLS } from './skills';
 import type { Skill } from './skills/types';
 
@@ -12,26 +13,38 @@ export interface AssistantOption {
   /** What a skill does, shown under its name */
   detail?: string;
   module?: keyof AppFeatureFlags;
+  /** When not the areas of its group */
+  areas?: Area[];
 }
 
 export interface AssistantOptionGroup {
   title: string;
   module?: keyof AppFeatureFlags;
+  /** What it is about. None means every assistant has it. */
+  areas?: Area[];
   options: AssistantOption[];
 }
 
-const ask = (question: string): AssistantOption => ({ label: question, insert: question, isQuestion: true });
+const ask = (question: string, areas?: Area[]): AssistantOption => ({
+  label: question,
+  insert: question,
+  isQuestion: true,
+  areas,
+});
 const change = (label: string, insert: string, example: string): AssistantOption => ({ label, insert, example });
 
 const skills = (group?: Skill['group']): AssistantOption[] =>
-  SKILLS.filter((skill) => skill.group === group).map(({ label, detail, question, example, module }) => ({
+  SKILLS.filter((skill) => skill.group === group).map(({ label, detail, question, example, module, areas }) => ({
     label,
     detail,
     insert: question,
     example,
     module,
+    areas,
     isQuestion: !example,
   }));
+
+const SALES: Area[] = ['bills', 'business'];
 
 /** Everything the assistant can do, shown when the owner types "/" */
 export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
@@ -39,6 +52,7 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
   { title: 'Plan and analyse', options: skills('plan') },
   {
     title: 'Stock and products',
+    areas: ['stock'],
     options: [
       ask('Which items are low on stock?'),
       change('Check stock of an item', 'how many left of ', 'how many left of 3D TOP'),
@@ -53,11 +67,12 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
   },
   {
     title: 'Bills and sales',
+    areas: ['bills'],
     options: [
-      ask('How much did we sell today?'),
-      ask('How much did we sell this month?'),
-      ask('How much did we collect yesterday?'),
-      ask('What sold the most this month?'),
+      ask('How much did we sell today?', SALES),
+      ask('How much did we sell this month?', SALES),
+      ask('How much did we collect yesterday?', SALES),
+      ask('What sold the most this month?', SALES),
       change('Make a bill', 'sell 1 ', 'sell 2 3D TOP to Ravi upi'),
       change('Find a bill', 'show bill ', 'show bill 12'),
       change('Mark a UPI bill as paid', 'mark bill ', 'mark bill 12 paid'),
@@ -65,6 +80,7 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
   },
   {
     title: 'Khata',
+    areas: ['khata'],
     module: 'enableKhataCRM',
     options: [
       ask('Who has udhar pending?'),
@@ -81,10 +97,11 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
   },
   {
     title: 'Money',
+    areas: ['cash'],
     options: [
-      ask('What is my profit this month?'),
-      ask('How much did I spend this month?'),
-      ask('How much GST this month?'),
+      ask('What is my profit this month?', ['business']),
+      ask('How much did I spend this month?', ['cash', 'business']),
+      ask('How much GST this month?', ['business']),
       ask('How much cash is in the drawer?'),
       change('Add an expense', 'add expense ', 'add expense 150 tea cash'),
       { label: 'Delete the last expense', insert: 'delete last expense', isQuestion: true },
@@ -92,6 +109,7 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
   },
   {
     title: 'Staff',
+    areas: ['staff'],
     module: 'enableStaffPayroll',
     options: [
       ask('Which staff are present today?'),
@@ -109,13 +127,17 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
   },
 ];
 
-export function findOptions(search: string, flags: AppFeatureFlags): AssistantOptionGroup[] {
+export function findOptions(
+  search: string,
+  flags: AppFeatureFlags,
+  assistant: Assistant = STORE,
+): AssistantOptionGroup[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   return ASSISTANT_OPTIONS.filter((group) => !group.module || flags[group.module])
     .map((group) => ({
       ...group,
       options: group.options.filter((o) => {
-        if (o.module && !flags[o.module]) return false;
+        if ((o.module && !flags[o.module]) || !knows(assistant, o.areas ?? group.areas)) return false;
         const text = `${group.title} ${o.label} ${o.insert} ${o.detail || ''}`.toLowerCase();
         return words.every((w) => text.includes(w));
       }),

@@ -551,6 +551,7 @@ export const AppNavigator: React.FC = () => {
       <AssistantChat
         visible={assistantVisible}
         spoken={spokenQuestion}
+        page={activeTab}
         onClose={() => setAssistantVisible(false)}
         onNavigate={(action) => {
           setAssistantVisible(false);

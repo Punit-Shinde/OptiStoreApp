@@ -1,27 +1,17 @@
 import { rupees } from '../shareSummary';
-import { loadStaffForDate } from '../staffData';
+import { loadStaffForDate, salaryDate, salaryMonthName } from '../staffData';
 import type { AssistantAction } from '../storeAssistant';
-import { localDateString } from '../utils';
 import { bullets } from './shared';
 import type { Skill } from './types';
 
 const MAX = 6;
-
-/** The last day of last month, or today */
-export const salaryDate = (isLastMonth: boolean, now = new Date()) =>
-  localDateString(isLastMonth ? new Date(now.getFullYear(), now.getMonth(), 0) : now);
-
-export const salaryMonthName = (date: string) =>
-  new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, 1).toLocaleDateString('en-IN', {
-    month: 'long',
-    year: 'numeric',
-  });
 
 export const paySalaries: Skill = {
   label: 'Salary Day',
   detail: 'Days worked, advances, and what is left to pay each person',
   question: 'Salary day',
   module: 'enableStaffPayroll',
+  areas: ['staff'],
   says: [
     /^(?:salary day|pay (?:the |all |my )?(?:salary|salaries|staff|wages))(?: for)?(?: ((?:this|last|is|pichle) (?:month|mahine)))?$/,
     /^(?:(pichle mahine|is mahine) ki )?(?:sab ki |staff ki )?salary (?:do|de do|dena hai|deni hai|baa?nto|karo)$/,

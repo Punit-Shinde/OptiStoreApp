@@ -11,6 +11,7 @@ export const closeDay: Skill = {
   label: 'Close My Day',
   detail: "Today's sales, cash, udhar and what is still to do",
   question: 'Close my day',
+  areas: ['cash'],
   says: [
     /^(?:close|end) (?:my |the )?(?:day|shop|store)$/,
     /^(?:day close|day end|end of (?:the )?day)$/,

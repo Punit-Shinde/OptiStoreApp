@@ -1,4 +1,5 @@
 import type * as SQLite from 'expo-sqlite';
+import type { AssistantId } from './assistants';
 import type { AssistantAnswer } from './storeAssistant';
 
 export interface ChatEntry {
@@ -13,17 +14,25 @@ export interface ChatEntry {
 export interface ChatSummary {
   id: string;
   title: string;
+  /** Whose chat it is. Chats from before there were several belong to the Store Assistant. */
+  assistant: AssistantId;
   updated_at: number;
 }
 
 export const MAX_TITLE = 60;
 /** Actions that go out of date, or need a photo that is not saved */
 const NOT_SAVED = ['remind', 'order', 'supplierBill', 'productPhoto'];
+/** For each assistant */
 const MAX_CHATS = 50;
 const MAX_ENTRIES = 100;
 
-export function listChats(db: SQLite.SQLiteDatabase): Promise<ChatSummary[]> {
-  return db.getAllAsync<ChatSummary>('SELECT id, title, updated_at FROM assistant_chats ORDER BY updated_at DESC');
+/** Newest first. Without an assistant it lists the chats of all of them. */
+export function listChats(db: SQLite.SQLiteDatabase, assistant?: AssistantId): Promise<ChatSummary[]> {
+  return db.getAllAsync<ChatSummary>(
+    `SELECT id, title, assistant, updated_at FROM assistant_chats
+     WHERE ? IS NULL OR assistant = ? ORDER BY updated_at DESC`,
+    [assistant ?? null, assistant ?? null],
+  );
 }
 
 export async function loadChat(db: SQLite.SQLiteDatabase, id: string): Promise<ChatEntry[]> {
@@ -35,7 +44,12 @@ export async function loadChat(db: SQLite.SQLiteDatabase, id: string): Promise<C
   }
 }
 
-export async function saveChat(db: SQLite.SQLiteDatabase, id: string, entries: ChatEntry[]): Promise<void> {
+export async function saveChat(
+  db: SQLite.SQLiteDatabase,
+  id: string,
+  entries: ChatEntry[],
+  assistant: AssistantId = 'store',
+): Promise<void> {
   const saved = entries.slice(-MAX_ENTRIES).map(({ question, answer, photo }) => ({
     question: !photo ? question : question ? `${question} (with photo)` : 'Photo',
     answer: answer.confirm
@@ -44,13 +58,14 @@ export async function saveChat(db: SQLite.SQLiteDatabase, id: string, entries: C
       : { ...answer, actions: answer.actions?.filter((a) => !NOT_SAVED.includes(a.type)) },
   }));
   await db.runAsync(
-    `INSERT INTO assistant_chats (id, title, entries, updated_at) VALUES (?, ?, ?, ?)
+    `INSERT INTO assistant_chats (id, title, entries, assistant, updated_at) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET entries = excluded.entries, updated_at = excluded.updated_at`,
-    [id, (entries[0].question || 'Photo').slice(0, MAX_TITLE), JSON.stringify(saved), Date.now()],
+    [id, (entries[0].question || 'Photo').slice(0, MAX_TITLE), JSON.stringify(saved), assistant, Date.now()],
   );
   await db.runAsync(
-    'DELETE FROM assistant_chats WHERE id NOT IN (SELECT id FROM assistant_chats ORDER BY updated_at DESC LIMIT ?)',
-    [MAX_CHATS],
+    `DELETE FROM assistant_chats WHERE assistant = ? AND id NOT IN
+       (SELECT id FROM assistant_chats WHERE assistant = ? ORDER BY updated_at DESC LIMIT ?)`,
+    [assistant, assistant, MAX_CHATS],
   );
 }
 

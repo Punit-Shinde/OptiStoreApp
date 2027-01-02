@@ -43,6 +43,7 @@ export const testPrice: Skill = {
   question: 'test discount ',
   example: 'test discount 10 on 3D TOP',
   group: 'plan',
+  areas: ['stock', 'business'],
   says: [
     /^(test (?:a )?(?:price|discount).*)$/,
     /^((?:should|can) i give (?:a )?\d+(?:\.\d+)? ?(?:%|percent)? (?:discount|off)(?: on .+)?)$/,

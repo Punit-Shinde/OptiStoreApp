@@ -1,3 +1,4 @@
+import type { Area, AssistantId } from './assistants';
 import * as SQLite from 'expo-sqlite';
 import { getContactBalances } from './khataEngine';
 import { checkBackupHealth } from './watchdog';
@@ -17,7 +18,9 @@ export type AssistantAction =
   | { label: string; type: 'remind'; name: string; phone: string; amountRupees: number }
   | { label: string; type: 'share'; text: string }
   /** Asks again with this text, for example after picking one of two matching names */
-  | { label: string; type: 'ask'; question: string }
+  | { label: string; type: 'ask'; question: string; areas?: Area[] }
+  /** Opens another assistant and asks it this */
+  | { label: string; type: 'switch'; assistant: AssistantId; question: string }
   /** Opens the browser. The words leave the phone, so it only runs when tapped. */
   | { label: string; type: 'web'; query: string }
   /** Opens WhatsApp with an order for a supplier */
@@ -35,9 +38,11 @@ export interface AssistantAnswer {
   confirm?: PendingChange;
   /** Nothing matched, so this only offers what can be asked. Local AI may still understand it. */
   isUnsure?: boolean;
+  /** The part of the shop it is about. None means any assistant may give it. */
+  areas?: Area[];
+  /** A list of what can be asked, which each assistant replaces with its own */
+  isHelp?: boolean;
 }
-
-export const SUGGESTED_QUESTIONS = ["Today's sales summary", 'Which items are low on stock?'];
 
 const stockOptions: AssistantAction[] = [
   { label: 'Show low stock items', type: 'ask', question: 'Which items are low on stock?' },
@@ -46,6 +51,22 @@ const stockOptions: AssistantAction[] = [
 
 const HELP: AssistantAnswer = {
   text: 'I can answer questions about stock, prices, sales, bills, profit, expenses, GST, udhar, supplier dues, staff, the cash drawer and backups. I can also make changes. Ask "What can you change?" to see how.',
+};
+
+/** Which part of the shop each kind of record belongs to, by the source shown under an answer */
+const SOURCE_AREAS: Record<string, Area[]> = {
+  bills: ['bills'],
+  products: ['stock'],
+  'products (prices before GST)': ['stock'],
+  'stock levels': ['stock'],
+  'Khata, suppliers': ['khata'],
+  'Khata, customers': ['khata'],
+  'cash drawer': ['cash'],
+  'staff records': ['staff'],
+  'expenses and salaries': ['cash', 'business'],
+  'bills and purchases': ['business'],
+  'bills, expenses and salaries': ['business'],
+  'completed bills': ['bills', 'business'],
 };
 
 type Period = { label: string; start: number; end: number };
@@ -103,6 +124,12 @@ const list = (rows: string[], max = 5) =>
 
 const SALE_FILTER = "transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0";
 
+const areasOfRecords = (isPerson: boolean, isStaff: boolean, isItem: boolean): Area[] => [
+  ...(isPerson ? ['khata' as const] : []),
+  ...(isStaff ? ['staff' as const] : []),
+  ...(isItem ? ['stock' as const] : []),
+];
+
 /** What is on record for a customer, supplier, staff member or product, when the message is only their name. */
 async function describeByName(
   text: string,
@@ -131,7 +158,15 @@ async function describeByName(
   if (names.length > 1) {
     return {
       text: `Which one do you mean?${names.length > 6 ? ' Here are the first 6.' : ''}`,
-      actions: names.slice(0, 6).map((n) => ({ label: n, type: 'ask', question: n })),
+      actions: names.slice(0, 6).map((n) => {
+        const has = (rows: { name: string }[]) => rows.some((r) => r.name === n);
+        return {
+          label: n,
+          type: 'ask',
+          question: n,
+          areas: areasOfRecords(has(people), has(workers), has(items)),
+        };
+      }),
     };
   }
 
@@ -185,6 +220,7 @@ async function describeByName(
   return {
     text: parts.join('\n\n'),
     source: sources.join(', '),
+    areas: areasOfRecords(!!people.length, !!workers.length, !!items.length),
     actions: people.length
       ? [{ label: 'Open Khata', type: 'tab', tab: 'Khata' }]
       : items.length
@@ -200,7 +236,16 @@ export async function answerQuestion(
   store: AssistantStore,
 ): Promise<AssistantAnswer> {
   const wanted = findSkill(question, store.featureFlags);
-  if (wanted) return wanted.skill.run({ db, store, about: wanted.about });
+  if (wanted) return { ...(await wanted.skill.run({ db, store, about: wanted.about })), areas: wanted.skill.areas };
+  const answer = await readRecords(question, db, store);
+  return { ...answer, areas: answer.areas ?? SOURCE_AREAS[answer.source || ''] };
+}
+
+async function readRecords(
+  question: string,
+  db: SQLite.SQLiteDatabase,
+  store: AssistantStore,
+): Promise<AssistantAnswer> {
   const command = await parseCommand(question, db, store);
   if (command) return command;
   const webQuery = question
@@ -224,7 +269,7 @@ export async function answerQuestion(
     .trim();
 
   if (/\bcan (you|i|u)\b.*\b(change|edit|delete|do)\b/.test(q) || /^(help|commands?)$/.test(q))
-    return { text: COMMAND_HELP };
+    return { text: COMMAND_HELP, isHelp: true };
 
   // A single bill, by its number
   const billNo = q.match(/\b(?:bill|invoice) (?:no |number )?(\d+)$/)?.[1];

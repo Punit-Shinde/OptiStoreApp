@@ -40,6 +40,7 @@ export const storeAssistantStyles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
   },
+  assistant: { gap: 12 },
   optionLabel: { fontSize: 14, fontWeight: '600' },
   nameInput: { borderWidth: 1, borderRadius: RADII.notice, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14 },
   iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },

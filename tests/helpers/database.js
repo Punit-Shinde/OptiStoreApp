@@ -33,7 +33,7 @@ function createDatabase(file = ':memory:', { isOldVersion = false } = {}) {
   raw.exec(`PRAGMA foreign_keys = ON; ${schema}`);
   if (!isOldVersion) {
     raw.exec(
-      'ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT; ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT; ALTER TABLE ledger_entries ADD COLUMN salary_month TEXT; ALTER TABLE transactions ADD COLUMN return_of TEXT; ALTER TABLE transaction_items ADD COLUMN return_of TEXT;',
+      "ALTER TABLE ledger_entries ADD COLUMN payment_mode TEXT; ALTER TABLE ledger_entries ADD COLUMN staff_id TEXT; ALTER TABLE ledger_entries ADD COLUMN salary_month TEXT; ALTER TABLE transactions ADD COLUMN return_of TEXT; ALTER TABLE transaction_items ADD COLUMN return_of TEXT; ALTER TABLE assistant_chats ADD COLUMN assistant TEXT NOT NULL DEFAULT 'store';",
     );
   }
   return wrap(raw);

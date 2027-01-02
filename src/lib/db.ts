@@ -468,6 +468,12 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
         }
       }
 
+      // 14c. Which assistant a chat belongs to
+      const chatColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(assistant_chats);');
+      if (!chatColumns.some((c) => c.name === 'assistant')) {
+        await db.execAsync("ALTER TABLE assistant_chats ADD COLUMN assistant TEXT NOT NULL DEFAULT 'store';");
+      }
+
       // 15. How an entry was paid, and which staff member it was for (staff are not in contacts)
       const ledgerColumns = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(ledger_entries);')).map(
         (c) => c.name,

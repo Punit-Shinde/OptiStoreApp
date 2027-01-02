@@ -1,3 +1,4 @@
+import { type Assistant, STORE } from './assistants';
 import type { AppFeatureFlags } from './businessConfig';
 import type { Customer, Product, Supplier } from './store';
 
@@ -29,7 +30,12 @@ export function mentionSearch(input: string): string | null {
   return input.match(/(?:^|\s)@([^@]*)$/)?.[1] ?? null;
 }
 
-export function findMentions(search: string, from: MentionSources, flags: AppFeatureFlags): MentionGroup[] {
+export function findMentions(
+  search: string,
+  from: MentionSources,
+  flags: AppFeatureFlags,
+  assistant: Assistant = STORE,
+): MentionGroup[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const group = (title: string, all: Mention[]): MentionGroup => {
     const found = all.filter((m) => {
@@ -39,6 +45,7 @@ export function findMentions(search: string, from: MentionSources, flags: AppFea
     return { title, options: found.slice(0, MAX_PER_GROUP), more: Math.max(0, found.length - MAX_PER_GROUP) };
   };
   const named = (name: string, detail?: string): Mention => ({ label: name, insert: name, detail });
+  const place = (g: MentionGroup) => (assistant.names as string[]).indexOf(g.title);
   return [
     ...(flags.enableKhataCRM
       ? [
@@ -64,5 +71,7 @@ export function findMentions(search: string, from: MentionSources, flags: AppFea
       'Products',
       from.products.map((p) => named(p.name, `${p.stockQuantity} ${p.unit || 'pcs'} in stock`)),
     ),
-  ].filter((g) => g.options.length);
+  ]
+    .filter((g) => g.options.length && place(g) >= 0)
+    .sort((a, b) => place(a) - place(b));
 }

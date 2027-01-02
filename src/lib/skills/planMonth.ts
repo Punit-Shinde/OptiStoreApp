@@ -8,6 +8,7 @@ export const planMonth: Skill = {
   detail: 'Likely sales and profit for 30 days, and the sales you need to avoid a loss',
   question: 'Plan my month',
   group: 'plan',
+  areas: ['business'],
   says: [
     /^plan (?:my |the |for )?(?:next |this )?(?:month|business|shop|store)$/,
     /^(?:make (?:me )?(?:a )?)?(?:business|month|monthly) plan(?:ning)?$/,

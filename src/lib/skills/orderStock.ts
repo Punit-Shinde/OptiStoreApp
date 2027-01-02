@@ -17,6 +17,7 @@ export const orderStock: Skill = {
   label: 'Order Stock',
   detail: 'What to order from each supplier, and how many',
   question: 'Order stock',
+  areas: ['stock'],
   says: [
     /^(?:order|reorder) (?:my |the |low |more )?(?:stock|items|maal)(?: from (.+))?$/,
     /^(?:stock|maal) (?:order|manga|mangao|mangwao|mangana)(?: (?:karo|karna hai|hai|lo))?$/,

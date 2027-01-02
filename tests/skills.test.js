@@ -220,7 +220,7 @@ test('check a customer: when more udhar is safe', async () => {
 
 test('salary day: what is left, and paying it once', async () => {
   const { ask, raw, db } = createBusyShop();
-  const { salaryDate } = createShop().load('lib/skills/paySalaries');
+  const { salaryDate } = createShop().load('lib/staffData');
   const last = salaryDate(true).slice(0, 7);
   raw.exec(
     `INSERT INTO staff_attendance VALUES('a1','st','${last}-01','PRESENT'),('a2','st','${last}-02','PRESENT'),('a3','st','${last}-03','HALF_DAY')`,

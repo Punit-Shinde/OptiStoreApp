@@ -1,5 +1,6 @@
 import type { AppFeatureFlags } from './businessConfig';
 import { ASSISTANT_OPTIONS, findOptions } from './assistantOptions';
+import { type Assistant, openAssistants, STORE } from './assistants';
 import { WRITE_VERB } from './assistantCommands';
 
 /**
@@ -24,8 +25,16 @@ export interface PastTurn {
   answer: string;
 }
 
-export function buildPrompt(flags: AppFeatureFlags, past: PastTurn[]): string {
-  const requests = findOptions('', flags)
+const EXAMPLES: [string, string][] = [
+  ['aaj kitna bika', 'How much did we sell today?'],
+  ['Sunil ne 300 cash diye', 'received 300 from Sunil cash'],
+  ['Sunil ko 300 udhar do', 'give credit 300 to Sunil'],
+];
+
+export function buildPrompt(flags: AppFeatureFlags, past: PastTurn[], assistant: Assistant = STORE): string {
+  const isStore = assistant.id === 'store';
+  const others = openAssistants(flags).filter((a) => a.id !== 'store' && a.id !== assistant.id);
+  const requests = findOptions('', flags, assistant)
     .filter((group) => group.title !== 'Web')
     .flatMap((group) => group.options.map((o) => o.example || o.insert));
   const earlier = past
@@ -33,15 +42,20 @@ export function buildPrompt(flags: AppFeatureFlags, past: PastTurn[]): string {
     .map((t) => `Owner: ${clip(t.question, 50)}\nYou: ${clip(t.answer, 60)}`)
     .join('\n');
   return [
-    'You are OptiStore Assistant, a helper inside an Indian shop app. The owner writes English, Hindi or Hinglish.',
+    `You are ${isStore ? 'OptiStore Assistant' : `the ${assistant.name}`}, a helper inside an Indian shop app. The owner writes English, Hindi or Hinglish.`,
+    ...(assistant.expertise ? [assistant.expertise] : []),
     "If the message is about this shop's stock, prices, bills, sales, money, udhar, suppliers or staff, reply with one line only:",
     'STORE: <request>',
     "Copy one of these forms and put in the owner's own names and numbers. Never add a name, number or payment mode the owner did not say.",
     requests.join('\n'),
+    // Another assistant takes these, so the same form still has to come out
+    ...(isStore
+      ? []
+      : [
+          `For ${others.map((a) => a.about.toLowerCase()).join('; ')}: reply STORE: and the message in simple English.`,
+        ]),
     'Examples:',
-    'aaj kitna bika -> STORE: How much did we sell today?',
-    'Sunil ne 300 cash diye -> STORE: received 300 from Sunil cash',
-    'Sunil ko 300 udhar do -> STORE: give credit 300 to Sunil',
+    ...EXAMPLES.map(([said, request]) => `${said} -> STORE: ${request}`),
     "For anything else, give short practical advice in the owner's language. You cannot see the records, so never state a figure about this shop. Never say which AI model you are.",
     ...(earlier ? ['Earlier in this chat:', earlier] : []),
   ].join('\n');

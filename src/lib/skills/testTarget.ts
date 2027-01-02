@@ -8,6 +8,7 @@ export const testTarget: Skill = {
   question: 'can I sell ',
   example: 'can I sell 2 lakh in a month',
   group: 'plan',
+  areas: ['business'],
   says: [
     /^can i sell$/,
     /^(?:test |check )?(?:my )?(?:sales )?target(?: (?:of )?(.+?))?(?: (?:in |for )?(?:a|this|next|per) month)?$/,

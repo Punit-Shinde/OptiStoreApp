@@ -14,8 +14,8 @@ import { ModelManager } from './ModelManager';
 import React, { useEffect, useRef } from 'react';
 import { AppState, View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
-import { useAppStore } from '../lib/store';
-import { generateUUID, getDatabase, logAuditEvent } from '../lib/db';
+import { type PrimaryTab, useAppStore } from '../lib/store';
+import { generateUUID, getConfigValue, getDatabase, logAuditEvent, setConfigValue } from '../lib/db';
 import { eyebrow, HIT_SLOP } from '../styles/global';
 import { sendKhataReminderWhatsApp, sendOrder } from '../lib/messaging';
 import { shareText } from '../lib/shareSummary';
@@ -37,7 +37,10 @@ import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPh
 import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
 import { setVoiceLanguage, spokenNumbersToDigits, useVoiceInput, useVoiceLanguage } from '../lib/voiceInput';
-import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type AssistantAnswer } from '../lib/storeAssistant';
+import type { AssistantAction, AssistantAnswer } from '../lib/storeAssistant';
+import { answerAs } from '../lib/assistantAnswers';
+import { assistantOf, assistantOnPage, type AssistantId, knows, openAssistants } from '../lib/assistants';
+import { AssistantSwitcher } from './AssistantSwitcher';
 import { VOICE_STATUS, VoiceOrb, type VoiceState } from './VoiceOrb';
 import { ActionPill } from './ui/ActionPill';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
@@ -56,16 +59,21 @@ export interface AssistantProps {
   visible: boolean;
   /** Said while holding the assistant button: asked on opening, and the answer is read aloud */
   spoken?: string;
+  /** The open page, which decides the assistant that opens */
+  page: PrimaryTab;
   onClose: () => void;
   onNavigate: (action: Extract<AssistantAction, { type: 'tab' | 'account' }>) => void;
   /** Opens the bill details for checking. Nothing is saved before that. */
   onReviewBill: (bill: ScanResult) => void;
 }
 
-/** The Store Assistant. It answers and saves without an AI model. Only Local AI needs one. */
+const CONFIG_KEY = 'assistant';
+
+/** The assistants. They answer and save without an AI model. Only Local AI needs one. */
 export const AssistantChat: React.FC<AssistantProps> = ({
   visible,
   spoken = '',
+  page,
   onClose,
   onNavigate,
   onReviewBill,
@@ -77,7 +85,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     {
       input,
       example,
-
+      assistantId,
+      choosing,
       chatId,
       thread,
       history,
@@ -97,6 +106,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     {
       input: setInput,
       example: setExample,
+      assistantId: setAssistantId,
+      choosing: setChoosing,
       chatId: setChatId,
       thread: setThread,
       history: setHistory,
@@ -116,6 +127,9 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   ] = useFields(() => ({
     input: '',
     example: '',
+    assistantId: typed<AssistantId>('store'),
+    /** The list of assistants is showing */
+    choosing: false,
     chatId: generateUUID(),
     thread: typed<ChatEntry[]>([]),
     /** null while the chat is showing, a list while the history is showing */
@@ -137,6 +151,10 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   }));
   /** One thing at a time: an answer, a change, or opening a chat */
   const { busy, submit: work, isLocked: isWorking } = useMutation();
+  const assistant = assistantOf(assistantId);
+  // A question asked right after switching must not go to the old assistant
+  const answering = useRef(assistant);
+  const pageBefore = useRef<PrimaryTab | null>(null);
   const hasUnsaved = useRef(false);
   const readNext = useRef(false);
   const [{ isThinkingAloud }, { isThinkingAloud: setIsThinkingAloud }] = useFields(() => ({
@@ -179,8 +197,11 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     setProblem('');
   };
 
-  const showChat = (id: string, entries: ChatEntry[]) => {
+  const showChat = (id: string, entries: ChatEntry[], owner: AssistantId = answering.current.id) => {
     hasUnsaved.current = false;
+    answering.current = assistantOf(owner);
+    setAssistantId(owner);
+    setChoosing(false);
     setChatId(id);
     setThread(
       entries.map((entry) =>
@@ -207,10 +228,17 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     let isCurrent = true;
     const openLastChat = async () => {
       const db = await getDatabase();
-      const chats = await listChats(db);
-      if (!isCurrent || isWorking() || chats.some((c) => c.id === chatId)) return;
+      // A new page brings its own assistant. On the same page the one picked there stays.
+      let next = answering.current;
+      if (pageBefore.current !== page)
+        next = assistantOnPage(page, featureFlags) ?? assistantOf(await getConfigValue(CONFIG_KEY));
+      if (!openAssistants(featureFlags).includes(next)) next = assistantOf('store');
+      const chats = await listChats(db, next.id);
+      if (!isCurrent || isWorking()) return;
+      pageBefore.current = page;
+      if (next === answering.current && chats.some((c) => c.id === chatId)) return;
       const entries = chats[0] ? await loadChat(db, chats[0].id) : [];
-      if (isCurrent && !isWorking()) showChat(chats[0]?.id || generateUUID(), entries);
+      if (isCurrent && !isWorking()) showChat(chats[0]?.id || generateUUID(), entries, next.id);
     };
     openLastChat()
       .catch((err) => console.warn('[StoreAssistant] Could not open history:', err))
@@ -226,7 +254,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   }, [visible]);
 
   // The lists start at the top, even when the chat was scrolled to its end
-  const listOpen = menuOpen || mentionOpen || !!history;
+  const listOpen = menuOpen || mentionOpen || !!history || choosing;
   useEffect(() => {
     if (listOpen) scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [listOpen]);
@@ -247,9 +275,9 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     if (!hasUnsaved.current || !thread.length) return;
     hasUnsaved.current = false;
     getDatabase()
-      .then((db) => saveChat(db, chatId, thread))
+      .then((db) => saveChat(db, chatId, thread, assistantId))
       .catch((err) => console.warn('[StoreAssistant] Could not save chat:', err));
-  }, [thread, chatId]);
+  }, [thread, chatId, assistantId]);
 
   // An answer to a spoken question is read aloud
   useEffect(() => {
@@ -269,7 +297,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
 
   const answerFor = async (question: string, photoUri?: string) => {
     const db = await getDatabase();
-    return photoUri ? answerPhoto(question, photoUri, db, store) : answerQuestion(question, db, store);
+    return photoUri ? answerPhoto(question, photoUri, db, store) : answerAs(answering.current, question, db, store);
   };
 
   /** Opens the search in the phone's browser. Only these words are sent. */
@@ -295,6 +323,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     const known = await answerFor(spoken);
     const isKnown =
       findSkill(spoken, featureFlags) ||
+      known.actions?.some((a) => a.type === 'switch') ||
       known.source === 'stock levels' ||
       known.confirm ||
       known.actions?.some((a) => a.type === 'ask');
@@ -309,6 +338,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       chatId,
       past: thread.map((e) => ({ question: e.question, answer: e.answer.text })),
       flags: featureFlags,
+      assistant: answering.current,
       onText: (text) => setWriting({ text }),
     });
     if (reply.isStopped) return { answer: { text: reply.text ? `${reply.text}\n\n(Stopped)` : 'Stopped.' } };
@@ -334,6 +364,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     setInput('');
     setExample('');
     setHistory(null);
+    setChoosing(false);
     clearExtras();
     // Local AI stays on until it is switched off, so the model is not loaded again for each question
     if (localMode && !photoUri && !onWeb) setLocalMode(true);
@@ -462,8 +493,35 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       }
     });
 
+  /** Opens another assistant with its last chat, and asks it the question that brought the owner there */
+  const switchTo = async (id: AssistantId, question?: string) => {
+    const next = openAssistants(featureFlags).find((a) => a.id === id) ?? assistantOf('store');
+    let isDone = false;
+    await work(async () => {
+      try {
+        const db = await getDatabase();
+        if (next !== answering.current) {
+          const [last] = await listChats(db, next.id);
+          showChat(last?.id || generateUUID(), last ? await loadChat(db, last.id) : [], next.id);
+          clearExtras();
+          setInput('');
+          setExample('');
+          await setConfigValue(CONFIG_KEY, next.id);
+        }
+        setHistory(null);
+        setChoosing(false);
+        isDone = true;
+      } catch (err) {
+        console.warn('[StoreAssistant] Could not switch:', err);
+        setProblem('The assistant could not be opened. Please try again.');
+      }
+    });
+    if (isDone && question) ask(question);
+  };
+
   const runAction = (action: AssistantAction, photoUri?: string) => {
     if (action.type === 'ask') ask(action.question, photoUri);
+    if (action.type === 'switch') switchTo(action.assistant, action.question);
     if (action.type === 'web') ask(action.query, undefined, true);
     if (action.type === 'supplierBill') reviewBill(action.uri);
     if (action.type === 'productPhoto') {
@@ -509,9 +567,13 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     setProblem('');
     setPlusOpen(false);
     if (!text) setExample('');
+    setChoosing(false);
     if (!localMode && !webMode && (text.startsWith('/') || mentionSearch(text) !== null)) setHistory(null);
     setInput(text);
   };
+
+  /** The Store Assistant also lists the chats of the others */
+  const chatsToShow = async () => listChats(await getDatabase(), assistantId === 'store' ? undefined : assistantId);
 
   const toggleHistory = () =>
     work(async () => {
@@ -523,10 +585,12 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       setPlusOpen(false);
       setProblem('');
       if (menuOpen || mentionOpen) setInput('');
-      setHistory(history ? null : await listChats(await getDatabase()));
+      setChoosing(false);
+      setHistory(history ? null : await chatsToShow());
     });
 
-  const openChat = (id: string) => work(async () => showChat(id, await loadChat(await getDatabase(), id)));
+  const openChat = ({ id, assistant: owner }: ChatSummary) =>
+    work(async () => showChat(id, await loadChat(await getDatabase(), id), owner));
 
   const removeChat = (id: string) =>
     work(async () => {
@@ -538,7 +602,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         setThread([]);
       }
       setChatToDelete('');
-      setHistory(await listChats(db));
+      setHistory(await chatsToShow());
     });
 
   const saveName = () =>
@@ -547,7 +611,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       const db = await getDatabase();
       await renameChat(db, renaming.id, renaming.name);
       setRenaming(null);
-      setHistory(await listChats(db));
+      setHistory(await chatsToShow());
     });
 
   const renderHistory = (chats: ChatSummary[]) => (
@@ -557,13 +621,16 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       {chats.map((chat) => (
         <View key={chat.id} style={[styles.card, s.fillElevated]}>
           <View style={styles.row}>
-            <TouchableOpacity style={styles.flex} onPress={() => openChat(chat.id)} accessibilityRole="button">
+            <TouchableOpacity style={styles.flex} onPress={() => openChat(chat)} accessibilityRole="button">
               <Text asIs style={[styles.optionLabel, chat.id === chatId ? s.textPrimary : s.text]} numberOfLines={2}>
                 {chat.title}
               </Text>
               <Text style={[styles.small, s.textMuted]}>
                 {new Date(chat.updated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
               </Text>
+              {chat.assistant !== assistantId && (
+                <Text style={[styles.small, s.textPrimary]}>{assistantOf(chat.assistant).name}</Text>
+              )}
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.iconBtn}
@@ -624,7 +691,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   );
 
   const renderMenu = () => {
-    const groups = findOptions(input.slice(1), featureFlags);
+    const groups = findOptions(input.slice(1), featureFlags, assistant);
     return (
       <>
         <Text style={[styles.note, s.textMuted]}>
@@ -658,7 +725,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const renderMentions = (search: string) => {
     // A photo can only be given to a product
     const forPhoto = !!photo && input.startsWith(PRODUCT_PHOTO_PREFIX);
-    const groups = findMentions(search, { ...store, staff }, featureFlags).filter(
+    const groups = findMentions(search, { ...store, staff }, featureFlags, forPhoto ? undefined : assistant).filter(
       (g) => !forPhoto || g.title === 'Products',
     );
     return (
@@ -797,10 +864,13 @@ export const AssistantChat: React.FC<AssistantProps> = ({
 
   const renderEmptyChat = () => (
     <>
-      <Text style={[styles.note, s.textMuted]}>Try a question about your store. Changes need your confirmation.</Text>
+      <Text style={[styles.note, s.textMuted]}>{assistant.about}</Text>
+      <Text style={[styles.note, s.textMuted]}>Ask a question. Changes need your confirmation.</Text>
       <View style={styles.pills}>
-        {SKILLS.filter((skill) => !skill.example && (!skill.module || featureFlags[skill.module]))
-          .filter((skill, i) => i < 3 || skill.question === 'Plan my month')
+        {SKILLS.filter(
+          (skill) => !skill.example && (!skill.module || featureFlags[skill.module]) && knows(assistant, skill.areas),
+        )
+          .filter((skill, i) => assistantId !== 'store' || i < 3 || skill.question === 'Plan my month')
           .map((skill) => (
             <ActionPill
               key={skill.label}
@@ -810,7 +880,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
               onPress={() => ask(skill.question)}
             />
           ))}
-        {SUGGESTED_QUESTIONS.map((q) => (
+        {assistant.questions.map((q) => (
           <ActionPill key={q} label={q} disabled={busy} onPress={() => ask(q)} />
         ))}
       </View>
@@ -853,7 +923,20 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   return (
     <Modal
       visible={visible}
-      title="Store Assistant"
+      title={assistant.name}
+      titleMenu={{
+        isOpen: choosing,
+        label: 'Change assistant',
+        onPress: () => {
+          if (isWorking()) return;
+          Keyboard.dismiss();
+          voice.cancel();
+          setPlusOpen(false);
+          setHistory(null);
+          if (menuOpen || mentionOpen) setInput('');
+          setChoosing(!choosing);
+        },
+      }}
       headerIcon={<VoiceOrb state={voiceState} onPress={orbAction[voiceState]} />}
       status={VOICE_STATUS[voiceState]}
       onClose={onClose}
@@ -1035,15 +1118,24 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       }
     >
       <View style={styles.container}>
-        {menuOpen
-          ? renderMenu()
-          : mention !== null
-            ? renderMentions(mention)
-            : history
-              ? renderHistory(history)
-              : thread.length || waiting
-                ? renderThread()
-                : renderEmptyChat()}
+        {choosing ? (
+          <AssistantSwitcher
+            assistants={openAssistants(featureFlags)}
+            current={assistantId}
+            disabled={busy}
+            onPick={(id) => switchTo(id)}
+          />
+        ) : menuOpen ? (
+          renderMenu()
+        ) : mention !== null ? (
+          renderMentions(mention)
+        ) : history ? (
+          renderHistory(history)
+        ) : thread.length || waiting ? (
+          renderThread()
+        ) : (
+          renderEmptyChat()
+        )}
       </View>
     </Modal>
   );

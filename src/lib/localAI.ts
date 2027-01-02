@@ -1,3 +1,4 @@
+import type { Assistant } from './assistants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
 import type { AppFeatureFlags } from './businessConfig';
@@ -262,6 +263,8 @@ export interface LocalRequest {
   /** The chat so far, used when a new session has to start */
   past: PastTurn[];
   flags: AppFeatureFlags;
+  /** Whose instructions and skills the model is given */
+  assistant?: Assistant;
   onText: (text: string) => void;
 }
 
@@ -272,7 +275,15 @@ export interface LocalReply {
   isStopped: boolean;
 }
 
-export async function localReply({ model, question, chatId, past, flags, onText }: LocalRequest): Promise<LocalReply> {
+export async function localReply({
+  model,
+  question,
+  chatId,
+  past,
+  flags,
+  assistant,
+  onText,
+}: LocalRequest): Promise<LocalReply> {
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI is not working');
   let isStopped = false;
@@ -303,7 +314,7 @@ export async function localReply({ model, question, chatId, past, flags, onText 
     if (!session || session.key !== key || session.chatId !== chatId || session.used + cost > FULL) {
       await endSession(engine);
       notes = ''; // the new session is told about the whole chat
-      const systemPrompt = buildPrompt(flags, past);
+      const systemPrompt = buildPrompt(flags, past, assistant);
       const id = await engine.createSession({ systemPrompt, toolsJson: '[]', temperature: 0.2, topK: 40, topP: 0.9 });
       session = { id, key, chatId, used: estimateTokens(systemPrompt) };
       if (isStopped) return '';

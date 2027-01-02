@@ -1,23 +1,38 @@
 import type * as SQLite from 'expo-sqlite';
+import { type Area, type Assistant, knows, STORE } from './assistants';
 import { matching, type AssistantStore } from './assistantCommands';
 import { moneyGiven, nameAndNumber } from './hinglishCommands';
 import type { AssistantAction, AssistantAnswer } from './storeAssistant';
 import { closeNames } from './soundsLike';
 
 const MAX_CHOICES = 6;
-const choice = (ask: { label: string; question: string }): AssistantAction => ({ ...ask, type: 'ask' });
+const choice = (ask: { label: string; question: string; areas?: Area[] }): AssistantAction => ({ ...ask, type: 'ask' });
 
 /** What can be asked about, for a message that names no subject. Only what this store uses. */
-export function topicChoices({ featureFlags }: AssistantStore): AssistantAction[] {
-  return [
-    choice({ label: 'Sales today', question: 'How much did we sell today?' }),
-    choice({ label: 'Low stock', question: 'Which items are low on stock?' }),
-    ...(featureFlags.enableKhataCRM ? [choice({ label: 'Udhar to get', question: 'Who has udhar pending?' })] : []),
-    choice({ label: 'Profit this month', question: 'What is my profit this month?' }),
+export function topicChoices({ featureFlags }: AssistantStore, assistant: Assistant = STORE): AssistantAction[] {
+  // Too many for the Store Assistant, which knows all of them
+  const more = assistant.id !== 'store';
+  const topics: Parameters<typeof choice>[0][] = [
+    { label: 'Sales today', question: 'How much did we sell today?', areas: ['bills', 'business'] },
+    { label: 'Low stock', question: 'Which items are low on stock?', areas: ['stock'] },
+    ...(featureFlags.enableKhataCRM
+      ? [{ label: 'Udhar to get', question: 'Who has udhar pending?', areas: ['khata' as const] }]
+      : []),
+    ...(more
+      ? [
+          { label: 'Supplier dues', question: 'How much do I owe suppliers?', areas: ['khata' as const] },
+          { label: 'Staff today', question: 'Which staff are present today?', areas: ['staff' as const] },
+          { label: 'Expenses this month', question: 'How much did I spend this month?', areas: ['cash' as const] },
+        ]
+      : []),
+    { label: 'Profit this month', question: 'What is my profit this month?', areas: ['business'] },
     ...(featureFlags.enableCashRegister
-      ? [choice({ label: 'Cash in drawer', question: 'How much cash is in the drawer?' })]
+      ? [{ label: 'Cash in drawer', question: 'How much cash is in the drawer?', areas: ['cash' as const] }]
       : []),
   ];
+  return topics
+    .filter((topic) => knows(assistant, topic.areas))
+    .map(({ label, question }) => choice({ label, question }));
 }
 
 /** A name and an amount without saying what happened: the owner picks. Null when the message is not that. */
@@ -44,17 +59,29 @@ export async function amountChoices(
   const choices: AssistantAction[] = [];
   for (const { name } of matching(store.customers, who)) {
     if (!given)
-      choices.push(choice({ label: `Got payment from ${name}`, question: `received ${amount} from ${name}${mode}` }));
-    choices.push(choice({ label: `Gave udhar to ${name}`, question: `give credit ${amount} to ${name}` }));
+      choices.push(
+        choice({
+          label: `Got payment from ${name}`,
+          question: `received ${amount} from ${name}${mode}`,
+          areas: ['khata'],
+        }),
+      );
+    choices.push(
+      choice({ label: `Gave udhar to ${name}`, question: `give credit ${amount} to ${name}`, areas: ['khata'] }),
+    );
   }
   for (const { name } of matching(store.suppliers, who, (s) => s.company || ''))
-    choices.push(choice({ label: `Paid supplier ${name}`, question: `pay supplier ${name} ${amount}${mode}` }));
+    choices.push(
+      choice({ label: `Paid supplier ${name}`, question: `pay supplier ${name} ${amount}${mode}`, areas: ['khata'] }),
+    );
   for (const { name } of matching(staff, who))
-    choices.push(choice({ label: `Gave advance to ${name}`, question: `advance ${amount} to ${name}${mode}` }));
+    choices.push(
+      choice({ label: `Gave advance to ${name}`, question: `advance ${amount} to ${name}${mode}`, areas: ['staff'] }),
+    );
   if (!given && !mode && /^\d+$/.test(amount)) {
     for (const { name } of matching(store.products, who, (p) => p.sku)) {
-      choices.push(choice({ label: `Add ${amount} ${name}`, question: `add ${amount} ${name}` }));
-      choices.push(choice({ label: `Sell ${amount} ${name}`, question: `sell ${amount} ${name}` }));
+      choices.push(choice({ label: `Add ${amount} ${name}`, question: `add ${amount} ${name}`, areas: ['stock'] }));
+      choices.push(choice({ label: `Sell ${amount} ${name}`, question: `sell ${amount} ${name}`, areas: ['bills'] }));
     }
   }
   if (choices.length) {

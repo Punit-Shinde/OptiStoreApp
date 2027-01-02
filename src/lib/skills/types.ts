@@ -1,4 +1,5 @@
 import type * as SQLite from 'expo-sqlite';
+import type { Area } from '../assistants';
 import type { AssistantStore } from '../assistantCommands';
 import type { AppFeatureFlags } from '../businessConfig';
 import type { AssistantAnswer } from '../storeAssistant';
@@ -22,6 +23,8 @@ export interface Skill {
   question: string;
   /** For a skill about one person: a full message, as `question` is then only its start */
   example?: string;
+  /** The assistants that have it are the ones that know one of these */
+  areas: Area[];
   /** 'plan' puts it under "Plan and analyse" in the menu. Others are everyday jobs. */
   group?: 'plan';
   /** The store feature it needs */

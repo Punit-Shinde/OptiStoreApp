@@ -19,6 +19,7 @@ export const findWeakSpots: Skill = {
   detail: 'Where the shop loses money, and what could hurt it first',
   question: 'Find weak spots',
   group: 'plan',
+  areas: ['business'],
   says: [
     /^(?:find|show) (?:my |the )?(?:weak spots?|weakness(?:es)?|risks?|problems?)$/,
     /^(?:business|shop|store) (?:risks?|problems?|weakness(?:es)?)$/,

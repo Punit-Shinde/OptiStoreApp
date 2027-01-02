@@ -32,6 +32,8 @@ export interface ModalProps<T = never> {
   title: string;
   /** Before the title, such as the assistant button */
   headerIcon?: React.ReactNode;
+  /** Makes the title a button that opens a list, such as the assistants */
+  titleMenu?: { isOpen: boolean; label: string; onPress: () => void };
   /** Small line under the title */
   status?: string;
   onClose: () => void;
@@ -58,6 +60,7 @@ export function Modal<T = never>({
   visible,
   title,
   headerIcon,
+  titleMenu,
   status,
   onClose,
   children,
@@ -137,9 +140,29 @@ export function Modal<T = never>({
           <View style={s.sheetHeader}>
             {headerIcon}
             <View style={[s.shrink, !!headerIcon && s.sheetTitleAfterIcon]}>
-              <Text style={s.sheetTitle} numberOfLines={2}>
-                {title}
-              </Text>
+              {titleMenu ? (
+                <TouchableOpacity
+                  style={s.sheetTitleMenu}
+                  onPress={titleMenu.onPress}
+                  hitSlop={HIT_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel={titleMenu.label}
+                  accessibilityState={{ expanded: titleMenu.isOpen }}
+                >
+                  <Text style={[s.sheetTitle, s.shrink]} numberOfLines={1}>
+                    {title}
+                  </Text>
+                  <IconifyIcon
+                    name={titleMenu.isOpen ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+                    size={18}
+                    color={colors.textSecondary}
+                  />
+                </TouchableOpacity>
+              ) : (
+                <Text style={s.sheetTitle} numberOfLines={2}>
+                  {title}
+                </Text>
+              )}
               {!!status && (
                 <Text style={s.sheetStatus} accessibilityLiveRegion="polite">
                   {status}
