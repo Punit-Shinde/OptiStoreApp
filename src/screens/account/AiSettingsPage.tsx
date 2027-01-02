@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Chip } from '../../components/ui/Chip';
 import { Input } from '../../components/ui/Input';
+import { MenuList } from '../../components/ui/MenuList';
 import { Text } from '../../components/ui/Text';
 import {
   countChats,
@@ -27,7 +28,7 @@ import { useStyles } from '../../styles/useStyles';
 const chats = (count: number) => `${count} ${count === 1 ? 'chat' : 'chats'}`;
 
 /** The model, what it remembers, and how long chats are kept */
-export const AiSettingsPage: React.FC = () => {
+export const AiSettingsPage: React.FC<{ onActivity: () => void }> = ({ onActivity }) => {
   const { s } = useStyles();
   const settings = useAiSettings();
   const [{ isManaging, notes }, { isManaging: setIsManaging, notes: setNotes }] = useFields(() => ({
@@ -169,6 +170,16 @@ export const AiSettingsPage: React.FC = () => {
           style={s.mt12}
         />
       </Card>
+      <MenuList
+        items={[
+          {
+            title: 'AI Activity',
+            icon: 'lucide:history',
+            detail: 'Changes made through the assistant',
+            onPress: onActivity,
+          },
+        ]}
+      />
       {isManaging && <ModelManager close={() => setIsManaging(false)} />}
     </>
   );

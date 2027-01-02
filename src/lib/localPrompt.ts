@@ -21,6 +21,14 @@ export function clip(text: string, tokens: number): string {
   return end < text.length ? `${text.slice(0, end)}...` : text;
 }
 
+/** Keeps the end of the text instead of its start */
+export function clipStart(text: string, tokens: number): string {
+  let start = 0;
+  while (start < text.length && estimateTokens(text.slice(start)) > tokens)
+    start += Math.ceil((text.length - start) * 0.2);
+  return start ? `...${text.slice(start)}` : text;
+}
+
 export interface PastTurn {
   question: string;
   answer: string;
@@ -49,7 +57,7 @@ export function buildPrompt(
   const isStore = assistant.id === 'store';
   const others = openAssistants(flags).filter((a) => a.id !== 'store' && a.id !== assistant.id);
   const requests = findOptions('', flags, assistant)
-    .filter((group) => group.title !== 'Web')
+    .filter((group) => group.title !== 'Web' && group.title !== 'Calculator')
     .flatMap((group) => group.options.map((o) => o.example || o.insert));
   const base = [
     `You are ${isStore ? 'OptiStore Assistant' : `the ${assistant.name}`}, a helper inside an Indian shop app. The owner writes English, Hindi or Hinglish.`,

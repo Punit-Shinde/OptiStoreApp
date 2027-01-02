@@ -210,7 +210,13 @@ test('replies: one session per chat, retry, stop and runaway text', async (t) =>
 
   await t.test('endless text is cut off', async () => {
     fake.script = [{ text: 'la '.repeat(2000), hangs: true }];
-    assert.ok((await ask('loop')).text.length < 2000);
+    const cut = await ask('loop');
+    assert.ok(cut.text.length < 2000);
+    assert.equal(cut.isCut, true);
+    // Not for a request for the records, nor the next short reply
+    fake.script = [{ text: `STORE: price of ${'la '.repeat(2000)}`, hangs: true }, { text: 'Short.' }];
+    assert.ok(!('isCut' in (await ask('loop'))));
+    assert.ok(!('isCut' in (await ask('short'))));
   });
 
   await t.test('closing the assistant while it writes frees the memory', async () => {

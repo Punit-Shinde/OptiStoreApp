@@ -1,16 +1,16 @@
 import {
   assistantText,
   localAIBlocked,
-  localReply,
   noteAppAnswer,
   releaseLocalAI,
   setInBackground,
   stopLocalReply,
   type Model,
 } from '../lib/localAI';
-import { groundCommand } from '../lib/localPrompt';
+import { answerWithLocal } from '../lib/localAnswer';
+import { logAiChange } from '../lib/aiActivity';
 import { useLocalModels } from '../lib/useHasModel';
-import { deleteOldChats, remembered } from '../lib/aiMemory';
+import { deleteOldChats } from '../lib/aiMemory';
 import { changeAiSettings, useAiSettings } from '../lib/aiSettings';
 import { ModelMenu } from './ModelMenu';
 import { ModelManager } from './ModelManager';
@@ -18,7 +18,7 @@ import React, { useEffect, useRef } from 'react';
 import { AppState, View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
 import { type PrimaryTab, useAppStore } from '../lib/store';
-import { generateUUID, getConfigValue, getDatabase, logAuditEvent, setConfigValue } from '../lib/db';
+import { generateUUID, getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { eyebrow, HIT_SLOP } from '../styles/global';
 import { sendKhataReminderWhatsApp, sendOrder } from '../lib/messaging';
 import { shareText } from '../lib/shareSummary';
@@ -39,7 +39,7 @@ import { findMentions, mentionSearch, type Mention } from '../lib/assistantMenti
 import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPhoto';
 import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
-import { setVoiceLanguage, spokenNumbersToDigits, useVoiceInput, useVoiceLanguage } from '../lib/voiceInput';
+import { setVoiceLanguage, useVoiceInput, useVoiceLanguage } from '../lib/voiceInput';
 import type { AssistantAction, AssistantAnswer } from '../lib/storeAssistant';
 import { answerAs } from '../lib/assistantAnswers';
 import { assistantOf, assistantOnPage, type AssistantId, knows, openAssistants } from '../lib/assistants';
@@ -54,10 +54,6 @@ import { typed, useFields } from '../stores/useFields';
 import { useMutation } from '../stores/useMutation';
 
 const CANCELLED: AssistantAnswer = { text: 'Cancelled. Nothing was changed.' };
-const NOT_SURE: AssistantAnswer = {
-  text: 'I was not sure what you meant, so nothing was changed. Please say it again with the full name and amount, such as "received 200 from Ravi cash".',
-};
-
 interface AskOptions {
   photoUri?: string;
   onWeb?: boolean;
@@ -328,44 +324,18 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     }
   };
 
-  /** The model works out what is meant. The figures always come from the records, never from the model. */
-  const askLocal = async (question: string, model: Model): Promise<Pick<ChatEntry, 'answer' | 'command'>> => {
-    const spoken = spokenNumbersToDigits(question);
-    // A message the assistant already knows needs no model
-    const known = await answerFor(spoken);
-    const isKnown =
-      findSkill(spoken, featureFlags) ||
-      known.actions?.some((a) => a.type === 'switch') ||
-      known.source === 'stock levels' ||
-      known.confirm ||
-      known.actions?.some((a) => a.type === 'ask');
-    if (isKnown && !known.isUnsure) {
-      noteAppAnswer(question, known.text);
-      return { answer: known, command: spoken };
-    }
-    setWriting({ text: '' });
-    const recent = remembered(thread, ai.localMemory, ai.memoryClearedAt);
-    const reply = await localReply({
-      model,
+  const askLocal = (question: string, model: Model) =>
+    answerWithLocal({
       question,
+      model,
       chatId,
-      past: recent.map((e) => ({ question: e.question, answer: e.answer.text })),
+      thread,
+      settings: ai,
       flags: featureFlags,
       assistant: answering.current,
+      answerFor,
       onText: (text) => setWriting({ text }),
     });
-    if (reply.isStopped) return { answer: { text: reply.text ? `${reply.text}\n\n(Stopped)` : 'Stopped.' } };
-    if (reply.command === undefined) {
-      return { answer: { text: reply.text, source: `${model.name}, general advice, not your records` } };
-    }
-    const said = [...recent.map((e) => spokenNumbersToDigits(e.question)), spoken].join('\n');
-    const command = groundCommand(reply.command, said, recent.map((e) => e.answer.text).join('\n'));
-    const answer = command ? await answerFor(command) : { ...NOT_SURE, actions: known.actions };
-    noteAppAnswer('', answer.text);
-    return command
-      ? { answer: { ...answer, text: `Understood as: ${command}\n\n${answer.text}` }, command }
-      : { answer };
-  };
 
   /** `typed` is for the owner's own words. What the app offers on a button needs no model. */
   const ask = (raw: string, { photoUri, onWeb = false, typed: isTyped = false, aloud = false }: AskOptions = {}) => {
@@ -391,9 +361,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         if (localModel && !local) noteAppAnswer(question, answer.text);
       } catch (err) {
         console.warn('[StoreAssistant] Could not answer:', err);
-        answer = local
-          ? { text: 'Local AI could not respond. Try a shorter question or close other apps.' }
-          : { text: 'Something went wrong while reading your records. Please try again.' };
+        answer = { text: 'Something went wrong while reading your records. Please try again.' };
       }
       readNext.current = aloud;
       // Only the newest change can be confirmed, so an old one is never saved by mistake
@@ -427,7 +395,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         // Saved from here on. Nothing below may call it a failure.
         replaceNewest({ text: done });
         if (localModel) noteAppAnswer('', done);
-        await logAuditEvent('ASSISTANT_CHANGE', { command: question });
+        await logAiChange(question, done, answering.current.id);
         await store.refreshAfterSave();
       } catch (err: any) {
         console.warn('[StoreAssistant] Change failed:', err);
@@ -811,6 +779,17 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                   <ActionPill label="Cancel" disabled={busy} onPress={() => replaceNewest(CANCELLED)} />
                 </View>
               </>
+            )}
+            {answer.isCut && (
+              <Text style={[styles.small, s.textMuted, s.mt6]}>
+                {[
+                  'This reply was cut short.',
+                  ai.style !== 'detailed' && 'Choose the Detailed style for longer replies.',
+                  ai.localMemory ? 'You can also ask for the rest.' : 'Ask about one part at a time.',
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
+              </Text>
             )}
             {!!answer.source && <Text style={[styles.small, s.textFaint, s.mt6]}>From: {answer.source}</Text>}
             {!!answer.actions?.length && (

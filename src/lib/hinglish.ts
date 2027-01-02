@@ -59,8 +59,6 @@ export const HINGLISH: Record<string, string> = {
   'Try Again': 'Phir Try Karein',
   'Stopped.': 'Rok diya.',
   'Understood as: {}': 'Main yeh samjha: {}',
-  'Local AI could not respond. Try a shorter question or close other apps.':
-    'Local AI jawab nahi de paya. Chhota sawal poochein ya doosre app band karein.',
   'Something went wrong while reading your records. Please try again.':
     'Aapke record padhne mein gadbad hui. Phir try karein.',
   'Your records changed. Please check again.': 'Aapke record badal gaye hain. Phir se check karein.',
@@ -113,7 +111,6 @@ export const HINGLISH: Record<string, string> = {
   'Scan Barcode': 'Barcode Scan Karein',
   'Keep the barcode inside the box': 'Barcode ko box ke andar rakhein',
   'Add your first product': 'Pehla product jodein',
-  'Enter your starting cash': 'Shuru ka cash likhein',
   'Make your first bill': 'Pehla bill banayein',
   Skip: 'Chhodein',
   Start: 'Shuru Karein',
@@ -212,7 +209,6 @@ export const HINGLISH: Record<string, string> = {
   'Remove all store records from this phone': 'Is phone se store ke sab record hatayein',
   Help: 'Madad',
   'Account > Help': 'Account > Madad',
-  'Guide and common questions': 'Guide aur aam sawal',
   'About OptiStore': 'OptiStore ke Baare Mein',
   'Account > About': 'Account > App ke Baare Mein',
   'Version, privacy and terms': 'Version, privacy aur niyam',
@@ -855,10 +851,6 @@ export const HINGLISH: Record<string, string> = {
   'I forgot my password': 'Password bhool gaya',
   'On the login page, tap Log In, then Forgot Password. You need the recovery code you were shown when you signed up.':
     'Login page par Log In dabayein, phir Password Bhool Gaye. Sign up ke time dikha recovery code chahiye hoga.',
-  'New to OptiStore?': 'OptiStore par naye hain?',
-  'A short guide shows you how to add a product and make your first bill.':
-    'Chhoti si guide dikhayegi ki product kaise jodein aur pehla bill kaise banayein.',
-  'Show the Guide': 'Guide Dikhayein',
   'Ask about your store': 'Apne store ke baare mein poochein',
   'The Store Assistant answers questions like "today\'s sales" or "who owes me money".':
     'Store Assistant "today\'s sales" ya "who owes me money" jaise sawalon ka jawab deta hai.',
@@ -1332,12 +1324,6 @@ export const HINGLISH: Record<string, string> = {
     'Aapka store taiyar hai. Ise is phone par kholne ke liye email aur password chunein.',
   '{} is on this phone. Sign up to choose its email and password.':
     '{} is phone par hai. Email aur password chunne ke liye Sign Up karein.',
-  'This is your Stock page. Tap Add Product here, or scan a supplier bill. The round button below opens every page.':
-    'Yeh aapka Stock page hai. Yahan Product Jodein dabayein, ya supplier ka bill scan karein. Neeche wala gol button har page kholta hai.',
-  'This is Home. Tap Open here and enter the cash in your drawer. You need this before you take cash.':
-    'Yeh Home hai. Yahan Kholein dabakar drawer ka cash likhein. Cash lene se pehle yeh zaroori hai.',
-  'This is Billing. Tap an item to add it to the bill, then tap Take Payment.':
-    'Yeh Billing hai. Item dabakar bill mein jodein, phir Payment Lein dabayein.',
   'Please read and agree to the Terms and Conditions.': 'Niyam aur sharten padhkar haan karein.',
   'Something went wrong. Please try again.': 'Kuch gadbad hui. Phir try karein.',
   'Could Not Skip Login': 'Login Skip Nahi Hua',
@@ -1818,6 +1804,144 @@ export const HINGLISH: Record<string, string> = {
   'Delete All': 'Sab Delete Karein',
   'Model, reply style, memory, shop notes and old chats':
     'Model, jawab ka tareeka, yaad, dukan ke note aur purani chat',
+  "Today's sales": 'Aaj ki bikri',
+  'Your sales today without GST, the number of bills, and what you sold yesterday.':
+    'Aaj ki bikri GST ke bina, kitne bill bane, aur kal kitna bika.',
+  'Quick buttons': 'Jaldi wale button',
+  'Shortcuts to your most common jobs, such as New Bill, Add Product and Scan Bill.':
+    'Roz ke kaam ke shortcut, jaise Naya Bill, Product Jodein aur Bill Scan.',
+  'Shows the cash that should be in your drawer. The button takes you to the Cash page to open or close it.':
+    'Galle mein kitna cash hona chahiye, yahan dikhta hai. Button se Galla page khulta hai, jahan aap ise khol ya band kar sakte hain.',
+  'Udhar to receive': 'Udhar lena hai',
+  'The total your customers owe you. Tap it to open Khata.':
+    'Customers se kul kitna lena hai. Khata kholne ke liye ispar tap karein.',
+  'Find any item, person, bill, page or setting from here.':
+    'Koi bhi item, vyakti, bill, page ya setting yahan se dhoondein.',
+  'Tap to ask about your store in your own words. Hold the button to speak.':
+    'Apne store ke baare mein poochne ke liye tap karein. Bolne ke liye button dabaye rakhein.',
+  'The bell shows low stock, UPI bills not marked paid, and when it is time to back up.':
+    'Ghanti mein kam stock, UPI bill jo paid nahi hue, aur backup ka time dikhta hai.',
+  'Find an item': 'Item dhoondein',
+  'Type a name, or tap the barcode button to scan an item with the camera.':
+    'Naam likhein, ya camera se item scan karne ke liye barcode button dabayein.',
+  'Choose the customer': 'Customer chunein',
+  'Tap Select Khata to pick a customer. If one is already picked, tap Change to pick another.':
+    'Customer chunne ke liye Khata Chunein dabayein. Agar pehle se chuna hai, to doosra chunne ke liye Badlein dabayein.',
+  'Quick Items': 'Jaldi Bikne Wale',
+  'While the bill is empty, products from your Stock show here. Tap one to add it to the bill.':
+    'Jab bill khali ho, aapke Stock ke products yahan dikhte hain. Bill mein jodne ke liye tap karein.',
+  'See old bills here. Open one to share it, print it or return items.':
+    'Purane bill yahan dekhein. Bill kholkar share, print ya item wapas karein.',
+  'Choose what to see': 'Kya dekhna hai',
+  'Show all your items, only the ones low on stock, or only raw materials.':
+    'Sab items dekhein, sirf kam stock wale, ya sirf kaccha maal.',
+  'Show all your items, or only the ones low on stock.': 'Sab items dekhein, ya sirf kam stock wale.',
+  'Find a product': 'Product dhoondein',
+  'Type a name, item code or barcode to find a product in your stock.':
+    'Apne stock mein product dhoondne ke liye naam, item code ya barcode likhein.',
+  'Take a photo of a supplier bill. You check the items before they are added to stock.':
+    'Supplier ke bill ki photo lein. Stock mein judne se pehle aap items check karte hain.',
+  'Add an item yourself, with its name, price and how many you have.': 'Item khud jodein: naam, daam aur kitne hain.',
+  'To receive and to pay': 'Lena aur dena',
+  'You will get is what customers owe you. You will pay is what you owe your suppliers.':
+    'Lena hai matlab customers se kitna lena hai. Dena hai matlab suppliers ko kitna dena hai.',
+  'Customers and Suppliers': 'Customers aur Suppliers',
+  'Switch between the people who buy from you and the people you buy from.':
+    'Yahan se chunein: jo aapse khareedte hain, ya jinse aap khareedte hain.',
+  'Start here each day. Enter the cash you have, then you can take cash and pay from the drawer.':
+    'Har din yahan se shuru karein. Jo cash hai woh likhein, phir aap cash le sakte hain aur galle se de sakte hain.',
+  'Use this when you put cash in the drawer yourself, such as change from the bank. Cash sales are counted for you.':
+    'Jab aap khud galle mein cash daalein, jaise bank se khulle, tab ise dabayein. Cash bikri apne aap judti hai.',
+  'Use this when cash leaves the drawer, such as for tea, fuel, or cash the owner takes.':
+    'Jab galle se cash nikle, jaise chai, petrol ya malik ne liya, tab ise dabayein.',
+  'At the end of the day, count your notes and coins here. You see any difference before you close the drawer.':
+    'Din ke ant mein yahan note aur sikke ginein. Galla band karne se pehle farak dikh jata hai.',
+  'Add each person with their name, phone and pay.': 'Har vyakti ko naam, phone aur salary ke saath jodein.',
+  'Attendance date': 'Hazri ki date',
+  'In Attendance, move the day with the arrows or pick a date. You can correct past days too.':
+    'Hazri mein teer se din badlein ya date chunein. Purane din bhi theek kar sakte hain.',
+  'Attendance and Salary': 'Hazri aur Salary',
+  'Mark each day in Attendance. Pay people and see their month in Salary and Calendar.':
+    'Hazri mein har din lagayein. Salary aur Calendar mein salary dein aur poora mahina dekhein.',
+  'Choose the period': 'Samay chunein',
+  'See your accounts for today, this month, this financial year or all time.':
+    'Aaj, is mahine, is financial year ya shuru se ab tak ka hisab dekhein.',
+  'Profit, GST and Expenses': 'Munafa, GST aur Kharche',
+  'Switch between your profit, your GST and the list of your expenses.':
+    'Munafa, GST aur kharche ki list mein se chunein.',
+  'Tap + Expense to add rent, electricity, tea or repairs, so your profit is right.':
+    'Kiraya, bijli, chai ya repair jodne ke liye + Kharcha dabayein, taaki munafa sahi rahe.',
+  'Share your accounts': 'Hisab bhejein',
+  'Share with CA or Partner makes a short summary of the period you chose. You pick who gets it.':
+    'CA ya Partner ko Bhejein se chune hue samay ka chhota hisab banta hai. Kisko bhejna hai, aap chunte hain.',
+  'Choose the dates': 'Dates chunein',
+  'See the last 7, 30 or 90 days, or this financial year.': 'Pichhle 7, 30 ya 90 din, ya yeh financial year dekhein.',
+  'Overview, Payments, Products': 'Ek Nazar, Payments, Products',
+  'See sales and profit, how customers paid, and what sold the most.':
+    'Bikri aur munafa, customers ne kaise paisa diya, aur sabse zyada kya bika, dekhein.',
+  'Share your report': 'Report bhejein',
+  'Share makes a short summary for the dates you chose. You pick who gets it.':
+    'Share se chuni hui dates ka chhota hisab banta hai. Kisko bhejna hai, aap chunte hain.',
+  'A number cannot be divided by 0.': 'Kisi number ko 0 se divide nahi kar sakte.',
+  'I could not work out this sum. Write it like this: 2500 + 18%':
+    'Yeh hisaab samajh nahi aaya. Aise likhein: 2500 + 18%',
+  '{} = {} (rounded)': '{} = {} (lagbhag)',
+  Calculator: 'Hisaab',
+  'Work out a sum': 'Hisaab karein',
+  'Such as 2500 + 18% or 18% of 2500': 'Jaise 2500 + 18% ya 2500 ka 18%',
+  'Local AI could not answer, and the Store Assistant did not understand this. Say it in other words, or pick one below.':
+    'Local AI jawab nahi de paya, aur Store Assistant yeh samjha nahi. Doosre shabdon mein likhein, ya neeche se chunein.',
+  'Local AI could not answer, so this is from the Store Assistant.':
+    'Local AI jawab nahi de paya, isliye yeh Store Assistant ka jawab hai.',
+  'This reply was cut short.': 'Yeh jawab beech mein ruk gaya.',
+  'Choose the Detailed style for longer replies.': 'Lambe jawab ke liye Detailed style chunein.',
+  'You can also ask for the rest.': 'Aap baaki jawab bhi maang sakte hain.',
+  'Ask about one part at a time.': 'Ek baar mein ek hi baat poochein.',
+  'AI Activity': 'AI se Hue Badlav',
+  'Changes made through the assistant': 'Assistant se kiye gaye badlav',
+  'Changes you confirmed in an assistant, newest first. The last 100 are shown.':
+    'Assistant mein aapne jo badlav confirm kiye, naye pehle. Pichhle 100 dikhte hain.',
+  'No changes yet': 'Abhi koi badlav nahi',
+  'When you confirm a change in an assistant, it shows here.':
+    'Assistant mein badlav confirm karne par woh yahan dikhega.',
+  'The details of this change could not be read.': 'Is badlav ki jaankari padhi nahi ja saki.',
+  'Your day at a glance': 'Aaj ka din ek nazar mein',
+  'Make a bill and find past bills': 'Bill banayein aur purane bill dekhein',
+  'Products and supplier bills': 'Products aur supplier ke bill',
+  'Who owes you, and whom you owe': 'Kisse lena hai, kisko dena hai',
+  'The cash drawer, from opening to closing': 'Galla kholne se band karne tak',
+  'Attendance and salary': 'Hazri aur salary',
+  'Profit, GST and expenses': 'Munafa, GST aur kharche',
+  'Sales over time': 'Samay ke saath bikri',
+  'Short tours of each page': 'Har page ka chhota tour',
+  'Tours and common questions': 'Tours aur aam sawal',
+  'Welcome to OptiStore': 'OptiStore mein swagat hai',
+  'This short tour shows you how to start. It only shows things: nothing is added or saved.':
+    'Yeh chhota tour batayega ki shuru kaise karein. Yeh sirf dikhata hai: kuch juda ya save nahi hoga.',
+  'The menu': 'Menu button',
+  'This round button opens every page: Billing, Stock, Reports and more.':
+    'Yeh gol button har page kholta hai: Billing, Stock, Reports aur baaki sab.',
+  'On the Stock page, tap Add Product. Enter the name, the price and how many you have.':
+    'Stock page par Product Jodein dabayein. Naam, daam aur kitne hain, yeh likhein.',
+  'Open the cash drawer': 'Cash drawer kholein',
+  'Tap Open here each morning and enter the cash you have. You need this before you take cash.':
+    'Roz subah yahan Kholein dabayein aur drawer ka cash likhein. Cash lene se pehle yeh zaroori hai.',
+  'On the Billing page, your products show here. Tap one to add it to the bill, then tap Take Payment.':
+    'Billing page par aapke products yahan dikhte hain. Ek dabakar bill mein jodein, phir Payment Lein dabayein.',
+  'Cannot find something? Tap here and type what you need, such as printer or backup.':
+    'Kuch nahi mil raha? Yahan dabayein aur jo chahiye woh likhein, jaise printer ya backup.',
+  'See a tour again': 'Tour phir se dekhein',
+  'Tap your picture, then Help. All the tours are in Product Tours.':
+    'Apni photo dabayein, phir Madad. Saare tours Product Tours mein hain.',
+  'First Day': 'Pehla Din',
+  'Add a product, open the drawer and make a bill': 'Product jodein, drawer kholein aur bill banayein',
+  'Find any item, person, bill or setting': 'Koi bhi item, vyakti, bill ya setting dhoondein',
+  'Ask, speak, and choose who answers': 'Poochhein, bolein, aur chunein kaun jawab de',
+  'Each tour points at the real buttons and says what they do. Nothing is added or changed.':
+    'Har tour asli button dikhata hai aur batata hai ki woh kya karta hai. Kuch juda ya badla nahi jayega.',
+  Replay: 'Phir Se Dekhein',
+  'Start {}': '{} shuru karein',
+  'Replay {}': '{} phir se dekhein',
   'Products you add to Stock show here, ready to sell with one tap.':
     'Stock mein jode gaye product yahan dikhenge, ek tap mein bechne ke liye.',
   '{} of sales are items with no cost price, so the real profit is lower.':

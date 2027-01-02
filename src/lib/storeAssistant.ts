@@ -9,6 +9,7 @@ import { chargesGst } from './taxEngine';
 import { getDrawerCash } from './drawer';
 import { SALARY_MONTH_SQL, salaryMonthValues } from './staffData';
 import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
+import { calculate } from './calculator';
 import { findSkill } from './skills';
 import { amountChoices, topicChoices } from './assistantChoices';
 import type { PrimaryTab, Product } from './store';
@@ -43,6 +44,10 @@ export interface AssistantAnswer {
   areas?: Area[];
   /** A list of what can be asked, which each assistant replaces with its own */
   isHelp?: boolean;
+  /** Worked out by the calculator, so a model must not answer it */
+  isSum?: boolean;
+  /** An AI reply that became too long, so its end is missing */
+  isCut?: boolean;
 }
 
 const stockOptions: AssistantAction[] = [
@@ -260,6 +265,11 @@ async function readRecords(
   }
   const record = await describeByName(question, db, store, true);
   if (record) return record;
+  const sum = calculate(question, [
+    ...store.products.flatMap((p) => [p.name, p.sku]),
+    ...store.invoices.map((inv) => inv.invoiceNumber),
+  ]);
+  if (sum) return { text: sum, isSum: true };
   const amount = await amountChoices(question, db, store);
   if (amount) return amount;
   const { products } = store;

@@ -275,6 +275,8 @@ export interface LocalReply {
   command?: string;
   text: string;
   isStopped: boolean;
+  /** Advice that became longer than the reply style allows, so its end is missing */
+  isCut?: boolean;
 }
 
 export async function localReply({
@@ -289,6 +291,7 @@ export async function localReply({
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI is not working');
   let isStopped = false;
+  let isCut = false as boolean;
   let isOnGpu = false;
   let interrupt: (() => void) | undefined;
   const stop = () => {
@@ -351,7 +354,10 @@ export async function localReply({
             waitForMore();
             onText(assistantText(visibleReply(output)));
             // Small models can repeat themselves without end
-            if (estimateTokens(output) > longest) resolve(output);
+            if (estimateTokens(output) > longest) {
+              isCut = true;
+              resolve(output);
+            }
           }),
         );
         listeners.push(
@@ -400,7 +406,12 @@ export async function localReply({
     const reply = readReply(raw);
     if (isStopped) return { text: assistantText(visibleReply(raw)).trim(), isStopped };
     if (reply.command === undefined && !reply.text) throw new Error('No answer came back');
-    return { command: reply.command, text: assistantText(reply.text), isStopped };
+    return {
+      command: reply.command,
+      text: assistantText(reply.text),
+      isStopped,
+      ...(isCut && reply.command === undefined && { isCut }),
+    };
   } finally {
     if (stopReply === stop) {
       stopReply = null;

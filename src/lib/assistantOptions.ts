@@ -10,7 +10,7 @@ export interface AssistantOption {
   isQuestion?: boolean;
   /** A full message, shown while the owner fills in the rest */
   example?: string;
-  /** What a skill does, shown under its name */
+  /** What a skill does, shown under its name instead of the example */
   detail?: string;
   module?: keyof AppFeatureFlags;
   /** When not the areas of its group */
@@ -121,6 +121,17 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
     ],
   },
   { title: 'Backup', options: [ask('When was my last backup?')] },
+  {
+    title: 'Calculator',
+    options: [
+      {
+        label: 'Work out a sum',
+        detail: 'Such as 2500 + 18% or 18% of 2500',
+        insert: 'calculate ',
+        example: 'calculate 2500 + 18%',
+      },
+    ],
+  },
   {
     title: 'Web',
     options: [change('Search the web', 'search the web for ', 'search the web for GST rate on seat covers')],

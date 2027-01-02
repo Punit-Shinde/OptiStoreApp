@@ -15,6 +15,7 @@ import { HIT_SLOP } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
 import { TermsText } from '../../components/TermsText';
 import { AboutPage } from './AboutPage';
+import { AiActivityPage } from './AiActivityPage';
 import { AiSettingsPage } from './AiSettingsPage';
 import { AppSettingsPage } from './AppSettingsPage';
 import { BackupPage, backupStatus } from './BackupPage';
@@ -34,6 +35,7 @@ export type AccountPage =
   | 'backup'
   | 'app'
   | 'ai'
+  | 'aiActivity'
   | 'features'
   | 'password'
   | 'help'
@@ -49,6 +51,7 @@ const TITLES: Record<AccountPage, string> = {
   backup: 'Backup',
   app: 'App Settings',
   ai: 'AI Settings',
+  aiActivity: 'AI Activity',
   features: 'Store Features',
   password: 'Password',
   help: 'Help',
@@ -67,9 +70,11 @@ interface Props {
   onAskAssistant: () => void;
 }
 
+const OPENED_FROM: Partial<Record<AccountPage, AccountPage>> = { terms: 'about', ai: 'app', aiActivity: 'ai' };
+
 /** The page that Back opens. null closes the account. */
 export const pageBefore = (page: AccountPage): AccountPage | null =>
-  page === 'account' ? null : page === 'terms' ? 'about' : page === 'ai' ? 'app' : 'account';
+  page === 'account' ? null : (OPENED_FROM[page] ?? 'account');
 
 /** Everything about the owner, the store and the app, one short page at a time. */
 export const AccountScreen: React.FC<Props> = ({
@@ -103,7 +108,8 @@ export const AccountScreen: React.FC<Props> = ({
         {page === 'printer' && <PrinterPage />}
         {page === 'backup' && <BackupPage health={backupHealth} onChanged={onBackupChanged} />}
         {page === 'app' && <AppSettingsPage onAiSettings={() => onOpen('ai')} />}
-        {page === 'ai' && <AiSettingsPage />}
+        {page === 'ai' && <AiSettingsPage onActivity={() => onOpen('aiActivity')} />}
+        {page === 'aiActivity' && <AiActivityPage />}
         {page === 'features' && <StoreFeaturesPage onLeave={() => onOpen(null)} />}
         {page === 'password' && <PasswordPage />}
         {page === 'help' && <HelpPage onShowGuide={onShowGuide} onAskAssistant={onAskAssistant} />}
