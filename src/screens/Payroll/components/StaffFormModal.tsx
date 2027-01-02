@@ -58,6 +58,8 @@ export function StaffFormModal({ staffForm }: StaffFormModalProps) {
             key={t}
             style={[styles.typeChip, salaryType === t && s.fillSelected, s.line]}
             onPress={() => setSalaryType(t)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: salaryType === t }}
           >
             <Text style={[s.size12, s.weight700, salaryType === t ? s.textSelected : s.text]}>
               {t === 'DAILY' ? 'Day' : 'Month'}

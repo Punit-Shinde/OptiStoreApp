@@ -44,7 +44,7 @@ export const dynamicUpiModalStyles = StyleSheet.create({
     fontWeight: '800',
   },
   headerSub: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 1,
   },
   closeBtn: {

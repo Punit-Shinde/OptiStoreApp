@@ -22,7 +22,7 @@ export const accountingStyles = StyleSheet.create({
     ...eyebrow,
   },
   cardSubTitle: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
     marginBottom: 12,
   },
@@ -51,7 +51,7 @@ export const accountingStyles = StyleSheet.create({
     borderWidth: 1,
   },
   netPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   sectionCard: {
@@ -113,7 +113,7 @@ export const accountingStyles = StyleSheet.create({
     fontWeight: '700',
   },
   expDate: {
-    fontSize: 11,
+    fontSize: 12,
   },
   receiptTag: {
     flexDirection: 'row',
@@ -121,7 +121,7 @@ export const accountingStyles = StyleSheet.create({
     gap: 3,
   },
   receiptTagText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   expAmount: {
@@ -167,7 +167,7 @@ export const accountingStyles = StyleSheet.create({
     fontWeight: '700',
   },
   receiptAttachSub: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 1,
   },
   hsnCard: {

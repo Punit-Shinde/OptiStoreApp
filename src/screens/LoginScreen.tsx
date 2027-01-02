@@ -194,6 +194,7 @@ export const LoginScreen: React.FC = () => {
                     accessibilityRole="button"
                     accessibilityLabel={`Slide ${index + 1}: ${slide.title}`}
                     style={[styles.dot, isActive ? [s.fillPrimary, s.w6, s.h6] : [s.fillControl, s.w5, s.h5]]}
+                    accessibilityState={{ selected: isActive }}
                   />
                 );
               })}
@@ -208,6 +209,7 @@ export const LoginScreen: React.FC = () => {
             style={[styles.primaryBtn, s.fillPrimary]}
             activeOpacity={0.88}
             onPress={() => openForm('signup')}
+            accessibilityRole="button"
           >
             <Text style={[styles.primaryBtnText, s.textOnPrimary]}>Sign Up</Text>
           </TouchableOpacity>
@@ -217,6 +219,7 @@ export const LoginScreen: React.FC = () => {
             style={[styles.secondaryBtn, s.fillButton, s.line]}
             activeOpacity={0.85}
             onPress={() => openForm('login')}
+            accessibilityRole="button"
           >
             <Text style={[styles.secondaryBtnText, s.text]}>Log In</Text>
           </TouchableOpacity>
@@ -234,7 +237,12 @@ export const LoginScreen: React.FC = () => {
           <Text style={[styles.trustText, s.textMuted]}>Works without internet • Your data is saved on this phone</Text>
 
           {/* 3. Text Link: Terms and Privacy */}
-          <TouchableOpacity style={styles.infoLinkBtn} activeOpacity={0.7} onPress={() => setInfoModalVisible(true)}>
+          <TouchableOpacity
+            style={styles.infoLinkBtn}
+            activeOpacity={0.7}
+            onPress={() => setInfoModalVisible(true)}
+            accessibilityRole="button"
+          >
             <Text style={[styles.infoLinkText, s.textMuted]}>Terms and Privacy</Text>
           </TouchableOpacity>
         </View>
@@ -281,6 +289,7 @@ export const LoginScreen: React.FC = () => {
               setPassword('');
               setIsResetting(!isResetting);
             }}
+            accessibilityRole="button"
           >
             <Text style={[styles.infoLinkText, s.textPrimary]}>
               {isResetting ? 'Back to Log In' : 'Forgot Password?'}

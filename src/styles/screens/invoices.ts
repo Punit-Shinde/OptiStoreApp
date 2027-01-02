@@ -30,7 +30,7 @@ export const invoicesStyles = StyleSheet.create({
     marginTop: 2,
   },
   metricSub: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   filterBar: {
@@ -223,7 +223,7 @@ export const invoicesStyles = StyleSheet.create({
     fontWeight: '700',
   },
   tableItemSku: {
-    fontSize: 11,
+    fontSize: 12,
   },
   tableItemQty: {
     fontSize: 12,
@@ -272,7 +272,7 @@ export const invoicesStyles = StyleSheet.create({
     fontWeight: '800',
   },
   tenderMethodNote: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 4,
   },
   noteRow: {

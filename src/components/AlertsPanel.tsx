@@ -10,6 +10,7 @@ import type { BackupHealthResult } from '../lib/watchdog';
 import { Button } from './ui/Button';
 import { ActionPill } from './ui/ActionPill';
 import { QtyStepper } from './ui/QtyStepper';
+import { UndoNote } from './ui/UndoNote';
 import { EmptyState } from './ui/EmptyState';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { alertsPanelStyles as styles } from '../styles/screens/alertsPanel';
@@ -23,7 +24,8 @@ interface Props {
   onBackupDone: () => void;
   onRemindLater: () => void;
   onDismissItem: (product: Product) => void;
-  onOpenInvoices: () => void;
+  onUndoDismiss: (product: Product) => void;
+  onOpenBill: (id: string) => void;
 }
 
 const PAGE = 20;
@@ -36,7 +38,8 @@ export const AlertsPanel: React.FC<Props> = ({
   onBackupDone,
   onRemindLater,
   onDismissItem,
-  onOpenInvoices,
+  onUndoDismiss,
+  onOpenBill,
 }) => {
   const { colors, suppliers, businessProfile, adjustStock } = useAppStore();
   const { s } = useStyles();
@@ -44,6 +47,7 @@ export const AlertsPanel: React.FC<Props> = ({
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
   const [qty, setQty] = useState('10');
   const [saving, setSaving] = useState(false);
+  const [hidden, setHidden] = useState<Product | null>(null);
   const [itemsShown, setItemsShown] = useState(PAGE);
   const [billsShown, setBillsShown] = useState(PAGE);
 
@@ -74,14 +78,31 @@ export const AlertsPanel: React.FC<Props> = ({
     }
   };
 
+  const hide = (p: Product) => {
+    setHidden(p);
+    onDismissItem(p);
+  };
+  const undoNote = hidden ? (
+    <UndoNote
+      text={`${hidden.name} is hidden until its stock changes.`}
+      onUndo={() => {
+        onUndoDismiss(hidden);
+        setHidden(null);
+      }}
+    />
+  ) : null;
+
   if (!showBackup && !lowStockItems.length && !pendingInvoices.length) {
     return (
-      <EmptyState
-        icon="lucide:check-circle"
-        illustration="alerts"
-        title="Nothing to do"
-        description="No low stock, no unpaid UPI bills, and your backup is up to date."
-      />
+      <View style={styles.container}>
+        {undoNote}
+        <EmptyState
+          icon="lucide:check-circle"
+          illustration="alerts"
+          title="Nothing to do"
+          description="No low stock, no unpaid UPI bills, and your backup is up to date."
+        />
+      </View>
     );
   }
 
@@ -93,6 +114,7 @@ export const AlertsPanel: React.FC<Props> = ({
 
   return (
     <View style={styles.container}>
+      {undoNote}
       {showBackup && (
         <View style={card}>
           <View style={styles.titleRow}>
@@ -164,7 +186,7 @@ export const AlertsPanel: React.FC<Props> = ({
                   setAdjustingId(p.id);
                 }}
               />
-              <ActionPill label="Hide" onPress={() => onDismissItem(p)} />
+              <ActionPill label="Hide" onPress={() => hide(p)} />
             </View>
           )}
         </View>
@@ -176,7 +198,7 @@ export const AlertsPanel: React.FC<Props> = ({
         <Text style={[styles.heading, s.textMuted]}>UPI bills not marked paid ({pendingInvoices.length})</Text>
       )}
       {pendingInvoices.slice(0, billsShown).map((inv) => (
-        <TouchableOpacity key={inv.id} style={card} onPress={onOpenInvoices}>
+        <TouchableOpacity key={inv.id} style={card} onPress={() => onOpenBill(inv.id)} accessibilityRole="button">
           <View style={styles.titleRow}>
             <Text style={[styles.itemTitle, s.text, s.fill]}>{inv.invoiceNumber}</Text>
             <Text style={[styles.count, s.textWarning]}>₹{inv.totalAmount.toFixed(2)}</Text>

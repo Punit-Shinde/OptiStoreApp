@@ -34,10 +34,6 @@ interface TenderDistribution {
   cashPaise: number;
   upiPaise: number;
   khataPaise: number;
-  totalPaise: number;
-  cashPct: number;
-  upiPct: number;
-  khataPct: number;
 }
 
 interface AnalyticsMetrics {
@@ -86,10 +82,6 @@ export const AnalyticsScreen: React.FC = () => {
     cashPaise: 0,
     upiPaise: 0,
     khataPaise: 0,
-    totalPaise: 0,
-    cashPct: 0,
-    upiPct: 0,
-    khataPct: 0,
   });
 
   const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
@@ -198,25 +190,10 @@ export const AnalyticsScreen: React.FC = () => {
       const cashPaise = Math.max(0, tenderRow?.total_cash || 0);
       const upiPaise = Math.max(0, tenderRow?.total_upi || 0);
       const khataPaise = Math.max(0, tenderRow?.total_khata || 0);
-      const totalTendered = cashPaise + upiPaise + khataPaise;
-
-      let cashPct = 0;
-      let upiPct = 0;
-      let khataPct = 0;
-      if (totalTendered > 0) {
-        cashPct = Math.round((cashPaise / totalTendered) * 100);
-        upiPct = Math.round((upiPaise / totalTendered) * 100);
-        khataPct = Math.max(0, 100 - cashPct - upiPct);
-      }
-
       setTenders({
         cashPaise,
         upiPaise,
         khataPaise,
-        totalPaise: totalTendered,
-        cashPct,
-        upiPct,
-        khataPct,
       });
 
       const topRows = await db.getAllAsync<TopProductRow>(
@@ -429,7 +406,12 @@ export const AnalyticsScreen: React.FC = () => {
               <>
                 {/* 2x2 Visual KPI Grid (Tap any tile for structured breakdown) */}
                 <View style={s.kpiGrid}>
-                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('sales')}>
+                  <TouchableOpacity
+                    style={s.kpiTile}
+                    activeOpacity={0.8}
+                    onPress={() => setDetailKind('sales')}
+                    accessibilityRole="button"
+                  >
                     <View style={s.kpiTileTop}>
                       <Text style={s.kpiTileLabel}>SALES</Text>
                       <View style={[s.iconCircleSm, s.softPrimary]}>
@@ -440,7 +422,12 @@ export const AnalyticsScreen: React.FC = () => {
                     <Badge label={metrics.growthPct} variant={metrics.isPositiveGrowth ? 'success' : 'danger'} />
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('profit')}>
+                  <TouchableOpacity
+                    style={s.kpiTile}
+                    activeOpacity={0.8}
+                    onPress={() => setDetailKind('profit')}
+                    accessibilityRole="button"
+                  >
                     <View style={s.kpiTileTop}>
                       <Text style={s.kpiTileLabel}>FINAL PROFIT</Text>
                       <View style={[s.iconCircleSm, metrics.netProfitPaise >= 0 ? s.softSuccess : s.softDanger]}>
@@ -457,7 +444,12 @@ export const AnalyticsScreen: React.FC = () => {
                     <Text style={s.kpiTileSub}>{metrics.netMarginPct}% of sales</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('orders')}>
+                  <TouchableOpacity
+                    style={s.kpiTile}
+                    activeOpacity={0.8}
+                    onPress={() => setDetailKind('orders')}
+                    accessibilityRole="button"
+                  >
                     <View style={s.kpiTileTop}>
                       <Text style={s.kpiTileLabel}>BILLS</Text>
                       <View style={s.iconCircleSm}>
@@ -468,7 +460,12 @@ export const AnalyticsScreen: React.FC = () => {
                     <Text style={s.kpiTileSub}>{formatRupeesShort(metrics.aovPaise)} average bill</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={s.kpiTile} activeOpacity={0.8} onPress={() => setDetailKind('inventory')}>
+                  <TouchableOpacity
+                    style={s.kpiTile}
+                    activeOpacity={0.8}
+                    onPress={() => setDetailKind('inventory')}
+                    accessibilityRole="button"
+                  >
                     <View style={s.kpiTileTop}>
                       <Text style={s.kpiTileLabel}>ITEMS SOLD</Text>
                       <View style={s.iconCircleSm}>
@@ -490,7 +487,7 @@ export const AnalyticsScreen: React.FC = () => {
                   </View>
 
                   <View style={[s.stackedBar, s.mb12]}>
-                    <View style={[s.stackedSegment, s.fillControl, computed.widthPercent(cogsShare)]} />
+                    <View style={[s.stackedSegment, s.fillNeutral, computed.widthPercent(cogsShare)]} />
                     <View style={[s.stackedSegment, s.fillWarning, computed.widthPercent(overheadShare)]} />
                     {metrics.netProfitPaise > 0 && (
                       <View style={[s.stackedSegment, s.fillSuccess, computed.widthPercent(profitShare)]} />
@@ -572,74 +569,11 @@ export const AnalyticsScreen: React.FC = () => {
                   ]}
                   emptyText="No payments in this period yet."
                 />
-
-                <Card style={[styles.dashCard, s.fillCard, s.gap10]}>
-                  <Text style={[styles.dashCardTitle, s.textMuted, s.mb0]}>HOW CUSTOMERS PAID</Text>
-                  {[
-                    {
-                      label: 'UPI',
-                      icon: 'lucide:qr-code' as const,
-                      amt: tenders.upiPaise,
-                      pct: tenders.upiPct,
-                      fill: s.fillPrimary,
-                    },
-                    {
-                      label: 'Cash',
-                      icon: 'lucide:banknote' as const,
-                      amt: tenders.cashPaise,
-                      pct: tenders.cashPct,
-                      fill: s.fillWarning,
-                    },
-                    {
-                      label: 'Udhar',
-                      icon: 'lucide:users' as const,
-                      amt: tenders.khataPaise,
-                      pct: tenders.khataPct,
-                      fill: s.fillSuccess,
-                    },
-                  ].map((ch) => (
-                    <View key={ch.label} style={s.gap4}>
-                      <View style={s.metricRowClean}>
-                        <View style={s.metricRowLeft}>
-                          <View style={s.iconCircleSm}>
-                            <IconifyIcon name={ch.icon} size={14} color={colors.text} />
-                          </View>
-                          <Text style={s.metricRowLabel}>
-                            {ch.label} ({ch.pct}%)
-                          </Text>
-                        </View>
-                        <Text style={s.metricRowVal}>{formatRupees(ch.amt)}</Text>
-                      </View>
-                      <View style={s.progressTrack}>
-                        <View style={[s.progressFill, ch.fill, computed.widthPercent(ch.pct)]} />
-                      </View>
-                    </View>
-                  ))}
-                </Card>
               </>
             )}
 
             {activeTab === 'products' && (
               <>
-                {topProducts.length > 0 && (
-                  <Card style={[styles.dashCard, s.fillCard]}>
-                    <View style={[s.row, s.gap12]}>
-                      <View style={[s.iconCircle, s.softSuccess]}>
-                        <IconifyIcon name="lucide:award" size={20} color={colors.success} />
-                      </View>
-                      <View style={s.fill}>
-                        <Text style={[styles.dashCardTitle, s.textMuted, s.mb2]}>BEST SELLER</Text>
-                        <Text asIs style={[s.size16, s.weight800, s.text]} numberOfLines={2}>
-                          {topProducts[0].name}
-                        </Text>
-                        <Text style={[s.size12, s.textMuted, s.mt2]}>
-                          {topProducts[0].total_qty_sold} sold • {formatRupees(topProducts[0].total_revenue_paise)}
-                        </Text>
-                      </View>
-                    </View>
-                  </Card>
-                )}
-
                 <RankChart
                   title="Top products (with GST)"
                   items={topProducts.map((p) => ({

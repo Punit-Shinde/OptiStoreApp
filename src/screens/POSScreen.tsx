@@ -3,7 +3,7 @@ import { View, PanResponder } from 'react-native';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
 import { BillingScreen } from './Billing';
-import { InvoicesScreen } from './InvoicesScreen';
+import { InvoicesScreen } from './Invoices';
 import { pOSStyles as styles } from '../styles/screens/pos';
 import { useStyles } from '../styles/useStyles';
 
@@ -13,9 +13,12 @@ interface POSScreenProps {
   /** Opened from a Home button or an alert */
   startOn?: POSSegment;
   onStarted?: () => void;
+  /** A past bill to open, from Home or an alert */
+  openBillId?: string | null;
+  onBillOpened?: () => void;
 }
 
-export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
+export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBillId, onBillOpened }) => {
   const { invoices } = useAppStore();
   const { s } = useStyles();
   const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
@@ -86,7 +89,12 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted }) => {
         {activeSegment === 'billing' ? (
           <BillingScreen tabs={tabs} />
         ) : (
-          <InvoicesScreen tabs={tabs} onNewBill={() => setActiveSegment('billing')} />
+          <InvoicesScreen
+            tabs={tabs}
+            onNewBill={() => setActiveSegment('billing')}
+            openBillId={openBillId}
+            onBillOpened={onBillOpened}
+          />
         )}
       </View>
     </View>

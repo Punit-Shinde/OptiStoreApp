@@ -110,6 +110,8 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
             key={u}
             style={[styles.slabBtn, unit.toUpperCase() === u ? s.fillSelected : [s.fillButton, s.lineInput]]}
             onPress={() => setUnit(u)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: unit.toUpperCase() === u }}
           >
             <Text style={[s.size12, s.weight700, unit.toUpperCase() === u ? s.textSelected : s.text]}>{u}</Text>
           </TouchableOpacity>
@@ -120,6 +122,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       <TouchableOpacity
         style={s.sectionGroupToggle}
         onPress={() => setShowTaxDetails((v) => !v)}
+        accessibilityState={{ expanded: showTaxDetails }}
         accessibilityRole="button"
       >
         <View style={[s.row, s.gap8]}>
@@ -139,6 +142,7 @@ export function ProductFormModal({ productForm }: ProductFormModalProps) {
       <TouchableOpacity
         style={s.sectionGroupToggle}
         onPress={() => setShowAdvancedDetails((v) => !v)}
+        accessibilityState={{ expanded: showAdvancedDetails }}
         accessibilityRole="button"
       >
         <View style={[s.row, s.gap8]}>

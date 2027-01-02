@@ -47,6 +47,7 @@ export function CounterHeader({ productSearch }: CounterHeaderProps) {
           onPress={handleOpenBarcodeScanner}
           activeOpacity={0.7}
           accessibilityLabel="Scan product barcode"
+          accessibilityRole="button"
         >
           <IconifyIcon name="lucide:scan-barcode" size={18} color={colors.text} />
         </TouchableOpacity>

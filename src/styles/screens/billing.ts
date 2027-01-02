@@ -89,7 +89,7 @@ export const billingStyles = StyleSheet.create({
     borderRadius: 6,
   },
   addBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   sectionHeading: {
@@ -126,7 +126,7 @@ export const billingStyles = StyleSheet.create({
     fontWeight: '800',
   },
   customerActiveSub: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 1,
   },
   customerDebtBox: {
@@ -141,7 +141,7 @@ export const billingStyles = StyleSheet.create({
     borderWidth: 1,
   },
   debtBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   customerClearIconBtn: {
@@ -154,7 +154,7 @@ export const billingStyles = StyleSheet.create({
     marginBottom: 10,
   },
   fastMovingSubText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   fastMovingGrid: {
@@ -220,7 +220,7 @@ export const billingStyles = StyleSheet.create({
     borderRadius: 3,
   },
   lowStockText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   cartHeaderRow: {
@@ -272,7 +272,7 @@ export const billingStyles = StyleSheet.create({
     fontWeight: '700',
   },
   cartRowUnitPrice: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   stepperContainer: {
@@ -369,11 +369,11 @@ export const billingStyles = StyleSheet.create({
     marginBottom: 6,
   },
   footerTaxText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   footerDividerText: {
-    fontSize: 11,
+    fontSize: 12,
   },
   footerBottomRow: {
     flexDirection: 'row',
@@ -386,7 +386,7 @@ export const billingStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   footerTotalQty: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   footerTotalAmount: {
@@ -499,7 +499,7 @@ export const billingStyles = StyleSheet.create({
     borderRadius: 4,
   },
   balancedBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   unbalancedBadge: {
@@ -508,7 +508,7 @@ export const billingStyles = StyleSheet.create({
     borderRadius: 4,
   },
   unbalancedBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   receiptModalContainer: {
@@ -534,7 +534,7 @@ export const billingStyles = StyleSheet.create({
     borderWidth: 1,
   },
   printStatusText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   receiptDivider: {

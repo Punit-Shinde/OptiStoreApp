@@ -798,6 +798,8 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                     style={[styles.categoryChip, isActive ? s.fillSelected : [s.fillSurface, s.line]]}
                     activeOpacity={0.7}
                     onPress={() => setSelectedCategory(cat)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
                   >
                     <Text
                       style={[
@@ -857,6 +859,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                   style={[styles.resultCard, s.fillSurface, s.line]}
                   activeOpacity={0.75}
                   onPress={() => handleSelectResult(item)}
+                  accessibilityRole="button"
                 >
                   {/* Left Icon */}
                   <View style={[styles.resultIconWrap, s.softPrimary]}>

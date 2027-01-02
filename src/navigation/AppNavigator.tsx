@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Image, TouchableOpacity, StatusBar, BackHandler, Modal as RNModal } from 'react-native';
+import { View, Image, TouchableOpacity, StatusBar, BackHandler, Platform, Modal as RNModal } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { BrandLoader } from '../components/ui/BrandLoader';
@@ -9,8 +9,8 @@ import { HomeScreen, type HomeAction } from '../screens/HomeScreen';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/Inventory';
 import { KhataScreen } from '../screens/KhataScreen';
-import { AccountingScreen } from '../screens/AccountingScreen';
-import { CashRegisterScreen } from '../screens/CashRegisterScreen';
+import { AccountingScreen } from '../screens/Accounting';
+import { CashRegisterScreen } from '../screens/CashRegister';
 import { PayrollScreen } from '../screens/Payroll';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { AccountScreen, pageBefore, type AccountPage } from '../screens/account/AccountScreen';
@@ -31,6 +31,7 @@ import { getShiftedDays } from '../devTools/clock';
 import { getConfigValue, getDatabase, setConfigValue } from '../lib/db';
 import { checkBackupHealth, type BackupHealthResult } from '../lib/watchdog';
 import { BACKUP_EVERY_MS } from '../lib/storeAlerts';
+import { confirmLogout } from '../lib/confirmLogout';
 import { usePhoneAlerts } from '../lib/usePhoneAlerts';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useStyles } from '../styles/useStyles';
@@ -60,6 +61,8 @@ export const AppNavigator: React.FC = () => {
   // Core Navigation State (Phase 2 Spec)
   // What a Home button asked the next screen to open
   const [startWith, setStartWith] = useState<'add-product' | 'scan-bill' | 'invoices' | null>(null);
+  // The bill that Past Bills should open
+  const [billToOpen, setBillToOpen] = useState<string | null>(null);
   const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
   const [accountPage, setAccountPage] = useState<AccountPage | null>(null);
 
@@ -272,6 +275,10 @@ export const AppNavigator: React.FC = () => {
     setStartWith(start);
     setActiveTab(tab);
   };
+  const openBill = (id: string) => {
+    setBillToOpen(id);
+    openTab('POS', 'invoices');
+  };
   const handleHomeAction = (action: HomeAction) => {
     if (action === 'alerts') return setAlertsVisible(true);
     if (action === 'new-bill') return openTab('POS');
@@ -314,11 +321,17 @@ export const AppNavigator: React.FC = () => {
             pendingCount={pendingInvoices.length}
             backupOverdue={showBackupAlert}
             onAction={handleHomeAction}
+            onOpenBill={openBill}
           />
         );
       case 'POS':
         return (
-          <POSScreen startOn={startWith === 'invoices' ? 'invoices' : undefined} onStarted={() => setStartWith(null)} />
+          <POSScreen
+            startOn={startWith === 'invoices' ? 'invoices' : undefined}
+            onStarted={() => setStartWith(null)}
+            openBillId={billToOpen}
+            onBillOpened={() => setBillToOpen(null)}
+          />
         );
       case 'Inventory':
         return (
@@ -471,7 +484,7 @@ export const AppNavigator: React.FC = () => {
         onInventoryAction={handleHomeAction}
         onNavigateTab={handleNavigateTab}
         onOpenAccount={openAccount}
-        onLogout={logout}
+        onLogout={() => confirmLogout(logout)}
       />
 
       {/* System Notifications & Alerts Modal */}
@@ -488,9 +501,14 @@ export const AppNavigator: React.FC = () => {
           onBackupDone={refreshBackupHealth}
           onRemindLater={() => updateSnoozed({ ...snoozed, backupUntil: Date.now() + 24 * 60 * 60 * 1000 })}
           onDismissItem={(p) => updateSnoozed({ ...snoozed, items: { ...snoozed.items, [p.id]: p.stockQuantity } })}
-          onOpenInvoices={() => {
+          onUndoDismiss={(p) => {
+            const { [p.id]: _, ...items } = snoozed.items;
+            updateSnoozed({ ...snoozed, items });
+          }}
+          onOpenBill={(id) => {
             setAlertsVisible(false);
-            openTab('POS', 'invoices');
+            // iOS cannot open one modal while another is still closing
+            setTimeout(() => openBill(id), Platform.OS === 'ios' ? 400 : 0);
           }}
         />
       </Modal>

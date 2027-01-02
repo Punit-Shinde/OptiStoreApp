@@ -62,7 +62,7 @@ export const inventoryStyles = StyleSheet.create({
     marginBottom: 12,
   },
   priceLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   priceVal: {
@@ -136,7 +136,7 @@ export const inventoryStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   productThumbPlaceholderText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     marginTop: 1,
   },
@@ -169,7 +169,7 @@ export const inventoryStyles = StyleSheet.create({
     fontWeight: '700',
   },
   modalImageSubText: {
-    fontSize: 11,
+    fontSize: 12,
   },
   modalRemoveImageBtn: {
     flexDirection: 'row',

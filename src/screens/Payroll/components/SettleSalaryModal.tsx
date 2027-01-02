@@ -78,6 +78,8 @@ export function SettleSalaryModal({ staffRoster, salaryPayments }: SettleSalaryM
             key={m}
             style={[styles.typeChip, settlePaymentMode === m && s.fillSelected, s.line]}
             onPress={() => setSettlePaymentMode(m)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: settlePaymentMode === m }}
           >
             <Text style={[s.size12, s.weight700, settlePaymentMode === m ? s.textSelected : s.text]}>
               {m === 'CASH' ? 'Cash drawer' : m === 'UPI' ? 'Store UPI' : 'Bank'}

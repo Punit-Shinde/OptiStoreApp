@@ -20,7 +20,7 @@ export function CartCard({ bill }: CartCardProps) {
   const { s } = useStyles();
   const {
     totalItemsCount,
-    setCart,
+    clearCart,
     cart,
     showDiscount,
     numericDiscount,
@@ -35,7 +35,7 @@ export function CartCard({ bill }: CartCardProps) {
         <Text style={[styles.sectionHeading, s.textMuted]}>
           Items ({totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'})
         </Text>
-        <TouchableOpacity hitSlop={HIT_SLOP} onPress={() => setCart([])}>
+        <TouchableOpacity hitSlop={HIT_SLOP} onPress={clearCart} accessibilityRole="button">
           <Text style={[styles.clearCartText, s.textDanger]}>Clear All</Text>
         </TouchableOpacity>
       </View>

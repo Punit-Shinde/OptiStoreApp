@@ -1,8 +1,9 @@
 import { View, TouchableOpacity } from 'react-native';
 import { Button } from '../../../components/ui/Button';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
-import { TextInput, Text } from '../../../components/ui/Text';
+import { TextInput } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
+import { HIT_SLOP } from '../../../styles/global';
 import { inventoryStyles as styles } from '../../../styles/screens/inventory';
 import { useStyles } from '../../../styles/useStyles';
 
@@ -39,8 +40,13 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
           style={[styles.searchInput, s.text]}
         />
         {searchQuery ? (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Text style={[s.textMuted, s.weight700]}>✕</Text>
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            hitSlop={HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
           </TouchableOpacity>
         ) : null}
       </View>

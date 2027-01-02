@@ -46,7 +46,7 @@ export const scanReviewStyles = StyleSheet.create({
     fontWeight: '700',
   },
   previewSub: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   metaCard: {
@@ -92,7 +92,7 @@ export const scanReviewStyles = StyleSheet.create({
     marginTop: 4,
   },
   skuMatchText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   itemLineTotal: {

@@ -53,7 +53,11 @@ export function AdvanceModal({ salaryPayments }: AdvanceModalProps) {
       />
 
       {/* Deduct from till toggle */}
-      <TouchableOpacity style={[styles.toggleRow, s.fillElevated]} onPress={() => setDeductFromTill(!deductFromTill)}>
+      <TouchableOpacity
+        style={[styles.toggleRow, s.fillElevated]}
+        onPress={() => setDeductFromTill(!deductFromTill)}
+        accessibilityRole="button"
+      >
         <IconifyIcon name={deductFromTill ? 'lucide:check-square' : 'lucide:square'} size={18} color={colors.text} />
         <Text style={[styles.toggleText, s.text]}>Pay it from the cash drawer</Text>
       </TouchableOpacity>

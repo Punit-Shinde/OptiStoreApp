@@ -37,6 +37,7 @@ export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModa
           setSelectedCustomer(cust);
           setCustomerModalVisible(false);
         }}
+        accessibilityRole="button"
       >
         <View style={s.fill}>
           <Text asIs style={[styles.custModalName, s.text]}>

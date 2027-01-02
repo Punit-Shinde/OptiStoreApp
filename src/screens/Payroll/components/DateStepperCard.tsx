@@ -59,7 +59,12 @@ export function DateStepperCard({ staffRoster }: DateStepperCardProps) {
         containerStyle={s.mb0}
       />
       {selectedDate !== todayIso && (
-        <TouchableOpacity style={styles.snapTodayBtn} hitSlop={HIT_SLOP} onPress={handleSnapToToday}>
+        <TouchableOpacity
+          style={styles.snapTodayBtn}
+          hitSlop={HIT_SLOP}
+          onPress={handleSnapToToday}
+          accessibilityRole="button"
+        >
           <Text style={[styles.snapTodayText, s.textPrimary, s.textCentre]}>Go to Today</Text>
         </TouchableOpacity>
       )}

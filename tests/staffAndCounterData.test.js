@@ -88,3 +88,21 @@ test('staff attendance, wages and payments', async (t) => {
     assert.equal(kept, 3);
   });
 });
+
+test('marking everyone present keeps the marks already made', async (t) => {
+  const db = createDatabase();
+  t.after(() => db.raw.close());
+  const staff = createLoader({
+    replace: { 'lib/db': { getDatabase: async () => db, generateUUID: () => crypto.randomUUID() } },
+  })('lib/staffData');
+  for (const name of ['A', 'B', 'C']) {
+    await staff.saveStaff(null, { name, phone: '', role: '', salaryType: 'DAILY', baseSalaryPaise: 100 });
+  }
+  const ids = (await staff.loadStaffForDate('2026-05-05')).map((m) => m.id);
+  await staff.markAttendance(ids[1], '2026-05-05', 'ABSENT');
+  // The absent mark was made after the list on screen was read
+  await staff.markPresentIfUnmarked(ids, '2026-05-05');
+  const marks = async (date) => (await staff.loadStaffForDate(date)).map((m) => m.selectedDateStatus);
+  assert.deepEqual(await marks('2026-05-05'), ['PRESENT', 'ABSENT', 'PRESENT']);
+  assert.deepEqual(await marks('2026-05-06'), ['UNMARKED', 'UNMARKED', 'UNMARKED']);
+});

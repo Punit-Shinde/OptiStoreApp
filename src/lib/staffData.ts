@@ -93,6 +93,21 @@ export async function markAttendance(staffId: string, date: string, status: Atte
   );
 }
 
+/** Marks these staff present. Anyone who already has a mark for the day keeps it. */
+export async function markPresentIfUnmarked(staffIds: string[], date: string): Promise<void> {
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    for (const staffId of staffIds) {
+      await db.runAsync(
+        `INSERT INTO staff_attendance (id, staff_id, date, status)
+         VALUES (?, ?, ?, 'PRESENT')
+         ON CONFLICT(staff_id, date) DO NOTHING`,
+        [generateUUID(), staffId, date],
+      );
+    }
+  });
+}
+
 export interface StaffDetails {
   name: string;
   phone: string;

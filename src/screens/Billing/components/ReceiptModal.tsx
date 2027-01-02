@@ -98,6 +98,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
             <TouchableOpacity
               style={[styles.ghostActionButton, s.row, s.line, s.justifyCenter, s.gap6]}
               onPress={handlePrintReceipt}
+              accessibilityRole="button"
             >
               <IconifyIcon name="lucide:printer" size={15} color={colors.text} />
               <Text style={[styles.ghostActionText, s.text]}>Send to Printer App</Text>
@@ -105,6 +106,7 @@ export function ReceiptModal({ receipt }: ReceiptModalProps) {
             <TouchableOpacity
               style={[styles.solidActionButton, s.row, s.fillPrimary, s.justifyCenter, s.gap6]}
               onPress={handleShareReceipt}
+              accessibilityRole="button"
             >
               <IconifyIcon name="lucide:share-2" size={15} color={colors.onPrimary} />
               <Text style={[styles.solidActionText, s.textOnPrimary]}>Share Bill</Text>

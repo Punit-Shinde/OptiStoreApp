@@ -346,7 +346,13 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
     <SafeAreaView style={[styles.container, s.fillCanvas]} edges={['top', 'bottom', 'left', 'right']}>
       {/* Top Header */}
       <View style={[styles.headerBar, s.fillSurface, s.lineBottom]}>
-        <TouchableOpacity style={styles.headerBtn} hitSlop={HIT_SLOP} onPress={onClose} accessibilityLabel="Close">
+        <TouchableOpacity
+          style={styles.headerBtn}
+          hitSlop={HIT_SLOP}
+          onPress={onClose}
+          accessibilityLabel="Close"
+          accessibilityRole="button"
+        >
           <IconifyIcon name="lucide:x" size={20} color={colors.text} />
         </TouchableOpacity>
 
@@ -366,6 +372,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
           hitSlop={HIT_SLOP}
           onPress={() => setZoomModalVisible(true)}
           accessibilityLabel="View full bill"
+          accessibilityRole="button"
         >
           <IconifyIcon name="lucide:maximize-2" size={20} color={colors.primary} />
         </TouchableOpacity>
@@ -379,6 +386,8 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
             style={[styles.previewStrip, s.fillSurface, s.line]}
             activeOpacity={0.8}
             onPress={() => setZoomModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="View this bill photo"
           >
             <Image source={{ uri: absoluteImageUri }} style={styles.thumbnailImage} resizeMode="cover" />
             <View style={[s.fill, s.ml12]}>
@@ -475,7 +484,11 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
           {/* Pinned-Voucher Viewer (Top 40%) */}
           <View style={styles.pinnedViewer}>
             <Image source={{ uri: absoluteImageUri }} style={styles.pinnedImage} resizeMode="contain" />
-            <TouchableOpacity style={styles.pinchHint} onPress={() => setZoomModalVisible(true)}>
+            <TouchableOpacity
+              style={styles.pinchHint}
+              onPress={() => setZoomModalVisible(true)}
+              accessibilityRole="button"
+            >
               <IconifyIcon name="lucide:maximize" size={14} color={FIXED.white} />
               <Text style={styles.pinchHintText}>View Full Bill</Text>
             </TouchableOpacity>
@@ -517,6 +530,8 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                     <TouchableOpacity
                       style={[styles.payChoiceBtn, voucherPaymentStatus === 'UNPAID' && s.fillSelected, s.line]}
                       onPress={() => setVoucherPaymentStatus('UNPAID')}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: voucherPaymentStatus === 'UNPAID' }}
                     >
                       <Text
                         style={[s.size12, s.weight700, voucherPaymentStatus === 'UNPAID' ? s.textSelected : s.text]}
@@ -528,6 +543,8 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                     <TouchableOpacity
                       style={[styles.payChoiceBtn, voucherPaymentStatus === 'PAID_CASH' && s.fillSelected, s.line]}
                       onPress={() => setVoucherPaymentStatus('PAID_CASH')}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: voucherPaymentStatus === 'PAID_CASH' }}
                     >
                       <Text
                         style={[s.size12, s.weight700, voucherPaymentStatus === 'PAID_CASH' ? s.textSelected : s.text]}

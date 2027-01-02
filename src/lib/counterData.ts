@@ -18,6 +18,20 @@ export async function getCustomerDuePaise(customerId: string): Promise<number> {
   return balances.find((b) => b.id === customerId)?.calculatedBalance || 0;
 }
 
+/** How many of each product were sold since `start`, less returns */
+export async function getUnitsSold(start: number): Promise<Map<string, number>> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ id: string; sold: number }>(
+    `SELECT ti.item_id AS id, SUM(ti.quantity) AS sold
+     FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
+     WHERE t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLETED', 'Paid', 'PENDING_UPI')
+       AND t.is_deleted = 0 AND t.created_at >= ?
+     GROUP BY ti.item_id`,
+    [start],
+  );
+  return new Map(rows.map((row) => [row.id, row.sold]));
+}
+
 export async function markBillPrinted(billId: string): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('UPDATE transactions SET print_status = ?, updated_at = ? WHERE id = ?', [

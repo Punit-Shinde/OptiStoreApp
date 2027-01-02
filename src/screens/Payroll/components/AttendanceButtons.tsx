@@ -18,89 +18,57 @@ export function AttendanceButtons({ staffRoster, member }: AttendanceButtonsProp
   const { s } = useStyles();
   const { handleMarkAttendance } = staffRoster;
 
+  const choices = [
+    {
+      status: 'PRESENT',
+      label: t.payroll.present,
+      icon: 'lucide:check',
+      color: colors.success,
+      box: [s.softSuccess, s.lineSuccess],
+      text: s.textSuccess,
+    },
+    {
+      status: 'HALF_DAY',
+      label: t.payroll.halfDay,
+      icon: 'lucide:clock',
+      color: colors.warning,
+      box: [s.softWarning, s.lineWarning],
+      text: s.textWarning,
+    },
+    {
+      status: 'ABSENT',
+      label: t.payroll.absent,
+      icon: 'lucide:x',
+      color: colors.danger,
+      box: [s.softDanger, s.lineDanger],
+      text: s.textDanger,
+    },
+  ] as const;
+
   return (
     <View style={styles.actionSection}>
       <View style={styles.attendanceButtons}>
-        <TouchableOpacity
-          style={[
-            styles.attBtn,
-            member.selectedDateStatus === 'PRESENT'
-              ? [s.softSuccess, s.lineSuccess, s.border1_5]
-              : [s.lineStrong, s.fillSurface],
-          ]}
-          activeOpacity={0.7}
-          onPress={() => handleMarkAttendance(member.id, 'PRESENT')}
-        >
-          <View style={[s.row, s.gap4]}>
-            <IconifyIcon
-              name="lucide:check"
-              size={14}
-              color={member.selectedDateStatus === 'PRESENT' ? colors.success : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.attBtnText,
-                member.selectedDateStatus === 'PRESENT' ? [s.textSuccess, s.weight800] : [s.text, s.weight600],
-              ]}
+        {choices.map((choice) => {
+          const selected = member.selectedDateStatus === choice.status;
+          return (
+            <TouchableOpacity
+              key={choice.status}
+              style={[styles.attBtn, selected ? [choice.box, s.border1_5] : [s.lineStrong, s.fillSurface]]}
+              activeOpacity={0.7}
+              onPress={() => handleMarkAttendance(member.id, choice.status)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${member.name}: ${choice.label}`}
             >
-              {t.payroll.present}
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.attBtn,
-            member.selectedDateStatus === 'HALF_DAY'
-              ? [s.softWarning, s.lineWarning, s.border1_5]
-              : [s.lineStrong, s.fillSurface],
-          ]}
-          activeOpacity={0.7}
-          onPress={() => handleMarkAttendance(member.id, 'HALF_DAY')}
-        >
-          <View style={[s.row, s.gap4]}>
-            <IconifyIcon
-              name="lucide:clock"
-              size={14}
-              color={member.selectedDateStatus === 'HALF_DAY' ? colors.warning : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.attBtnText,
-                member.selectedDateStatus === 'HALF_DAY' ? [s.textWarning, s.weight800] : [s.text, s.weight600],
-              ]}
-            >
-              {t.payroll.halfDay}
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.attBtn,
-            member.selectedDateStatus === 'ABSENT'
-              ? [s.softDanger, s.lineDanger, s.border1_5]
-              : [s.lineStrong, s.fillSurface],
-          ]}
-          activeOpacity={0.7}
-          onPress={() => handleMarkAttendance(member.id, 'ABSENT')}
-        >
-          <View style={[s.row, s.gap4]}>
-            <IconifyIcon
-              name="lucide:x"
-              size={14}
-              color={member.selectedDateStatus === 'ABSENT' ? colors.danger : colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.attBtnText,
-                member.selectedDateStatus === 'ABSENT' ? [s.textDanger, s.weight800] : [s.text, s.weight600],
-              ]}
-            >
-              {t.payroll.absent}
-            </Text>
-          </View>
-        </TouchableOpacity>
+              <View style={[s.row, s.gap4]}>
+                <IconifyIcon name={choice.icon} size={14} color={selected ? choice.color : colors.textSecondary} />
+                <Text style={[styles.attBtnText, selected ? [choice.text, s.weight800] : [s.text, s.weight600]]}>
+                  {choice.label}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );

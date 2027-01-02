@@ -245,7 +245,7 @@ export const TYPE = {
 
 /** The one small-caps label style, above every value or section. */
 export const eyebrow: TextStyle = {
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: '700',
   letterSpacing: 0.6,
   textTransform: 'uppercase',
@@ -307,6 +307,8 @@ function createStyles(c: ThemeColors) {
     colGap10: { columnGap: 10 },
     fillBorder: { backgroundColor: c.border },
     fillCanvas: { backgroundColor: c.background },
+    /** Neutral part of a bar, dark enough to see on a card */
+    fillNeutral: { backgroundColor: c.chartPast },
     fillCard: { backgroundColor: c.card },
     fillControl: { backgroundColor: c.control },
     fillElevated: { backgroundColor: c.surfaceElevated },
@@ -401,7 +403,6 @@ function createStyles(c: ThemeColors) {
     rounded: { borderRadius: RADII.notice },
     rowGap2: { rowGap: 2 },
     selfEnd: { alignSelf: 'flex-end' },
-    size11: { fontSize: 11 },
     size12: { fontSize: 12 },
     size13: { fontSize: 13 },
     size14: { fontSize: 14 },
@@ -501,6 +502,53 @@ function createStyles(c: ThemeColors) {
     },
     noticeText: { flex: 1, fontSize: 13, lineHeight: 19 },
 
+    // What was just done, with an Undo button
+    undoNote: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 8,
+      paddingLeft: 14,
+      paddingRight: 8,
+      borderRadius: RADII.notice,
+      backgroundColor: c.raisedStrong,
+    },
+    undoText: { flex: 1, fontSize: 13, fontWeight: '600', color: c.text },
+
+    // Search, filters and sorting above a list. Covers the page's side padding, so cards do not show beside it
+    listTools: {
+      gap: 8,
+      marginHorizontal: -16,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      marginBottom: 4,
+      backgroundColor: c.background,
+    },
+    searchField: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderRadius: RADII.field,
+      borderColor: c.inputBorder,
+      backgroundColor: c.card,
+    },
+    searchFieldText: { flex: 1, fontSize: 14, paddingVertical: 0, color: c.text },
+    chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    chip: {
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderWidth: 1,
+      borderRadius: RADII.pill,
+      borderColor: c.inputBorder,
+      backgroundColor: c.button,
+    },
+    chipText: { fontSize: 13, fontWeight: '700', color: c.text },
+    chipGroup: { fontSize: 12, fontWeight: '700', marginLeft: 4, color: c.textSecondary },
+
     // Tabs
     tabsBar: {
       paddingHorizontal: 12,
@@ -531,7 +579,7 @@ function createStyles(c: ThemeColors) {
     tabTextActive: { fontWeight: '700', color: c.primary },
     tabBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADII.pill, backgroundColor: c.border },
     tabBadgeActive: { backgroundColor: c.primaryLight },
-    tabBadgeText: { fontSize: 11, fontWeight: '800', color: c.textSecondary },
+    tabBadgeText: { fontSize: 12, fontWeight: '800', color: c.textSecondary },
 
     // Quantity stepper
     stepper: { gap: 10, marginBottom: 14 },
@@ -828,7 +876,7 @@ function createStyles(c: ThemeColors) {
       borderColor: 'transparent',
     },
     attendanceNumber: { fontSize: 12.5, fontWeight: '600', color: c.text },
-    attendanceLetter: { fontSize: 11, fontWeight: '800' },
+    attendanceLetter: { fontSize: 12, fontWeight: '800' },
 
     // Visual data helpers: icon badges, avatars, progress & stacked bars, expandable toggles
     iconCircle: {

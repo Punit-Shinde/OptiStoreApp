@@ -76,7 +76,9 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const [manager, setManager] = useState(false);
   const [chosen, setChosen] = useState<Model>();
   /** The Local AI reply that is still being written */
-  const [writing, setWriting] = useState<{ question: string; text: string } | null>(null);
+  const [writing, setWriting] = useState<{ text: string } | null>(null);
+  /** Sent, and not answered yet */
+  const [waiting, setWaiting] = useState<{ question: string; photo?: string } | null>(null);
   const [webMode, setWebMode] = useState(false);
   const [staff, setStaff] = useState<{ name: string; role: string }[]>([]);
   const [problem, setProblem] = useState('');
@@ -239,14 +241,14 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       noteAppAnswer(question, known.text);
       return { answer: known, command: spoken };
     }
-    setWriting({ question, text: '' });
+    setWriting({ text: '' });
     const reply = await localReply({
       model,
       question,
       chatId,
       past: thread.map((e) => ({ question: e.question, answer: e.answer.text })),
       flags: featureFlags,
-      onText: (text) => setWriting({ question, text }),
+      onText: (text) => setWriting({ text }),
     });
     if (reply.isStopped) return { answer: { text: reply.text ? `${reply.text}\n\n(Stopped)` : 'Stopped.' } };
     if (reply.command === undefined) {
@@ -276,6 +278,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     if (localMode && !photoUri && !onWeb) setLocalMode(true);
     setIsThinkingAloud(aloud);
     return work(async () => {
+      setWaiting({ question, photo: photoUri });
       let answer: AssistantAnswer;
       let command: string | undefined;
       try {
@@ -295,6 +298,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         { question, answer, command, photo: photoUri },
       ]);
       setWriting(null);
+      setWaiting(null);
       setIsThinkingAloud(false);
     });
   };
@@ -699,16 +703,21 @@ export const AssistantChat: React.FC<AssistantProps> = ({
           </View>
         </View>
       ))}
-      {writing && (
+      {waiting && (
         <View style={s.gap8}>
           <View style={[styles.question, s.softPrimary]}>
-            <Text asIs style={[styles.answerText, s.text]}>
-              {writing.question}
-            </Text>
+            {!!waiting.photo && (
+              <Image source={{ uri: waiting.photo }} style={styles.sentPhoto} accessibilityLabel="Attached photo" />
+            )}
+            {!!waiting.question && (
+              <Text asIs style={[styles.answerText, s.text]}>
+                {waiting.question}
+              </Text>
+            )}
           </View>
-          <View style={[styles.reply, s.fillSurface, s.line]}>
-            <Text style={[styles.answerText, writing.text ? s.text : s.textMuted]}>
-              {writing.text || 'Thinking... The first reply takes longer.'}
+          <View style={[styles.reply, s.fillSurface, s.line]} accessibilityLiveRegion="polite">
+            <Text style={[styles.answerText, writing?.text ? s.text : s.textMuted]}>
+              {writing ? writing.text || 'Thinking... The first reply takes longer.' : 'Thinking...'}
             </Text>
           </View>
         </View>
@@ -929,7 +938,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
             ? renderMentions(mention)
             : history
               ? renderHistory(history)
-              : thread.length || writing
+              : thread.length || waiting
                 ? renderThread()
                 : renderEmptyChat()}
       </View>

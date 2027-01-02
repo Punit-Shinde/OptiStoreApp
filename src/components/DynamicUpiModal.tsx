@@ -75,6 +75,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                 onPress={onClose}
                 activeOpacity={0.7}
                 accessibilityLabel="Close"
+                accessibilityRole="button"
               >
                 <IconifyIcon name="lucide:x" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
@@ -147,6 +148,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   style={[styles.ctaButton, s.fillSuccess]}
                   activeOpacity={0.85}
                   onPress={handleConfirm}
+                  accessibilityRole="button"
                 >
                   <IconifyIcon name="lucide:check-circle-2" size={18} color={colors.onStatus} />
                   <Text style={[styles.ctaButtonText, s.textOnStatus]}>Payment Received</Text>
@@ -157,6 +159,7 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
                   style={[styles.pendingButton, s.lineWarning, s.fillNone]}
                   activeOpacity={0.85}
                   onPress={onMarkPending}
+                  accessibilityRole="button"
                 >
                   <IconifyIcon name="lucide:clock" size={16} color={colors.warning} />
                   <Text style={[styles.pendingButtonText, s.textWarning]}>Not Paid Yet, Check Later</Text>

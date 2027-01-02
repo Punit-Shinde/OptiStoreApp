@@ -8,6 +8,7 @@ import { IconifyIcon } from '../../components/ui/IconifyIcon';
 import { MenuList } from '../../components/ui/MenuList';
 import { Text } from '../../components/ui/Text';
 import { BUSINESS_CONFIGS } from '../../lib/businessConfig';
+import { confirmLogout } from '../../lib/confirmLogout';
 import { useAppStore } from '../../lib/store';
 import type { BackupHealthResult } from '../../lib/watchdog';
 import { HIT_SLOP } from '../../styles/global';
@@ -224,7 +225,7 @@ const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupH
         variant="outline"
         icon={<IconifyIcon name="lucide:log-out" size={16} color={colors.danger} />}
         textStyle={s.textDanger}
-        onPress={logout}
+        onPress={() => confirmLogout(logout)}
       />
     </>
   );

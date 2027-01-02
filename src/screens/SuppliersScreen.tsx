@@ -9,22 +9,19 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ContactListTools } from '../components/khata/ContactListTools';
+import { StatementModal } from '../components/khata/StatementModal';
+import { arrangeContacts, type ContactListView } from '../lib/contactList';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
 import { getDatabase } from '../lib/db';
 import { parseAmount } from '../lib/utils';
-import {
-  getContactBalances,
-  recordKhataPayment,
-  getContactLedgerEntries,
-  type LedgerEntryItem,
-} from '../lib/khataEngine';
+import { getContactBalances, recordKhataPayment } from '../lib/khataEngine';
 import { suppliersStyles as styles } from '../styles/screens/suppliers';
 import { useStyles } from '../styles/useStyles';
 
@@ -59,9 +56,8 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
   // Statement Ledger Modal State
   const [statementModalVisible, setStatementModalVisible] = useState(false);
   const [selectedSupplierForStatement, setSelectedSupplierForStatement] = useState<Supplier | null>(null);
-  const [statementEntries, setStatementEntries] = useState<LedgerEntryItem[]>([]);
   const [load, setLoad] = useState<LoadState>('loading');
-  const [statementLoading, setStatementLoading] = useState(false);
+  const [view, setView] = useState<ContactListView>({ query: '', filter: 'all', sort: 'newest' });
   const { fail, field } = useFieldErrors(modalVisible, paymentModalVisible);
 
   // Form State
@@ -116,20 +112,9 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
     setModalVisible(true);
   };
 
-  const openStatementModal = async (s: Supplier) => {
+  const openStatementModal = (s: Supplier) => {
     setSelectedSupplierForStatement(s);
-    setStatementEntries([]);
-    setStatementLoading(true);
     setStatementModalVisible(true);
-    try {
-      const db = await getDatabase();
-      const entries = await getContactLedgerEntries(db, s.id);
-      setStatementEntries(entries);
-    } catch (err) {
-      console.warn('[SuppliersScreen] Statement load error:', err);
-    } finally {
-      setStatementLoading(false);
-    }
   };
 
   const handleSave = async () => {
@@ -221,37 +206,13 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
     }
   };
 
-  const renderEntry = (entry: LedgerEntryItem) => {
-    const isCredit = entry.entry_type === 'CREDIT';
-    const dateStr = new Date(entry.created_at).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    return (
-      <View key={entry.id} style={[styles.statementRow, s.fillElevated, s.line]}>
-        <View style={s.fill}>
-          <Text style={[styles.statementDate, s.textMuted]}>{dateStr}</Text>
-          <Text style={[styles.statementNotes, s.text]}>
-            {entry.notes || (isCredit ? 'Supplier bill' : 'Payment made')}
-          </Text>
-        </View>
-        <View style={s.alignEnd}>
-          <Text style={[styles.statementAmount, isCredit ? s.textWarning : s.textSuccess]}>
-            {isCredit ? '+' : '-'}₹{(entry.amount / 100).toFixed(2)}
-          </Text>
-          <Badge label={isCredit ? 'TO PAY' : 'PAID'} variant={isCredit ? 'warning' : 'success'} />
-        </View>
-      </View>
-    );
-  };
+  const dueOf = (supplier: Supplier) => liveBalances.get(supplier.id) || 0;
+  const owingCount = suppliers.filter((supplier) => dueOf(supplier) > 0).length;
+  const shown = arrangeContacts(suppliers, dueOf, view);
   const isShown = load === 'ready' || load === 'updating';
   const renderSupplier = (supplier: Supplier) => {
     const suppliedItemsCount = products.filter((p) => p.supplierId === supplier.id).length;
-    const payablePaise = liveBalances.get(supplier.id) || 0;
+    const payablePaise = dueOf(supplier);
     const payableRupees = payablePaise / 100;
     const hasPayable = payableRupees > 0;
 
@@ -285,6 +246,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             style={[styles.actionBtn, s.fillButton, s.line]}
             activeOpacity={0.8}
             onPress={() => openStatementModal(supplier)}
+            accessibilityRole="button"
           >
             <IconifyIcon name="lucide:file-text" size={14} color={colors.text} />
             <Text style={[styles.actionBtnText, s.text]}>Statement</Text>
@@ -298,6 +260,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
               setPaymentAmount(hasPayable ? payableRupees.toFixed(2) : '');
               setPaymentModalVisible(true);
             }}
+            accessibilityRole="button"
           >
             <IconifyIcon name="lucide:arrow-up-right" size={14} color={colors.onPrimary} />
             <Text style={[styles.actionBtnText, s.textOnPrimary]}>{hasPayable ? 'Pay Supplier' : '+ Payment'}</Text>
@@ -309,7 +272,12 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             {suppliedItemsCount} {suppliedItemsCount === 1 ? 'product' : 'products'}
             {supplier.phone ? ` • ${supplier.phone}` : ''}
           </Text>
-          <TouchableOpacity style={[s.pill, s.fillButton]} hitSlop={HIT_SLOP} onPress={() => openEditModal(supplier)}>
+          <TouchableOpacity
+            style={[s.pill, s.fillButton]}
+            hitSlop={HIT_SLOP}
+            onPress={() => openEditModal(supplier)}
+            accessibilityRole="button"
+          >
             <Text style={[s.pillText, s.textPrimary]}>Edit</Text>
           </TouchableOpacity>
         </View>
@@ -320,7 +288,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
   return (
     <View style={[styles.container, s.fillCanvas]}>
       <LongList
-        items={isShown ? suppliers : []}
+        items={isShown ? shown : []}
         keyOf={(supplier) => supplier.id}
         renderItem={renderSupplier}
         contentStyle={styles.scrollContent}
@@ -348,20 +316,40 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             </View>
           </View>
         }
+        sticky={
+          isShown && suppliers.length > 0 ? (
+            <ContactListTools
+              view={view}
+              onChange={setView}
+              placeholder="Search name, company or phone..."
+              dueLabel={`You Owe (${owingCount})`}
+            />
+          ) : undefined
+        }
         empty={
           <LoadArea
             state={load}
             skeleton={<Skeleton avatar cards={Math.min(suppliers.length, 4)} />}
             onRetry={loadDynamicBalances}
           >
-            <EmptyState
-              icon="lucide:truck"
-              illustration="suppliers"
-              title="No suppliers yet"
-              description="Add the people you buy stock from, and keep track of what you owe them."
-              actionLabel="+ Add Supplier"
-              onAction={openAddModal}
-            />
+            {suppliers.length ? (
+              <EmptyState
+                icon="lucide:search"
+                title="No Suppliers Found"
+                description="Try another name or number, or show everyone."
+                actionLabel="Show All"
+                onAction={() => setView({ ...view, query: '', filter: 'all' })}
+              />
+            ) : (
+              <EmptyState
+                icon="lucide:truck"
+                illustration="suppliers"
+                title="No suppliers yet"
+                description="Add the people you buy stock from, and keep track of what you owe them."
+                actionLabel="+ Add Supplier"
+                onAction={openAddModal}
+              />
+            )}
           </LoadArea>
         }
       />
@@ -441,6 +429,8 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
               key={m}
               style={[styles.tierChip, paymentMode === m ? s.fillSelected : s.fillButton, s.border1]}
               onPress={() => setPaymentMode(m)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: paymentMode === m }}
             >
               <Text style={[paymentMode === m ? s.textSelected : s.text, s.size12, s.weight700]}>
                 {m === 'BANK' ? 'Bank' : m === 'UPI' ? 'UPI' : 'Cash'}
@@ -460,22 +450,12 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
       </Modal>
 
       {/* Vendor Chronological Statement / Ledger Modal */}
-      <Modal
+      <StatementModal
+        kind="supplier"
         visible={statementModalVisible}
-        title={`Statement: ${selectedSupplierForStatement?.name || ''}`}
+        contact={selectedSupplierForStatement}
         onClose={() => setStatementModalVisible(false)}
-        list={{ items: statementLoading ? [] : statementEntries, keyOf: (entry) => entry.id, renderItem: renderEntry }}
-      >
-        {statementLoading ? (
-          <Skeleton cards={3} />
-        ) : statementEntries.length === 0 ? (
-          <EmptyState
-            icon="lucide:file-text"
-            title="No entries yet"
-            description="Bills and payments for this supplier will show here."
-          />
-        ) : null}
-      </Modal>
+      />
 
       {/* Scan Review Staging Fullscreen Modal */}
       {scanResult && (

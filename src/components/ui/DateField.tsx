@@ -137,6 +137,7 @@ export const DateField: React.FC<DateFieldProps> = ({
             activeOpacity={1}
             onPress={() => setOpen(false)}
             accessibilityLabel="Close calendar"
+            accessibilityRole="button"
           />
           <View style={[s.calendar, s.shadowDialog]}>
             <View style={s.calendarHeader}>

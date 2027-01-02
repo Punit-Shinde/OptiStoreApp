@@ -46,6 +46,7 @@ export function ProductCardActions({
           setAdjustDelta('10');
           setAdjustModalVisible(true);
         }}
+        accessibilityRole="button"
       >
         <IconifyIcon name="lucide:sliders-horizontal" size={14} color={colors.primary} />
         <Text style={[styles.cardActionText, s.textPrimary]}>Change</Text>
@@ -59,6 +60,7 @@ export function ProductCardActions({
             setProductionBatchQty('10');
             setProductionModalVisible(true);
           }}
+          accessibilityRole="button"
         >
           <IconifyIcon name="lucide:sparkles" size={14} color={colors.success} />
           <Text style={[styles.cardActionText, s.textSuccess]}>{t.inventory.produceBtn}</Text>
@@ -68,6 +70,8 @@ export function ProductCardActions({
       <TouchableOpacity
         style={styles.cardActionBtn}
         onPress={() => setExpandedProductId(isExpanded ? null : product.id)}
+        accessibilityState={{ expanded: isExpanded }}
+        accessibilityRole="button"
       >
         <IconifyIcon
           name={isExpanded ? 'lucide:chevron-up' : 'lucide:chevron-down'}
@@ -77,7 +81,7 @@ export function ProductCardActions({
         <Text style={[styles.cardActionText, s.textMuted]}>{isExpanded ? 'Less' : 'Details'}</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.cardActionBtn} onPress={() => openEditModal(product)}>
+      <TouchableOpacity style={styles.cardActionBtn} onPress={() => openEditModal(product)} accessibilityRole="button">
         <IconifyIcon name="lucide:edit-3" size={14} color={colors.textSecondary} />
         <Text style={[styles.cardActionText, s.textMuted]}>Edit</Text>
       </TouchableOpacity>

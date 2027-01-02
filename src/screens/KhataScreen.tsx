@@ -5,7 +5,7 @@ import { HeroCard } from '../components/ui/HeroCard';
 import { Bone } from '../components/ui/Skeleton';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
-import { CustomersScreen } from './CustomersScreen';
+import { CustomersScreen } from './Customers';
 import { SuppliersScreen } from './SuppliersScreen';
 import { getDatabase } from '../lib/db';
 import { getContactBalances } from '../lib/khataEngine';

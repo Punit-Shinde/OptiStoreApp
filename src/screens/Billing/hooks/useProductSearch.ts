@@ -1,13 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Vibration } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../../../lib/customAlert';
+import { getUnitsSold } from '../../../lib/counterData';
+import { pickQuickItems, QUICK_ITEMS_DAYS } from '../../../lib/quickItems';
 import { useAppStore } from '../../../lib/store';
 import type { Bill } from './useBill';
 
 /** Finding products to bill: search, quick items and barcode camera */
 export function useProductSearch(bill: Bill) {
-  const { products } = useAppStore();
+  const { products, invoices } = useAppStore();
   const { addToCart } = bill;
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -17,13 +19,23 @@ export function useProductSearch(bill: Bill) {
   const [permission, requestPermission] = useCameraPermissions();
   const [isScanningActive, setIsScanningActive] = useState(true);
 
-  // Fast-Moving Top 12 Items (Current Stock Descending)
-  const fastMovingItems = useMemo(() => {
-    return [...products]
-      .filter((p) => p.itemType !== 'raw_material')
-      .sort((a, b) => b.stockQuantity - a.stockQuantity)
-      .slice(0, 12);
-  }, [products]);
+  // Units sold lately. Null until read, so the quick items do not change places under a finger
+  const [sold, setSold] = useState<ReadonlyMap<string, number> | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    getUnitsSold(Date.now() - QUICK_ITEMS_DAYS * 86_400_000)
+      .catch((err) => {
+        console.warn('[useProductSearch] Could not read recent sales:', err);
+        return new Map<string, number>();
+      })
+      .then((units) => {
+        if (isCurrent) setSold(units);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [invoices]);
+  const fastMovingItems = useMemo(() => (sold ? pickQuickItems(products, sold) : []), [products, sold]);
 
   // Filtered products for instant search
   const filteredProducts = useMemo(() => {

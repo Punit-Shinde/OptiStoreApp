@@ -81,6 +81,8 @@ export function CostSection({ productForm }: CostSectionProps) {
               key={t}
               style={[styles.typeBtn, itemType === t ? s.fillSelected : [s.fillButton, s.lineInput]]}
               onPress={() => setItemType(t)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: itemType === t }}
             >
               <Text style={[s.size12, s.weight700, itemType === t ? s.textSelected : s.text]}>
                 {t === 'trading_good' ? 'Buy and sell' : t === 'manufactured' ? 'I make it' : 'Raw material'}

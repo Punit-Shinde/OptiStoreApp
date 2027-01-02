@@ -101,7 +101,7 @@ export const payrollStyles = StyleSheet.create({
     gap: 6,
   },
   attendanceSectionLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   attendanceButtons: {

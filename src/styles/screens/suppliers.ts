@@ -50,7 +50,7 @@ export const suppliersStyles = StyleSheet.create({
     marginVertical: 8,
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -116,27 +116,5 @@ export const suppliersStyles = StyleSheet.create({
     borderRadius: RADII.field,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  statementRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: RADII.field,
-    borderWidth: 1,
-    marginBottom: 8,
-  },
-  statementDate: {
-    fontSize: 11,
-    marginBottom: 2,
-  },
-  statementNotes: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  statementAmount: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginBottom: 2,
   },
 });

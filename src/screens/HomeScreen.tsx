@@ -19,20 +19,14 @@ import { getPeriod, loadSalesTrend } from '../lib/salesSeries';
 import { useStyles } from '../styles/useStyles';
 
 export type HomeAction =
-  | 'new-bill'
-  | 'add-product'
-  | 'receive-payment'
-  | 'scan-bill'
-  | 'register'
-  | 'invoices'
-  | 'khata'
-  | 'alerts';
+  'new-bill' | 'add-product' | 'receive-payment' | 'scan-bill' | 'register' | 'invoices' | 'khata' | 'alerts';
 
 interface Props {
   lowStockCount: number;
   pendingCount: number;
   backupOverdue: boolean;
   onAction: (action: HomeAction) => void;
+  onOpenBill: (id: string) => void;
 }
 
 interface Today {
@@ -43,7 +37,7 @@ interface Today {
   drawer: { openedAt: number; expected: number } | null;
 }
 
-export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backupOverdue, onAction }) => {
+export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backupOverdue, onAction, onOpenBill }) => {
   const { businessProfile, businessConfig, invoices, customers, featureFlags, userSession, t } = useAppStore();
   const { s, colors } = useStyles();
   const [today, setToday] = useState<Today | null>(null);
@@ -264,7 +258,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
             <TouchableOpacity
               key={inv.id}
               style={s.homeLine}
-              onPress={() => onAction('invoices')}
+              onPress={() => onOpenBill(inv.id)}
               accessibilityRole="button"
             >
               <View style={s.avatarCircle}>

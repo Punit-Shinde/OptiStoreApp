@@ -46,6 +46,7 @@ export function CheckoutFooter({ bill, checkout }: CheckoutFooterProps) {
           style={[styles.primaryChargeButton, s.fillPrimary]}
           onPress={handleOpenTenderSheet}
           activeOpacity={0.85}
+          accessibilityRole="button"
         >
           <Text style={[styles.primaryChargeButtonText, s.textOnPrimary]}>{t.pos.chargeButton}</Text>
         </TouchableOpacity>

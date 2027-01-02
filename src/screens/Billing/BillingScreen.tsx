@@ -4,6 +4,7 @@ import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { DynamicUpiModal } from '../../components/DynamicUpiModal';
 import { HeroCard } from '../../components/ui/HeroCard';
 import { Tabs } from '../../components/ui/Tabs';
+import { UndoNote } from '../../components/ui/UndoNote';
 import { useAppStore } from '../../lib/store';
 import { billingStyles as styles } from '../../styles/screens/billing';
 import { useStyles } from '../../styles/useStyles';
@@ -99,7 +100,10 @@ export function BillingScreen({ tabs }: BillingScreenProps) {
 
           {/* 3. Fast-Moving Items Grid (When Cart is Empty) */}
           {cart.length === 0 ? (
-            <QuickItems bill={bill} productSearch={productSearch} />
+            <>
+              {bill.clearedCart ? <UndoNote text="All items removed from the bill." onUndo={bill.undoClear} /> : null}
+              <QuickItems bill={bill} productSearch={productSearch} />
+            </>
           ) : (
             /* 4. Cart Item Rows & Inline Controls (When Items in Cart) */
             <>

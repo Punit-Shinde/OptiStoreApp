@@ -39,6 +39,7 @@ export function ProductPhotoField({ productForm }: ProductPhotoFieldProps) {
           }, !!imageUrl);
         }}
         activeOpacity={0.7}
+        accessibilityRole="button"
       >
         {imageUrl ? (
           <Image source={{ uri: getAbsoluteMediaPath(imageUrl) }} style={styles.modalImagePreview} />
@@ -51,7 +52,7 @@ export function ProductPhotoField({ productForm }: ProductPhotoFieldProps) {
         )}
       </TouchableOpacity>
       {imageUrl ? (
-        <TouchableOpacity style={styles.modalRemoveImageBtn} onPress={() => setImageUrl('')}>
+        <TouchableOpacity style={styles.modalRemoveImageBtn} onPress={() => setImageUrl('')} accessibilityRole="button">
           <IconifyIcon name="lucide:trash-2" size={13} color={colors.danger} />
           <Text style={[styles.modalRemoveImageText, s.textDanger]}>Remove Photo</Text>
         </TouchableOpacity>

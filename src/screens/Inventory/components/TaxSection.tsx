@@ -72,6 +72,8 @@ export function TaxSection({ productForm }: TaxSectionProps) {
               key={slab}
               style={[styles.slabBtn, taxSlab === slab ? s.fillSelected : [s.fillButton, s.lineInput]]}
               onPress={() => setTaxSlab(slab)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: taxSlab === slab }}
             >
               <Text style={[s.size12, s.weight700, taxSlab === slab ? s.textSelected : s.text]}>{slab}</Text>
             </TouchableOpacity>

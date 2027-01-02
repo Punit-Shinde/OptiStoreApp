@@ -1,10 +1,11 @@
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import {
   type StaffWithAttendance,
   loadStaffForDate,
   type AttendanceStatus,
   markAttendance,
+  markPresentIfUnmarked,
 } from '../../../lib/staffData';
 import { startLoad, type LoadState } from '../../../components/ui/LoadArea';
 import { localDateString } from '../../../lib/utils';
@@ -45,31 +46,59 @@ export function useStaffRoster() {
     year: 'numeric',
   });
 
+  /** Only the newest read may fill the list, so an older one cannot undo a newer tap */
+  const request = useRef(0);
+  const readStaff = useCallback(async () => {
+    const mine = ++request.current;
+    const staff = await loadStaffForDate(selectedDate);
+    if (mine === request.current) setStaffList(staff);
+    return mine === request.current;
+  }, [selectedDate]);
+
   // Load Staff, Attendance & Advances from SQLite
   const loadStaffData = useCallback(async () => {
     setLoad(startLoad);
     try {
-      setStaffList(await loadStaffForDate(selectedDate));
-      setLoad('ready');
+      if (await readStaff()) setLoad('ready');
     } catch (err) {
       console.error('[PayrollScreen] Failed to load staff data:', err);
       setLoad('failed');
     }
-  }, [selectedDate]);
+  }, [readStaff]);
 
   useEffect(() => {
     loadStaffData();
   }, [loadStaffData]);
 
-  // Mark Daily Attendance (Atomic UPSERT)
-  const handleMarkAttendance = async (staffId: string, status: AttendanceStatus) => {
+  const dateOnScreen = useRef(selectedDate);
+  dateOnScreen.current = selectedDate;
+
+  /** Shows the mark at once, saves it, then reads the days and wages again without a loading state */
+  const saveMarks = async (staffIds: string[], status: AttendanceStatus, save: () => Promise<void>) => {
+    request.current++;
+    setStaffList((prev) => prev.map((m) => (staffIds.includes(m.id) ? { ...m, selectedDateStatus: status } : m)));
+    setLoad('ready');
     try {
-      await markAttendance(staffId, selectedDate, status);
-      await loadStaffData();
+      await save();
     } catch (err: any) {
       Alert.alert('Something Went Wrong', err?.message || 'Could not save attendance.');
     }
+    // Another day is on screen now, and reads its own list
+    if (dateOnScreen.current !== selectedDate) return;
+    try {
+      await readStaff();
+    } catch (err) {
+      console.error('[PayrollScreen] Failed to read staff after a mark:', err);
+      setLoad('failed');
+    }
   };
+
+  const handleMarkAttendance = (staffId: string, status: AttendanceStatus) =>
+    saveMarks([staffId], status, () => markAttendance(staffId, selectedDate, status));
+
+  const unmarkedIds = staffList.filter((m) => m.selectedDateStatus === 'UNMARKED').map((m) => m.id);
+  const handleMarkAllPresent = () =>
+    saveMarks(unmarkedIds, 'PRESENT', () => markPresentIfUnmarked(unmarkedIds, selectedDate));
 
   return {
     todayIso,
@@ -83,6 +112,8 @@ export function useStaffRoster() {
     monthName,
     loadStaffData,
     handleMarkAttendance,
+    unmarkedCount: unmarkedIds.length,
+    handleMarkAllPresent,
   };
 }
 

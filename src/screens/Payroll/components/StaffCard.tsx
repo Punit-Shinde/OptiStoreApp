@@ -58,6 +58,7 @@ export function StaffCard({ staffRoster, staffForm, salaryPayments, activeView, 
             hitSlop={HIT_SLOP}
             onPress={() => handleOpenEditStaffModal(member)}
             accessibilityLabel={`Edit ${member.name}`}
+            accessibilityRole="button"
           >
             <IconifyIcon name="lucide:edit-3" size={15} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -76,6 +77,7 @@ export function StaffCard({ staffRoster, staffForm, salaryPayments, activeView, 
             <TouchableOpacity
               style={[styles.outlineBtn, s.line, s.fillSurface]}
               onPress={() => handleOpenAdvanceModal(member)}
+              accessibilityRole="button"
             >
               <IconifyIcon name="lucide:arrow-up-circle" size={14} color={colors.text} />
               <Text style={[styles.outlineBtnText, s.text]}>{t.payroll.payAdvance}</Text>
@@ -84,6 +86,7 @@ export function StaffCard({ staffRoster, staffForm, salaryPayments, activeView, 
             <TouchableOpacity
               style={[styles.settleBtn, s.fillPrimary, s.linePrimary]}
               onPress={() => handleOpenSettleModal(member)}
+              accessibilityRole="button"
             >
               <IconifyIcon name="lucide:check-circle" size={14} color={colors.onPrimary} />
               <Text style={[styles.settleBtnText, s.textOnPrimary]}>{t.payroll.settleSalary}</Text>

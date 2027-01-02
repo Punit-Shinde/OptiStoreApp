@@ -49,6 +49,7 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
               addToCart(item);
               setSearchQuery('');
             }}
+            accessibilityRole="button"
           >
             <View style={[styles.searchItemImgBox, s.fillRaisedStrong, s.line]}>
               {item.imageUrl ? (

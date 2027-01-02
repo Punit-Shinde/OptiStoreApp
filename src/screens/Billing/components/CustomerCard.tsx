@@ -53,6 +53,7 @@ export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
             hitSlop={HIT_SLOP}
             style={styles.customerClearIconBtn}
             accessibilityLabel="Clear customer"
+            accessibilityRole="button"
           >
             <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
           </TouchableOpacity>

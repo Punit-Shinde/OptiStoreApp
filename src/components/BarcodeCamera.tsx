@@ -22,7 +22,12 @@ export function BarcodeCamera({ visible, scanning, onScanned, onClose }: Barcode
       <View style={[styles.cameraModalContainer, s.fillCamera]}>
         <View style={styles.cameraHeader}>
           <Text style={styles.cameraTitle}>Scan Barcode</Text>
-          <TouchableOpacity style={styles.cameraCloseBtn} onPress={onClose}>
+          <TouchableOpacity
+            style={styles.cameraCloseBtn}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
             <IconifyIcon name="lucide:x" size={22} color={FIXED.white} />
           </TouchableOpacity>
         </View>

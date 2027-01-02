@@ -38,7 +38,7 @@ export const cashRegisterStyles = StyleSheet.create({
     ...eyebrow,
   },
   cardHeaderTime: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   cashRow: {
@@ -101,7 +101,7 @@ export const cashRegisterStyles = StyleSheet.create({
     textAlign: 'center',
   },
   actionBtnSub: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -141,7 +141,7 @@ export const cashRegisterStyles = StyleSheet.create({
     fontWeight: '700',
   },
   txnDesc: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 1,
   },
   txnAmount: {
@@ -150,7 +150,7 @@ export const cashRegisterStyles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   txnTime: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   formLabel: {
@@ -233,6 +233,8 @@ export const cashRegisterStyles = StyleSheet.create({
   },
   denomInput: {
     flex: 1,
+    // Without this the web gives the box a fixed width and the coins total runs off the sheet
+    minWidth: 0,
     height: 44,
     borderWidth: 1,
     borderRadius: RADII.field,

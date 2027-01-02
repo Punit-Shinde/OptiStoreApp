@@ -54,7 +54,12 @@ export function RecipeBuilder({ productForm }: RecipeBuilderProps) {
                       Needs: {b.quantity} {compProduct?.unit || 'PCS'} for each one
                     </Text>
                   </View>
-                  <TouchableOpacity onPress={() => handleRemoveBomItem(idx)} style={styles.bomItemDeleteBtn}>
+                  <TouchableOpacity
+                    onPress={() => handleRemoveBomItem(idx)}
+                    style={styles.bomItemDeleteBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove this material"
+                  >
                     <IconifyIcon name="lucide:trash-2" size={16} color={colors.danger} />
                   </TouchableOpacity>
                 </View>

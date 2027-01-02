@@ -37,6 +37,7 @@ export function ProductPhoto({ product, resolvedImageUri }: ProductPhotoProps) {
         }, !!product.imageUrl);
       }}
       activeOpacity={0.7}
+      accessibilityRole="button"
     >
       {resolvedImageUri ? (
         <Image source={{ uri: resolvedImageUri }} style={styles.productThumbImg} />

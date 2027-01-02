@@ -51,6 +51,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
             onPress={() => removeFromCart(item.productId)}
             activeOpacity={0.6}
             accessibilityLabel={`Remove ${item.name}`}
+            accessibilityRole="button"
           >
             <IconifyIcon name="lucide:trash-2" size={16} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -63,6 +64,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
               style={[styles.stepperSquareBtn, s.fillButton, s.line]}
               onPress={() => updateQuantity(item.productId, -1)}
               accessibilityLabel={`Less ${item.name}`}
+              accessibilityRole="button"
             >
               <Text style={[styles.stepperBtnText, s.text]}>-</Text>
             </TouchableOpacity>
@@ -73,6 +75,7 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
               style={[styles.stepperSquareBtn, s.fillButton, s.line]}
               onPress={() => updateQuantity(item.productId, 1)}
               accessibilityLabel={`More ${item.name}`}
+              accessibilityRole="button"
             >
               <Text style={[styles.stepperBtnText, s.text]}>+</Text>
             </TouchableOpacity>

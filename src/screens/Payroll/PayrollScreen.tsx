@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { AttendanceMonth } from '../../components/AttendanceMonth';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { IconifyIcon } from '../../components/ui/IconifyIcon';
 import { LoadArea } from '../../components/ui/LoadArea';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { HeroCard } from '../../components/ui/HeroCard';
@@ -23,13 +24,14 @@ import { useSalaryPayments } from './hooks/useSalaryPayments';
 /** Staff attendance, wages and salary payments */
 export function PayrollScreen() {
   const { t } = useAppStore();
-  const { s } = useStyles();
+  const { s, colors } = useStyles();
 
   const [activeView, setActiveView] = useState<'attendance' | 'payroll'>('attendance');
   const staffRoster = useStaffRoster();
   const staffForm = useStaffForm(staffRoster);
   const salaryPayments = useSalaryPayments(staffRoster);
-  const { staffList, load, loadStaffData, selectedDate, setSelectedDate } = staffRoster;
+  const { staffList, load, loadStaffData, selectedDate, setSelectedDate, unmarkedCount, handleMarkAllPresent } =
+    staffRoster;
   const { handleOpenNewStaffModal } = staffForm;
 
   return (
@@ -62,6 +64,14 @@ export function PayrollScreen() {
 
       {/* 2. Staff Roster Cards */}
       <LoadArea state={load} skeleton={<Skeleton avatar cards={3} />} onRetry={loadStaffData} style={s.gap14}>
+        {activeView === 'attendance' && staffList.length > 1 && unmarkedCount > 0 && (
+          <Button
+            title={unmarkedCount === staffList.length ? 'Mark All Present' : `Mark the Other ${unmarkedCount} Present`}
+            icon={<IconifyIcon name="lucide:check" size={15} color={colors.text} />}
+            variant="outline"
+            onPress={handleMarkAllPresent}
+          />
+        )}
         <View style={styles.rosterList}>
           {staffList.length === 0 ? (
             <Card style={styles.emptyCard}>

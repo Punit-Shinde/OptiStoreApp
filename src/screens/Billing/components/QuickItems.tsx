@@ -15,7 +15,7 @@ interface QuickItemsProps {
   productSearch: ProductSearch;
 }
 
-/** Items with the most stock, to add with one tap */
+/** Items that sold the most lately, to add with one tap */
 export function QuickItems({ bill, productSearch }: QuickItemsProps) {
   const { t, colors } = useAppStore();
   const { s } = useStyles();
@@ -39,6 +39,7 @@ export function QuickItems({ bill, productSearch }: QuickItemsProps) {
               style={[styles.fastMovingCard, s.fillRaised]}
               onPress={() => addToCart(item)}
               activeOpacity={0.7}
+              accessibilityRole="button"
             >
               <View style={styles.fastMovingTopRow}>
                 <View style={[styles.fastMovingImgBox, s.fillRaisedStrong]}>

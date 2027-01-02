@@ -1,0 +1,123 @@
+import { useState, useEffect } from 'react';
+import { type Invoice, useAppStore } from '../../../lib/store';
+import { customAlert as Alert } from '../../../lib/customAlert';
+import { isTaxInvoice } from '../../../lib/taxEngine';
+import { Share } from 'react-native';
+import { generateReceiptText, executePrintOrSpool } from '../../../lib/printerEngine';
+import { sendInvoiceWhatsApp } from '../../../lib/messaging';
+import type { InvoicesScreenProps } from '../types';
+
+/** Opening, sharing, printing, returning and settling a bill */
+export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreenProps, 'openBillId' | 'onBillOpened'>) {
+  const { invoices, updateInvoiceStatus, reloadFromDatabase, businessProfile, printerConfig } = useAppStore();
+
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+  const [returningBill, setReturningBill] = useState<Invoice | null>(null);
+
+  useEffect(() => {
+    if (!openBillId) return;
+    const bill = invoices.find((inv) => inv.id === openBillId);
+    if (bill) {
+      setSelectedInvoice(bill);
+      setIsReceiptModalOpen(true);
+    }
+    onBillOpened?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each request to open a bill
+  }, [openBillId]);
+
+  // Handle Mark As Paid
+  const handleMarkAsPaid = async (inv: Invoice) => {
+    try {
+      await updateInvoiceStatus(inv.id, 'Paid');
+      await reloadFromDatabase();
+      if (selectedInvoice && selectedInvoice.id === inv.id) {
+        setSelectedInvoice({ ...selectedInvoice, status: 'Paid' });
+      }
+      Alert.alert('Payment Saved', `Bill #${inv.invoiceNumber} is marked as paid.`);
+    } catch (err: any) {
+      console.error('[InvoicesScreen] Mark paid error:', err);
+      Alert.alert('Not Saved', err?.message || 'Could not update this bill. Please try again.');
+    }
+  };
+
+  const selectedIsTaxInvoice = !!selectedInvoice && isTaxInvoice(selectedInvoice, businessProfile);
+
+  // Handle Share Plain Text Receipt
+  const handleShareText = async (inv: Invoice) => {
+    try {
+      const itemsText = inv.items
+        .map((item) => `${item.name} x${item.quantity}: ₹${(item.price * item.quantity).toFixed(2)}`)
+        .join('\n');
+
+      const message =
+        `${isTaxInvoice(inv, businessProfile) ? 'TAX INVOICE' : 'BILL'}: #${inv.invoiceNumber}\n` +
+        `Date: ${inv.date}\n` +
+        `Customer: ${inv.customerName || 'Walk-in'}\n` +
+        `------------------------\n` +
+        `${itemsText}\n` +
+        `------------------------\n` +
+        `Subtotal: ₹${inv.subtotal.toFixed(2)}\n` +
+        (inv.discount > 0 ? `Discount: -₹${inv.discount.toFixed(2)}\n` : '') +
+        (isTaxInvoice(inv, businessProfile) ? `GST: ₹${inv.tax.toFixed(2)}\n` : '') +
+        `TOTAL: ₹${inv.totalAmount.toFixed(2)} (${inv.paymentMethod})\n` +
+        (inv.refundedAmount ? `Refunded: ₹${inv.refundedAmount.toFixed(2)}\n` : '') +
+        `Status: ${inv.status.toUpperCase()}\n\n` +
+        `${inv.sellerTradeName || businessProfile.tradeName || 'OptiStore'}`;
+
+      await Share.share({
+        message,
+        title: `Bill #${inv.invoiceNumber}`,
+      });
+    } catch (err: any) {
+      console.error('[InvoicesScreen] Share text failed:', err);
+    }
+  };
+
+  // Handle Dynamic Thermal Print Dispatch
+  const handlePrint = async (inv: Invoice) => {
+    const text = generateReceiptText(inv, businessProfile, printerConfig);
+    await executePrintOrSpool(text, printerConfig);
+  };
+
+  // Handle WhatsApp Receipt
+  const handleWhatsApp = async (inv: Invoice) => {
+    if (!inv.customerPhone) {
+      Alert.alert('No Phone Number', 'This bill has no customer phone number. Open the bill and tap Share Bill.');
+      return;
+    }
+
+    await sendInvoiceWhatsApp({
+      customerName: inv.customerName || 'Customer',
+      phone: inv.customerPhone,
+      invoiceNumber: inv.invoiceNumber,
+      date: inv.date,
+      totalAmount: inv.totalAmount,
+      tradeName: businessProfile.tradeName || 'OptiStore Counter',
+      paymentMethod: inv.paymentMethod,
+      items: inv.items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity,
+        price: i.price,
+      })),
+      upiId: businessProfile.upiId,
+      isTaxInvoice: isTaxInvoice(inv, businessProfile),
+    });
+  };
+
+  return {
+    handleWhatsApp,
+    handlePrint,
+    setSelectedInvoice,
+    setIsReceiptModalOpen,
+    isReceiptModalOpen,
+    selectedInvoice,
+    selectedIsTaxInvoice,
+    handleShareText,
+    setReturningBill,
+    handleMarkAsPaid,
+    returningBill,
+  };
+}
+
+export type BillActions = ReturnType<typeof useBillActions>;

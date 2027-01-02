@@ -33,6 +33,18 @@ export function useBill() {
     saveBillDraft({ cart, customerId, channel: pickedChannel, discountAmount, showDiscount });
   }, [cart, customerId, pickedChannel, discountAmount, showDiscount]);
 
+  /** The cart as it was before Clear All, until something else is added */
+  const [clearedCart, setClearedCart] = useState<InvoiceItem[] | null>(null);
+  const clearCart = () => {
+    setClearedCart(cart);
+    setCart([]);
+  };
+  const undoClear = () => {
+    if (!clearedCart) return;
+    setCart(clearedCart);
+    setClearedCart(null);
+  };
+
   // Cart operations
   const addToCart = (product: Product) => {
     if (product.stockQuantity <= 0) {
@@ -44,6 +56,7 @@ export function useBill() {
       Vibration.vibrate(40);
     } catch {}
 
+    setClearedCart(null);
     setCart((prevCart) => {
       const existing = prevCart.find((item) => item.productId === product.id);
       const currentQty = existing ? existing.quantity + 1 : 1;
@@ -97,8 +110,8 @@ export function useBill() {
     const key = `${channel}|${selectedCustomer?.tier}`;
     if (pricedFor.current === key) return;
     pricedFor.current = key;
-    setCart((prevCart) =>
-      prevCart.map((item) => {
+    const priceAgain = (items: InvoiceItem[]) =>
+      items.map((item) => {
         const product = products.find((p) => p.id === item.productId);
         if (!product) return item;
         const price = resolveItemPrice({
@@ -113,8 +126,9 @@ export function useBill() {
           total: price.lineTotal,
           isWholesaleApplied: price.isWholesaleApplied,
         };
-      }),
-    );
+      });
+    setCart(priceAgain);
+    setClearedCart((prev) => prev && priceAgain(prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a price edited in Stock must not change a bill in progress
   }, [channel, selectedCustomer?.tier]);
 
@@ -211,6 +225,9 @@ export function useBill() {
   return {
     cart,
     setCart,
+    clearCart,
+    clearedCart,
+    undoClear,
     selectedCustomer,
     setSelectedCustomer,
     channel,
