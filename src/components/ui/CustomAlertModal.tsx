@@ -67,7 +67,7 @@ export const CustomAlertModal: React.FC = () => {
     }
   };
 
-  const { title, message, code, type = 'info', buttons = [], cancelable = true } = alertConfig;
+  const { title, message, type = 'info', buttons = [], cancelable = true } = alertConfig;
 
   // Determine semantic icon & badge background
   let iconName: IconifyName = 'lucide:info';
@@ -125,11 +125,6 @@ export const CustomAlertModal: React.FC = () => {
               </View>
 
               <Text style={s.dialogTitle}>{title}</Text>
-              {!!code && (
-                <Text style={s.dialogCode} selectable>
-                  {code}
-                </Text>
-              )}
               {!!message && <Text style={s.dialogMessage}>{message}</Text>}
 
               {isActionList ? (

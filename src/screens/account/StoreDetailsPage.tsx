@@ -11,6 +11,7 @@ import { getIndianFinancialYear } from '../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { DEFAULT_RETURN_POLICY } from '../../lib/printerEngine';
 import { useAppStore } from '../../lib/store';
+import { storeDetailProblem } from '../../lib/storeDetails';
 import { getGstinState, INDIAN_STATES } from '../../lib/taxEngine';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useStyles } from '../../styles/useStyles';
@@ -45,10 +46,8 @@ export const StoreDetailsPage: React.FC = () => {
 
   const save = async () => {
     if (!form.tradeName.trim()) return fail('tradeName', 'Enter your store name.');
-    const isNewGstin = form.gstin.trim().toUpperCase() !== (businessProfile.gstin || '').toUpperCase();
-    if (form.gstin.trim() && isNewGstin && !getGstinState(form.gstin)) {
-      return fail('gstin', 'This is not a valid GSTIN. It has 15 letters and numbers.');
-    }
+    const problem = storeDetailProblem(form, businessProfile);
+    if (problem) return fail(problem.field, problem.message);
     const invoicePrefix = form.invoicePrefix.trim().toUpperCase();
     if (!isBillPrefix(invoicePrefix)) {
       return fail('invoicePrefix', 'Use 1 to 3 letters or numbers, not ending in CN.');
@@ -69,18 +68,19 @@ export const StoreDetailsPage: React.FC = () => {
     }
   };
 
+  const stateField = field('stateCode', set('stateCode'));
   return (
     <Card>
       <Text style={s.pageNote}>These details are used on your bills. The logo shows on Home.</Text>
       <PhotoField noun="Logo" value={form.logoUrl} name={form.tradeName} onChange={set('logoUrl')} />
       <Input label="Store Name *" value={form.tradeName} {...field('tradeName', set('tradeName'))} />
-      <Input label="Phone Number" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+      <Input label="Phone Number" value={form.phone} {...field('phone', set('phone'))} keyboardType="phone-pad" />
       <Input label="Address" value={form.address} onChangeText={set('address')} multiline numberOfLines={2} />
       <SelectField
         label="State"
         value={form.stateCode}
         options={STATES}
-        onChangeText={set('stateCode')}
+        {...stateField}
         helperText="Decides which GST your bills charge"
       />
       <Input
@@ -89,7 +89,7 @@ export const StoreDetailsPage: React.FC = () => {
         {...field('gstin', (value) => {
           set('gstin')(value);
           const state = getGstinState(value);
-          if (state) set('stateCode')(state);
+          if (state) stateField.onChangeText(state);
         })}
         autoCapitalize="characters"
         placeholder="27AAAAA0000A1Z5"
@@ -98,7 +98,7 @@ export const StoreDetailsPage: React.FC = () => {
       <Input
         label="UPI ID"
         value={form.upiId}
-        onChangeText={set('upiId')}
+        {...field('upiId', set('upiId'))}
         autoCapitalize="none"
         placeholder="store@upi"
         helperText="Shows a payment QR code when you bill"

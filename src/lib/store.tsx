@@ -24,8 +24,11 @@ import {
   checkRecoveryCode,
   getLocalAccount,
   saveLocalAccount,
+  UNSAVED_CODE,
   updateLocalAccountDetails,
 } from './localAccount';
+import { customAlert as Alert } from './customAlert';
+import { purgeOrphanMediaFiles } from './mediaEngine';
 import { localDateString } from './utils';
 import { clearBillDraft } from './billDraft';
 import { suggestBillPrefix } from './billNumber';
@@ -41,6 +44,7 @@ import {
   generateUUID,
   getConfigValue,
   setConfigValue,
+  setConfigValues,
   logAuditEvent,
   recordSyncOutbox,
   getCurrentFinancialYear,
@@ -238,6 +242,8 @@ export interface AppStore {
   themeMode: ThemeMode;
   colors: ThemeColors;
   isLoaded: boolean;
+  /** The saved data could not be read when the app opened */
+  startFailed: boolean;
   language: AppLanguage;
   setLanguage: (lang: AppLanguage) => Promise<void>;
   t: Translations;
@@ -250,13 +256,16 @@ export interface AppStore {
   isAuthenticated: boolean;
   userSession: UserSession | null;
   login: (email: string, password: string) => Promise<void>;
-  /** These three return the recovery code to show the owner once */
-  resetPassword: (email: string, recoveryCode: string, newPassword: string) => Promise<string>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<string>;
+  /** These, like sign up, give a new recovery code in `unsavedCode` */
+  resetPassword: (email: string, recoveryCode: string, newPassword: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** The recovery code to show, until the owner says it is saved */
+  unsavedCode: string;
+  recoveryCodeSaved: () => Promise<void>;
   logout: () => Promise<void>;
   /** Enters without a password. Only in development and preview builds. */
   startTestSession: () => Promise<void>;
-  signup: (email: string, name: string, storeName: string, password: string) => Promise<string>;
+  signup: (email: string, name: string, storeName: string, password: string) => Promise<void>;
   updateUserDetails: (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => Promise<void>;
   /** True from sign up until the store setup is finished, even if the app is closed in between */
   needsSetup: boolean;
@@ -302,6 +311,8 @@ export interface AppStore {
   reloadFromDatabase: () => Promise<void>;
   /** Use after a save. It never fails, as what was saved must not be called a failure and done twice. */
   refreshAfterSave: () => Promise<void>;
+  /** Reads everything when the app opens, and again from Try Again */
+  openStore: () => Promise<void>;
   /** After a backup or copy took the place of all data: nothing read before it may stay on the screen */
   reopenStore: () => Promise<void>;
   printerConfig: PrinterConfig;
@@ -371,6 +382,8 @@ function unpackItemMetadata(imagePath?: string | null): {
 }
 interface AppFields {
   isLoaded: boolean;
+  startFailed: boolean;
+  unsavedCode: string;
   products: Product[];
   suppliers: Supplier[];
   customers: Customer[];
@@ -394,6 +407,8 @@ interface AppFields {
 /** Everything the whole app shares. SQLite owns the records, and this is the copy on the screen. */
 const app = createFields<AppFields>({
   isLoaded: false,
+  startFailed: false,
+  unsavedCode: '',
   products: [],
   suppliers: [],
   customers: [],
@@ -416,6 +431,23 @@ const set = app.setters;
 app.store.subscribe(({ language }, before) => {
   if (language !== before.language) languageStore.setState({ language });
 });
+
+let foundDamage = false;
+/** Details kept as one text for the whole shop. A damaged one is put aside, so the rest of the shop still opens. */
+const readDetails = async (
+  key: 'contacts_metadata' | 'transactions_metadata' | 'business_profile',
+): Promise<Record<string, any>> => {
+  const raw = await getConfigValue(key);
+  if (!raw) return {};
+  try {
+    const details = JSON.parse(raw);
+    if (details && typeof details === 'object') return details;
+  } catch {}
+  console.warn(`[Store] ${key} is damaged`);
+  await setConfigValues({ [`${key}_damaged`]: raw, [key]: '{}' });
+  foundDamage = true;
+  return {};
+};
 
 // Hydrate SQLite database into React store state
 const reloadFromDatabase = async () => {
@@ -469,8 +501,7 @@ const reloadFromDatabase = async () => {
     'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC',
   );
 
-  const contactMetaRaw = await getConfigValue('contacts_metadata');
-  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  const contactMeta = await readDetails('contacts_metadata');
 
   // Worked out from the saved bills and Khata entries, so these can never fall behind
   const salesByCustomer = new Map(
@@ -533,8 +564,7 @@ const reloadFromDatabase = async () => {
     );
   }
 
-  const txMetaRaw = await getConfigValue('transactions_metadata');
-  const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+  const txMeta = await readDetails('transactions_metadata');
 
   // Includes deleted customers, so their old bills keep the name
   const contactNames = new Map(
@@ -635,12 +665,8 @@ const reloadFromDatabase = async () => {
       set.printerConfig((prev) => ({ ...prev, ...JSON.parse(printerRaw) }));
     } catch {}
   }
-  const profileRaw = await getConfigValue('business_profile');
-  if (profileRaw) {
-    try {
-      set.businessProfile(JSON.parse(profileRaw));
-    } catch {}
-  }
+  const profile = await readDetails('business_profile');
+  if (Object.keys(profile).length) set.businessProfile(profile as BusinessProfile);
 
   const typeRaw = await getConfigValue('business_type');
   if (typeRaw) set.businessType(typeRaw as BusinessTypeId);
@@ -662,6 +688,7 @@ const reloadFromDatabase = async () => {
   }
 
   set.needsSetup((await getConfigValue('setup_pending')) === '1');
+  set.unsavedCode((await getConfigValue(UNSAVED_CODE)) || '');
   set.testToolsOn(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
   set.phoneAlertsOn((await getConfigValue('phone_alerts')) !== 'off');
 
@@ -678,6 +705,14 @@ const reloadFromDatabase = async () => {
   set.suppliers(mappedSuppliers);
   set.customers(mappedCustomers);
   set.invoices(mappedInvoices);
+
+  if (foundDamage) {
+    foundDamage = false;
+    Alert.alert(
+      'Some Details Are Damaged',
+      'Your products, bills and dues are safe. Check your GSTIN and UPI ID in Store Details, and the email, address and price type of your customers. You can also restore a backup.',
+    );
+  }
 };
 
 // Authentication Handlers
@@ -704,10 +739,10 @@ const resetPassword = async (email: string, recoveryCode: string, newPassword: s
   if (!account || !(await checkRecoveryCode(account, email, recoveryCode))) {
     throw new Error('The email or recovery code is not correct.');
   }
-  const newCode = await saveLocalAccount(account, newPassword);
+  const session = { name: account.name, email: account.email, role: account.role, avatar: account.avatar };
+  set.unsavedCode(await saveLocalAccount(account, newPassword));
   await logAuditEvent('PASSWORD_RESET', { email });
-  await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
-  return newCode;
+  await startSession(session);
 };
 
 const changePassword = async (currentPassword: string, newPassword: string) => {
@@ -717,9 +752,14 @@ const changePassword = async (currentPassword: string, newPassword: string) => {
   if (account && !(await checkPassword(account, account.email, currentPassword))) {
     throw new Error('Your current password is not correct.');
   }
-  const newCode = await saveLocalAccount(account || userSession, newPassword);
+  set.unsavedCode(await saveLocalAccount(account || userSession, newPassword));
   await logAuditEvent('PASSWORD_CHANGED', {});
-  return newCode;
+};
+
+const recoveryCodeSaved = async () => {
+  set.unsavedCode('');
+  // If this fails, the code only shows once more
+  await setConfigValue(UNSAVED_CODE, '').catch((err) => console.warn('[Store] Could not forget the code:', err));
 };
 
 const updateUserDetails = async (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => {
@@ -742,7 +782,7 @@ const logout = async () => {
 };
 
 const signup = async (email: string, name: string, storeName: string, password: string) => {
-  const { invoices } = app.store.getState();
+  const { businessProfile, invoices } = app.store.getState();
   if (await getLocalAccount()) {
     throw new Error('This phone already has an account. Please log in, or use Forgot Password.');
   }
@@ -751,28 +791,40 @@ const signup = async (email: string, name: string, storeName: string, password: 
     email: email.trim(),
     role: 'Store Owner',
   };
-  const recoveryCode = await saveLocalAccount(session, password);
-  await updateBusinessProfile({
+  const profile = {
+    ...businessProfile,
     tradeName: storeName.trim(),
     // Bills already made on this phone keep their numbering
     ...(invoices.length ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
+  };
+  // All at once. An account without the rest could not be used, and would stop a second sign up.
+  const code = await saveLocalAccount(session, password, {
+    business_profile: JSON.stringify(profile),
+    // Sign up is not possible without agreeing
+    terms_accepted: JSON.stringify({ version: TERMS_VERSION, at: Date.now() }),
+    setup_pending: '1',
+    auth_session: JSON.stringify({ isAuth: true, session }),
   });
-  // Sign up is not possible without agreeing
-  await setConfigValue('terms_accepted', JSON.stringify({ version: TERMS_VERSION, at: Date.now() }));
-  await setConfigValue('setup_pending', '1');
-  set.needsSetup(true);
   await logAuditEvent('USER_SIGNUP', { email, storeName });
-  await startSession(session);
-  return recoveryCode;
+  set.businessProfile(profile);
+  set.needsSetup(true);
+  set.unsavedCode(code);
+  set.userSession(session);
+  set.isAuthenticated(true);
 };
 
 const finishSetup = async (type: BusinessTypeId, flags: AppFeatureFlags, details: Partial<BusinessProfile>) => {
-  await updateBusinessProfile(details);
-  await setBusinessType(type);
+  const profile = { ...app.store.getState().businessProfile, ...details };
   if (!flags.enableCashRegister) await closeShiftUncounted(await getDatabase());
-  await setConfigValue('feature_flags', JSON.stringify(flags));
-  await setConfigValue('setup_pending', '');
+  await setConfigValues({
+    business_profile: JSON.stringify(profile),
+    business_type: type,
+    feature_flags: JSON.stringify(flags),
+    setup_pending: '',
+  });
   await logAuditEvent('SETUP_FINISHED', { type, flags });
+  set.businessProfile(profile);
+  set.businessType(type);
   set.featureFlags(flags);
   set.needsSetup(false);
 };
@@ -962,12 +1014,21 @@ const clearAllData = async () => {
     await db.runAsync('DELETE FROM staff');
     await db.runAsync('DELETE FROM invoice_sequences');
 
+    // Names and amounts are also in the activity log and in copies of each bill
+    await db.runAsync('DELETE FROM audit_events');
+    await db.runAsync('DELETE FROM sync_outbox');
+    await db.runAsync(
+      "DELETE FROM app_config WHERE key IN ('snoozed_alerts', 'phone_alerts_sent', 'test_user') OR key LIKE '%_damaged'",
+    );
+
     await setConfigValue('contacts_metadata', '{}');
     await setConfigValue('transactions_metadata', '{}');
     await setConfigValue('business_profile', JSON.stringify(DEFAULT_BUSINESS_PROFILE));
     await setConfigValue('last_backup_timestamp', '');
     await logAuditEvent('CLEAR_ALL_DATA', {});
   });
+  // No record uses a photo any more, so this removes them all
+  await purgeOrphanMediaFiles(db);
 
   set.products([]);
   set.suppliers([]);
@@ -1292,8 +1353,7 @@ const addSupplier = async (supplierData: Omit<Supplier, 'id' | 'totalOrders'>): 
     [newId, 'SUPPLIER', newSupplier.name, newSupplier.phone, null, 0, 1, 0, now, now],
   );
 
-  const contactMetaRaw = await getConfigValue('contacts_metadata');
-  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  const contactMeta = await readDetails('contacts_metadata');
   contactMeta[newId] = {
     company: newSupplier.company,
     email: newSupplier.email,
@@ -1326,8 +1386,7 @@ const updateSupplier = async (id: string, supplierData: Partial<Supplier>): Prom
     id,
   ]);
 
-  const contactMetaRaw = await getConfigValue('contacts_metadata');
-  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  const contactMeta = await readDetails('contacts_metadata');
   contactMeta[id] = {
     ...contactMeta[id],
     company: merged.company,
@@ -1377,8 +1436,7 @@ const addCustomer = async (customerData: Omit<Customer, 'id' | 'totalSpent' | 't
     [newId, 'CUSTOMER', newCustomer.name, newCustomer.phone, newCustomer.gstin || null, credPaise, 1, 0, now, now],
   );
 
-  const contactMetaRaw = await getConfigValue('contacts_metadata');
-  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  const contactMeta = await readDetails('contacts_metadata');
   contactMeta[newId] = {
     email: newCustomer.email,
     address: newCustomer.address,
@@ -1413,8 +1471,7 @@ const updateCustomer = async (id: string, customerData: Partial<Customer>): Prom
     [merged.name, merged.phone, merged.gstin || null, credPaise, Date.now(), id],
   );
 
-  const contactMetaRaw = await getConfigValue('contacts_metadata');
-  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  const contactMeta = await readDetails('contacts_metadata');
   contactMeta[id] = {
     ...contactMeta[id],
     email: merged.email,
@@ -1578,8 +1635,7 @@ const createInvoice = async (
     }
 
     // Store invoice metadata
-    const txMetaRaw = await getConfigValue('transactions_metadata');
-    const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+    const txMeta = await readDetails('transactions_metadata');
     txMeta[newId] = {
       customerName: invoiceData.customerName,
       customerPhone: invoiceData.customerPhone,
@@ -1677,6 +1733,8 @@ const returnItems = async (request: ReturnRequest) => {
 };
 // Initial Boot & Legacy Migration Check
 async function initializeAndMigrate() {
+  set.isLoaded(false);
+  set.startFailed(false);
   try {
     const db = await initDatabaseSchema();
     const legacyMigrated = await getConfigValue('legacy_migrated');
@@ -1909,6 +1967,7 @@ async function initializeAndMigrate() {
     await reloadFromDatabase();
   } catch (err) {
     console.error('[Store] Initialization error:', err);
+    set.startFailed(true);
   } finally {
     set.isLoaded(true);
   }
@@ -1925,12 +1984,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 };
 
 const actions = {
+  openStore: initializeAndMigrate,
   reopenStore,
   reloadFromDatabase,
   refreshAfterSave,
   login,
   resetPassword,
   changePassword,
+  recoveryCodeSaved,
   updateUserDetails,
   logout,
   signup,

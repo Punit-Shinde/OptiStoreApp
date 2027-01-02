@@ -39,4 +39,4 @@ function createDatabase(file = ':memory:', { isOldVersion = false } = {}) {
   return wrap(raw);
 }
 
-module.exports = { createDatabase };
+module.exports = { createDatabase, wrap };

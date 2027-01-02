@@ -10,7 +10,6 @@ import { useAppStore } from '../lib/store';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
-import { showRecoveryCode } from '../lib/recoveryCodeAlert';
 import { CheckRow } from '../components/ui/CheckRow';
 import { TermsText } from '../components/TermsText';
 import { OnboardingSlideHero } from '../components/Illustrations';
@@ -146,13 +145,11 @@ export const LoginScreen: React.FC = () => {
 
   const handleResetSubmit = () => submit(() => resetPassword(email, recoveryCode, password));
 
-  // Signup and reset return a recovery code, which is shown only this once
-  const submit = (action: () => Promise<string | void>) =>
+  const submit = (action: () => Promise<void>) =>
     save.submit(
       async () => {
         setFormError('');
-        const code = await action();
-        if (code) showRecoveryCode(code);
+        await action();
       },
       (err) => setFormError(err?.message || 'Something went wrong. Please try again.'),
     );

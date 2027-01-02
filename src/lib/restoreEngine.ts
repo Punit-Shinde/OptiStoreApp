@@ -22,6 +22,8 @@ export const TABLES = [
 // These belong to this phone, not to the backup
 export const KEEP_CONFIG = [
   'local_account',
+  'recovery_code_unsaved',
+  'login_tries',
   'auth_session',
   'last_backup_timestamp',
   'legacy_migrated',
@@ -33,13 +35,14 @@ export const KEEP_CONFIG = [
   'phone_alerts_sent',
 ];
 
+export const notABackup = 'This file is not a valid OptiStore backup.';
+
 /**
  * Replaces all store data with the contents of a backup file.
  * Everything happens in one transaction, so a bad file leaves the current data as it was.
  */
 export async function restoreFromDatabaseFile(db: SQLite.SQLiteDatabase, fileUri: string): Promise<void> {
   const path = decodeURIComponent(fileUri.replace(/^file:\/\//, '')).replace(/'/g, "''");
-  const notABackup = 'This file is not a valid OptiStore backup.';
 
   try {
     await db.execAsync(`ATTACH DATABASE '${path}' AS backup;`);

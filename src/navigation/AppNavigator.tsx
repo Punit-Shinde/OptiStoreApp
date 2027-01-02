@@ -23,6 +23,7 @@ import { AlertsPanel } from '../components/AlertsPanel';
 import { Coachmarks } from '../components/Coachmarks';
 import { FanMenu } from '../components/FanMenu';
 import { AssistantChat } from '../components/AssistantChat';
+import { StartProblem } from '../components/StartProblem';
 import { ScanReviewScreen } from '../screens/ScanReviewScreen';
 import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
@@ -50,6 +51,8 @@ export const AppNavigator: React.FC = () => {
     colors,
     businessProfile,
     isLoaded,
+    openStore,
+    startFailed,
     products,
     invoices,
     isAuthenticated,
@@ -66,6 +69,8 @@ export const AppNavigator: React.FC = () => {
     'colors',
     'businessProfile',
     'isLoaded',
+    'openStore',
+    'startFailed',
     'products',
     'invoices',
     'isAuthenticated',
@@ -215,8 +220,8 @@ export const AppNavigator: React.FC = () => {
   const isSnoozed = !backupHealth.isHealthy && !showBackupAlert;
   usePhoneAlerts({
     language,
-    on: !isLoaded || (isAuthenticated && phoneAlertsOn),
-    wait: !isLoaded || needsSetup || guideVisible,
+    on: !isLoaded || startFailed || (isAuthenticated && phoneAlertsOn),
+    wait: !isLoaded || startFailed || needsSetup || guideVisible,
     lowStock: lowStockItems.map((p) => p.name),
     pendingBills: pendingInvoices.length,
     backupOverdue: showBackupAlert,
@@ -296,6 +301,10 @@ export const AppNavigator: React.FC = () => {
         <BrandLoader />
       </View>
     );
+  }
+
+  if (startFailed) {
+    return <StartProblem onRetry={openStore} />;
   }
 
   if (!isAuthenticated) {

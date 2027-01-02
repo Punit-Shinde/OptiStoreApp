@@ -13,17 +13,6 @@ const create = (c: ThemeColors) =>
       justifyContent: 'center',
       padding: 24,
     },
-    errorTitle: {
-      fontSize: 18,
-      fontWeight: '800',
-      color: c.danger,
-      marginBottom: 8,
-    },
-    errorSub: {
-      fontSize: 13,
-      color: c.textSecondary,
-      textAlign: 'center',
-    },
   });
 
 /** Shown before the store's own settings are read, so these follow the phone's theme */

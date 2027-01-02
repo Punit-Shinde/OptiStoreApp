@@ -6,11 +6,11 @@ import { Input } from '../../components/ui/Input';
 import { Text } from '../../components/ui/Text';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { getLocalAccount, MIN_PASSWORD_LENGTH } from '../../lib/localAccount';
-import { showRecoveryCode } from '../../lib/recoveryCodeAlert';
 import { useAppStore } from '../../lib/store';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useStyles } from '../../styles/useStyles';
 import { useFields } from '../../stores/useFields';
+import { useMutation } from '../../stores/useMutation';
 
 export const PasswordPage: React.FC = () => {
   const { changePassword } = useAppStore('changePassword');
@@ -32,6 +32,7 @@ export const PasswordPage: React.FC = () => {
     showPassword: false,
   }));
   const { fail, field } = useFieldErrors();
+  const { busy, submit } = useMutation();
 
   useEffect(() => {
     getLocalAccount()
@@ -43,16 +44,16 @@ export const PasswordPage: React.FC = () => {
     if (next !== confirm) {
       return fail('confirm', 'This does not match the new password.');
     }
-    try {
-      const code = await changePassword(current, next);
-      setHasPassword(true);
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      showRecoveryCode(code);
-    } catch (err: any) {
-      Alert.alert('Password Not Changed', err?.message || 'Please try again.');
-    }
+    await submit(
+      async () => {
+        await changePassword(current, next);
+        setHasPassword(true);
+        setCurrent('');
+        setNext('');
+        setConfirm('');
+      },
+      (err) => Alert.alert('Password Not Changed', err?.message || 'Please try again.'),
+    );
   };
 
   const secure = {
@@ -84,7 +85,12 @@ export const PasswordPage: React.FC = () => {
         {...secure}
       />
       <Input label="Confirm New Password *" value={confirm} {...field('confirm', setConfirm)} {...secure} />
-      <Button title={hasPassword ? 'Update Password' : 'Set Password'} onPress={handleSave} style={s.mt8} />
+      <Button
+        title={hasPassword ? 'Update Password' : 'Set Password'}
+        onPress={handleSave}
+        disabled={busy}
+        style={s.mt8}
+      />
     </Card>
   );
 };

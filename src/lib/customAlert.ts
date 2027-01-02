@@ -11,8 +11,6 @@ export interface AlertButton {
 export interface AlertOptions {
   title: string;
   message?: string;
-  /** Shown large above the message, and can be selected to copy */
-  code?: string;
   type?: 'info' | 'warning' | 'error' | 'danger' | 'success' | 'image' | 'custom';
   icon?: IconifyName;
   buttons?: AlertButton[];

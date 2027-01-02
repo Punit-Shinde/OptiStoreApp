@@ -12,9 +12,8 @@ import {
   executeSafeCloudBackup,
   exportDatabaseFile,
   getGoogleConnectedEmail,
-  restoreFromPickedFile,
-  restoreLatestCloudBackup,
 } from '../../lib/backupEngine';
+import { confirmRestore } from '../../lib/confirmRestore';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { getDatabase } from '../../lib/db';
 import { useAppStore } from '../../lib/store';
@@ -70,27 +69,11 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
   const share = () =>
     run('Backup File Not Shared', 'Please try again.', async () => exportDatabaseFile(await getDatabase()));
 
-  const confirmed = (title: string, message: string, action: string, job: () => void) =>
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: action, style: 'destructive', onPress: job },
-    ]);
-
   const restore = (source: 'drive' | 'file') =>
-    confirmed(
-      'Restore Backup?',
-      'This replaces everything in the app with the backup. Photos are not part of backups.',
-      'Restore',
-      () =>
-        run('Backup Not Restored', 'Your current data was not changed.', async () => {
-          const db = await getDatabase();
-          let when = '';
-          if (source === 'drive') when = ` from ${(await restoreLatestCloudBackup(db)).toLocaleString('en-IN')}`;
-          else if (!(await restoreFromPickedFile(db))) return;
-          await reopenStore();
-          Alert.alert('Backup Restored', `Your store data${when} is back.`);
-        }),
-    );
+    confirmRestore(source, submit, async () => {
+      await reopenStore();
+      onChanged();
+    });
 
   const closeClear = () => {
     setClearVisible(false);
@@ -145,8 +128,8 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
 
       <Modal visible={clearVisible} title="Delete All Data?" onClose={closeClear}>
         <Text style={s.pageNote}>
-          This removes every product, bill, customer, supplier, Khata entry and staff record from this phone. It cannot
-          be undone, so make a backup first.
+          This removes every product, bill, customer, supplier, Khata entry and staff record, with their photos, from
+          this phone. It cannot be undone, so make a backup first. Backups in your Google Drive stay there.
         </Text>
         <Input
           label="Type DELETE to confirm"

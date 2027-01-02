@@ -13,12 +13,14 @@ import { Text } from '../../components/ui/Text';
 import { BUSINESS_CONFIGS, type BusinessTypeId } from '../../lib/businessConfig';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { useAppStore } from '../../lib/store';
+import { storeDetailProblem } from '../../lib/storeDetails';
 import { getGstinState, INDIAN_STATES } from '../../lib/taxEngine';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { setupStyles as styles } from '../../styles/screens/setup';
 import { useStyles } from '../../styles/useStyles';
 import { typed, useFields } from '../../stores/useFields';
+import { useMutation } from '../../stores/useMutation';
 
 const TYPES: { id: BusinessTypeId; title: string; detail: string; icon: IconifyName }[] = [
   { id: 'retail', title: 'Retail shop', detail: 'You sell to walk-in customers', icon: 'lucide:store' },
@@ -71,6 +73,7 @@ export const SetupScreen: React.FC = () => {
   );
   const { s } = useStyles();
   const { fail, field } = useFieldErrors();
+  const { busy, submit } = useMutation();
   const keyboardHeight = useKeyboardHeight();
   const [{ step, type, flags, details }, { step: setStep, type: setType, flags: setFlags, details: setDetails }] =
     useFields(() => ({
@@ -105,26 +108,25 @@ export const SetupScreen: React.FC = () => {
   const finish = async () => {
     if (!type) return setStep(0);
     const gstin = details.gstin.trim().toUpperCase();
-    if (gstin && !getGstinState(gstin)) {
-      return fail('gstin', 'This GSTIN is not valid. Correct it, or leave it empty.');
-    }
     if (!details.stateCode) return fail('stateCode', 'Choose your state. It decides which GST you charge.');
-    try {
-      const makesItems = BUSINESS_CONFIGS[type].allowManufacturedItems;
-      await finishSetup(
-        type,
-        { ...flags, enableInventoryBOM: makesItems && flags.enableInventoryBOM },
-        {
-          gstin,
-          stateCode: details.stateCode,
-          stateName: INDIAN_STATES.find((state) => state.code === details.stateCode)?.name || 'State',
-          phone: details.phone.trim(),
-          upiId: details.upiId.trim(),
-        },
-      );
-    } catch (err: any) {
-      Alert.alert('Not Saved', err?.message || 'Please try again.');
-    }
+    const problem = storeDetailProblem(details);
+    if (problem) return fail(problem.field, problem.message);
+    const makesItems = BUSINESS_CONFIGS[type].allowManufacturedItems;
+    await submit(
+      () =>
+        finishSetup(
+          type,
+          { ...flags, enableInventoryBOM: makesItems && flags.enableInventoryBOM },
+          {
+            gstin,
+            stateCode: details.stateCode,
+            stateName: INDIAN_STATES.find((state) => state.code === details.stateCode)?.name || 'State',
+            phone: details.phone.trim(),
+            upiId: details.upiId.trim(),
+          },
+        ),
+      (err) => Alert.alert('Not Saved', err?.message || 'Please try again.'),
+    );
   };
 
   const firstName = userSession?.name.trim().split(/\s+/)[0];
@@ -201,7 +203,7 @@ export const SetupScreen: React.FC = () => {
             <Input
               label="Phone Number (optional)"
               value={details.phone}
-              onChangeText={set('phone')}
+              {...field('phone', set('phone'))}
               keyboardType="phone-pad"
             />
             <Input
@@ -219,7 +221,7 @@ export const SetupScreen: React.FC = () => {
             <Input
               label="UPI ID (optional)"
               value={details.upiId}
-              onChangeText={set('upiId')}
+              {...field('upiId', set('upiId'))}
               autoCapitalize="none"
               placeholder="store@upi"
               helperText="Shows a payment QR code when you bill"
@@ -235,7 +237,7 @@ export const SetupScreen: React.FC = () => {
           <Button
             title={isLast ? 'Open My Store' : 'Continue'}
             style={s.fill}
-            disabled={!type}
+            disabled={!type || busy}
             onPress={isLast ? finish : () => setStep(step + 1)}
           />
         </View>

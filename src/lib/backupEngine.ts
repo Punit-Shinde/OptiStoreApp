@@ -2,7 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as SQLite from 'expo-sqlite';
 import { File } from 'expo-file-system';
-import { restoreFromDatabaseFile } from './restoreEngine';
+import { KEEP_CONFIG, notABackup, restoreFromDatabaseFile } from './restoreEngine';
 import { localDateString } from './utils';
 // Safe dynamic loader for GoogleSignin native module
 let GoogleSignin: any = null;
@@ -77,7 +77,24 @@ export async function createLocalSnapshot(db: SQLite.SQLiteDatabase): Promise<st
   }
 
   // 3. Execute VACUUM INTO to flush WAL pages into a pristine single-file database
-  await db.execAsync(`VACUUM INTO '${cleanDbPath}';`);
+  const path = cleanDbPath.replace(/'/g, "''");
+  await db.execAsync(`VACUUM INTO '${path}';`);
+
+  // 4. The password and login belong to this phone, and the file can be shared with anyone.
+  // secure_delete overwrites them, as a deleted row can otherwise still be read from the file.
+  await db.execAsync(`ATTACH DATABASE '${path}' AS snapshot;`);
+  try {
+    await db.execAsync('PRAGMA snapshot.secure_delete = ON;');
+    await db.runAsync(
+      `DELETE FROM snapshot.app_config WHERE key IN (${KEEP_CONFIG.map(() => '?').join(', ')})`,
+      KEEP_CONFIG,
+    );
+  } catch (err) {
+    await FileSystem.deleteAsync(snapshotUri, { idempotent: true }).catch(() => {});
+    throw err;
+  } finally {
+    await db.execAsync('DETACH DATABASE snapshot;');
+  }
 
   return snapshotUri;
 }
@@ -139,46 +156,43 @@ export async function executeSafeCloudBackup(
     const searchRes = await fetch(searchUrl, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    const searchData = await searchRes.json();
-    const existingFile = searchData.files && searchData.files.length > 0 ? searchData.files[0] : null;
+    if (!searchRes.ok) {
+      throw new Error('Could not read your Google Drive backups. Please try again.');
+    }
+    const existingFile = (await searchRes.json()).files?.[0];
 
-    let targetFileId: string;
-
-    if (existingFile) {
-      targetFileId = existingFile.id;
-    } else {
-      // Create file metadata in appDataFolder
-      const createMetaRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-        method: 'POST',
+    // 5. Ask for a place to upload to. Google adds or changes the file only when all of it has arrived,
+    // so a broken upload leaves the older backup as it was.
+    const upload = 'https://www.googleapis.com/upload/drive/v3/files';
+    const startRes = await fetch(
+      `${upload}${existingFile ? `/${existingFile.id}` : ''}?uploadType=resumable&fields=id,size`,
+      {
+        method: existingFile ? 'PATCH' : 'POST',
         headers: {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
+          'X-Upload-Content-Type': 'application/x-sqlite3',
         },
-        body: JSON.stringify({
-          name: fileName,
-          parents: ['appDataFolder'],
-        }),
-      });
-      const metaJson = await createMetaRes.json();
-      if (!metaJson.id) {
-        throw new Error('Google Drive did not accept the backup. Please try again.');
-      }
-      targetFileId = metaJson.id;
-    }
-
-    // 5. Upload binary contents to Google Drive via native streaming
-    const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${targetFileId}?uploadType=media`;
-    const uploadResult = await FileSystem.uploadAsync(uploadUrl, snapshotUri, {
-      httpMethod: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/x-sqlite3',
+        body: JSON.stringify(existingFile ? {} : { name: fileName, parents: ['appDataFolder'] }),
       },
+    );
+    const uploadUrl = startRes.headers.get('location');
+    if (!startRes.ok || !uploadUrl) {
+      throw new Error('Google Drive did not accept the backup. Please try again.');
+    }
+    const uploadResult = await FileSystem.uploadAsync(uploadUrl, snapshotUri, {
+      httpMethod: 'PUT',
+      headers: { 'Content-Type': 'application/x-sqlite3' },
       uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
     });
-
     if (uploadResult.status < 200 || uploadResult.status >= 300) {
       throw new Error(`Google Drive did not take the backup (${uploadResult.status}). Please try again.`);
+    }
+
+    const fileInfo = await FileSystem.getInfoAsync(snapshotUri);
+    const sizeBytes = (fileInfo.exists && fileInfo.size) || 0;
+    if (Number(JSON.parse(uploadResult.body).size) !== sizeBytes) {
+      throw new Error('Google Drive did not get the whole backup. Please try again.');
     }
 
     // 6. Record last backup timestamp in SQLite app_config
@@ -186,9 +200,6 @@ export async function executeSafeCloudBackup(
     await db.runAsync("INSERT OR REPLACE INTO app_config (key, value) VALUES ('last_backup_timestamp', ?)", [
       String(now),
     ]);
-
-    const fileInfo = await FileSystem.getInfoAsync(snapshotUri);
-    const sizeBytes = (fileInfo.exists && fileInfo.size) || 0;
 
     return { fileName, sizeBytes };
   } finally {
@@ -238,10 +249,10 @@ export async function exportDatabaseFile(db: SQLite.SQLiteDatabase): Promise<voi
   }
 }
 
-/**
- * Replaces the store data with the newest Google Drive backup. Returns when that backup was made.
- */
-export async function restoreLatestCloudBackup(db: SQLite.SQLiteDatabase): Promise<Date> {
+/** Replaces the store data with the newest Google Drive backup that can be read. */
+export async function restoreLatestCloudBackup(
+  db: SQLite.SQLiteDatabase,
+): Promise<{ madeAt: Date; skippedNewer: boolean }> {
   if (!isGoogleSignInAvailable()) {
     throw new Error(
       'Google Drive is not available in this version of the app. Use "Restore from Backup File" instead.',
@@ -251,32 +262,43 @@ export async function restoreLatestCloudBackup(db: SQLite.SQLiteDatabase): Promi
   const headers = { Authorization: `Bearer ${await getDriveAccessToken()}` };
 
   const listRes = await fetch(
-    'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)',
+    'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime%20desc&pageSize=20&fields=files(id,modifiedTime,size)',
     { headers },
   );
   if (!listRes.ok) {
     throw new Error('Could not read your Google Drive backups. Please try again.');
   }
-  const latest = (await listRes.json()).files?.[0];
-  if (!latest) {
+  const backups: { id: string; modifiedTime: string; size?: string }[] = (await listRes.json()).files ?? [];
+  if (!backups.length) {
     throw new Error('No backup was found in this Google account.');
   }
 
   const target = `${FileSystem.cacheDirectory}restore_candidate.db`;
   try {
-    const download = await FileSystem.downloadAsync(
-      `https://www.googleapis.com/drive/v3/files/${latest.id}?alt=media`,
-      target,
-      { headers },
-    );
-    if (download.status !== 200) {
-      throw new Error('The backup could not be downloaded. Please try again.');
+    for (const backup of backups) {
+      // Older versions of the app could leave an empty file when an upload broke
+      if (!Number(backup.size)) continue;
+      const download = await FileSystem.downloadAsync(
+        `https://www.googleapis.com/drive/v3/files/${backup.id}?alt=media`,
+        target,
+        { headers },
+      );
+      // A bad network is no reason to go back to an older backup
+      if (download.status !== 200) {
+        throw new Error('The backup could not be downloaded. Please try again.');
+      }
+      try {
+        await restoreFromDatabaseFile(db, target);
+        return { madeAt: new Date(backup.modifiedTime), skippedNewer: backup !== backups[0] };
+      } catch (err: any) {
+        if (err?.message !== notABackup) throw err;
+        console.warn('[BackupEngine] Skipped a damaged backup from', backup.modifiedTime);
+      }
     }
-    await restoreFromDatabaseFile(db, target);
   } finally {
     await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => {});
   }
-  return new Date(latest.modifiedTime);
+  throw new Error('None of the backups in this Google account can be opened.');
 }
 
 /**

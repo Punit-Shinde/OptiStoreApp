@@ -597,8 +597,31 @@ export const HINGLISH: Record<string, string> = {
   'Your phone could not read this aloud. Check the voice settings on your phone.':
     'Phone ise bolkar nahi suna paya. Phone ki voice settings check karein.',
   'Write Down This Code': 'Yeh Code Likh Lein',
-  'You need this recovery code if you forget your password. It will not be shown again. Hold the code to copy it.':
-    'Password bhoolne par yeh recovery code chahiye hoga. Yeh phir nahi dikhega. Copy karne ke liye code dabaye rakhein.',
+  'You need this recovery code if you forget your password. Without it, nobody can open your store again. Hold the code to copy it.':
+    'Password bhoolne par yeh recovery code chahiye hoga. Iske bina store phir nahi khulega. Copy karne ke liye code dabaye rakhein.',
+  'Share Code': 'Code Share Karein',
+  'Code Not Shared': 'Code Share Nahi Hua',
+  'Write the code down, or hold it to copy it.': 'Code likh lein, ya copy karne ke liye dabaye rakhein.',
+  'Too many wrong tries. Please wait {}, then try again.': 'Bahut baar galat hua. {} rukein, phir koshish karein.',
+  '{} seconds': '{} second',
+  'Some Details Are Damaged': 'Kuch Details Kharab Hain',
+  'Your products, bills and dues are safe. Check your GSTIN and UPI ID in Store Details, and the email, address and price type of your customers. You can also restore a backup.':
+    'Products, bill aur udhar theek hain. Store Details mein GSTIN aur UPI ID, aur customers ke email, address aur daam check karein. Aap backup bhi wapas la sakte hain.',
+  'Could not open your store data': 'Store ka data nahi khula',
+  'Nothing was deleted. Please try again first. If this keeps happening, restore your last backup.':
+    'Kuch delete nahi hua. Pehle phir koshish karein. Baar baar ho to pichla backup wapas layein.',
+  'Restore a backup': 'Backup wapas layein',
+  'Restore From Google Drive': 'Google Drive Se Wapas Layein',
+  'None of the backups in this Google account can be opened.': 'Is Google account ka koi backup nahi khula.',
+  'Google Drive did not get the whole backup. Please try again.':
+    'Google Drive ko poora backup nahi mila. Phir koshish karein.',
+  'Your store data from {} is back.': 'Store ka {} ka data wapas aa gaya.',
+  'A newer backup was damaged, so this older one was used.': 'Naya backup kharab tha, isliye yeh purana backup lagaya.',
+  'Your GSTIN is from {}. Choose that state, or correct the GSTIN.':
+    'Aapka GSTIN {} ka hai. Wahi state chunein, ya GSTIN theek karein.',
+  'Enter a 10 digit phone number, or leave it empty.': '10 number ka phone likhein, ya khaali chhodein.',
+  'A UPI ID looks like store@upi. Copy it from your UPI app.':
+    'UPI ID store@upi jaisa hota hai. Apne UPI app se copy karein.',
   'I Have Saved It': 'Maine Likh Liya',
   'This file is not a valid OptiStore backup.': 'Yeh OptiStore ki backup file nahi hai.',
   'This bill was not found.': 'Yeh bill nahi mila.',
@@ -768,7 +791,7 @@ export const HINGLISH: Record<string, string> = {
   'Backup Not Restored': 'Backup Wapas Nahi Aaya',
   'Your current data was not changed.': 'Abhi ka data nahi badla.',
   'Backup Restored': 'Backup Wapas Aa Gaya',
-  'Your store data{} is back.': 'Store ka data{} wapas aa gaya.',
+  'Your store data is back.': 'Store ka data wapas aa gaya.',
   'Data Not Deleted': 'Data Delete Nahi Hua',
   'Nothing was removed.': 'Kuch nahi hata.',
   'All Data Deleted': 'Sab Data Delete Ho Gaya',
@@ -782,8 +805,8 @@ export const HINGLISH: Record<string, string> = {
   'Restore From File': 'File se Wapas Layein',
   'Use a backup file': 'Backup file use karein',
   Advanced: 'Aur options',
-  'This removes every product, bill, customer, supplier, Khata entry and staff record from this phone. It cannot be undone, so make a backup first.':
-    'Is phone se har product, bill, customer, supplier, khata entry aur staff ka record hat jayega. Yeh wapas nahi aayega, isliye pehle backup karein.',
+  'This removes every product, bill, customer, supplier, Khata entry and staff record, with their photos, from this phone. It cannot be undone, so make a backup first. Backups in your Google Drive stay there.':
+    'Is phone se har product, bill, customer, supplier, khata entry aur staff ka record photo ke saath hat jayega. Yeh wapas nahi aayega, isliye pehle backup karein. Google Drive ke backup wahin rahenge.',
   'Type DELETE to confirm': 'Pakka karne ke liye DELETE likhein',
   'Delete All Data?': 'Sab Data Delete Karein?',
   'How do I make a bill?': 'Bill kaise banayein?',

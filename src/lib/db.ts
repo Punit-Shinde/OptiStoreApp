@@ -494,6 +494,8 @@ export async function initDatabaseSchema(): Promise<SQLite.SQLiteDatabase> {
 
     return db;
   })();
+  // Try Again must start over, not get the same failure back
+  initPromise.catch(() => (initPromise = null));
 
   return initPromise;
 }
@@ -554,6 +556,14 @@ export async function getConfigValue(key: string): Promise<string | null> {
 export async function setConfigValue(key: string, value: string): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('INSERT OR REPLACE INTO app_config (key, value) VALUES (?, ?)', [key, value]);
+}
+
+/** Saves them all, or none when one fails */
+export async function setConfigValues(values: Record<string, string>): Promise<void> {
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    for (const [key, value] of Object.entries(values)) await setConfigValue(key, value);
+  });
 }
 
 /**
