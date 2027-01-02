@@ -1815,8 +1815,6 @@ export const HINGLISH: Record<string, string> = {
   'Udhar to receive': 'Udhar lena hai',
   'The total your customers owe you. Tap it to open Khata.':
     'Customers se kul kitna lena hai. Khata kholne ke liye ispar tap karein.',
-  'Find any item, person, bill, page or setting from here.':
-    'Koi bhi item, vyakti, bill, page ya setting yahan se dhoondein.',
   'Tap to ask about your store in your own words. Hold the button to speak.':
     'Apne store ke baare mein poochne ke liye tap karein. Bolne ke liye button dabaye rakhein.',
   'The bell shows low stock, UPI bills not marked paid, and when it is time to back up.':
@@ -1935,7 +1933,6 @@ export const HINGLISH: Record<string, string> = {
     'Apni photo dabayein, phir Madad. Saare tours Product Tours mein hain.',
   'First Day': 'Pehla Din',
   'Add a product, open the drawer and make a bill': 'Product jodein, drawer kholein aur bill banayein',
-  'Find any item, person, bill or setting': 'Koi bhi item, vyakti, bill ya setting dhoondein',
   'Ask, speak, and choose who answers': 'Poochhein, bolein, aur chunein kaun jawab de',
   'Each tour points at the real buttons and says what they do. Nothing is added or changed.':
     'Har tour asli button dikhata hai aur batata hai ki woh kya karta hai. Kuch juda ya badla nahi jayega.',

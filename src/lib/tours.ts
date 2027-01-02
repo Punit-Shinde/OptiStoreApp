@@ -101,8 +101,111 @@ const FIRST_DAY: TourStep[] = [
 ];
 
 // Stage 6
-const SEARCH: TourStep[] = [];
-const ASSISTANT: TourStep[] = [];
+const SEARCH: TourStep[] = [
+  {
+    tab: 'Home',
+    target: 'corner.search',
+    title: 'Search button',
+    text: 'Tap this button to find any page or setting in the app.',
+  },
+  {
+    target: 'search.box',
+    window: 'search',
+    title: 'Search box',
+    text: 'Type what you need in a word or two, such as add product, printer or backup.',
+  },
+  {
+    target: 'search.categories',
+    window: 'search',
+    title: 'Categories',
+    text: 'Tap one, such as Billing or Stock, to see only that part. Swipe sideways for more.',
+  },
+  {
+    target: 'search.results',
+    window: 'search',
+    title: 'Results',
+    text: 'Common jobs show first, and change as you type. Tap one to open its page.',
+  },
+  {
+    target: 'search.close',
+    window: 'search',
+    title: 'Close search',
+    text: 'Tap the cross to close Search and go back to your page.',
+  },
+];
+const ASSISTANT: TourStep[] = [
+  {
+    tab: 'Home',
+    target: 'corner.assistant',
+    title: 'Assistant button',
+    text: 'Tap this button to type your question. Hold it to speak, and the answer is read aloud.',
+  },
+  {
+    target: 'assistant.switch',
+    window: 'assistant',
+    title: 'Switch assistant',
+    text: 'Tap the name at the top to pick another assistant. Each one knows its own part of the shop and has its own chats.',
+  },
+  {
+    target: 'assistant.questions',
+    window: 'assistant',
+    title: 'Ready questions',
+    text: 'A new chat starts with ready questions. Tap one to ask it without typing.',
+  },
+  {
+    target: 'assistant.box',
+    window: 'assistant',
+    title: 'Message box and @',
+    text: 'Type your question here. Type @ to pick a saved name from a list.',
+  },
+  {
+    target: 'assistant.commands',
+    window: 'assistant',
+    title: 'All commands with /',
+    text: 'Tap the slash button, or type / in an empty box, to see everything the assistant can do.',
+  },
+  {
+    target: 'assistant.plus',
+    window: 'assistant',
+    title: 'The + button',
+    text: 'Add a photo, such as a supplier bill, or mention a name. Search the Web opens your browser.',
+  },
+  {
+    target: 'assistant.model',
+    window: 'assistant',
+    title: 'Choose who answers',
+    text: 'Tap here to pick the Store Assistant, which needs no download, or an AI model that runs on a phone with enough memory.',
+  },
+  {
+    target: 'assistant.model',
+    window: 'assistant',
+    title: 'Reply style',
+    text: 'The same menu has the reply style, from Concise to Detailed. It is only for replies an AI model writes.',
+  },
+  {
+    target: 'assistant.model',
+    window: 'assistant',
+    title: 'AI Settings',
+    text: 'Open AI Settings from this menu. Choose what Local AI remembers, how many days chats are kept, and write your shop notes.',
+  },
+  {
+    target: 'assistant.mic',
+    window: 'assistant',
+    title: 'Mic and language',
+    text: 'Tap the mic to speak, then check the words before you send. The button next to it changes between English and Hindi.',
+  },
+  {
+    target: 'assistant.chats',
+    window: 'assistant',
+    title: 'Past chats and New chat',
+    text: 'The clock button shows your past chats. The pencil button starts a new chat.',
+  },
+  {
+    window: 'assistant',
+    title: 'You confirm every change',
+    text: 'When you ask for a change to your records, the assistant shows it first. Nothing is saved until you confirm.',
+  },
+];
 
 // Stage 7
 const HOME: TourStep[] = [

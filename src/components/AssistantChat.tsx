@@ -14,7 +14,8 @@ import { deleteOldChats } from '../lib/aiMemory';
 import { changeAiSettings, useAiSettings } from '../lib/aiSettings';
 import { ModelMenu } from './ModelMenu';
 import { ModelManager } from './ModelManager';
-import React, { useEffect, useRef } from 'react';
+import { PageTour } from './PageTour';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { AppState, View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
 import { type PrimaryTab, useAppStore } from '../lib/store';
@@ -39,6 +40,8 @@ import { findMentions, mentionSearch, type Mention } from '../lib/assistantMenti
 import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPhoto';
 import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
+import { runningTour } from '../lib/tours';
+import { tourRef, tourScrollRef } from '../lib/tourTargets';
 import { setVoiceLanguage, useVoiceInput, useVoiceLanguage } from '../lib/voiceInput';
 import type { AssistantAction, AssistantAnswer } from '../lib/storeAssistant';
 import { answerAs } from '../lib/assistantAnswers';
@@ -167,6 +170,10 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   }));
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const chatRef = useCallback((node: React.ComponentRef<typeof ScrollView> | null) => {
+    scrollRef.current = node;
+    tourScrollRef('assistant.scroll')(node);
+  }, []);
   const voice = useVoiceInput(setInput);
   const voiceLanguage = useVoiceLanguage();
   const localModels = useLocalModels();
@@ -233,9 +240,11 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       return;
     }
     let isCurrent = true;
+    // A tour only shows the assistant: it must not delete old chats or ask anything
+    const isTour = !!runningTour.getState().tour;
     const openLastChat = async () => {
       const db = await getDatabase();
-      await deleteOldChats(db, ai.keepDays);
+      if (!isTour) await deleteOldChats(db, ai.keepDays);
       // A new page brings its own assistant. On the same page the one picked there stays.
       let next = answering.current;
       if (pageBefore.current !== page)
@@ -251,7 +260,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     openLastChat()
       .catch((err) => console.warn('[StoreAssistant] Could not open history:', err))
       .then(() => {
-        if (!isCurrent || !spoken) return;
+        if (!isCurrent || !spoken || isTour) return;
         if (isWorking()) setInput(spoken);
         else ask(spoken, { aloud: true, typed: true });
       });
@@ -851,7 +860,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     <>
       <Text style={[styles.note, s.textMuted]}>{assistant.about}</Text>
       <Text style={[styles.note, s.textMuted]}>Ask a question. Changes need your confirmation.</Text>
-      <View style={styles.pills}>
+      <View ref={tourRef('assistant.questions')} style={styles.pills} collapsable={false}>
         {SKILLS.filter(
           (skill) => !skill.example && (!skill.module || featureFlags[skill.module]) && knows(assistant, skill.areas),
         )
@@ -912,6 +921,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       titleMenu={{
         isOpen: choosing,
         label: 'Change assistant',
+        ref: tourRef('assistant.switch'),
         onPress: () => {
           if (isWorking()) return;
           Keyboard.dismiss();
@@ -927,12 +937,13 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       onClose={onClose}
       fullScreen
       pageBackground
-      scrollRef={scrollRef}
+      scrollRef={chatRef}
+      overlay={<PageTour window="assistant" />}
       onContentSizeChange={() => {
         if (!listOpen) scrollRef.current?.scrollToEnd({ animated: true });
       }}
       headerActions={
-        <>
+        <View ref={tourRef('assistant.chats')} style={styles.headerButtons} collapsable={false}>
           <TouchableOpacity
             style={[styles.iconBtn, history && s.softPrimary]}
             onPress={toggleHistory}
@@ -956,7 +967,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
           >
             <IconifyIcon name="lucide:square-pen" size={19} color={colors.textSecondary} />
           </TouchableOpacity>
-        </>
+        </View>
       }
       footer={
         <View style={[styles.footer, s.lineTop]}>
@@ -1010,28 +1021,31 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 </TouchableOpacity>
               </View>
             )}
-            <TextInput
-              ref={inputRef}
-              style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
-              placeholder={
-                webMode
-                  ? 'What do you want to search?'
-                  : photo
-                    ? 'Add a message, or just send'
-                    : localModel
-                      ? 'Ask in your own words'
-                      : 'Ask, or type / for all options'
-              }
-              placeholderTextColor={colors.textTertiary}
-              value={input}
-              onChangeText={typeText}
-              onSubmitEditing={send}
-              submitBehavior="submit"
-              returnKeyType="send"
-              maxLength={300}
-            />
+            <View ref={tourRef('assistant.box')} collapsable={false}>
+              <TextInput
+                ref={inputRef}
+                style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
+                placeholder={
+                  webMode
+                    ? 'What do you want to search?'
+                    : photo
+                      ? 'Add a message, or just send'
+                      : localModel
+                        ? 'Ask in your own words'
+                        : 'Ask, or type / for all options'
+                }
+                placeholderTextColor={colors.textTertiary}
+                value={input}
+                onChangeText={typeText}
+                onSubmitEditing={send}
+                submitBehavior="submit"
+                returnKeyType="send"
+                maxLength={300}
+              />
+            </View>
             <View style={styles.row}>
               <TouchableOpacity
+                ref={tourRef('assistant.plus')}
                 style={[styles.iconBtn, plusOpen ? s.softPrimary : s.fillElevated]}
                 hitSlop={HIT_SLOP}
                 onPress={() => {
@@ -1048,6 +1062,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
               </TouchableOpacity>
               {!webMode && (!input || menuOpen) && (
                 <TouchableOpacity
+                  ref={tourRef('assistant.commands')}
                   style={[styles.iconBtn, menuOpen ? s.softPrimary : s.fillElevated]}
                   accessibilityRole="button"
                   accessibilityLabel="Store commands"
@@ -1062,6 +1077,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 </TouchableOpacity>
               )}
               <TouchableOpacity
+                ref={tourRef('assistant.model')}
                 style={[styles.modelBtn, modelsOpen ? s.softPrimary : s.fillElevated]}
                 onPress={() => {
                   if (!modelsOpen) Keyboard.dismiss();
@@ -1085,33 +1101,35 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 />
               </TouchableOpacity>
               <View style={styles.flex} />
-              <TouchableOpacity
-                style={[styles.iconBtn, s.fillElevated, (busy || voice.listening) && s.dimmed]}
-                onPress={() => setVoiceLanguage(voiceLanguage === 'hi' ? 'en' : 'hi')}
-                disabled={busy || voice.listening}
-                accessibilityRole="button"
-                accessibilityLabel={voiceLanguage === 'hi' ? 'Voice: Hindi' : 'Voice: English'}
-                accessibilityHint="Changes the language you speak in"
-              >
-                <Text asIs style={[s.size12, s.weight700, s.textPrimary]}>
-                  {voiceLanguage === 'hi' ? 'हिं' : 'EN'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.roundBtn, voice.listening && s.fillDanger]}
-                hitSlop={HIT_SLOP}
-                onPress={toggleMic}
-                disabled={busy}
-                accessibilityRole="button"
-                accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak'}
-                accessibilityState={{ selected: voice.listening }}
-              >
-                <IconifyIcon
-                  name="lucide:mic"
-                  size={20}
-                  color={voice.listening ? colors.onStatus : colors.textSecondary}
-                />
-              </TouchableOpacity>
+              <View ref={tourRef('assistant.mic')} style={styles.row} collapsable={false}>
+                <TouchableOpacity
+                  style={[styles.iconBtn, s.fillElevated, (busy || voice.listening) && s.dimmed]}
+                  onPress={() => setVoiceLanguage(voiceLanguage === 'hi' ? 'en' : 'hi')}
+                  disabled={busy || voice.listening}
+                  accessibilityRole="button"
+                  accessibilityLabel={voiceLanguage === 'hi' ? 'Voice: Hindi' : 'Voice: English'}
+                  accessibilityHint="Changes the language you speak in"
+                >
+                  <Text asIs style={[s.size12, s.weight700, s.textPrimary]}>
+                    {voiceLanguage === 'hi' ? 'हिं' : 'EN'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.roundBtn, voice.listening && s.fillDanger]}
+                  hitSlop={HIT_SLOP}
+                  onPress={toggleMic}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel={voice.listening ? 'Stop listening' : 'Speak'}
+                  accessibilityState={{ selected: voice.listening }}
+                >
+                  <IconifyIcon
+                    name="lucide:mic"
+                    size={20}
+                    color={voice.listening ? colors.onStatus : colors.textSecondary}
+                  />
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity
                 style={[styles.roundBtn, canSend || writing ? s.fillPrimary : s.fillBorder]}
                 hitSlop={HIT_SLOP}

@@ -9,6 +9,7 @@ export const storeAssistantStyles = StyleSheet.create({
   container: { gap: 14 },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerButtons: { flexDirection: 'row', gap: 4 },
   note: { fontSize: 13, lineHeight: 19 },
   small: { fontSize: 12, lineHeight: 16 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
