@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { getOpenShiftId } from '../lib/counterData';
 import { customAlert as Alert } from '../lib/customAlert';
@@ -13,6 +13,9 @@ import { IconifyIcon } from './ui/IconifyIcon';
 import { Modal } from './ui/Modal';
 import { Tabs } from './ui/Tabs';
 import { Text } from './ui/Text';
+import { useStore } from 'zustand';
+import { useOwnResource } from '../stores/useResource';
+import { typed, useFields } from '../stores/useFields';
 
 interface Props {
   /** The bill the items were sold on. Null keeps this closed. */
@@ -22,12 +25,23 @@ interface Props {
 
 /** Takes back some or all items of a bill, and refunds the customer */
 export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
-  const { customers, businessConfig, featureFlags, returnItems, setActiveTab, t } = useAppStore();
+  const { customers, businessConfig, featureFlags, returnItems, setActiveTab, t } = useAppStore(
+    'customers',
+    'businessConfig',
+    'featureFlags',
+    'returnItems',
+    'setActiveTab',
+    't',
+  );
   const { s, colors } = useStyles();
-  const [lines, setLines] = useState<ReturnLine[]>([]);
-  const [chosen, setChosen] = useState<Record<string, number>>({});
-  const [refundMode, setRefundMode] = useState<RefundMode>('CASH');
-  const [restock, setRestock] = useState(true);
+  const bought = useOwnResource<ReturnLine[]>();
+  const lines = useStore(bought, (state) => state.data) ?? [];
+  const [{ chosen, refundMode, restock }, { chosen: setChosen, refundMode: setRefundMode, restock: setRestock }] =
+    useFields(() => ({
+      chosen: typed<Record<string, number>>({}),
+      refundMode: typed<RefundMode>('CASH'),
+      restock: true,
+    }));
 
   const billId = bill?.id;
   const wasUdhar = bill?.paymentMethod === 'Khata' || !!bill?.khataAmount || !!bill?.wasUdhar;
@@ -37,18 +51,17 @@ export const ReturnItemsModal: React.FC<Props> = ({ bill, onClose }) => {
 
   useEffect(() => {
     if (!billId) return;
-    setLines([]);
+    bought.reset();
     setChosen({});
     setRestock(canRestock);
     setRefundMode(wasUdhar ? 'KHATA' : 'CASH');
-    let isCurrent = true;
-    getDatabase()
-      .then((db) => loadReturnLines(db, billId))
-      .then((found) => isCurrent && setLines(found))
-      .catch((err) => Alert.alert('Bill Not Opened', err?.message || 'Please try again.'));
-    return () => {
-      isCurrent = false;
-    };
+    bought
+      .run(async () => loadReturnLines(await getDatabase(), billId))
+      .then(() => {
+        const { status, error } = bought.getState();
+        if (status === 'error') Alert.alert('Bill Not Opened', error || 'Please try again.');
+      });
+    return bought.cancel;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- starts afresh only for another bill
   }, [billId]);
 

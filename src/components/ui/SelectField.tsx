@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Text } from './Text';
@@ -7,6 +7,7 @@ import { Modal } from './Modal';
 import { IconifyIcon } from './IconifyIcon';
 import { useTranslate } from '../../lib/translate';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 export interface SelectOption {
   value: string;
@@ -49,8 +50,10 @@ export const SelectField: React.FC<SelectFieldProps> = ({
 }) => {
   const { s, colors } = useStyles();
   const tr = useTranslate();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [{ open, query }, { open: setOpen, query: setQuery }] = useFields(() => ({
+    open: false,
+    query: '',
+  }));
 
   const shown = tr(options.find((o) => o.value === value)?.label ?? value);
   const typed = query.trim();

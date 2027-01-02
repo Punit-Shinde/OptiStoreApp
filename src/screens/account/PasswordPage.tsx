@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -10,22 +10,34 @@ import { showRecoveryCode } from '../../lib/recoveryCodeAlert';
 import { useAppStore } from '../../lib/store';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 export const PasswordPage: React.FC = () => {
-  const { changePassword } = useAppStore();
+  const { changePassword } = useAppStore('changePassword');
   const { s, colors } = useStyles();
-  const [hasPassword, setHasPassword] = useState(true);
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [
+    { hasPassword, current, next, confirm, showPassword },
+    {
+      hasPassword: setHasPassword,
+      current: setCurrent,
+      next: setNext,
+      confirm: setConfirm,
+      showPassword: setShowPassword,
+    },
+  ] = useFields(() => ({
+    hasPassword: true,
+    current: '',
+    next: '',
+    confirm: '',
+    showPassword: false,
+  }));
   const { fail, field } = useFieldErrors();
 
   useEffect(() => {
     getLocalAccount()
       .then((account) => setHasPassword(!!account))
       .catch((err) => console.warn('[PasswordPage] Could not read account:', err));
-  }, []);
+  }, [setHasPassword]);
 
   const handleSave = async () => {
     if (next !== confirm) {

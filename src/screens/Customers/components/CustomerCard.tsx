@@ -30,7 +30,7 @@ export function CustomerCard({
   setExpandedCustomerId,
   openStatementModal,
 }: CustomerCardProps) {
-  const { colors, t, businessProfile } = useAppStore();
+  const { colors, t, businessProfile } = useAppStore('colors', 't', 'businessProfile');
   const { s } = useStyles();
   const { dueOf } = customerList;
   const {

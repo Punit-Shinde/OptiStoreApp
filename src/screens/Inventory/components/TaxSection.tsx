@@ -15,7 +15,7 @@ interface TaxSectionProps {
 
 /** SKU, HSN, barcode and GST slab */
 export function TaxSection({ productForm }: TaxSectionProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     showTaxDetails,

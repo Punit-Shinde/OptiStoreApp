@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -20,6 +20,7 @@ import { useAppStore, type PrimaryTab } from '../lib/store';
 import { useKeyboardOverlap } from '../lib/useKeyboardOverlap';
 import { useStyles } from '../styles/useStyles';
 import { hubSearchPanelStyles as styles } from '../styles/screens/hubSearchPanel';
+import { useFields } from '../stores/useFields';
 
 const dailyActions = [
   'pos-billing',
@@ -72,11 +73,16 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
   onOpenAccount,
   onLogout,
 }) => {
-  const { t, testToolsOn } = useAppStore();
+  const { t, testToolsOn } = useAppStore('t', 'testToolsOn');
   const { s, colors } = useStyles();
   const insets = useSafeAreaInsets();
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [moreCategories, setMoreCategories] = useState(true);
+  const [
+    { selectedCategory, moreCategories },
+    { selectedCategory: setSelectedCategory, moreCategories: setMoreCategories },
+  ] = useFields(() => ({
+    selectedCategory: 'All',
+    moreCategories: true,
+  }));
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const { height } = useWindowDimensions();
   const slideY = useRef(new Animated.Value(0)).current;

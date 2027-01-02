@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Modal as RNModal, StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Text } from './Text';
@@ -7,6 +7,7 @@ import { IconifyIcon } from './IconifyIcon';
 import { useStyles } from '../../styles/useStyles';
 import { parseDate, showDate } from '../../lib/dates';
 import { localDateString } from '../../lib/utils';
+import { useFields } from '../../stores/useFields';
 
 export interface DateFieldProps {
   label: string;
@@ -36,10 +37,14 @@ export const DateField: React.FC<DateFieldProps> = ({
   containerStyle,
 }) => {
   const { s, colors } = useStyles();
-  const [text, setText] = useState(value ? showDate(value) : '');
-  const [open, setOpen] = useState(false);
-  const [left, setLeft] = useState(false);
-  const [month, setMonth] = useState(() => new Date());
+  const [{ text, open, left, month }, { text: setText, open: setOpen, left: setLeft, month: setMonth }] = useFields(
+    () => ({
+      text: value ? showDate(value) : '',
+      open: false,
+      left: false,
+      month: new Date(),
+    }),
+  );
 
   // The date can also change from outside, such as Prev Day
   useEffect(() => {

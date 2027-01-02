@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useFields } from '../stores/useFields';
 
 // Loaded safely: app builds made before read-aloud was added do not have this native part
 let Speech: typeof import('expo-speech') | null = null;
@@ -22,9 +23,11 @@ export const speakableText = (text: string) =>
 
 /** Reads one answer at a time with the phone's own voice. */
 export function useReadAloud() {
-  /** Which answer is being read, or -1 */
-  const [reading, setReading] = useState(-1);
-  const [error, setError] = useState('');
+  const [{ reading, error }, { reading: setReading, error: setError }] = useFields(() => ({
+    /** Which answer is being read, or -1 */
+    reading: -1,
+    error: '',
+  }));
   const session = useRef(0);
 
   const stop = useCallback(() => {
@@ -32,7 +35,7 @@ export function useReadAloud() {
     setReading(-1);
     setError('');
     Speech?.stop()?.catch(() => {});
-  }, []);
+  }, [setError, setReading]);
   useEffect(() => stop, [stop]);
 
   const toggle = async (index: number, text: string) => {

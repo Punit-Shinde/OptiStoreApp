@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './src/components/ui/Text';
@@ -14,12 +14,15 @@ import { PublicSans_700Bold } from '@expo-google-fonts/public-sans/700Bold';
 import { PublicSans_800ExtraBold } from '@expo-google-fonts/public-sans/800ExtraBold';
 import { BrandLoader } from './src/components/ui/BrandLoader';
 import { appStyles } from './src/styles/screens/app';
+import { typed, useFields } from './src/stores/useFields';
 
 export default function App() {
   const isDark = useColorScheme() === 'dark';
   const styles = isDark ? appStyles.dark : appStyles.light;
-  const [isDbReady, setIsDbReady] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [{ isDbReady, errorMsg }, { isDbReady: setIsDbReady, errorMsg: setErrorMsg }] = useFields(() => ({
+    isDbReady: false,
+    errorMsg: typed<string | null>(null),
+  }));
   const [fontsLoaded, fontError] = useFonts({
     PublicSans_400Regular,
     PublicSans_600SemiBold,
@@ -42,7 +45,7 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [setErrorMsg, setIsDbReady]);
 
   return (
     <SafeAreaProvider>

@@ -9,10 +9,10 @@ import { formatPaise } from '../../../lib/utils';
 import { Button } from '../../../components/ui/Button';
 import { EXPENSES_PAGE } from '../../../lib/expenses';
 import { Modal } from '../../../components/ui/Modal';
-import { useState } from 'react';
 import { useAppStore } from '../../../lib/store';
 import { useStyles } from '../../../styles/useStyles';
 import type { Accounts } from '../hooks/useAccounts';
+import { typed, useFields } from '../../../stores/useFields';
 
 interface ExpenseListProps {
   accounts: Accounts;
@@ -20,11 +20,13 @@ interface ExpenseListProps {
 
 /** Expenses in the chosen period, with their photos */
 export function ExpenseList({ accounts }: ExpenseListProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { expenseCount, expenseList, showMoreExpenses } = accounts;
 
-  const [viewingReceiptUri, setViewingReceiptUri] = useState<string | null>(null);
+  const [{ viewingReceiptUri }, { viewingReceiptUri: setViewingReceiptUri }] = useFields(() => ({
+    viewingReceiptUri: typed<string | null>(null),
+  }));
 
   return (
     <>

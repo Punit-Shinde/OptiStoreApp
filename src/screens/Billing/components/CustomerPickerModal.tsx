@@ -16,7 +16,7 @@ interface CustomerPickerModalProps {
 
 /** Pick a customer or khata account */
 export function CustomerPickerModal({ bill, customerPicker }: CustomerPickerModalProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { setSelectedCustomer } = bill;
   const {

@@ -24,7 +24,7 @@ interface StaffCardProps {
 
 /** One staff member: attendance buttons, or wages and payment buttons */
 export function StaffCard({ staffRoster, staffForm, salaryPayments, activeView, member }: StaffCardProps) {
-  const { colors, t } = useAppStore();
+  const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
   const { handleOpenEditStaffModal } = staffForm;
   const { handleOpenAdvanceModal, handleOpenSettleModal } = salaryPayments;

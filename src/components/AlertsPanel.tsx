@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { Text } from './ui/Text';
 import { customAlert as Alert } from '../lib/customAlert';
@@ -15,6 +15,8 @@ import { EmptyState } from './ui/EmptyState';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { alertsPanelStyles as styles } from '../styles/screens/alertsPanel';
 import { useStyles } from '../styles/useStyles';
+import { typed, useFields } from '../stores/useFields';
+import { useMutation } from '../stores/useMutation';
 
 interface Props {
   backupHealth: BackupHealthResult;
@@ -41,41 +43,53 @@ export const AlertsPanel: React.FC<Props> = ({
   onUndoDismiss,
   onOpenBill,
 }) => {
-  const { colors, suppliers, businessProfile, adjustStock } = useAppStore();
+  const { colors, suppliers, businessProfile, adjustStock } = useAppStore(
+    'colors',
+    'suppliers',
+    'businessProfile',
+    'adjustStock',
+  );
   const { s } = useStyles();
-  const [backingUp, setBackingUp] = useState(false);
-  const [adjustingId, setAdjustingId] = useState<string | null>(null);
-  const [qty, setQty] = useState('10');
-  const [saving, setSaving] = useState(false);
-  const [hidden, setHidden] = useState<Product | null>(null);
-  const [itemsShown, setItemsShown] = useState(PAGE);
-  const [billsShown, setBillsShown] = useState(PAGE);
+  const [
+    { adjustingId, qty, hidden, itemsShown, billsShown },
+    {
+      adjustingId: setAdjustingId,
+      qty: setQty,
+      hidden: setHidden,
+      itemsShown: setItemsShown,
+      billsShown: setBillsShown,
+    },
+  ] = useFields(() => ({
+    adjustingId: typed<string | null>(null),
+    qty: '10',
+    hidden: typed<Product | null>(null),
+    itemsShown: PAGE,
+    billsShown: PAGE,
+  }));
 
-  const backupNow = async () => {
-    setBackingUp(true);
-    try {
-      await executeSafeCloudBackup(await getDatabase());
-      onBackupDone();
-      Alert.alert('Backup saved', 'Your store data is now backed up to Google Drive.');
-    } catch (err: any) {
-      Alert.alert('Backup not done', err?.message || 'Please check your internet and try again.');
-    } finally {
-      setBackingUp(false);
-    }
-  };
+  const { busy: backingUp, submit: submitBackup } = useMutation();
+  const { busy: saving, submit: submitStock } = useMutation();
+
+  const backupNow = () =>
+    submitBackup(
+      async () => {
+        await executeSafeCloudBackup(await getDatabase());
+        onBackupDone();
+        Alert.alert('Backup saved', 'Your store data is now backed up to Google Drive.');
+      },
+      (err) => Alert.alert('Backup not done', err?.message || 'Please check your internet and try again.'),
+    );
 
   const addStock = async (p: Product) => {
     const n = parseInt(qty, 10) || 0;
-    if (n <= 0 || saving) return;
-    setSaving(true);
-    try {
-      await adjustStock(p.id, n);
-      setAdjustingId(null);
-    } catch {
-      Alert.alert('Stock not updated', 'Could not save the new stock. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+    if (n <= 0) return;
+    await submitStock(
+      async () => {
+        await adjustStock(p.id, n);
+        setAdjustingId(null);
+      },
+      () => Alert.alert('Stock not updated', 'Could not save the new stock. Please try again.'),
+    );
   };
 
   const hide = (p: Product) => {

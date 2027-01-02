@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -25,6 +25,8 @@ import { useStyles } from '../styles/useStyles';
 import { Button } from './ui/Button';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { Text } from './ui/Text';
+import { typed, useFields } from '../stores/useFields';
+import { useMutation } from '../stores/useMutation';
 
 interface Props {
   uri: string;
@@ -50,10 +52,13 @@ const Editor: React.FC<Props> = ({ uri, logo = false, onCancel, onDone }) => {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const frame = Math.max(200, Math.min(320, width - 48, Math.round(height * 0.45)));
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [placement, setPlacement] = useState<Placement>(CENTRED);
-  const [isBusy, setIsBusy] = useState(false);
-  const [problem, setProblem] = useState('');
+  const [{ photo, placement, problem }, { photo: setPhoto, placement: setPlacement, problem: setProblem }] = useFields(
+    () => ({
+      photo: typed<Photo | null>(null),
+      placement: typed<Placement>(CENTRED),
+      problem: '',
+    }),
+  );
   const isOpen = useRef(true);
   // Where the fingers and the photo were when this touch started
   const grip = useRef({ fingers: 0, x: 0, y: 0, spread: 0, from: CENTRED });
@@ -69,7 +74,7 @@ const Editor: React.FC<Props> = ({ uri, logo = false, onCancel, onDone }) => {
     return () => {
       isOpen.current = false;
     };
-  }, [uri, logo]);
+  }, [uri, logo, setPhoto, setProblem]);
 
   const place = (next: Placement) => photo && setPlacement(keepCovered(photo, frame, next));
 
@@ -101,19 +106,15 @@ const Editor: React.FC<Props> = ({ uri, logo = false, onCancel, onDone }) => {
     place({ zoom, x: placement.x * by, y: placement.y * by });
   };
 
-  const run = async (failText: string, job: () => Promise<void>) => {
-    if (isBusy) return;
-    setIsBusy(true);
-    setProblem('');
-    try {
-      await job();
-    } catch (err) {
-      console.warn('[PhotoAdjuster]', failText, err);
-      if (isOpen.current) setProblem(failText);
-    } finally {
-      if (isOpen.current) setIsBusy(false);
-    }
-  };
+  const { busy: isBusy, submit } = useMutation();
+  const run = (failText: string, job: () => Promise<void>) =>
+    submit(
+      () => {
+        setProblem('');
+        return job();
+      },
+      () => setProblem(failText),
+    );
   const rotate = () =>
     run('The photo could not be turned. Please try again.', async () => {
       const turned = await rotatePhoto(photo!);

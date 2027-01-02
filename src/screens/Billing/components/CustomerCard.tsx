@@ -17,7 +17,7 @@ interface CustomerCardProps {
 
 /** Who the bill is for */
 export function CustomerCard({ bill, customerPicker }: CustomerCardProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { selectedCustomer, setSelectedCustomer } = bill;
   const { setCustomerModalVisible } = customerPicker;

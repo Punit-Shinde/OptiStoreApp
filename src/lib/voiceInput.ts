@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useFields } from '../stores/useFields';
 
 // Loaded safely: app builds made before voice was added do not have this native part
 let Speech: typeof import('expo-speech-recognition').ExpoSpeechRecognitionModule | null = null;
@@ -74,8 +75,10 @@ export function spokenNumbersToDigits(text: string): string {
 
 /** Turns speech into text. `onDone` runs when the speaker is finished, not after a cancel or an error. */
 export function useVoiceInput(onText: (text: string) => void, onDone?: () => void) {
-  const [listening, setListening] = useState(false);
-  const [error, setError] = useState('');
+  const [{ listening, error }, { listening: setListening, error: setError }] = useFields(() => ({
+    listening: false,
+    error: '',
+  }));
   const endSession = useRef<(() => void) | null>(null);
   const latestOnText = useRef(onText);
   latestOnText.current = onText;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -14,26 +14,32 @@ import { getDatabase } from '../../lib/db';
 import { useAppStore } from '../../lib/store';
 import { localDateString } from '../../lib/utils';
 import { useStyles } from '../../styles/useStyles';
+import { typed, useFields } from '../../stores/useFields';
 
 const TYPES = Object.values(BUSINESS_CONFIGS).map((config) => ({ value: config.id, label: config.title }));
 
 /** Only in development and preview builds */
 export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) => {
-  const { businessType, loadSampleStore, reloadFromDatabase } = useAppStore();
+  const { businessType, loadSampleStore, reopenStore } = useAppStore('businessType', 'loadSampleStore', 'reopenStore');
   const { s } = useStyles();
-  const [type, setType] = useState<BusinessTypeId>(businessType);
-  const [date, setDate] = useState(localDateString());
-  const [copyTime, setCopyTime] = useState<number | null>(null);
-  const [counts, setCounts] = useState<{ label: string; count: number }[]>([]);
-  const [busy, setBusy] = useState('');
+  const [
+    { type, date, copyTime, counts, busy },
+    { type: setType, date: setDate, copyTime: setCopyTime, counts: setCounts, busy: setBusy },
+  ] = useFields(() => ({
+    type: typed<BusinessTypeId>(businessType),
+    date: localDateString(),
+    copyTime: typed<number | null>(null),
+    counts: typed<{ label: string; count: number }[]>([]),
+    busy: '',
+  }));
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     setCounts(await countRecords(await getDatabase()));
     setCopyTime(await getCopyTime());
-  };
+  }, [setCounts, setCopyTime]);
   useEffect(() => {
     refresh().catch((err) => console.warn('[TestingPage] Could not read the records:', err));
-  }, []);
+  }, [refresh]);
 
   const run = async (name: string, job: () => Promise<void>, done?: string) => {
     if (busy) return;
@@ -107,7 +113,7 @@ export const TestingPage: React.FC<{ onChanged: () => void }> = ({ onChanged }) 
                   'back',
                   async () => {
                     await goBackToCopy(await getDatabase());
-                    await reloadFromDatabase();
+                    await reopenStore();
                   },
                   'Your data is back as it was.',
                 ),

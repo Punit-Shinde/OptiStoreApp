@@ -1,24 +1,36 @@
-import { useState } from 'react';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { type SalaryType, type StaffWithAttendance, saveStaff, deactivateStaff } from '../../../lib/staffData';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { parseAmount } from '../../../lib/utils';
 import type { StaffRoster } from './useStaffRoster';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** The form that adds, edits or deactivates a staff member */
 export function useStaffForm(staffRoster: StaffRoster) {
   const { staffList, loadStaffData } = staffRoster;
 
-  // Modals
-  const [staffFormVisible, setStaffFormVisible] = useState(false);
-
-  // New / Edit Staff Form State
-  const [staffFormId, setStaffFormId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('Sales Assistant');
-  const [salaryType, setSalaryType] = useState<SalaryType>('DAILY');
-  const [baseSalaryInput, setBaseSalaryInput] = useState('500');
+  const [
+    { staffFormVisible, staffFormId, name, phone, role, salaryType, baseSalaryInput },
+    {
+      staffFormVisible: setStaffFormVisible,
+      staffFormId: setStaffFormId,
+      name: setName,
+      phone: setPhone,
+      role: setRole,
+      salaryType: setSalaryType,
+      baseSalaryInput: setBaseSalaryInput,
+    },
+  ] = useFields(() => ({
+    // Modals
+    staffFormVisible: false,
+    // New / Edit Staff Form State
+    staffFormId: typed<string | null>(null),
+    name: '',
+    phone: '',
+    role: 'Sales Assistant',
+    salaryType: typed<SalaryType>('DAILY'),
+    baseSalaryInput: '500',
+  }));
 
   // Add / Edit Staff Member
   const handleOpenNewStaffModal = () => {

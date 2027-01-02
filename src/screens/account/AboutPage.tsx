@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { expo } from '../../../app.json';
 import { Button } from '../../components/ui/Button';
@@ -11,17 +11,20 @@ import { useAppStore } from '../../lib/store';
 import { useHasModel } from '../../lib/useHasModel';
 import { accountStyles as styles } from '../../styles/screens/account';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 const TAPS = 7;
 /** A longer wait between taps starts the count again */
 const TAP_GAP = 1500;
 
 export const AboutPage: React.FC<{ onTerms: () => void }> = ({ onTerms }) => {
-  const { t, testToolsOn, setTestToolsOn } = useAppStore();
+  const { t, testToolsOn, setTestToolsOn } = useAppStore('t', 'testToolsOn', 'setTestToolsOn');
   const { s, colors } = useStyles();
   const hasModel = useHasModel();
   const taps = useRef({ count: 0, at: 0 });
-  const [message, setMessage] = useState('');
+  const [{ message }, { message: setMessage }] = useFields(() => ({
+    message: '',
+  }));
 
   /** Seven quick taps on the version show the test tools, or hide them again. Store builds do not have them. */
   const tapVersion = async () => {

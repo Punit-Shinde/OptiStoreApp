@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, TouchableOpacity, StatusBar, ScrollView, PanResponder, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TextInput as PaperTextInput } from 'react-native-paper';
@@ -17,6 +17,8 @@ import { OnboardingSlideHero } from '../components/Illustrations';
 import { HIT_SLOP } from '../styles/global';
 import { loginStyles as styles } from '../styles/screens/login';
 import { useStyles } from '../styles/useStyles';
+import { useFields } from '../stores/useFields';
+import { useMutation } from '../stores/useMutation';
 
 const SLIDES = [
   {
@@ -38,10 +40,18 @@ const SLIDES = [
 ];
 
 export const LoginScreen: React.FC = () => {
-  const { colors, login, signup, resetPassword, startTestSession } = useAppStore();
+  const { colors, login, signup, resetPassword, startTestSession } = useAppStore(
+    'colors',
+    'login',
+    'signup',
+    'resetPassword',
+    'startTestSession',
+  );
   const { s } = useStyles();
   const { width } = useWindowDimensions();
-  const [activeSlide, setActiveSlide] = useState(0);
+  const [{ activeSlide }, { activeSlide: setActiveSlide }] = useFields(() => ({
+    activeSlide: 0,
+  }));
 
   const slideSwipeResponder = useMemo(
     () =>
@@ -52,27 +62,62 @@ export const LoginScreen: React.FC = () => {
           else if (g.dx > 40) setActiveSlide((prev) => Math.max(0, prev - 1));
         },
       }),
-    [],
+    [setActiveSlide],
   );
 
-  // Modals state
-  const [loginModalVisible, setLoginModalVisible] = useState(false);
-  const [signupModalVisible, setSignupModalVisible] = useState(false);
-  const [infoModalVisible, setInfoModalVisible] = useState(false);
+  const [
+    {
+      loginModalVisible,
+      signupModalVisible,
+      infoModalVisible,
+      email,
+      password,
+      showPassword,
+      isResetting,
+      recoveryCode,
+      formError,
 
-  // Form states
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
-  const [recoveryCode, setRecoveryCode] = useState('');
-  const [formError, setFormError] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
-  const [fullName, setFullName] = useState('');
-  const [storeName, setStoreName] = useState('');
-  const [hasAgreed, setHasAgreed] = useState(false);
-  // The terms open inside the sign up form, because iOS cannot show one popup over another
-  const [readingTerms, setReadingTerms] = useState(false);
+      fullName,
+      storeName,
+      hasAgreed,
+      readingTerms,
+    },
+    {
+      loginModalVisible: setLoginModalVisible,
+      signupModalVisible: setSignupModalVisible,
+      infoModalVisible: setInfoModalVisible,
+      email: setEmail,
+      password: setPassword,
+      showPassword: setShowPassword,
+      isResetting: setIsResetting,
+      recoveryCode: setRecoveryCode,
+      formError: setFormError,
+      fullName: setFullName,
+      storeName: setStoreName,
+      hasAgreed: setHasAgreed,
+      readingTerms: setReadingTerms,
+    },
+  ] = useFields(() => ({
+    // Modals state
+    loginModalVisible: false,
+    signupModalVisible: false,
+    infoModalVisible: false,
+    // Form states
+    email: '',
+    password: '',
+    showPassword: false,
+    isResetting: false,
+    recoveryCode: '',
+    formError: '',
+    fullName: '',
+    storeName: '',
+    hasAgreed: false,
+    // The terms open inside the sign up form, because iOS cannot show one popup over another
+    readingTerms: false,
+  }));
+
+  const save = useMutation();
+  const isBusy = save.busy;
 
   // These return the save, so the button locks at the first tap
   const handleLoginSubmit = () => {
@@ -102,31 +147,18 @@ export const LoginScreen: React.FC = () => {
   const handleResetSubmit = () => submit(() => resetPassword(email, recoveryCode, password));
 
   // Signup and reset return a recovery code, which is shown only this once
-  const submit = async (action: () => Promise<string | void>) => {
-    if (isBusy) return;
-    setIsBusy(true);
-    setFormError('');
-    try {
-      const code = await action();
-      if (code) showRecoveryCode(code);
-    } catch (err: any) {
-      setFormError(err?.message || 'Something went wrong. Please try again.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
+  const submit = (action: () => Promise<string | void>) =>
+    save.submit(
+      async () => {
+        setFormError('');
+        const code = await action();
+        if (code) showRecoveryCode(code);
+      },
+      (err) => setFormError(err?.message || 'Something went wrong. Please try again.'),
+    );
 
-  const skipLogin = async () => {
-    if (isBusy) return;
-    setIsBusy(true);
-    try {
-      await startTestSession();
-    } catch (err: any) {
-      console.warn('[LoginScreen] Could not skip login:', err);
-      Alert.alert('Could Not Skip Login', err?.message || 'Please try again.');
-      setIsBusy(false);
-    }
-  };
+  const skipLogin = () =>
+    save.submit(startTestSession, (err) => Alert.alert('Could Not Skip Login', err?.message || 'Please try again.'));
 
   const openForm = (form: 'login' | 'signup') => {
     setFormError('');

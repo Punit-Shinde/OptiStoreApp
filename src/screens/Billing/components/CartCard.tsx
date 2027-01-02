@@ -16,7 +16,7 @@ interface CartCardProps {
 
 /** Items in the cart and the bill discount */
 export function CartCard({ bill }: CartCardProps) {
-  const { products, colors } = useAppStore();
+  const { products, colors } = useAppStore('products', 'colors');
   const { s } = useStyles();
   const {
     totalItemsCount,

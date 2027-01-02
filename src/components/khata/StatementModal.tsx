@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 import { getDatabase } from '../../lib/db';
 import { getContactLedgerEntries, type LedgerEntryItem } from '../../lib/khataEngine';
@@ -6,10 +6,12 @@ import { statementStyles as styles } from '../../styles/screens/statement';
 import { useStyles } from '../../styles/useStyles';
 import { Badge } from '../ui/Badge';
 import { EmptyState } from '../ui/EmptyState';
-import { LoadArea, type LoadState } from '../ui/LoadArea';
+import { LoadArea } from '../ui/LoadArea';
 import { Modal } from '../ui/Modal';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
+import { useStore } from 'zustand';
+import { useOwnResource } from '../../stores/useResource';
 
 const KINDS = {
   customer: {
@@ -42,28 +44,18 @@ interface Props {
 /** Every khata entry of one customer or supplier, newest first. */
 export const StatementModal: React.FC<Props> = ({ visible, contact, kind, onClose }) => {
   const { s } = useStyles();
-  const [entries, setEntries] = useState<LedgerEntryItem[]>([]);
-  const [load, setLoad] = useState<LoadState>('loading');
-  /** Only the newest request may fill the sheet */
-  const request = useRef(0);
+  const statement = useOwnResource<LedgerEntryItem[]>();
+  const { status, data } = useStore(statement);
+  const entries = data ?? [];
   const words = KINDS[kind];
   const contactId = contact?.id;
 
   const read = useCallback(async () => {
     if (!contactId) return;
-    const mine = ++request.current;
-    setEntries([]);
-    setLoad('loading');
-    try {
-      const rows = await getContactLedgerEntries(await getDatabase(), contactId);
-      if (mine !== request.current) return;
-      setEntries(rows);
-      setLoad('ready');
-    } catch (err) {
-      console.warn('[StatementModal] Could not load the statement:', err);
-      if (mine === request.current) setLoad('failed');
-    }
-  }, [contactId]);
+    // Never the last contact's entries under this name
+    statement.reset();
+    await statement.run(async () => getContactLedgerEntries(await getDatabase(), contactId));
+  }, [statement, contactId]);
 
   useEffect(() => {
     if (visible) read();
@@ -105,7 +97,7 @@ export const StatementModal: React.FC<Props> = ({ visible, contact, kind, onClos
       list={{ items: entries, keyOf: (entry) => entry.id, renderItem: renderEntry }}
     >
       {entries.length === 0 ? (
-        <LoadArea state={load} skeleton={<Skeleton cards={3} />} onRetry={read}>
+        <LoadArea state={status} skeleton={<Skeleton cards={3} />} onRetry={read}>
           <EmptyState icon="lucide:file-text" title="No entries yet" description={words.empty} />
         </LoadArea>
       ) : null}

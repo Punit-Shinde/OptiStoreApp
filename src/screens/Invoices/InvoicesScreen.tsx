@@ -15,7 +15,7 @@ import { useBillActions } from './hooks/useBillActions';
 import type { InvoicesScreenProps } from './types';
 
 export function InvoicesScreen({ tabs, onNewBill, openBillId, onBillOpened }: InvoicesScreenProps) {
-  const { t, invoices } = useAppStore();
+  const { t, invoices } = useAppStore('t', 'invoices');
   const { s } = useStyles();
 
   const billList = useBillList();

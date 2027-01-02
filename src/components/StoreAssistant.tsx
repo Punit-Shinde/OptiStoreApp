@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AI_BLOCKED_REASON } from '../lib/LiteRTLM';
 import { useHasModel } from '../lib/useHasModel';
 import { AssistantChat, type AssistantProps } from './AssistantChat';
 import { ModelManager } from './ModelManager';
 import { EmptyState } from './ui/EmptyState';
 import { Modal } from './ui/Modal';
+import { useFields } from '../stores/useFields';
 
 /** The Store Assistant. It stays locked until an AI model is downloaded, and locks again if the last one is deleted. */
 export const StoreAssistant: React.FC<AssistantProps> = (props) => {
   const hasModel = useHasModel();
-  const [managerOpen, setManagerOpen] = useState(false);
+  const [{ managerOpen }, { managerOpen: setManagerOpen }] = useFields(() => ({
+    managerOpen: false,
+  }));
 
   if (hasModel) return <AssistantChat {...props} />;
   return (

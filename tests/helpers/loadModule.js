@@ -25,6 +25,8 @@ function createLoader({ stubs = {}, replace = {} } = {}) {
       },
     });
     const requireFrom = (wanted) => {
+      // The stores run for real
+      if (wanted.startsWith('zustand') && !stubs[wanted]) return require(wanted);
       if (!wanted.startsWith('.')) return stubs[wanted] ?? {};
       return load(path.relative(SRC, path.resolve(path.dirname(file), wanted)).replace(/\\/g, '/'));
     };

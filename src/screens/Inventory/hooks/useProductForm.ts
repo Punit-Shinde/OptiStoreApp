@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Platform } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../../../lib/customAlert';
@@ -6,46 +6,108 @@ import { type ItemType, type BOMItem, type Product, useAppStore } from '../../..
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { parseAmount } from '../../../lib/utils';
 import { type TaxSlab } from '../types';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** The form that adds, edits or deletes a product, with its recipe and barcode camera */
 export function useProductForm() {
-  const { products, suppliers, updateProduct, addProduct, deleteProduct } = useAppStore();
+  const { products, suppliers, updateProduct, addProduct, deleteProduct } = useAppStore(
+    'products',
+    'suppliers',
+    'updateProduct',
+    'addProduct',
+    'deleteProduct',
+  );
 
-  const [showTaxDetails, setShowTaxDetails] = useState(false);
-  const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
-
-  // Camera Barcode Scanner State (for Add/Edit Modal)
-  const [cameraVisible, setCameraVisible] = useState(false);
-  const [isScanningActive, setIsScanningActive] = useState(false);
+  const [
+    { showTaxDetails, showAdvancedDetails, cameraVisible, isScanningActive },
+    {
+      showTaxDetails: setShowTaxDetails,
+      showAdvancedDetails: setShowAdvancedDetails,
+      cameraVisible: setCameraVisible,
+      isScanningActive: setIsScanningActive,
+    },
+  ] = useFields(() => ({
+    showTaxDetails: false,
+    showAdvancedDetails: false,
+    // Camera Barcode Scanner State (for Add/Edit Modal)
+    cameraVisible: false,
+    isScanningActive: false,
+  }));
   const [permission, requestPermission] = useCameraPermissions();
 
-  // Add / Edit Product Modal state
-  const [productModalVisible, setProductModalVisible] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [sku, setSku] = useState('');
-  const [barcode, setBarcode] = useState('');
-  const [hsnCode, setHsnCode] = useState('0000');
-  const [taxSlab, setTaxSlab] = useState<TaxSlab>('18%');
-  const [category, setCategory] = useState('General');
+  const [
+    { productModalVisible, editingId, name, sku, barcode, hsnCode, taxSlab, category },
+    {
+      productModalVisible: setProductModalVisible,
+      editingId: setEditingId,
+      name: setName,
+      sku: setSku,
+      barcode: setBarcode,
+      hsnCode: setHsnCode,
+      taxSlab: setTaxSlab,
+      category: setCategory,
+    },
+  ] = useFields(() => ({
+    // Add / Edit Product Modal state
+    productModalVisible: false,
+    editingId: typed<string | null>(null),
+    name: '',
+    sku: '',
+    barcode: '',
+    hsnCode: '0000',
+    taxSlab: typed<TaxSlab>('18%'),
+    category: 'General',
+  }));
   const categoryOptions = [...new Set(['General', ...products.map((p) => p.category).filter(Boolean)])]
     .sort()
     .map((c) => ({ value: c as string, label: c as string }));
-  const [costPrice, setCostPrice] = useState('');
-  const [sellingPrice, setSellingPrice] = useState('');
-  const [wholesalePrice, setWholesalePrice] = useState('');
-  const [wholesaleMinQty, setWholesaleMinQty] = useState('10');
-  const [stockQuantity, setStockQuantity] = useState('0');
-  const [reorderLevel, setReorderLevel] = useState('5');
-  const [unit, setUnit] = useState('PCS');
-  const [itemType, setItemType] = useState<ItemType>('trading_good');
-  const [supplierId, setSupplierId] = useState('');
-  const [bom, setBom] = useState<BOMItem[]>([]);
-  const [imageUrl, setImageUrl] = useState('');
-
-  // BOM Builder State inside Add/Edit modal
-  const [selectedBomCandidateId, setSelectedBomCandidateId] = useState('');
-  const [bomQtyRequired, setBomQtyRequired] = useState('1');
+  const [
+    {
+      costPrice,
+      sellingPrice,
+      wholesalePrice,
+      wholesaleMinQty,
+      stockQuantity,
+      reorderLevel,
+      unit,
+      itemType,
+      supplierId,
+      bom,
+      imageUrl,
+      selectedBomCandidateId,
+      bomQtyRequired,
+    },
+    {
+      costPrice: setCostPrice,
+      sellingPrice: setSellingPrice,
+      wholesalePrice: setWholesalePrice,
+      wholesaleMinQty: setWholesaleMinQty,
+      stockQuantity: setStockQuantity,
+      reorderLevel: setReorderLevel,
+      unit: setUnit,
+      itemType: setItemType,
+      supplierId: setSupplierId,
+      bom: setBom,
+      imageUrl: setImageUrl,
+      selectedBomCandidateId: setSelectedBomCandidateId,
+      bomQtyRequired: setBomQtyRequired,
+    },
+  ] = useFields(() => ({
+    costPrice: '',
+    sellingPrice: '',
+    wholesalePrice: '',
+    wholesaleMinQty: '10',
+    stockQuantity: '0',
+    reorderLevel: '5',
+    unit: 'PCS',
+    itemType: typed<ItemType>('trading_good'),
+    supplierId: '',
+    bom: typed<BOMItem[]>([]),
+    imageUrl: '',
+    // BOM Builder State inside Add/Edit modal
+    selectedBomCandidateId: '',
+    bomQtyRequired: '1',
+  }));
 
   // Raw materials and trading goods that can be used as BOM components
   const availableBomCandidates = useMemo(

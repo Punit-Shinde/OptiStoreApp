@@ -1,5 +1,5 @@
 import { modelManagerStyles as styles } from '../styles/global';
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Alert, Switch, TouchableOpacity, View } from 'react-native';
 import { Modal } from './ui/Modal';
 import { Text } from './ui/Text';
@@ -8,7 +8,7 @@ import { getLiteRTLM } from '../lib/LiteRTLM';
 import {
   ModelSetupError,
   deleteModel,
-  getDownload,
+  downloads,
   installModel,
   inventory,
   Model,
@@ -17,41 +17,35 @@ import {
   selectModel,
   setCpu,
   size,
-  watchDownload,
 } from '../lib/localAI';
+import { typed, useFields } from '../stores/useFields';
+import { useStore } from 'zustand';
+import { useMutation } from '../stores/useMutation';
 
 const showError = (error: unknown) =>
   Alert.alert('Local AI', error instanceof ModelSetupError ? error.message : 'Please try again.');
 
 export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: Model) => void }) {
   const { s } = useStyles();
-  const [data, setData] = useState<Awaited<ReturnType<typeof inventory>>>();
-  const [isUpdating, setIsUpdating] = useState(false);
-  const download = useSyncExternalStore(watchDownload, getDownload);
+  const [{ data }, { data: setData }] = useFields(() => ({
+    data: typed<Awaited<ReturnType<typeof inventory>> | undefined>(undefined),
+  }));
+  const download = useStore(downloads, (state) => state.download);
   const isOpen = useRef(true);
-  const lock = useRef(false);
   const ram = Math.round((getLiteRTLM()?.totalRamBytes?.() ?? 0) / 1e9);
   const recommended = ram >= 8 ? models[3] : ram >= 7 ? models[2] : ram >= 6 ? models[1] : models[0];
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const next = await inventory();
     if (isOpen.current) setData(next);
-  };
+  }, [setData]);
 
-  async function run(task: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setIsUpdating(true);
-    try {
+  const { busy: isUpdating, submit } = useMutation();
+  const run = (task: () => Promise<void>) =>
+    submit(async () => {
       await task();
       await refresh();
-    } catch (error) {
-      showError(error);
-    } finally {
-      lock.current = false;
-      setIsUpdating(false);
-    }
-  }
+    }, showError);
 
   const isDownloading = !!download;
   useEffect(() => {
@@ -61,7 +55,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
     return () => {
       isOpen.current = false;
     };
-  }, [isDownloading]);
+  }, [isDownloading, refresh]);
 
   const start = (m: Model) => {
     installModel(m).catch(showError);

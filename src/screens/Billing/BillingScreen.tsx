@@ -30,7 +30,7 @@ interface BillingScreenProps {
 
 /** The billing counter: search, cart, customer and payment */
 export function BillingScreen({ tabs }: BillingScreenProps) {
-  const { businessProfile, businessConfig, t } = useAppStore();
+  const { businessProfile, businessConfig, t } = useAppStore('businessProfile', 'businessConfig', 't');
   const { s } = useStyles();
 
   const bill = useBill();

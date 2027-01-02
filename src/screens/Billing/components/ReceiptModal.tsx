@@ -15,7 +15,7 @@ interface ReceiptModalProps {
 
 /** The finished bill */
 export function ReceiptModal({ receipt }: ReceiptModalProps) {
-  const { businessProfile, colors } = useAppStore();
+  const { businessProfile, colors } = useAppStore('businessProfile', 'colors');
   const { s } = useStyles();
   const { receiptVisible, setReceiptVisible, receiptInvoice, printStatus, handlePrintReceipt, handleShareReceipt } =
     receipt;

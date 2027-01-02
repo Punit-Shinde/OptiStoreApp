@@ -9,7 +9,7 @@ interface StockTabsProps {
 
 /** All, low stock, raw materials and assemblies */
 export function StockTabs({ stockList }: StockTabsProps) {
-  const { t, products } = useAppStore();
+  const { t, products } = useAppStore('t', 'products');
   const { availableSegments, lowStockCount, manufacturedProducts, activeSegment, setActiveSegment } = stockList;
 
   return (

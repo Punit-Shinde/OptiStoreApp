@@ -7,11 +7,11 @@ import { formatPaise } from '../../../lib/utils';
 import { computed } from '../../../styles/global';
 import { SeriesChart } from '../../../components/ui/Charts';
 import { Modal } from '../../../components/ui/Modal';
-import { useState } from 'react';
 import { useAppStore } from '../../../lib/store';
 import { useStyles } from '../../../styles/useStyles';
 import type { AccountsSummary } from '../hooks/useAccountsSummary';
 import type { Accounts } from '../hooks/useAccounts';
+import { useFields } from '../../../stores/useFields';
 
 interface GstSectionProps {
   summary: AccountsSummary;
@@ -20,12 +20,14 @@ interface GstSectionProps {
 
 /** GST collected and paid, by HSN and by month */
 export function GstSection({ summary, accounts }: GstSectionProps) {
-  const { t, colors } = useAppStore();
+  const { t, colors } = useAppStore('t', 'colors');
   const { s } = useStyles();
   const { hasGst, totalOutputGstPaise, gstCompareMax, claimablePaise, netGstLiabilityPaise } = summary;
   const { monthly, gstSummary } = accounts;
 
-  const [gstModalVisible, setGstModalVisible] = useState(false);
+  const [{ gstModalVisible }, { gstModalVisible: setGstModalVisible }] = useFields(() => ({
+    gstModalVisible: false,
+  }));
 
   return (
     <>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { Text } from './ui/Text';
 import { Card } from './ui/Card';
@@ -7,6 +7,9 @@ import { getDatabase } from '../lib/db';
 import { localDateString } from '../lib/utils';
 import { showDate } from '../lib/dates';
 import { useStyles } from '../styles/useStyles';
+import { useStore } from 'zustand';
+import { useOwnResource, useRead } from '../stores/useResource';
+import { useFields } from '../stores/useFields';
 
 interface Props {
   staff: { id: string; name: string }[];
@@ -23,32 +26,28 @@ const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 /** One staff member's month as a calendar. Tap a day to open it in the roster. */
 export const AttendanceMonth: React.FC<Props> = ({ staff, selectedDate, onSelectDate, refreshKey }) => {
   const { s } = useStyles();
-  const [staffId, setStaffId] = useState('');
-  const [marks, setMarks] = useState<Record<string, string>>({});
+  const [{ staffId }, { staffId: setStaffId }] = useFields(() => ({
+    staffId: '',
+  }));
+  const attendance = useOwnResource<Record<string, string>>();
+  const marks = useStore(attendance, (state) => state.data) ?? {};
   const member = staff.find((p) => p.id === staffId) ?? staff[0];
   const month = selectedDate.slice(0, 7);
   const today = localDateString();
 
-  useEffect(() => {
-    if (!member) return;
-    let current = true;
-    (async () => {
-      try {
-        const db = await getDatabase();
-        const rows = await db.getAllAsync<{ date: string; status: string }>(
-          'SELECT date, status FROM staff_attendance WHERE staff_id = ? AND date LIKE ?',
-          [member.id, `${month}%`],
-        );
-        if (current) setMarks(Object.fromEntries(rows.map((r) => [r.date, r.status])));
-      } catch (err) {
-        console.warn('[AttendanceMonth] Could not load attendance:', err);
-      }
-    })();
-    return () => {
-      current = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the staff id is used
-  }, [member?.id, month, refreshKey]);
+  const memberId = member?.id;
+  const read = useCallback(async () => {
+    if (!memberId) return;
+    await attendance.run(async () => {
+      const db = await getDatabase();
+      const rows = await db.getAllAsync<{ date: string; status: string }>(
+        'SELECT date, status FROM staff_attendance WHERE staff_id = ? AND date LIKE ?',
+        [memberId, `${month}%`],
+      );
+      return Object.fromEntries(rows.map((r) => [r.date, r.status]));
+    });
+  }, [attendance, memberId, month]);
+  useRead(read, refreshKey);
 
   if (!member) return null;
 

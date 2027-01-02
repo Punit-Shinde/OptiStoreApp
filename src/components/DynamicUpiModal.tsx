@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from './ui/Text';
@@ -8,6 +8,7 @@ import { FIXED, HIT_SLOP } from '../styles/global';
 import { IconifyIcon } from './ui/IconifyIcon';
 import { useStyles } from '../styles/useStyles';
 import { dynamicUpiModalStyles as styles } from '../styles/screens/dynamicUpiModal';
+import { useFields } from '../stores/useFields';
 
 export interface DynamicUpiModalProps {
   visible: boolean;
@@ -30,13 +31,15 @@ export const DynamicUpiModal: React.FC<DynamicUpiModalProps> = ({
   onPaymentConfirmed,
   onMarkPending,
 }) => {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
-  const [utrNumber, setUtrNumber] = useState('');
+  const [{ utrNumber }, { utrNumber: setUtrNumber }] = useFields(() => ({
+    utrNumber: '',
+  }));
   // The last customer's payment number must not end up on the next bill
   useEffect(() => {
     if (visible) setUtrNumber('');
-  }, [visible]);
+  }, [setUtrNumber, visible]);
 
   const amountRupees = (amountPaise / 100).toFixed(2);
   const safeVpa = vpa.trim();

@@ -18,7 +18,7 @@ interface CartRowProps {
 
 /** One cart item with its quantity buttons */
 export function CartRow({ bill, item, productObj }: CartRowProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { removeFromCart, updateQuantity } = bill;
 

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { parseAmount } from '../../../lib/utils';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { getDatabase, generateUUID } from '../../../lib/db';
@@ -6,13 +5,19 @@ import { purgeOrphanMediaFiles } from '../../../lib/mediaEngine';
 import { executeSafeCloudBackup } from '../../../lib/backupEngine';
 import { type DenominationState, initialDenominations } from '../shared';
 import type { CashShift } from './useCashShift';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Counting the notes and closing the drawer */
 export function useCashCount(cashShift: CashShift) {
   const { expectedCashPaise, activeShift, loadActiveShift } = cashShift;
 
-  const [reconcileModalVisible, setReconcileModalVisible] = useState(false);
-  const [denomCounts, setDenomCounts] = useState<DenominationState>(initialDenominations);
+  const [
+    { reconcileModalVisible, denomCounts },
+    { reconcileModalVisible: setReconcileModalVisible, denomCounts: setDenomCounts },
+  ] = useFields(() => ({
+    reconcileModalVisible: false,
+    denomCounts: typed<DenominationState>(initialDenominations),
+  }));
 
   // Live Denomination Auto-Summing & Variance Calculation
   const count500 = parseInt(denomCounts[500], 10) || 0;

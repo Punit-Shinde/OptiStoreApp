@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { View, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
@@ -24,6 +24,7 @@ import * as Crypto from 'expo-crypto';
 import { FIXED, HIT_SLOP } from '../styles/global';
 import { scanReviewStyles as styles } from '../styles/screens/scanReview';
 import { useStyles } from '../styles/useStyles';
+import { typed, useFields } from '../stores/useFields';
 
 export interface ScanReviewScreenProps {
   scanResult: ScanResult;
@@ -32,40 +33,73 @@ export interface ScanReviewScreenProps {
 }
 
 export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, onClose, onSaved }) => {
-  const { colors, products, suppliers, reloadFromDatabase } = useAppStore();
+  const { colors, products, suppliers, reloadFromDatabase } = useAppStore(
+    'colors',
+    'products',
+    'suppliers',
+    'reloadFromDatabase',
+  );
   const { s } = useStyles();
 
   const isAutoParsed = scanResult.mode === 'AUTO_PARSED';
   const relativeImagePath = isAutoParsed ? scanResult.data.relativeImagePath : scanResult.relativeImagePath;
   const absoluteImageUri = getAbsoluteMediaPath(relativeImagePath);
 
-  // Zoom Preview Modal
-  const [zoomModalVisible, setZoomModalVisible] = useState(false);
-
-  // Mode A: High-Confidence State
-  const [gstin, setGstin] = useState(isAutoParsed ? scanResult.data.gstin || '' : '');
-  const [invoiceDate, setInvoiceDate] = useState(() => {
-    const read = isAutoParsed ? parseDate(scanResult.data.invoiceDate || '') : '';
-    // A date in the future was misread, so the user has to enter it
-    return read && read <= localDateString() ? read : '';
-  });
-  const [invoiceNumber, setInvoiceNumber] = useState(isAutoParsed ? scanResult.data.invoiceNumber || '' : '');
-  const [selectedSupplierId, setSelectedSupplierId] = useState(
+  const [
+    {
+      zoomModalVisible,
+      gstin,
+      invoiceDate,
+      invoiceNumber,
+      selectedSupplierId,
+      reviewItems,
+      fallbackTab,
+      voucherAmount,
+      voucherMemoNo,
+      voucherPaymentStatus,
+      selectedProductId,
+      itemizedQty,
+      itemizedRate,
+    },
+    {
+      zoomModalVisible: setZoomModalVisible,
+      gstin: setGstin,
+      invoiceDate: setInvoiceDate,
+      invoiceNumber: setInvoiceNumber,
+      selectedSupplierId: setSelectedSupplierId,
+      reviewItems: setReviewItems,
+      fallbackTab: setFallbackTab,
+      voucherAmount: setVoucherAmount,
+      voucherMemoNo: setVoucherMemoNo,
+      voucherPaymentStatus: setVoucherPaymentStatus,
+      selectedProductId: setSelectedProductId,
+      itemizedQty: setItemizedQty,
+      itemizedRate: setItemizedRate,
+    },
+  ] = useFields(() => ({
+    // Zoom Preview Modal
+    zoomModalVisible: false,
+    // Mode A: High-Confidence State
+    gstin: isAutoParsed ? scanResult.data.gstin || '' : '',
+    invoiceDate: (() => {
+      const read = isAutoParsed ? parseDate(scanResult.data.invoiceDate || '') : '';
+      // A date in the future was misread, so the user has to enter it
+      return read && read <= localDateString() ? read : '';
+    })(),
+    invoiceNumber: isAutoParsed ? scanResult.data.invoiceNumber || '' : '',
     // Never guess between suppliers, as the due would go to the wrong one
-    suppliers.length === 1 ? suppliers[0].id : '',
-  );
-  const [reviewItems, setReviewItems] = useState<ParsedBillItem[]>(isAutoParsed ? scanResult.data.items : []);
-
-  // Mode B: Kaccha Slip Fallback State
-  const [fallbackTab, setFallbackTab] = useState<'voucher' | 'itemized'>('voucher');
-  const [voucherAmount, setVoucherAmount] = useState('');
-  const [voucherMemoNo, setVoucherMemoNo] = useState('');
-  const [voucherPaymentStatus, setVoucherPaymentStatus] = useState<'UNPAID' | 'PAID_CASH'>('UNPAID');
-
-  // Itemized Fast Entry State (Mode B)
-  const [selectedProductId, setSelectedProductId] = useState('');
-  const [itemizedQty, setItemizedQty] = useState('');
-  const [itemizedRate, setItemizedRate] = useState('');
+    selectedSupplierId: suppliers.length === 1 ? suppliers[0].id : '',
+    reviewItems: typed<ParsedBillItem[]>(isAutoParsed ? scanResult.data.items : []),
+    // Mode B: Kaccha Slip Fallback State
+    fallbackTab: typed<'voucher' | 'itemized'>('voucher'),
+    voucherAmount: '',
+    voucherMemoNo: '',
+    voucherPaymentStatus: typed<'UNPAID' | 'PAID_CASH'>('UNPAID'),
+    // Itemized Fast Entry State (Mode B)
+    selectedProductId: '',
+    itemizedQty: '',
+    itemizedRate: '',
+  }));
   const { fail, field } = useFieldErrors();
 
   // Auto match SKU candidates on initial load

@@ -6,10 +6,10 @@ import { Badge } from '../../../components/ui/Badge';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { formatPaise } from '../../../lib/utils';
 import { HIT_SLOP } from '../../../styles/global';
-import { useState } from 'react';
 import { useAppStore } from '../../../lib/store';
 import { useStyles } from '../../../styles/useStyles';
 import type { CashShift } from '../hooks/useCashShift';
+import { useFields } from '../../../stores/useFields';
 
 interface CashMovementsProps {
   cashShift: CashShift;
@@ -17,11 +17,13 @@ interface CashMovementsProps {
 
 /** Cash that came in or went out, the latest first */
 export function CashMovements({ cashShift }: CashMovementsProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { movements } = cashShift;
 
-  const [showAllMovements, setShowAllMovements] = useState(false);
+  const [{ showAllMovements }, { showAllMovements: setShowAllMovements }] = useFields(() => ({
+    showAllMovements: false,
+  }));
 
   return (
     <Card style={[styles.txnsCard, s.fillCard]}>

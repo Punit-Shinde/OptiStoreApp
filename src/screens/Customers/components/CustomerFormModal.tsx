@@ -19,7 +19,7 @@ interface CustomerFormModalProps {
 
 /** Add or edit a customer */
 export function CustomerFormModal({ customerForm }: CustomerFormModalProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     modalVisible,

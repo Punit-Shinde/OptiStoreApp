@@ -20,15 +20,16 @@ import { CountCashModal } from './components/CountCashModal';
 import { useCashShift } from './hooks/useCashShift';
 import { useCashEntries } from './hooks/useCashEntries';
 import { useCashCount } from './hooks/useCashCount';
+import { isFailed, isFirstLoad } from '../../stores/resource';
 
 export function CashRegisterScreen() {
-  const { t, colors } = useAppStore();
+  const { t, colors } = useAppStore('t', 'colors');
   const { s } = useStyles();
 
   const cashShift = useCashShift();
   const cashEntries = useCashEntries(cashShift);
   const cashCount = useCashCount(cashShift);
-  const { load, activeShift, loadActiveShift } = cashShift;
+  const { status, activeShift, loadActiveShift } = cashShift;
   const { setOpenShiftModalVisible } = cashEntries;
   const { setReconcileModalVisible } = cashCount;
 
@@ -45,9 +46,9 @@ export function CashRegisterScreen() {
         title={t.navigation.register}
         subtitle={t.hero.register}
         badge={
-          load === 'loading' ? (
+          isFirstLoad(status) ? (
             <Bone />
-          ) : load === 'failed' ? null : (
+          ) : isFailed(status) ? null : (
             <Badge
               label={activeShift ? t.register.shiftActive : t.register.noShift}
               variant={activeShift ? 'success' : 'neutral'}
@@ -56,7 +57,7 @@ export function CashRegisterScreen() {
         }
       />
 
-      <LoadArea state={load} skeleton={<Skeleton cards={3} />} onRetry={loadActiveShift} style={s.gap16}>
+      <LoadArea state={status} skeleton={<Skeleton cards={3} />} onRetry={loadActiveShift} style={s.gap16}>
         {!activeShift ? (
           <Card style={[styles.noShiftCard, s.fillCard]}>
             <EmptyState

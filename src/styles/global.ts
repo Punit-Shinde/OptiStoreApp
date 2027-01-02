@@ -1157,6 +1157,9 @@ function createStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.primaryFill,
+      // Keeps it apart from the charts behind it, which have the same colour
+      borderWidth: 1.5,
+      borderColor: c.onPrimary,
       ...shadow(isDark, 12, 0.2, 22, 8),
     },
     // Holding the assistant button to speak

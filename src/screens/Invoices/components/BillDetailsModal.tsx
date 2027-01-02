@@ -17,7 +17,7 @@ interface BillDetailsModalProps {
 
 /** One bill with everything that can be done with it */
 export function BillDetailsModal({ billActions }: BillDetailsModalProps) {
-  const { businessProfile, colors } = useAppStore();
+  const { businessProfile, colors } = useAppStore('businessProfile', 'colors');
   const { s } = useStyles();
   const {
     isReceiptModalOpen,

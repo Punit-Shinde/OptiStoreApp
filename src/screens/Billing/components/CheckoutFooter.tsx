@@ -15,7 +15,7 @@ interface CheckoutFooterProps {
 
 /** Totals and the Charge button */
 export function CheckoutFooter({ bill, checkout }: CheckoutFooterProps) {
-  const { t } = useAppStore();
+  const { t } = useAppStore('t');
   const { s } = useStyles();
   const { taxableAmount, taxSplit, hasGst, totalItemsCount, totalAmount } = bill;
   const { handleOpenTenderSheet } = checkout;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, Image, TouchableOpacity, StatusBar, BackHandler, Platform, Modal as RNModal } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
@@ -36,6 +36,15 @@ import { usePhoneAlerts } from '../lib/usePhoneAlerts';
 import { useKeyboardHeight } from '../lib/useKeyboardHeight';
 import { useStyles } from '../styles/useStyles';
 import { appNavigatorStyles as styles } from '../styles/screens/appNavigator';
+import { useStore } from 'zustand';
+import { sessionResource } from '../stores/resource';
+import { useRead } from '../stores/useResource';
+import { typed, useFields } from '../stores/useFields';
+
+/** Until it is known, no backup alert is shown */
+const BACKUP_OK: BackupHealthResult = { isHealthy: true, lastBackupTime: null, hoursElapsed: 0 };
+const backupHealthStore = sessionResource<BackupHealthResult>();
+const refreshBackupHealth = () => backupHealthStore.run(async () => checkBackupHealth(await getDatabase()));
 
 export const AppNavigator: React.FC = () => {
   const {
@@ -54,28 +63,63 @@ export const AppNavigator: React.FC = () => {
     featureFlags,
     language,
     t,
-  } = useAppStore();
+  } = useAppStore(
+    'colors',
+    'businessProfile',
+    'isLoaded',
+    'products',
+    'invoices',
+    'isAuthenticated',
+    'needsSetup',
+    'phoneAlertsOn',
+    'userSession',
+    'logout',
+    'activeTab',
+    'setActiveTab',
+    'featureFlags',
+    'language',
+    't',
+  );
   const { s } = useStyles();
   const insets = useSafeAreaInsets();
 
-  // Core Navigation State (Phase 2 Spec)
-  // What a Home button asked the next screen to open
-  const [startWith, setStartWith] = useState<'add-product' | 'scan-bill' | 'invoices' | null>(null);
-  // The bill that Past Bills should open
-  const [billToOpen, setBillToOpen] = useState<string | null>(null);
-  const [alertsVisible, setAlertsVisible] = useState<boolean>(false);
-  const [accountPage, setAccountPage] = useState<AccountPage | null>(null);
+  const [
+    { startWith, billToOpen, alertsVisible, accountPage },
+    {
+      startWith: setStartWith,
+      billToOpen: setBillToOpen,
+      alertsVisible: setAlertsVisible,
+      accountPage: setAccountPage,
+    },
+  ] = useFields(() => ({
+    // Core Navigation State (Phase 2 Spec)
+    // What a Home button asked the next screen to open
+    startWith: typed<'add-product' | 'scan-bill' | 'invoices' | null>(null),
+    // The bill that Past Bills should open
+    billToOpen: typed<string | null>(null),
+    alertsVisible: false,
+    accountPage: typed<AccountPage | null>(null),
+  }));
 
   const hasModel = useHasModel();
-  const [assistantVisible, setAssistantVisible] = useState<boolean>(false);
-  const [spokenQuestion, setSpokenQuestion] = useState<string>('');
-  const [billToReview, setBillToReview] = useState<ScanResult | null>(null);
-
-  // Alerts hidden by the user: a low stock item stays hidden until its stock changes
-  const [snoozed, setSnoozed] = useState<{ backupUntil: number; items: Record<string, number> }>({
-    backupUntil: 0,
-    items: {},
-  });
+  const [
+    { assistantVisible, spokenQuestion, billToReview, snoozed },
+    {
+      assistantVisible: setAssistantVisible,
+      spokenQuestion: setSpokenQuestion,
+      billToReview: setBillToReview,
+      snoozed: setSnoozed,
+    },
+  ] = useFields(() => ({
+    assistantVisible: false,
+    spokenQuestion: '',
+    billToReview: typed<ScanResult | null>(null),
+    // Alerts hidden by the user: a low stock item stays hidden until its stock changes
+    snoozed: typed<{ backupUntil: number; items: Record<string, number> }>({
+      backupUntil: 0,
+      items: {},
+    }),
+  }));
   const updateSnoozed = (next: typeof snoozed) => {
     setSnoozed(next);
     setConfigValue('snoozed_alerts', JSON.stringify(next)).catch((err) =>
@@ -83,9 +127,11 @@ export const AppNavigator: React.FC = () => {
     );
   };
 
-  // First-time guide, shown once and only to stores without any bills
-  const [guideVisible, setGuideVisible] = useState<boolean>(false);
-  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [{ guideVisible, menuOpen }, { guideVisible: setGuideVisible, menuOpen: setMenuOpen }] = useFields(() => ({
+    // First-time guide, shown once and only to stores without any bills
+    guideVisible: false,
+    menuOpen: false,
+  }));
   const keyboardHeight = useKeyboardHeight();
   const finishGuide = () => {
     setGuideVisible(false);
@@ -109,31 +155,22 @@ export const AppNavigator: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the guide is only offered when the app opens
   }, [isLoaded, isAuthenticated]);
 
-  // Search state
-  const [hubSearchActive, setHubSearchActive] = useState<boolean>(false);
-  const [hubSearchQuery, setHubSearchQuery] = useState<string>('');
+  const [
+    { hubSearchActive, hubSearchQuery },
+    { hubSearchActive: setHubSearchActive, hubSearchQuery: setHubSearchQuery },
+  ] = useFields(() => ({
+    // Search state
+    hubSearchActive: false,
+    hubSearchQuery: '',
+  }));
   const closeSearch = () => {
     setHubSearchActive(false);
     setHubSearchQuery('');
   };
 
   // Backup Watchdog State (Phase 6 Spec)
-  const [backupHealth, setBackupHealth] = useState<BackupHealthResult>({
-    isHealthy: true,
-    lastBackupTime: null,
-    hoursElapsed: 0,
-  });
-
-  const refreshBackupHealth = async () => {
-    try {
-      setBackupHealth(await checkBackupHealth(await getDatabase()));
-    } catch (err) {
-      console.warn('[AppNavigator] Watchdog check error:', err);
-    }
-  };
-  useEffect(() => {
-    refreshBackupHealth();
-  }, [activeTab]);
+  const backupHealth = useStore(backupHealthStore, (state) => state.data) ?? BACKUP_OK;
+  useRead(refreshBackupHealth, activeTab);
 
   // The next login starts on Home, not on the account page
   useEffect(() => {
@@ -141,7 +178,7 @@ export const AppNavigator: React.FC = () => {
     setAccountPage(null);
     setMenuOpen(false);
     setActiveTab('Home');
-  }, [isAuthenticated, setActiveTab]);
+  }, [isAuthenticated, setAccountPage, setActiveTab, setMenuOpen]);
 
   // Safety fallback: redirect disabled tabs to Home
   useEffect(() => {

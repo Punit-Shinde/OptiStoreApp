@@ -16,7 +16,7 @@ interface DateStepperCardProps {
 
 /** Moves the attendance date by a day, or picks one */
 export function DateStepperCard({ staffRoster }: DateStepperCardProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { handlePrevDate, selectedDate, todayIso, handleNextDate, setSelectedDate, handleSnapToToday } = staffRoster;
 

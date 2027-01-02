@@ -14,7 +14,7 @@ interface CashPositionProps {
 
 /** What the drawer should hold now, and how it adds up */
 export function CashPosition({ cashShift }: CashPositionProps) {
-  const { colors, t } = useAppStore();
+  const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
   const { activeShift, openingPaise, cashSalesPaise, totalInPaise, totalOutPaise, expectedCashPaise } = cashShift;
 

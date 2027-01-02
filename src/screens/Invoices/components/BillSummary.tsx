@@ -13,7 +13,7 @@ interface BillSummaryProps {
 
 /** Total sales and what is not paid yet */
 export function BillSummary({ billList }: BillSummaryProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { totalRevenue, totalCount, paidCount, pendingAmount, pendingCount } = billList;
 

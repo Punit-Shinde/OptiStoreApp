@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ScrollView } from 'react-native';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -16,12 +16,19 @@ import {
 import { useAppStore } from '../../lib/store';
 import { accountStyles as styles } from '../../styles/screens/account';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 /** Each choice is saved as soon as it is tapped. */
 export const PrinterPage: React.FC = () => {
-  const { businessProfile, printerConfig, updatePrinterConfig } = useAppStore();
+  const { businessProfile, printerConfig, updatePrinterConfig } = useAppStore(
+    'businessProfile',
+    'printerConfig',
+    'updatePrinterConfig',
+  );
   const { s, colors } = useStyles();
-  const [receipt, setReceipt] = useState('');
+  const [{ receipt }, { receipt: setReceipt }] = useFields(() => ({
+    receipt: '',
+  }));
 
   return (
     <Card>

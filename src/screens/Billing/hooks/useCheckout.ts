@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useRef } from 'react';
 import { DEFAULT_BILL_PREFIX } from '../../../lib/billNumber';
 import { clearBillDraft } from '../../../lib/billDraft';
 import { resolveAtomicBOM } from '../../../lib/bomEngine';
@@ -11,11 +11,19 @@ import { localDateString, parseAmount } from '../../../lib/utils';
 import { type TenderMode } from '../types';
 import type { Bill } from './useBill';
 import type { Receipt } from './useReceipt';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Taking payment in cash, UPI, udhar or a split, and saving the bill */
 export function useCheckout(bill: Bill, receipt: Receipt) {
-  const { t, businessConfig, featureFlags, setActiveTab, products, businessProfile, reloadFromDatabase } =
-    useAppStore();
+  const { t, businessConfig, featureFlags, setActiveTab, products, businessProfile, reloadFromDatabase } = useAppStore(
+    't',
+    'businessConfig',
+    'featureFlags',
+    'setActiveTab',
+    'products',
+    'businessProfile',
+    'reloadFromDatabase',
+  );
   const {
     totalPaise,
     cart,
@@ -34,21 +42,33 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
   } = bill;
   const { setReceiptInvoice, setPrintStatus, setReceiptVisible } = receipt;
 
-  // Split-Tender Payment Sheet State
-  const [tenderSheetVisible, setTenderSheetVisible] = useState(false);
-  const [tenderMode, setTenderMode] = useState<TenderMode>('CASH');
-  const [cashSplit, setCashSplit] = useState('');
-  const [upiSplit, setUpiSplit] = useState('');
-  const [khataSplit, setKhataSplit] = useState('');
-
-  // Dynamic UPI Modal State
-  const [upiModalVisible, setUpiModalVisible] = useState(false);
-  const [activeUpiTender, setActiveUpiTender] = useState<{
-    cashPaise: number;
-    upiPaise: number;
-    khataPaise: number;
-    previewInv: string;
-  } | null>(null);
+  const [
+    { tenderSheetVisible, tenderMode, cashSplit, upiSplit, khataSplit, upiModalVisible, activeUpiTender },
+    {
+      tenderSheetVisible: setTenderSheetVisible,
+      tenderMode: setTenderMode,
+      cashSplit: setCashSplit,
+      upiSplit: setUpiSplit,
+      khataSplit: setKhataSplit,
+      upiModalVisible: setUpiModalVisible,
+      activeUpiTender: setActiveUpiTender,
+    },
+  ] = useFields(() => ({
+    // Split-Tender Payment Sheet State
+    tenderSheetVisible: false,
+    tenderMode: typed<TenderMode>('CASH'),
+    cashSplit: '',
+    upiSplit: '',
+    khataSplit: '',
+    // Dynamic UPI Modal State
+    upiModalVisible: false,
+    activeUpiTender: typed<{
+      cashPaise: number;
+      upiPaise: number;
+      khataPaise: number;
+      previewInv: string;
+    } | null>(null),
+  }));
 
   // Split-Tender Allocation
   let cashPaise = 0;

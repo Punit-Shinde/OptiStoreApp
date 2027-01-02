@@ -14,7 +14,7 @@ interface CounterHeaderProps {
 
 /** Product search and barcode camera */
 export function CounterHeader({ productSearch }: CounterHeaderProps) {
-  const { colors, t } = useAppStore();
+  const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
   const { searchQuery, setSearchQuery, handleOpenBarcodeScanner } = productSearch;
 

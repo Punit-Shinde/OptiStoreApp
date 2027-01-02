@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { localDateString } from '../../../lib/utils';
 import { type Invoice, useAppStore } from '../../../lib/store';
 import { isSettled } from '../shared';
+import { typed, useFields } from '../../../stores/useFields';
 
 type InvoiceFilter = 'ALL' | 'PAID' | 'PENDING' | 'TODAY';
 
@@ -12,10 +13,14 @@ const isPaid = (inv: Invoice) => isSettled(inv) && !inv.khataAmount;
 
 /** Past bills with their totals, search and filters */
 export function useBillList() {
-  const { invoices } = useAppStore();
+  const { invoices } = useAppStore('invoices');
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<InvoiceFilter>('ALL');
+  const [{ searchQuery, statusFilter }, { searchQuery: setSearchQuery, statusFilter: setStatusFilter }] = useFields(
+    () => ({
+      searchQuery: '',
+      statusFilter: typed<InvoiceFilter>('ALL'),
+    }),
+  );
 
   // Today's date string matching standard YYYY-MM-DD format
   const todayStr = useMemo(() => localDateString(), []);

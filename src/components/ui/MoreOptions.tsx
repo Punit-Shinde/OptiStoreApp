@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { IconifyIcon } from './IconifyIcon';
 import { Text } from './Text';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 /** Keeps rarely used options out of sight until they are asked for. */
 export const MoreOptions: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
   const { s, colors } = useStyles();
-  const [open, setOpen] = useState(false);
+  const [{ open }, { open: setOpen }] = useFields(() => ({
+    open: false,
+  }));
   return (
     <View>
       <TouchableOpacity

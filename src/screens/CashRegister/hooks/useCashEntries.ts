@@ -1,26 +1,49 @@
-import { useState } from 'react';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { parseAmount } from '../../../lib/utils';
 import { getDatabase, generateUUID } from '../../../lib/db';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import type { CashShift } from './useCashShift';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Opening the drawer, and putting cash in or taking it out */
 export function useCashEntries(cashShift: CashShift) {
   const { loadActiveShift } = cashShift;
 
-  // Modals
-  const [openShiftModalVisible, setOpenShiftModalVisible] = useState(false);
-  const [openingFloatInput, setOpeningFloatInput] = useState('2000');
-
-  const [cashInModalVisible, setCashInModalVisible] = useState(false);
-  const [cashInAmount, setCashInAmount] = useState('');
-  const [cashInNotes, setCashInNotes] = useState('');
-
-  const [cashOutModalVisible, setCashOutModalVisible] = useState(false);
-  const [cashOutAmount, setCashOutAmount] = useState('');
-  const [cashOutCategory, setCashOutCategory] = useState<'EXPENSE' | 'CASH_FLOAT'>('EXPENSE');
-  const [cashOutNotes, setCashOutNotes] = useState('');
+  const [
+    {
+      openShiftModalVisible,
+      openingFloatInput,
+      cashInModalVisible,
+      cashInAmount,
+      cashInNotes,
+      cashOutModalVisible,
+      cashOutAmount,
+      cashOutCategory,
+      cashOutNotes,
+    },
+    {
+      openShiftModalVisible: setOpenShiftModalVisible,
+      openingFloatInput: setOpeningFloatInput,
+      cashInModalVisible: setCashInModalVisible,
+      cashInAmount: setCashInAmount,
+      cashInNotes: setCashInNotes,
+      cashOutModalVisible: setCashOutModalVisible,
+      cashOutAmount: setCashOutAmount,
+      cashOutCategory: setCashOutCategory,
+      cashOutNotes: setCashOutNotes,
+    },
+  ] = useFields(() => ({
+    // Modals
+    openShiftModalVisible: false,
+    openingFloatInput: '2000',
+    cashInModalVisible: false,
+    cashInAmount: '',
+    cashInNotes: '',
+    cashOutModalVisible: false,
+    cashOutAmount: '',
+    cashOutCategory: typed<'EXPENSE' | 'CASH_FLOAT'>('EXPENSE'),
+    cashOutNotes: '',
+  }));
 
   const { fail, field } = useFieldErrors(openShiftModalVisible, cashInModalVisible, cashOutModalVisible);
 

@@ -2,13 +2,14 @@ import { chargesGst } from '../../../lib/taxEngine';
 import { shareText, buildSummary } from '../../../lib/shareSummary';
 import { formatPaise } from '../../../lib/utils';
 import { useAppStore } from '../../../lib/store';
+import { isReady } from '../../../stores/resource';
 import type { Accounts } from './useAccounts';
 
 /** Profit, margins and GST worked out from the accounts, and sharing them */
 export function useAccountsSummary(accounts: Accounts) {
-  const { businessProfile } = useAppStore();
+  const { businessProfile } = useAppStore('businessProfile');
   const {
-    load,
+    status,
     grossRevenuePaise,
     cogsPaise,
     generalExpensesPaise,
@@ -19,7 +20,7 @@ export function useAccountsSummary(accounts: Accounts) {
     selectedPeriod,
   } = accounts;
 
-  const isLoading = load !== 'ready';
+  const isLoading = !isReady(status);
 
   // Derived P&L Metrics
   const grossProfitPaise = grossRevenuePaise - cogsPaise;

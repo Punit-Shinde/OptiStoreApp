@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Vibration } from 'react-native';
 import { getBillDraft, saveBillDraft } from '../../../lib/billDraft';
 import { calculateCartTotals } from '../../../lib/cartTotals';
@@ -8,20 +8,37 @@ import { resolveItemPrice } from '../../../lib/pricingEngine';
 import { chargesGst, cleanStateCode, getBillRates } from '../../../lib/taxEngine';
 import { parseAmount } from '../../../lib/utils';
 import { type InvoiceItem, type Customer, type SalesChannel, type Product, useAppStore } from '../../../lib/store';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Items being billed, the customer, and the totals with GST */
 export function useBill() {
-  const { products, customers, businessProfile, businessConfig } = useAppStore();
-
-  // Carry on with the bill that was open before another tab was shown
-  const [draft] = useState(getBillDraft);
-  const [cart, setCart] = useState<InvoiceItem[]>(() =>
-    draft.cart.filter((item) => products.some((p) => p.id === item.productId)),
+  const { products, customers, businessProfile, businessConfig } = useAppStore(
+    'products',
+    'customers',
+    'businessProfile',
+    'businessConfig',
   );
-  const [customerId, setCustomerId] = useState(draft.customerId);
-  const [pickedChannel, setChannel] = useState<SalesChannel>(draft.channel ?? businessConfig.defaultChannel);
-  const [discountAmount, setDiscountAmount] = useState(draft.discountAmount);
-  const [showDiscount, setShowDiscount] = useState(draft.showDiscount);
+
+  const [
+    { cart, customerId, pickedChannel, discountAmount, showDiscount },
+    {
+      cart: setCart,
+      customerId: setCustomerId,
+      pickedChannel: setChannel,
+      discountAmount: setDiscountAmount,
+      showDiscount: setShowDiscount,
+    },
+  ] = useFields(() => {
+    // Carry on with the bill that was open before another tab was shown
+    const draft = getBillDraft();
+    return {
+      cart: typed<InvoiceItem[]>(draft.cart.filter((item) => products.some((p) => p.id === item.productId))),
+      customerId: draft.customerId,
+      pickedChannel: typed<SalesChannel>(draft.channel ?? businessConfig.defaultChannel),
+      discountAmount: draft.discountAmount,
+      showDiscount: draft.showDiscount,
+    };
+  });
 
   // Read from the store each time, so the due shown is always the latest
   const selectedCustomer = customers.find((c) => c.id === customerId) ?? null;
@@ -33,8 +50,10 @@ export function useBill() {
     saveBillDraft({ cart, customerId, channel: pickedChannel, discountAmount, showDiscount });
   }, [cart, customerId, pickedChannel, discountAmount, showDiscount]);
 
-  /** The cart as it was before Clear All, until something else is added */
-  const [clearedCart, setClearedCart] = useState<InvoiceItem[] | null>(null);
+  const [{ clearedCart }, { clearedCart: setClearedCart }] = useFields(() => ({
+    /** The cart as it was before Clear All, until something else is added */
+    clearedCart: typed<InvoiceItem[] | null>(null),
+  }));
   const clearCart = () => {
     setClearedCart(cart);
     setCart([]);

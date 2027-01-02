@@ -1,13 +1,19 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useAppStore } from '../../../lib/store';
+import { useFields } from '../../../stores/useFields';
 
 /** Choosing the customer for the bill */
 export function useCustomerPicker() {
-  const { customers } = useAppStore();
+  const { customers } = useAppStore('customers');
 
-  // Customer Selector Modal State
-  const [customerModalVisible, setCustomerModalVisible] = useState(false);
-  const [customerSearchQuery, setCustomerSearchQuery] = useState('');
+  const [
+    { customerModalVisible, customerSearchQuery },
+    { customerModalVisible: setCustomerModalVisible, customerSearchQuery: setCustomerSearchQuery },
+  ] = useFields(() => ({
+    // Customer Selector Modal State
+    customerModalVisible: false,
+    customerSearchQuery: '',
+  }));
 
   // Filtered customer list for modal
   const filteredCustomers = useMemo(() => {

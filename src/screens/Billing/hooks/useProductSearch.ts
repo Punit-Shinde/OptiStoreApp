@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Vibration } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { customAlert as Alert } from '../../../lib/customAlert';
@@ -6,35 +6,41 @@ import { getUnitsSold } from '../../../lib/counterData';
 import { pickQuickItems, QUICK_ITEMS_DAYS } from '../../../lib/quickItems';
 import { useAppStore } from '../../../lib/store';
 import type { Bill } from './useBill';
+import { useStore } from 'zustand';
+import { useOwnResource, useRead } from '../../../stores/useResource';
+import { useFields } from '../../../stores/useFields';
 
 /** Finding products to bill: search, quick items and barcode camera */
 export function useProductSearch(bill: Bill) {
-  const { products, invoices } = useAppStore();
+  const { products, invoices } = useAppStore('products', 'invoices');
   const { addToCart } = bill;
 
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // Camera Barcode Scanner State
-  const [cameraVisible, setCameraVisible] = useState(false);
+  const [{ searchQuery, cameraVisible }, { searchQuery: setSearchQuery, cameraVisible: setCameraVisible }] = useFields(
+    () => ({
+      searchQuery: '',
+      // Camera Barcode Scanner State
+      cameraVisible: false,
+    }),
+  );
   const [permission, requestPermission] = useCameraPermissions();
-  const [isScanningActive, setIsScanningActive] = useState(true);
+  const [{ isScanningActive }, { isScanningActive: setIsScanningActive }] = useFields(() => ({
+    isScanningActive: true,
+  }));
 
   // Units sold lately. Null until read, so the quick items do not change places under a finger
-  const [sold, setSold] = useState<ReadonlyMap<string, number> | null>(null);
-  useEffect(() => {
-    let isCurrent = true;
-    getUnitsSold(Date.now() - QUICK_ITEMS_DAYS * 86_400_000)
-      .catch((err) => {
-        console.warn('[useProductSearch] Could not read recent sales:', err);
-        return new Map<string, number>();
-      })
-      .then((units) => {
-        if (isCurrent) setSold(units);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [invoices]);
+  const unitsSold = useOwnResource<ReadonlyMap<string, number>>();
+  const sold = useStore(unitsSold, (state) => state.data);
+  const readSold = useCallback(
+    () =>
+      unitsSold.run(() =>
+        getUnitsSold(Date.now() - QUICK_ITEMS_DAYS * 86_400_000).catch((err) => {
+          console.warn('[useProductSearch] Could not read recent sales:', err);
+          return new Map<string, number>();
+        }),
+      ),
+    [unitsSold],
+  );
+  useRead(readSold, invoices);
   const fastMovingItems = useMemo(() => (sold ? pickQuickItems(products, sold) : []), [products, sold]);
 
   // Filtered products for instant search

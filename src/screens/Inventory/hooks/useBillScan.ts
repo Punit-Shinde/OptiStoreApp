@@ -1,11 +1,14 @@
-import { useState } from 'react';
 import { type ScanResult, scanAndParseDocument } from '../../../lib/scannerEngine';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Scanning a supplier bill and reviewing what was read */
 export function useBillScan() {
-  // Scanner Review Staging Modal State
-  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
-  const [reviewModalVisible, setReviewModalVisible] = useState(false);
+  const [{ scanResult, reviewModalVisible }, { scanResult: setScanResult, reviewModalVisible: setReviewModalVisible }] =
+    useFields(() => ({
+      // Scanner Review Staging Modal State
+      scanResult: typed<ScanResult | null>(null),
+      reviewModalVisible: false,
+    }));
 
   const handleTriggerScan = async () => {
     const result = await scanAndParseDocument();

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import { View, PanResponder } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { HeroCard } from '../components/ui/HeroCard';
@@ -11,39 +11,46 @@ import { getDatabase } from '../lib/db';
 import { getContactBalances } from '../lib/khataEngine';
 import { khataStyles as styles } from '../styles/screens/khata';
 import { useStyles } from '../styles/useStyles';
+import { useStore } from 'zustand';
+import { sessionResource } from '../stores/resource';
+import { useRead } from '../stores/useResource';
+import { typed, useFields } from '../stores/useFields';
 
 export type KhataSegment = 'customers' | 'suppliers';
 
+interface KhataTotals {
+  receivablePaise: number;
+  payablePaise: number;
+}
+
+const khataTotals = sessionResource<KhataTotals>();
+const refreshLiveTotals = () =>
+  khataTotals.run(async () => {
+    const db = await getDatabase();
+    const owed = (list: { calculatedBalance: number }[]) =>
+      list.reduce((sum, contact) => sum + Math.max(0, contact.calculatedBalance), 0);
+    return {
+      receivablePaise: owed(await getContactBalances(db, 'CUSTOMER')),
+      payablePaise: owed(await getContactBalances(db, 'SUPPLIER')),
+    };
+  });
+
 export const KhataScreen: React.FC = () => {
-  const { customers, suppliers, t } = useAppStore();
+  const { customers, suppliers, t } = useAppStore('customers', 'suppliers', 't');
   const { s } = useStyles();
-  const [activeSegment, setActiveSegment] = useState<KhataSegment>('customers');
+  const [{ activeSegment }, { activeSegment: setActiveSegment }] = useFields(() => ({
+    activeSegment: typed<KhataSegment>('customers'),
+  }));
 
-  // Live calculated balances from SQLite covering index
-  const [totalReceivablesPaise, setTotalReceivablesPaise] = useState<number | null>(null);
-  const [totalPayablesPaise, setTotalPayablesPaise] = useState<number | null>(null);
+  const totals = useStore(khataTotals, (state) => state.data);
+  useRead(refreshLiveTotals, customers, suppliers);
 
-  const refreshLiveTotals = useCallback(async () => {
-    try {
-      const db = await getDatabase();
-      const custBalances = await getContactBalances(db, 'CUSTOMER');
-      const totalRec = custBalances.reduce((sum, c) => sum + Math.max(0, c.calculatedBalance), 0);
-      setTotalReceivablesPaise(totalRec);
-
-      const suppBalances = await getContactBalances(db, 'SUPPLIER');
-      const totalPay = suppBalances.reduce((sum, s) => sum + Math.max(0, s.calculatedBalance), 0);
-      setTotalPayablesPaise(totalPay);
-    } catch (err) {
-      console.warn('[KhataScreen] Failed to load live totals:', err);
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshLiveTotals();
-  }, [refreshLiveTotals, customers, suppliers]);
-
-  const showTotal = (paise: number | null) =>
-    paise === null ? <Bone /> : <Text style={s.homeValue}>₹{Math.round(paise / 100).toLocaleString('en-IN')}</Text>;
+  const showTotal = (paise?: number) =>
+    paise === undefined ? (
+      <Bone />
+    ) : (
+      <Text style={s.homeValue}>₹{Math.round(paise / 100).toLocaleString('en-IN')}</Text>
+    );
 
   // Swipe Left / Right to switch between Customers and Suppliers subpages
   const panResponder = useMemo(
@@ -72,7 +79,7 @@ export const KhataScreen: React.FC = () => {
           }
         },
       }),
-    [activeSegment],
+    [activeSegment, setActiveSegment],
   );
 
   // Scrolls with the list, so it is drawn inside each one
@@ -81,11 +88,11 @@ export const KhataScreen: React.FC = () => {
       <View style={[s.horizontal, s.gap8]}>
         <View style={s.fill}>
           <Text style={s.statTitle}>{t.khata.toReceive}</Text>
-          {showTotal(totalReceivablesPaise)}
+          {showTotal(totals?.receivablePaise)}
         </View>
         <View style={s.fill}>
           <Text style={s.statTitle}>{t.khata.toPay}</Text>
-          {showTotal(totalPayablesPaise)}
+          {showTotal(totals?.payablePaise)}
         </View>
       </View>
       <Tabs

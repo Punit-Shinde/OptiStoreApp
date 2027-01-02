@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { IconifyIcon } from '../../components/ui/IconifyIcon';
@@ -20,6 +20,8 @@ import { getDatabase } from '../../lib/db';
 import { useAppStore } from '../../lib/store';
 import type { BackupHealthResult } from '../../lib/watchdog';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
+import { useMutation } from '../../stores/useMutation';
 
 export function backupStatus({ hoursElapsed }: BackupHealthResult): string {
   if (hoursElapsed === Infinity) return 'No backup yet';
@@ -29,34 +31,34 @@ export function backupStatus({ hoursElapsed }: BackupHealthResult): string {
 }
 
 export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () => void }> = ({ health, onChanged }) => {
-  const { clearAllData, reloadFromDatabase } = useAppStore();
+  const { clearAllData, reopenStore } = useAppStore('clearAllData', 'reopenStore');
   const { s, colors } = useStyles();
-  const [googleEmail, setGoogleEmail] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
-  const [clearVisible, setClearVisible] = useState(false);
-  const [typed, setTyped] = useState('');
+  const [
+    { googleEmail, clearVisible, typed },
+    { googleEmail: setGoogleEmail, clearVisible: setClearVisible, typed: setTyped },
+  ] = useFields(() => ({
+    googleEmail: '',
+    clearVisible: false,
+    typed: '',
+  }));
 
   useEffect(() => {
     (async () => {
       configureGoogleSignIn();
       setGoogleEmail((await getGoogleConnectedEmail()) || '');
     })().catch((err) => console.warn('[BackupPage] Could not read the Google account:', err));
-  }, []);
+  }, [setGoogleEmail]);
 
+  const { busy: isBusy, submit } = useMutation();
   /** Runs one job at a time and says so when it fails */
-  const run = async (failTitle: string, failText: string, job: () => Promise<void>) => {
-    if (isBusy) return;
-    setIsBusy(true);
-    try {
-      await job();
-      onChanged();
-    } catch (err: any) {
-      console.warn(`[BackupPage] ${failTitle}:`, err);
-      Alert.alert(failTitle, err?.message || failText);
-    } finally {
-      setIsBusy(false);
-    }
-  };
+  const run = (failTitle: string, failText: string, job: () => Promise<void>) =>
+    submit(
+      async () => {
+        await job();
+        onChanged();
+      },
+      (err) => Alert.alert(failTitle, err?.message || failText),
+    );
 
   const backUp = () =>
     run('Backup Not Done', 'Please try again.', async () => {
@@ -85,7 +87,7 @@ export const BackupPage: React.FC<{ health: BackupHealthResult; onChanged: () =>
           let when = '';
           if (source === 'drive') when = ` from ${(await restoreLatestCloudBackup(db)).toLocaleString('en-IN')}`;
           else if (!(await restoreFromPickedFile(db))) return;
-          await reloadFromDatabase();
+          await reopenStore();
           Alert.alert('Backup Restored', `Your store data${when} is back.`);
         }),
     );

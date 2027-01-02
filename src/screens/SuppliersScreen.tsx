@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { View, TouchableOpacity, Platform, Modal as RNModal } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { HIT_SLOP } from '../styles/global';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { LongList } from '../components/ui/LongList';
-import { LoadArea, startLoad, type LoadState } from '../components/ui/LoadArea';
+import { LoadArea } from '../components/ui/LoadArea';
 import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
@@ -21,9 +21,14 @@ import { scanAndParseDocument, type ScanResult } from '../lib/scannerEngine';
 import { ScanReviewScreen } from './ScanReviewScreen';
 import { getDatabase } from '../lib/db';
 import { parseAmount } from '../lib/utils';
-import { getContactBalances, recordKhataPayment } from '../lib/khataEngine';
+import { recordKhataPayment } from '../lib/khataEngine';
 import { suppliersStyles as styles } from '../styles/screens/suppliers';
 import { useStyles } from '../styles/useStyles';
+import { useStore } from 'zustand';
+import { NO_DUES, supplierDues } from '../stores/dues';
+import { isFailed, isFirstLoad } from '../stores/resource';
+import { useRead } from '../stores/useResource';
+import { typed, useFields } from '../stores/useFields';
 
 export interface SuppliersScreenProps {
   /** Card shown above the list */
@@ -33,62 +38,93 @@ export interface SuppliersScreenProps {
 
 export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataUpdated }) => {
   const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, t, reloadFromDatabase } =
-    useAppStore();
+    useAppStore(
+      'suppliers',
+      'products',
+      'addSupplier',
+      'updateSupplier',
+      'deleteSupplier',
+      'colors',
+      't',
+      'reloadFromDatabase',
+    );
   const { s } = useStyles();
 
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [{ modalVisible, editingId }, { modalVisible: setModalVisible, editingId: setEditingId }] = useFields(() => ({
+    modalVisible: false,
+    editingId: typed<string | null>(null),
+  }));
 
   // Dynamic Balances State
-  const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
+  const { status, data } = useStore(supplierDues.store);
+  const liveBalances = data ?? NO_DUES;
 
-  // Scanner Staging State
-  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
-  const [reviewModalVisible, setReviewModalVisible] = useState(false);
-
-  // Disburse Payment Modal State
-  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
-  const [selectedSupplierForPay, setSelectedSupplierForPay] = useState<Supplier | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('BANK');
-  const [paymentNotes, setPaymentNotes] = useState('');
-
-  // Statement Ledger Modal State
-  const [statementModalVisible, setStatementModalVisible] = useState(false);
-  const [selectedSupplierForStatement, setSelectedSupplierForStatement] = useState<Supplier | null>(null);
-  const [load, setLoad] = useState<LoadState>('loading');
-  const [view, setView] = useState<ContactListView>({ query: '', filter: 'all', sort: 'newest' });
+  const [
+    {
+      scanResult,
+      reviewModalVisible,
+      paymentModalVisible,
+      selectedSupplierForPay,
+      paymentAmount,
+      paymentMode,
+      paymentNotes,
+      statementModalVisible,
+      selectedSupplierForStatement,
+      view,
+    },
+    {
+      scanResult: setScanResult,
+      reviewModalVisible: setReviewModalVisible,
+      paymentModalVisible: setPaymentModalVisible,
+      selectedSupplierForPay: setSelectedSupplierForPay,
+      paymentAmount: setPaymentAmount,
+      paymentMode: setPaymentMode,
+      paymentNotes: setPaymentNotes,
+      statementModalVisible: setStatementModalVisible,
+      selectedSupplierForStatement: setSelectedSupplierForStatement,
+      view: setView,
+    },
+  ] = useFields(() => ({
+    // Scanner Staging State
+    scanResult: typed<ScanResult | null>(null),
+    reviewModalVisible: false,
+    // Disburse Payment Modal State
+    paymentModalVisible: false,
+    selectedSupplierForPay: typed<Supplier | null>(null),
+    paymentAmount: '',
+    paymentMode: typed<'CASH' | 'UPI' | 'BANK'>('BANK'),
+    paymentNotes: '',
+    // Statement Ledger Modal State
+    statementModalVisible: false,
+    selectedSupplierForStatement: typed<Supplier | null>(null),
+    view: typed<ContactListView>({ query: '', filter: 'all', sort: 'newest' }),
+  }));
   const { fail, field } = useFieldErrors(modalVisible, paymentModalVisible);
 
-  // Form State
-  const [name, setName] = useState('');
-  const [company, setCompany] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [category, setCategory] = useState('Raw Materials');
-  const [address, setAddress] = useState('');
+  const [
+    { name, company, email, phone, category, address },
+    {
+      name: setName,
+      company: setCompany,
+      email: setEmail,
+      phone: setPhone,
+      category: setCategory,
+      address: setAddress,
+    },
+  ] = useFields(() => ({
+    // Form State
+    name: '',
+    company: '',
+    email: '',
+    phone: '',
+    category: 'Raw Materials',
+    address: '',
+  }));
 
   const loadDynamicBalances = useCallback(async () => {
-    setLoad(startLoad);
-    try {
-      const db = await getDatabase();
-      const balances = await getContactBalances(db, 'SUPPLIER');
-      const map = new Map<string, number>();
-      balances.forEach((b) => {
-        map.set(b.id, b.calculatedBalance);
-      });
-      setLiveBalances(map);
-      setLoad('ready');
-      onKhataUpdated?.();
-    } catch (err) {
-      console.error('[SuppliersScreen] Failed to load supplier balances:', err);
-      setLoad('failed');
-    }
+    if (await supplierDues.reload()) onKhataUpdated?.();
   }, [onKhataUpdated]);
-
-  useEffect(() => {
-    loadDynamicBalances();
-  }, [loadDynamicBalances, suppliers]);
+  useRead(loadDynamicBalances, suppliers);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -209,7 +245,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
   const dueOf = (supplier: Supplier) => liveBalances.get(supplier.id) || 0;
   const owingCount = suppliers.filter((supplier) => dueOf(supplier) > 0).length;
   const shown = arrangeContacts(suppliers, dueOf, view);
-  const isShown = load === 'ready' || load === 'updating';
+  const isShown = !isFirstLoad(status) && !isFailed(status);
   const renderSupplier = (supplier: Supplier) => {
     const suppliedItemsCount = products.filter((p) => p.supplierId === supplier.id).length;
     const payablePaise = dueOf(supplier);
@@ -328,7 +364,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
         }
         empty={
           <LoadArea
-            state={load}
+            state={status}
             skeleton={<Skeleton avatar cards={Math.min(suppliers.length, 4)} />}
             onRetry={loadDynamicBalances}
           >

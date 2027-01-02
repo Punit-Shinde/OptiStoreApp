@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, PanResponder } from 'react-native';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
@@ -6,6 +6,7 @@ import { BillingScreen } from './Billing';
 import { InvoicesScreen } from './Invoices';
 import { pOSStyles as styles } from '../styles/screens/pos';
 import { useStyles } from '../styles/useStyles';
+import { typed, useFields } from '../stores/useFields';
 
 export type POSSegment = 'billing' | 'invoices';
 
@@ -19,9 +20,11 @@ interface POSScreenProps {
 }
 
 export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBillId, onBillOpened }) => {
-  const { invoices } = useAppStore();
+  const { invoices } = useAppStore('invoices');
   const { s } = useStyles();
-  const [activeSegment, setActiveSegment] = useState<POSSegment>(startOn ?? 'billing');
+  const [{ activeSegment }, { activeSegment: setActiveSegment }] = useFields(() => ({
+    activeSegment: typed<POSSegment>(startOn ?? 'billing'),
+  }));
 
   useEffect(() => {
     if (!startOn) return;
@@ -61,7 +64,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBi
           }
         },
       }),
-    [activeSegment],
+    [activeSegment, setActiveSegment],
   );
 
   // Shown inside the card at the top of each page

@@ -15,7 +15,13 @@ const TYPES = Object.values(BUSINESS_CONFIGS).map((config) => ({ value: config.i
 const showError = (err: any) => Alert.alert('Not Changed', err?.message || 'Please try again.');
 
 export const StoreFeaturesPage: React.FC<{ onLeave: () => void }> = ({ onLeave }) => {
-  const { businessType, featureFlags, setBusinessType, toggleFeatureFlag, setActiveTab } = useAppStore();
+  const { businessType, featureFlags, setBusinessType, toggleFeatureFlag, setActiveTab } = useAppStore(
+    'businessType',
+    'featureFlags',
+    'setBusinessType',
+    'toggleFeatureFlag',
+    'setActiveTab',
+  );
   const { s } = useStyles();
 
   // A store that starts making its own items needs recipes, which setup leaves off for other stores

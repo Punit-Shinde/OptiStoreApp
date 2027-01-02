@@ -1,14 +1,20 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useAppStore } from '../../../lib/store';
 import { type InventorySegment } from '../types';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** The product list with its tabs, search and stock totals */
 export function useStockList() {
-  const { products, featureFlags, businessConfig } = useAppStore();
+  const { products, featureFlags, businessConfig } = useAppStore('products', 'featureFlags', 'businessConfig');
 
-  const [activeSegment, setActiveSegment] = useState<InventorySegment>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
+  const [
+    { activeSegment, searchQuery, expandedProductId },
+    { activeSegment: setActiveSegment, searchQuery: setSearchQuery, expandedProductId: setExpandedProductId },
+  ] = useFields(() => ({
+    activeSegment: typed<InventorySegment>('all'),
+    searchQuery: '',
+    expandedProductId: typed<string | null>(null),
+  }));
 
   // Valuation metrics
   const totalStockUnits = products.reduce((sum, p) => sum + p.stockQuantity, 0);

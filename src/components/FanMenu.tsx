@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -16,6 +16,7 @@ import { useVoiceInput } from '../lib/voiceInput';
 import { animated, computed, CORNER_BUTTON, outerFanAngle } from '../styles/global';
 import { GradientRing } from './ui/GradientRing';
 import { useStyles } from '../styles/useStyles';
+import { useFields } from '../stores/useFields';
 
 export interface FanMenuItem {
   id: string;
@@ -61,13 +62,19 @@ export const FanMenu: React.FC<Props> = ({
 }) => {
   const { s, colors } = useStyles();
   const progress = useRef(new Animated.Value(0)).current;
-  const [rendered, setRendered] = useState(false);
+  const [{ rendered }, { rendered: setRendered }] = useFields(() => ({
+    rendered: false,
+  }));
   const reduceMotion = useRef(false);
 
-  // Hold the assistant button to speak
-  const [held, setHeld] = useState(false);
-  const [heard, setHeard] = useState('');
-  const [nothingHeard, setNothingHeard] = useState(false);
+  const [{ held, heard, nothingHeard }, { held: setHeld, heard: setHeard, nothingHeard: setNothingHeard }] = useFields(
+    () => ({
+      // Hold the assistant button to speak
+      held: false,
+      heard: '',
+      nothingHeard: false,
+    }),
+  );
   const words = useRef('');
   const voice = useVoiceInput(
     (text) => {
@@ -120,7 +127,7 @@ export const FanMenu: React.FC<Props> = ({
       if (finished && !open) setRendered(false);
     });
     return () => animation.stop();
-  }, [open, progress]);
+  }, [open, progress, setRendered]);
 
   const { width } = useWindowDimensions();
   const outerStart = outerFanAngle(width);

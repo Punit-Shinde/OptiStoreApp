@@ -15,7 +15,7 @@ interface ProductPhotoFieldProps {
 
 /** Photo picker in the product form */
 export function ProductPhotoField({ productForm }: ProductPhotoFieldProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { setImageUrl, imageUrl } = productForm;
 

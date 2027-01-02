@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { type CustomerTier, type Customer, useAppStore } from '../../../lib/store';
 import { cleanStateCode, getGstinState } from '../../../lib/taxEngine';
@@ -6,26 +5,49 @@ import { parseAmount } from '../../../lib/utils';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { Platform } from 'react-native';
 import type { CustomerList } from './useCustomerList';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Adding, editing and deleting a customer */
 export function useCustomerForm(customerList: CustomerList) {
-  const { businessProfile, customers, updateCustomer, addCustomer, deleteCustomer } = useAppStore();
+  const { businessProfile, customers, updateCustomer, addCustomer, deleteCustomer } = useAppStore(
+    'businessProfile',
+    'customers',
+    'updateCustomer',
+    'addCustomer',
+    'deleteCustomer',
+  );
   const { loadDynamicBalances, liveBalances } = customerList;
 
-  // Modals
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [{ modalVisible, editingId }, { modalVisible: setModalVisible, editingId: setEditingId }] = useFields(() => ({
+    // Modals
+    modalVisible: false,
+    editingId: typed<string | null>(null),
+  }));
   const { fail, field } = useFieldErrors(modalVisible);
 
-  // Form State
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [tier, setTier] = useState<CustomerTier>('Standard');
-  const [gstin, setGstin] = useState('');
-  const [stateCode, setStateCode] = useState('27');
-  const [creditLimit, setCreditLimit] = useState('20000');
+  const [
+    { name, email, phone, address, tier, gstin, stateCode, creditLimit },
+    {
+      name: setName,
+      email: setEmail,
+      phone: setPhone,
+      address: setAddress,
+      tier: setTier,
+      gstin: setGstin,
+      stateCode: setStateCode,
+      creditLimit: setCreditLimit,
+    },
+  ] = useFields(() => ({
+    // Form State
+    name: '',
+    email: '',
+    phone: '',
+    address: '',
+    tier: typed<CustomerTier>('Standard'),
+    gstin: '',
+    stateCode: '27',
+    creditLimit: '20000',
+  }));
 
   const openAddModal = () => {
     setEditingId(null);

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { createLoader } = require('./helpers/loadModule');
 const { collect } = require('./helpers/uiText');
 
-const load = createLoader({ stubs: { react: { createContext: () => ({}), useContext: () => 'hinglish' } } });
+const load = createLoader({ stubs: { zustand: { createStore: () => ({}), useStore: () => 'hinglish' } } });
 const { inHinglish, useTranslate } = load('lib/translate');
 const { HINGLISH } = load('lib/hinglish');
 

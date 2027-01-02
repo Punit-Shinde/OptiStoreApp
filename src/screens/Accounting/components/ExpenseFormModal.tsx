@@ -18,7 +18,7 @@ interface ExpenseFormModalProps {
 
 /** Add an expense */
 export function ExpenseFormModal({ expenseForm }: ExpenseFormModalProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     expenseModalVisible,

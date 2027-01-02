@@ -19,7 +19,7 @@ interface ProfitSectionProps {
 
 /** Profit and loss, and sales against costs by month */
 export function ProfitSection({ accounts, summary }: ProfitSectionProps) {
-  const { colors, t } = useAppStore();
+  const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
   const { selectedPeriod, grossRevenuePaise, cogsPaise, generalExpensesPaise, salaryExpensesPaise, monthly } = accounts;
   const { cogsShare, expShare, netProfitPaise, profitShare, netMargin, grossMargin, grossProfitPaise } = summary;

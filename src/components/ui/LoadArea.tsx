@@ -1,21 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, type StyleProp, type ViewStyle, AccessibilityInfo } from 'react-native';
 import { animated } from '../../styles/global';
+import { isFailed, isFirstLoad, type Status } from '../../stores/resource';
 import { Card } from './Card';
 import { EmptyState } from './EmptyState';
-
-/** `updating` is reading again while the last numbers are still on the screen */
-export type LoadState = 'loading' | 'updating' | 'ready' | 'failed';
-
-/** The state to set when reading starts */
-export const startLoad = (was: LoadState): LoadState =>
-  was === 'ready' || was === 'updating' ? 'updating' : 'loading';
+import { useFields } from '../../stores/useFields';
 
 /** A quick update keeps the last numbers, so the page does not flash */
 const SLOW_MS = 200;
 
 interface Props {
-  state: LoadState;
+  state: Status;
   /** Grey shapes in the layout of the content */
   skeleton: React.ReactNode;
   onRetry: () => void;
@@ -26,19 +21,21 @@ interface Props {
 
 /** Content that is read from the phone: a skeleton first, then the content fades in. */
 export const LoadArea: React.FC<Props> = ({ state, skeleton, onRetry, style, children }) => {
-  const [isSlow, setIsSlow] = useState(false);
+  const [{ isSlow }, { isSlow: setIsSlow }] = useFields(() => ({
+    isSlow: false,
+  }));
 
   useEffect(() => {
-    if (state !== 'updating') return;
+    if (state !== 'refreshing') return;
     const timer = setTimeout(() => setIsSlow(true), SLOW_MS);
     return () => {
       clearTimeout(timer);
       setIsSlow(false);
     };
-  }, [state]);
+  }, [setIsSlow, state]);
 
-  if (state === 'loading' || (state === 'updating' && isSlow)) return <>{skeleton}</>;
-  if (state === 'failed') {
+  if (isFirstLoad(state) || (state === 'refreshing' && isSlow)) return <>{skeleton}</>;
+  if (isFailed(state)) {
     return (
       <Card>
         <EmptyState

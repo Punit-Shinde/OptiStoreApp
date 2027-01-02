@@ -6,7 +6,6 @@ import { Tabs } from '../../components/ui/Tabs';
 import { LoadArea } from '../../components/ui/LoadArea';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { IconifyIcon } from '../../components/ui/IconifyIcon';
-import { useState } from 'react';
 import { useAppStore } from '../../lib/store';
 import { useStyles } from '../../styles/useStyles';
 import { ProfitSection } from './components/ProfitSection';
@@ -16,21 +15,24 @@ import { ExpenseFormModal } from './components/ExpenseFormModal';
 import { useAccounts } from './hooks/useAccounts';
 import { useAccountsSummary } from './hooks/useAccountsSummary';
 import { useExpenseForm } from './hooks/useExpenseForm';
+import { typed, useFields } from '../../stores/useFields';
 
 type AccountingSection = 'pnl' | 'gst' | 'expenses';
 
 export function AccountingScreen() {
-  const { t, colors } = useAppStore();
+  const { t, colors } = useAppStore('t', 'colors');
   const { s } = useStyles();
 
   const accounts = useAccounts();
   const summary = useAccountsSummary(accounts);
   const expenseForm = useExpenseForm(accounts);
   const { setExpenseModalVisible } = expenseForm;
-  const { fyLabel, selectedPeriod, setSelectedPeriod, expenseCount, load, loadFinancialData } = accounts;
+  const { fyLabel, selectedPeriod, setSelectedPeriod, expenseCount, status, loadFinancialData } = accounts;
   const { isLoading, handleShareSummary } = summary;
 
-  const [activeSection, setActiveSection] = useState<AccountingSection>('pnl');
+  const [{ activeSection }, { activeSection: setActiveSection }] = useFields(() => ({
+    activeSection: typed<AccountingSection>('pnl'),
+  }));
 
   return (
     <ScrollView
@@ -72,7 +74,7 @@ export function AccountingScreen() {
       </HeroCard>
 
       <LoadArea
-        state={load}
+        state={status}
         skeleton={<Skeleton cards={2} chart={activeSection !== 'expenses'} />}
         onRetry={loadFinancialData}
         style={s.gap14}

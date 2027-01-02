@@ -77,7 +77,7 @@ export const AccountScreen: React.FC<Props> = ({
   onShowGuide,
   onAskAssistant,
 }) => {
-  const { testToolsOn } = useAppStore();
+  const { testToolsOn } = useAppStore('testToolsOn');
   const { s, colors } = useStyles();
   return (
     <View style={[s.fill, s.fillCanvas]}>
@@ -117,7 +117,16 @@ export const AccountScreen: React.FC<Props> = ({
 
 const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupHealth, onOpen }) => {
   const { businessProfile, businessType, language, logout, printerConfig, testToolsOn, themeMode, userSession } =
-    useAppStore();
+    useAppStore(
+      'businessProfile',
+      'businessType',
+      'language',
+      'logout',
+      'printerConfig',
+      'testToolsOn',
+      'themeMode',
+      'userSession',
+    );
   const { s, colors } = useStyles();
   const name = userSession?.name || businessProfile.tradeName || 'Store Owner';
   const theme = { light: 'Light', dark: 'Dark', system: 'Same as phone' }[themeMode];

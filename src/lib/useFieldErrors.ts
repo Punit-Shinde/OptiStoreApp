@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { typed, useFields } from '../stores/useFields';
 
 /**
  * One error at a time, shown under the field it belongs to.
@@ -10,7 +11,9 @@ import { useEffect, useState } from 'react';
  * The error goes away when that field is edited, or when any `resetOn` value changes.
  */
 export function useFieldErrors(...resetOn: unknown[]) {
-  const [current, setCurrent] = useState<{ name: string; message: string; key: number } | null>(null);
+  const [{ current }, { current: setCurrent }] = useFields(() => ({
+    current: typed<{ name: string; message: string; key: number } | null>(null),
+  }));
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what resets the error
   useEffect(() => setCurrent(null), resetOn);

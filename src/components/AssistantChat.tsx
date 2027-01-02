@@ -2,7 +2,7 @@ import { assistantText, localReply, noteAppAnswer, releaseLocalAI, stopLocalRepl
 import { groundCommand } from '../lib/localPrompt';
 import { isOnDeviceAiSupported } from '../lib/LiteRTLM';
 import { ModelManager } from './ModelManager';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
 import { useAppStore } from '../lib/store';
@@ -34,6 +34,8 @@ import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { Modal } from './ui/Modal';
 import { storeAssistantStyles as styles } from '../styles/screens/storeAssistant';
 import { useStyles } from '../styles/useStyles';
+import { typed, useFields } from '../stores/useFields';
+import { useMutation } from '../stores/useMutation';
 
 const CANCELLED: AssistantAnswer = { text: 'Cancelled. Nothing was changed.' };
 const NOT_SURE: AssistantAnswer = {
@@ -61,32 +63,76 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const store = useAppStore();
   const { s } = useStyles();
   const { colors, businessProfile, featureFlags } = store;
-  const [input, setInput] = useState('');
-  const [example, setExample] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [chatId, setChatId] = useState(generateUUID);
-  const [thread, setThread] = useState<ChatEntry[]>([]);
-  /** null while the chat is showing, a list while the history is showing */
-  const [history, setHistory] = useState<ChatSummary[] | null>(null);
-  const [chatToDelete, setChatToDelete] = useState('');
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const [plusOpen, setPlusOpen] = useState(false);
-  const [photo, setPhoto] = useState('');
-  const [localMode, setLocalMode] = useState(false);
-  const [manager, setManager] = useState(false);
-  const [chosen, setChosen] = useState<Model>();
-  /** The Local AI reply that is still being written */
-  const [writing, setWriting] = useState<{ text: string } | null>(null);
-  /** Sent, and not answered yet */
-  const [waiting, setWaiting] = useState<{ question: string; photo?: string } | null>(null);
-  const [webMode, setWebMode] = useState(false);
-  const [staff, setStaff] = useState<{ name: string; role: string }[]>([]);
-  const [problem, setProblem] = useState('');
-  const isWorking = useRef(false);
+  const [
+    {
+      input,
+      example,
+
+      chatId,
+      thread,
+      history,
+      chatToDelete,
+      renaming,
+      plusOpen,
+      photo,
+      localMode,
+      manager,
+      chosen,
+      writing,
+      waiting,
+      webMode,
+      staff,
+      problem,
+    },
+    {
+      input: setInput,
+      example: setExample,
+      chatId: setChatId,
+      thread: setThread,
+      history: setHistory,
+      chatToDelete: setChatToDelete,
+      renaming: setRenaming,
+      plusOpen: setPlusOpen,
+      photo: setPhoto,
+      localMode: setLocalMode,
+      manager: setManager,
+      chosen: setChosen,
+      writing: setWriting,
+      waiting: setWaiting,
+      webMode: setWebMode,
+      staff: setStaff,
+      problem: setProblem,
+    },
+  ] = useFields(() => ({
+    input: '',
+    example: '',
+    chatId: generateUUID(),
+    thread: typed<ChatEntry[]>([]),
+    /** null while the chat is showing, a list while the history is showing */
+    history: typed<ChatSummary[] | null>(null),
+    chatToDelete: '',
+    renaming: typed<{ id: string; name: string } | null>(null),
+    plusOpen: false,
+    photo: '',
+    localMode: false,
+    manager: false,
+    chosen: typed<Model | undefined>(undefined),
+    /** The Local AI reply that is still being written */
+    writing: typed<{ text: string } | null>(null),
+    /** Sent, and not answered yet */
+    waiting: typed<{ question: string; photo?: string } | null>(null),
+    webMode: false,
+    staff: typed<{ name: string; role: string }[]>([]),
+    problem: '',
+  }));
+  /** One thing at a time: an answer, a change, or opening a chat */
+  const { busy, submit: work, isLocked: isWorking } = useMutation();
   const hasUnsaved = useRef(false);
   const readNext = useRef(false);
-  /** Working on a question that was spoken */
-  const [isThinkingAloud, setIsThinkingAloud] = useState(false);
+  const [{ isThinkingAloud }, { isThinkingAloud: setIsThinkingAloud }] = useFields(() => ({
+    /** Working on a question that was spoken */
+    isThinkingAloud: false,
+  }));
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const voice = useVoiceInput(setInput);
@@ -140,15 +186,15 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     const openLastChat = async () => {
       const db = await getDatabase();
       const chats = await listChats(db);
-      if (!isCurrent || isWorking.current || chats.some((c) => c.id === chatId)) return;
+      if (!isCurrent || isWorking() || chats.some((c) => c.id === chatId)) return;
       const entries = chats[0] ? await loadChat(db, chats[0].id) : [];
-      if (isCurrent && !isWorking.current) showChat(chats[0]?.id || generateUUID(), entries);
+      if (isCurrent && !isWorking()) showChat(chats[0]?.id || generateUUID(), entries);
     };
     openLastChat()
       .catch((err) => console.warn('[StoreAssistant] Could not open history:', err))
       .then(() => {
         if (!isCurrent || !spoken) return;
-        if (isWorking.current) setInput(spoken);
+        if (isWorking()) setInput(spoken);
         else ask(spoken, undefined, false, false, true);
       });
     return () => {
@@ -173,7 +219,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       )
       .then(setStaff)
       .catch((err) => console.warn('[StoreAssistant] Could not list staff:', err));
-  }, [mentionOpen]);
+  }, [mentionOpen, setStaff]);
 
   useEffect(() => {
     if (!hasUnsaved.current || !thread.length) return;
@@ -198,18 +244,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   };
   const replaceNewest = (answer: AssistantAnswer) =>
     updateThread((prev) => [...prev.slice(0, -1), { ...prev[prev.length - 1], answer }]);
-
-  const work = async (task: () => Promise<void>) => {
-    if (isWorking.current) return;
-    isWorking.current = true;
-    setBusy(true);
-    try {
-      await task();
-    } finally {
-      isWorking.current = false;
-      setBusy(false);
-    }
-  };
 
   const answerFor = async (question: string, photoUri?: string) => {
     const db = await getDatabase();
@@ -266,7 +300,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
 
   const ask = (raw: string, photoUri?: string, onWeb = false, local = false, aloud = false) => {
     const question = (local || onWeb ? raw : raw.replace(/(^|\s)@/g, '$1')).trim();
-    if ((!question && !photoUri) || isWorking.current) return;
+    if ((!question && !photoUri) || isWorking()) return;
     voice.cancel();
     voice.clearError();
     readAloud.stop();
@@ -360,7 +394,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   };
 
   const startLocal = () => {
-    if (isWorking.current) return;
+    if (isWorking()) return;
     Keyboard.dismiss();
     setPlusOpen(false);
     setLocalMode(false);

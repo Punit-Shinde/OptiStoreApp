@@ -1,41 +1,27 @@
-import { useState, useCallback, useEffect } from 'react';
-import { type LoadState, startLoad } from '../../../components/ui/LoadArea';
+import { useCallback } from 'react';
 import { type ContactListView, arrangeContacts } from '../../../lib/contactList';
-import { getDatabase } from '../../../lib/db';
-import { getContactBalances } from '../../../lib/khataEngine';
 import { type Customer, useAppStore } from '../../../lib/store';
 import type { CustomersScreenProps } from '../types';
+import { useStore } from 'zustand';
+import { customerDues, NO_DUES } from '../../../stores/dues';
+import { isFailed, isFirstLoad } from '../../../stores/resource';
+import { useRead } from '../../../stores/useResource';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Customers with what they owe, and the search, filter and order of the list */
 export function useCustomerList({ onKhataUpdated }: Pick<CustomersScreenProps, 'onKhataUpdated'>) {
-  const { customers } = useAppStore();
+  const { customers } = useAppStore('customers');
 
-  const [liveBalances, setLiveBalances] = useState<Map<string, number>>(new Map());
-  const [load, setLoad] = useState<LoadState>('loading');
-  const [view, setView] = useState<ContactListView>({ query: '', filter: 'all', sort: 'newest' });
+  const { status, data } = useStore(customerDues.store);
+  const liveBalances = data ?? NO_DUES;
+  const [{ view }, { view: setView }] = useFields(() => ({
+    view: typed<ContactListView>({ query: '', filter: 'all', sort: 'newest' }),
+  }));
 
-  // Load dynamic balances using covering index aggregation
   const loadDynamicBalances = useCallback(async () => {
-    setLoad(startLoad);
-    try {
-      const db = await getDatabase();
-      const balances = await getContactBalances(db, 'CUSTOMER');
-      const balanceMap = new Map<string, number>();
-      balances.forEach((b) => {
-        balanceMap.set(b.id, b.calculatedBalance);
-      });
-      setLiveBalances(balanceMap);
-      setLoad('ready');
-      onKhataUpdated?.();
-    } catch (err) {
-      console.error('[CustomersScreen] Failed to load dynamic balances:', err);
-      setLoad('failed');
-    }
+    if (await customerDues.reload()) onKhataUpdated?.();
   }, [onKhataUpdated]);
-
-  useEffect(() => {
-    loadDynamicBalances();
-  }, [loadDynamicBalances, customers]);
+  useRead(loadDynamicBalances, customers);
 
   const dueOf = (c: Customer) => liveBalances.get(c.id) ?? Math.round((c.currentBalance || 0) * 100);
   const owingCount = customers.filter((c) => dueOf(c) > 0).length;
@@ -47,9 +33,9 @@ export function useCustomerList({ onKhataUpdated }: Pick<CustomersScreenProps, '
     .sort((a, b) => b.due - a.due)
     .slice(0, 5);
 
-  const isShown = load === 'ready' || load === 'updating';
+  const isShown = !isFirstLoad(status) && !isFailed(status);
 
-  return { loadDynamicBalances, liveBalances, dueOf, isShown, shown, load, owing, view, setView, owingCount };
+  return { loadDynamicBalances, liveBalances, dueOf, isShown, shown, status, owing, view, setView, owingCount };
 }
 
 export type CustomerList = ReturnType<typeof useCustomerList>;

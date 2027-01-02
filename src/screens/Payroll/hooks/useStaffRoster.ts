@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
+import { useMemo, useRef, useCallback } from 'react';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import {
   type StaffWithAttendance,
@@ -7,16 +7,23 @@ import {
   markAttendance,
   markPresentIfUnmarked,
 } from '../../../lib/staffData';
-import { startLoad, type LoadState } from '../../../components/ui/LoadArea';
 import { localDateString } from '../../../lib/utils';
+import { useStore } from 'zustand';
+import { useOwnResource, useRead } from '../../../stores/useResource';
+import { useFields } from '../../../stores/useFields';
+
+const NO_STAFF: StaffWithAttendance[] = [];
 
 /** The chosen date, and the staff with their attendance and wages for it */
 export function useStaffRoster() {
   const todayIso = useMemo(() => localDateString(), []);
-  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
+  const [{ selectedDate }, { selectedDate: setSelectedDate }] = useFields(() => ({
+    selectedDate: todayIso,
+  }));
 
-  const [staffList, setStaffList] = useState<StaffWithAttendance[]>([]);
-  const [load, setLoad] = useState<LoadState>('loading');
+  const roster = useOwnResource<StaffWithAttendance[]>();
+  const { status, data } = useStore(roster);
+  const staffList = data ?? NO_STAFF;
 
   // Date Stepper Handlers
   const handlePrevDate = () => {
@@ -46,38 +53,17 @@ export function useStaffRoster() {
     year: 'numeric',
   });
 
-  /** Only the newest read may fill the list, so an older one cannot undo a newer tap */
-  const request = useRef(0);
-  const readStaff = useCallback(async () => {
-    const mine = ++request.current;
-    const staff = await loadStaffForDate(selectedDate);
-    if (mine === request.current) setStaffList(staff);
-    return mine === request.current;
-  }, [selectedDate]);
-
-  // Load Staff, Attendance & Advances from SQLite
-  const loadStaffData = useCallback(async () => {
-    setLoad(startLoad);
-    try {
-      if (await readStaff()) setLoad('ready');
-    } catch (err) {
-      console.error('[PayrollScreen] Failed to load staff data:', err);
-      setLoad('failed');
-    }
-  }, [readStaff]);
-
-  useEffect(() => {
-    loadStaffData();
-  }, [loadStaffData]);
+  const read = useCallback(() => loadStaffForDate(selectedDate), [selectedDate]);
+  const loadStaffData = useCallback(() => roster.run(read), [roster, read]);
+  useRead(loadStaffData);
 
   const dateOnScreen = useRef(selectedDate);
   dateOnScreen.current = selectedDate;
 
   /** Shows the mark at once, saves it, then reads the days and wages again without a loading state */
   const saveMarks = async (staffIds: string[], status: AttendanceStatus, save: () => Promise<void>) => {
-    request.current++;
-    setStaffList((prev) => prev.map((m) => (staffIds.includes(m.id) ? { ...m, selectedDateStatus: status } : m)));
-    setLoad('ready');
+    const now = roster.getState().data ?? NO_STAFF;
+    roster.publish(now.map((m) => (staffIds.includes(m.id) ? { ...m, selectedDateStatus: status } : m)));
     try {
       await save();
     } catch (err: any) {
@@ -85,12 +71,7 @@ export function useStaffRoster() {
     }
     // Another day is on screen now, and reads its own list
     if (dateOnScreen.current !== selectedDate) return;
-    try {
-      await readStaff();
-    } catch (err) {
-      console.error('[PayrollScreen] Failed to read staff after a mark:', err);
-      setLoad('failed');
-    }
+    await roster.run(read, { quiet: true });
   };
 
   const handleMarkAttendance = (staffId: string, status: AttendanceStatus) =>
@@ -105,7 +86,7 @@ export function useStaffRoster() {
     selectedDate,
     setSelectedDate,
     staffList,
-    load,
+    status,
     handlePrevDate,
     handleNextDate,
     handleSnapToToday,

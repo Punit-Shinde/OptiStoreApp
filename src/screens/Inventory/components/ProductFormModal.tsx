@@ -21,7 +21,7 @@ interface ProductFormModalProps {
 
 /** Add or edit a product */
 export function ProductFormModal({ productForm }: ProductFormModalProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     productModalVisible,

@@ -17,7 +17,7 @@ export type EmptyIllustrationKind =
 
 /** Theme-aware spot illustrations for empty states and zero-data screens. */
 export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: number }> = ({ kind, size = 96 }) => {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { primary, primaryLight, card, border, textTertiary, success, successLight } = colors;
 
   switch (kind) {
@@ -173,7 +173,7 @@ export const EmptyIllustration: React.FC<{ kind: EmptyIllustrationKind; size?: n
 
 /** 4 slide-specific theme-aware illustrations for LoginScreen onboarding. */
 export const OnboardingSlideHero: React.FC<{ slide: number; size: number }> = ({ slide, size }) => {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { primary, primaryLight, card, border, textTertiary, background, success } = colors;
 
   if (slide === 0) {

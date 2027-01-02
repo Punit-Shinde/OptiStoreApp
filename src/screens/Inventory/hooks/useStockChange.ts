@@ -1,20 +1,29 @@
-import { useState } from 'react';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { type Product, useAppStore } from '../../../lib/store';
 import { parseAmount } from '../../../lib/utils';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Adding or reducing stock by hand, and making a batch from a recipe */
 export function useStockChange() {
-  const { adjustStock, executeProductionRun } = useAppStore();
+  const { adjustStock, executeProductionRun } = useAppStore('adjustStock', 'executeProductionRun');
 
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-
-  // Modals state
-  const [adjustModalVisible, setAdjustModalVisible] = useState(false);
-  const [adjustDelta, setAdjustDelta] = useState('10');
-
-  const [productionModalVisible, setProductionModalVisible] = useState(false);
-  const [productionBatchQty, setProductionBatchQty] = useState('10');
+  const [
+    { selectedProduct, adjustModalVisible, adjustDelta, productionModalVisible, productionBatchQty },
+    {
+      selectedProduct: setSelectedProduct,
+      adjustModalVisible: setAdjustModalVisible,
+      adjustDelta: setAdjustDelta,
+      productionModalVisible: setProductionModalVisible,
+      productionBatchQty: setProductionBatchQty,
+    },
+  ] = useFields(() => ({
+    selectedProduct: typed<Product | null>(null),
+    // Modals state
+    adjustModalVisible: false,
+    adjustDelta: '10',
+    productionModalVisible: false,
+    productionBatchQty: '10',
+  }));
 
   const handleExecuteAdjust = async (isAdd: boolean) => {
     if (!selectedProduct) return;

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { Pressable, TouchableOpacity, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { Text } from './Text';
@@ -6,6 +6,7 @@ import { ChartPopover } from './ChartPopover';
 import { Card } from './Card';
 import { FONT, computed } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
+import { typed, useFields } from '../../stores/useFields';
 
 /** Every chart takes money in paise. */
 
@@ -72,9 +73,11 @@ export const SeriesChart: React.FC<SeriesChartProps> = ({
   emptyText,
 }) => {
   const { s, colors } = useStyles();
-  const [width, setWidth] = useState(0);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [asTable, setAsTable] = useState(false);
+  const [{ width, chosen, asTable }, { width: setWidth, chosen: setChosen, asTable: setAsTable }] = useFields(() => ({
+    width: 0,
+    chosen: typed<number | null>(null),
+    asTable: false,
+  }));
 
   const count = labels.length;
   const picked = chosen !== null && chosen < count ? chosen : null;
@@ -300,7 +303,9 @@ export const RingChart: React.FC<{ title: string; totalLabel: string; slices: Sl
   emptyText,
 }) => {
   const { s } = useStyles();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [{ chosen }, { chosen: setChosen }] = useFields(() => ({
+    chosen: typed<string | null>(null),
+  }));
   const total = slices.reduce((sum, x) => sum + x.value, 0);
   const parts = slices.filter((x) => x.value > 0);
   const picked = parts.find((x) => x.label === chosen);

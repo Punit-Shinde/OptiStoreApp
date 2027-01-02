@@ -2,19 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { Modal, View, TouchableOpacity, Animated, TouchableWithoutFeedback, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { Button } from './Button';
-import { customAlert, type AlertOptions, type AlertButton } from '../../lib/customAlert';
+import { alertStore, customAlert, type AlertOptions, type AlertButton } from '../../lib/customAlert';
 import { IconifyIcon, type IconifyName } from './IconifyIcon';
 import { animated } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
+import { typed, useFields } from '../../stores/useFields';
 
 export const CustomAlertModal: React.FC = () => {
   const { s, colors } = useStyles();
-  const [alertConfig, setAlertConfig] = useState<AlertOptions | null>(null);
+  const [{ alertConfig }, { alertConfig: setAlertConfig }] = useFields(() => ({
+    alertConfig: typed<AlertOptions | null>(null),
+  }));
   const [fadeAnim] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(0.92));
 
   useEffect(() => {
-    const unsubscribe = customAlert.subscribe((config) => {
+    const unsubscribe = alertStore.subscribe(({ alert: config }) => {
       if (config) {
         setAlertConfig(config);
         Animated.parallel([
@@ -35,7 +38,9 @@ export const CustomAlertModal: React.FC = () => {
           toValue: 0,
           duration: 140,
           useNativeDriver: true,
-        }).start(() => {
+        }).start(({ finished }) => {
+          // A new alert opened while this one was fading out
+          if (!finished) return;
           setAlertConfig(null);
           scaleAnim.setValue(0.92);
         });
@@ -45,7 +50,7 @@ export const CustomAlertModal: React.FC = () => {
     return () => {
       unsubscribe();
     };
-  }, [fadeAnim, scaleAnim]);
+  }, [fadeAnim, scaleAnim, setAlertConfig]);
 
   if (!alertConfig) return null;
 

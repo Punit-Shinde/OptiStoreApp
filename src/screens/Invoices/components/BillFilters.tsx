@@ -13,7 +13,7 @@ interface BillFiltersProps {
 
 /** Search and filters. Stays at the top while the list scrolls */
 export function BillFilters({ billList }: BillFiltersProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     searchQuery,

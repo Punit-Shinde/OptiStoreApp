@@ -16,7 +16,7 @@ interface AdjustStockModalProps {
 
 /** Add or reduce stock by hand */
 export function AdjustStockModal({ stockChange }: AdjustStockModalProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     adjustModalVisible,

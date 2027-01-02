@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { getOpenShiftId } from '../../../lib/counterData';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { type StaffWithAttendance, type SalaryPaymentMode, recordSalaryPayment } from '../../../lib/staffData';
@@ -6,26 +5,48 @@ import { useAppStore } from '../../../lib/store';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { parseAmount } from '../../../lib/utils';
 import type { StaffRoster } from './useStaffRoster';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Salary advances and settlements. Cash needs an open register shift. */
 export function useSalaryPayments(staffRoster: StaffRoster) {
-  const { featureFlags } = useAppStore();
+  const { featureFlags } = useAppStore('featureFlags');
   const { loadStaffData, monthName, selectedDate } = staffRoster;
   // Payments count for the month on screen, so last month's salary paid today does not reduce this month's
   const month = selectedDate.slice(0, 7);
 
-  const [selectedStaff, setSelectedStaff] = useState<StaffWithAttendance | null>(null);
-  const [advanceModalVisible, setAdvanceModalVisible] = useState(false);
-  const [settleModalVisible, setSettleModalVisible] = useState(false);
-
-  // Advance Form State
-  const [advanceAmountInput, setAdvanceAmountInput] = useState('');
-  const [advanceReason, setAdvanceReason] = useState('');
-  const [deductFromTill, setDeductFromTill] = useState(true);
-
-  // Settlement Form State
-  const [settleAmountInput, setSettleAmountInput] = useState('');
-  const [settlePaymentMode, setSettlePaymentMode] = useState<SalaryPaymentMode>('CASH');
+  const [
+    {
+      selectedStaff,
+      advanceModalVisible,
+      settleModalVisible,
+      advanceAmountInput,
+      advanceReason,
+      deductFromTill,
+      settleAmountInput,
+      settlePaymentMode,
+    },
+    {
+      selectedStaff: setSelectedStaff,
+      advanceModalVisible: setAdvanceModalVisible,
+      settleModalVisible: setSettleModalVisible,
+      advanceAmountInput: setAdvanceAmountInput,
+      advanceReason: setAdvanceReason,
+      deductFromTill: setDeductFromTill,
+      settleAmountInput: setSettleAmountInput,
+      settlePaymentMode: setSettlePaymentMode,
+    },
+  ] = useFields(() => ({
+    selectedStaff: typed<StaffWithAttendance | null>(null),
+    advanceModalVisible: false,
+    settleModalVisible: false,
+    // Advance Form State
+    advanceAmountInput: '',
+    advanceReason: '',
+    deductFromTill: true,
+    // Settlement Form State
+    settleAmountInput: '',
+    settlePaymentMode: typed<SalaryPaymentMode>('CASH'),
+  }));
 
   const { fail: failPayment, field: paymentField } = useFieldErrors(advanceModalVisible, settleModalVisible);
 

@@ -3,6 +3,7 @@ import * as FS from 'expo-file-system/legacy';
 import type { AppFeatureFlags } from './businessConfig';
 import { getLiteRTLM, type LiteRTLMNative } from './LiteRTLM';
 import { buildPrompt, clip, estimateTokens, readReply, visibleReply, type PastTurn } from './localPrompt';
+import { createStore } from 'zustand/vanilla';
 
 export const models = [
   {
@@ -103,28 +104,20 @@ export interface DownloadState {
   status: string;
   canPause: boolean;
 }
-let download: DownloadState | null = null;
+/** `changes` goes up when a model is added or deleted too */
+export const downloads = createStore(() => ({ download: null as DownloadState | null, changes: 0 }));
 let pause: (() => void) | null = null;
-const watchers = new Set<() => void>();
-export const getDownload = () => download;
-export const watchDownload = (watcher: () => void) => {
-  watchers.add(watcher);
-  return () => {
-    watchers.delete(watcher);
-  };
-};
-const notifyWatchers = () => watchers.forEach((watcher) => watcher());
-const setDownload = (next: DownloadState | null) => {
-  download = next;
-  notifyWatchers();
-};
+export const getDownload = () => downloads.getState().download;
+export const watchDownload = (watcher: () => void) => downloads.subscribe(watcher);
+const notifyWatchers = () => downloads.setState(({ changes }) => ({ changes: changes + 1 }));
+const setDownload = (download: DownloadState | null) => downloads.setState({ download });
 export const pauseDownload = () => pause?.();
 
 /** Downloads the model, going on from where an earlier try stopped. False when it was paused. */
 export async function installModel(m: Model): Promise<boolean> {
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI does not work on this phone.');
-  if (download) throw new ModelSetupError('Another model is downloading. Wait for it, or pause it first.');
+  if (getDownload()) throw new ModelSetupError('Another model is downloading. Wait for it, or pause it first.');
   const temp = partUri(m);
   setDownload({ model: m, status: 'Starting ' + m.name, canPause: false });
   try {

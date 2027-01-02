@@ -12,7 +12,7 @@ interface StockSummaryProps {
 
 /** Total stock and what it cost */
 export function StockSummary({ stockList }: StockSummaryProps) {
-  const { products, colors } = useAppStore();
+  const { products, colors } = useAppStore('products', 'colors');
   const { totalStockUnits, totalCostValuation } = stockList;
 
   return (

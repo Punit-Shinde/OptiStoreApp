@@ -25,7 +25,7 @@ interface BillCardProps {
 
 /** One past bill with quick actions */
 export function BillCard({ bill: inv, billActions }: BillCardProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { handleWhatsApp, handlePrint, setSelectedInvoice, setIsReceiptModalOpen } = billActions;
 

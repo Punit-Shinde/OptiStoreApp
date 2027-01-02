@@ -18,7 +18,7 @@ interface PaymentModalProps {
 
 /** Pick how the bill is paid */
 export function PaymentModal({ bill, checkout }: PaymentModalProps) {
-  const { t, featureFlags, colors } = useAppStore();
+  const { t, featureFlags, colors } = useAppStore('t', 'featureFlags', 'colors');
   const { s } = useStyles();
   const { totalAmount } = bill;
   const { tenderSheetVisible, setTenderSheetVisible, tenderMode, setTenderMode, handleInitiateCheckout } = checkout;

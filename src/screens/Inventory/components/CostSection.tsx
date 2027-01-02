@@ -15,7 +15,7 @@ interface CostSectionProps {
 
 /** Cost, wholesale price, supplier and item type */
 export function CostSection({ productForm }: CostSectionProps) {
-  const { suppliers } = useAppStore();
+  const { suppliers } = useAppStore('suppliers');
   const { s } = useStyles();
   const {
     showAdvancedDetails,

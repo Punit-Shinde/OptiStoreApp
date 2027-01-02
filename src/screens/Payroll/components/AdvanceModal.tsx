@@ -16,7 +16,7 @@ interface AdvanceModalProps {
 
 /** Pay a salary advance */
 export function AdvanceModal({ salaryPayments }: AdvanceModalProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const {
     advanceModalVisible,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { Text } from './ui/Text';
 import { useAppStore, type PrimaryTab } from '../lib/store';
@@ -7,6 +7,7 @@ import { IconifyIcon } from './ui/IconifyIcon';
 import { computed, HIT_SLOP } from '../styles/global';
 import { coachmarksStyles as styles } from '../styles/screens/coachmarks';
 import { useStyles } from '../styles/useStyles';
+import { useFields } from '../stores/useFields';
 
 interface Props {
   /** Space taken by the corner buttons, which stay visible below the guide */
@@ -34,10 +35,12 @@ const STEPS: { tab: PrimaryTab; title: string; text: string }[] = [
 ];
 
 export const Coachmarks: React.FC<Props> = ({ bottom, cashRegister, onDone }) => {
-  const { setActiveTab } = useAppStore();
+  const { setActiveTab } = useAppStore('setActiveTab');
   const { s, colors } = useStyles();
   const steps = STEPS.filter((x) => x.tab !== 'Home' || cashRegister);
-  const [index, setIndex] = useState(0);
+  const [{ index }, { index: setIndex }] = useFields(() => ({
+    index: 0,
+  }));
   const step = steps[index];
   const isLast = index === steps.length - 1;
 

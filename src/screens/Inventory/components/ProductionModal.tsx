@@ -14,7 +14,7 @@ interface ProductionModalProps {
 
 /** Make a batch from a recipe */
 export function ProductionModal({ stockChange }: ProductionModalProps) {
-  const { t } = useAppStore();
+  const { t } = useAppStore('t');
   const { s } = useStyles();
   const {
     productionModalVisible,

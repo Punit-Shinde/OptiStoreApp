@@ -30,7 +30,7 @@ interface InventoryScreenProps {
 
 /** Products, stock levels and supplier bill scanning */
 export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) {
-  const { reloadFromDatabase, t } = useAppStore();
+  const { reloadFromDatabase, t } = useAppStore('reloadFromDatabase', 't');
   const { s } = useStyles();
 
   const stockList = useStockList();

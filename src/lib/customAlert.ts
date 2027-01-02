@@ -1,3 +1,4 @@
+import { createStore } from 'zustand/vanilla';
 import type { IconifyName } from '../components/ui/IconifyIcon';
 
 export interface AlertButton {
@@ -18,28 +19,12 @@ export interface AlertOptions {
   cancelable?: boolean;
 }
 
-type AlertListener = (alert: AlertOptions | null) => void;
-let alertListener: AlertListener | null = null;
+/** The alert on the screen, or null */
+export const alertStore = createStore<{ alert: AlertOptions | null }>(() => ({ alert: null }));
 
 export const customAlert = {
-  show: (options: AlertOptions) => {
-    if (alertListener) {
-      alertListener(options);
-    }
-  },
-  hide: () => {
-    if (alertListener) {
-      alertListener(null);
-    }
-  },
-  subscribe: (listener: AlertListener) => {
-    alertListener = listener;
-    return () => {
-      if (alertListener === listener) {
-        alertListener = null;
-      }
-    };
-  },
+  show: (alert: AlertOptions) => alertStore.setState({ alert }),
+  hide: () => alertStore.setState({ alert: null }),
   /**
    * Universal drop-in replacement for Alert.alert
    * @param title Alert title

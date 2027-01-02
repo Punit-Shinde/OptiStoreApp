@@ -25,7 +25,7 @@ export function ProductCardActions({
   product,
   isExpanded,
 }: ProductCardActionsProps) {
-  const { colors, t } = useAppStore();
+  const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
   const { setExpandedProductId } = stockList;
   const { openEditModal } = productForm;

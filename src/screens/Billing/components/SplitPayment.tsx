@@ -15,7 +15,7 @@ interface SplitPaymentProps {
 
 /** Amounts for a bill paid in more than one way */
 export function SplitPayment({ bill, checkout }: SplitPaymentProps) {
-  const { t, featureFlags } = useAppStore();
+  const { t, featureFlags } = useAppStore('t', 'featureFlags');
   const { s } = useStyles();
   const { totalPaise } = bill;
   const {

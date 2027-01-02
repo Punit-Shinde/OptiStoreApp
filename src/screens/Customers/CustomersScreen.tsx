@@ -9,7 +9,6 @@ import { LoadArea } from '../../components/ui/LoadArea';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatementModal } from '../../components/khata/StatementModal';
-import { useState } from 'react';
 import { type Customer, useAppStore } from '../../lib/store';
 import { useStyles } from '../../styles/useStyles';
 import { CustomerCard } from './components/CustomerCard';
@@ -19,23 +18,31 @@ import { useCustomerList } from './hooks/useCustomerList';
 import { useCustomerForm } from './hooks/useCustomerForm';
 import { useKhataEntry } from './hooks/useKhataEntry';
 import type { CustomersScreenProps } from './types';
+import { typed, useFields } from '../../stores/useFields';
 
 export function CustomersScreen({ hero, onKhataUpdated }: CustomersScreenProps) {
-  const { customers } = useAppStore();
+  const { customers } = useAppStore('customers');
   const { s } = useStyles();
 
   const customerList = useCustomerList({ onKhataUpdated });
   const customerForm = useCustomerForm(customerList);
   const khataEntry = useKhataEntry();
-  const { isShown, shown, load, owing, view, setView, owingCount, loadDynamicBalances } = customerList;
+  const { isShown, shown, status, owing, view, setView, owingCount, loadDynamicBalances } = customerList;
   const { openAddModal } = customerForm;
 
-  const [expandedCustomerId, setExpandedCustomerId] = useState<string | null>(null);
-
-  // Statement Ledger Modal
-  const [statementModalVisible, setStatementModalVisible] = useState(false);
-
-  const [selectedContactForStatement, setSelectedContactForStatement] = useState<Customer | null>(null);
+  const [
+    { expandedCustomerId, statementModalVisible, selectedContactForStatement },
+    {
+      expandedCustomerId: setExpandedCustomerId,
+      statementModalVisible: setStatementModalVisible,
+      selectedContactForStatement: setSelectedContactForStatement,
+    },
+  ] = useFields(() => ({
+    expandedCustomerId: typed<string | null>(null),
+    // Statement Ledger Modal
+    statementModalVisible: false,
+    selectedContactForStatement: typed<Customer | null>(null),
+  }));
 
   const openStatementModal = (c: Customer) => {
     setSelectedContactForStatement(c);
@@ -66,7 +73,7 @@ export function CustomersScreen({ hero, onKhataUpdated }: CustomersScreenProps) 
               <Text style={[styles.title, s.text]}>Customers ({customers.length})</Text>
               <Button title="+ Add Customer" size="sm" onPress={openAddModal} />
             </View>
-            {load !== 'loading' && load !== 'failed' && owing.length > 1 && (
+            {isShown && owing.length > 1 && (
               <RankChart
                 title="Who owes the most"
                 items={owing.map(({ customer, due }) => ({
@@ -92,7 +99,7 @@ export function CustomersScreen({ hero, onKhataUpdated }: CustomersScreenProps) 
         }
         empty={
           <LoadArea
-            state={load}
+            state={status}
             skeleton={<Skeleton avatar cards={Math.min(customers.length, 4)} />}
             onRetry={loadDynamicBalances}
           >

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { PhotoField } from '../../components/PhotoField';
 import { Avatar, AVATAR_ICONS } from '../../components/ui/Avatar';
@@ -10,13 +10,16 @@ import { customAlert as Alert } from '../../lib/customAlert';
 import { useAppStore } from '../../lib/store';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 export const ProfilePage: React.FC<{ onSaved: () => void }> = ({ onSaved }) => {
-  const { userSession, updateUserDetails } = useAppStore();
+  const { userSession, updateUserDetails } = useAppStore('userSession', 'updateUserDetails');
   const { s } = useStyles();
-  const [name, setName] = useState(userSession?.name || '');
-  const [role, setRole] = useState(userSession?.role || '');
-  const [avatar, setAvatar] = useState(userSession?.avatar || '');
+  const [{ name, role, avatar }, { name: setName, role: setRole, avatar: setAvatar }] = useFields(() => ({
+    name: userSession?.name || '',
+    role: userSession?.role || '',
+    avatar: userSession?.avatar || '',
+  }));
   const { fail, field } = useFieldErrors();
 
   const save = async () => {

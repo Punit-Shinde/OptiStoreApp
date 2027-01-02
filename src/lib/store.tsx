@@ -1,7 +1,12 @@
 import { TEST_TOOLS_ALLOWED } from '../devTools/flags';
 import { TERMS_VERSION } from './terms';
 import { addPracticeHistory } from '../devTools/practiceData';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
+import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import { resetSession } from '../stores/resource';
+import { createFields } from '../stores/useFields';
 import type { TaxSplit } from './taxEngine';
 import { resolveAtomicBOM, checkProductionFeasibility } from './bomEngine';
 import {
@@ -28,7 +33,7 @@ import { closeShiftUncounted } from './drawer';
 import { saveReturn, type ReturnRequest } from './returnEngine';
 import { getContactBalances } from './khataEngine';
 import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
-import { LanguageContext } from './translate';
+import { languageStore } from './translate';
 import { type AppLanguage, type Translations, TRANSLATIONS } from './i18n';
 import {
   getDatabase,
@@ -221,7 +226,7 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   defaultGstRate: 18,
 };
 
-interface AppContextType {
+export interface AppStore {
   products: Product[];
   suppliers: Supplier[];
   customers: Customer[];
@@ -295,6 +300,8 @@ interface AppContextType {
 
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
+  /** After a backup or copy took the place of all data: nothing read before it may stay on the screen */
+  reopenStore: () => Promise<void>;
   printerConfig: PrinterConfig;
   updatePrinterConfig: (config: Partial<PrinterConfig>) => Promise<void>;
 }
@@ -317,8 +324,6 @@ const PAYMENT_NAMES: Record<string, Invoice['paymentMethod']> = {
   KHATA: 'Khata',
   SPLIT: 'Split Payment',
 };
-
-const AppContext = createContext<AppContextType | undefined>(undefined);
 
 /**
  * Metadata pack helper for storing extra Product fields in items.image_path column
@@ -362,898 +367,478 @@ function unpackItemMetadata(imagePath?: string | null): {
     return defaultRes;
   }
 }
+interface AppFields {
+  isLoaded: boolean;
+  products: Product[];
+  suppliers: Supplier[];
+  customers: Customer[];
+  invoices: Invoice[];
+  businessProfile: BusinessProfile;
+  businessType: BusinessTypeId;
+  themeMode: ThemeMode;
+  printerConfig: PrinterConfig;
+  isAuthenticated: boolean;
+  needsSetup: boolean;
+  testToolsOn: boolean;
+  phoneAlertsOn: boolean;
+  userSession: UserSession | null;
+  activeTab: PrimaryTab;
+  featureFlags: AppFeatureFlags;
+  language: AppLanguage;
+  /** The phone's own light or dark setting, which the 'system' theme follows */
+  systemScheme: ReturnType<typeof useColorScheme> | null;
+}
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [businessProfile, setBusinessProfile] = useState<BusinessProfile>(DEFAULT_BUSINESS_PROFILE);
-  const [businessType, setBusinessTypeState] = useState<BusinessTypeId>('retail-wholesale');
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
-  const [printerConfig, setPrinterConfigState] = useState<PrinterConfig>(DEFAULT_PRINTER_CONFIG);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [testToolsOn, setTestToolsOnState] = useState(false);
-  const [phoneAlertsOn, setPhoneAlertsOnState] = useState(true);
-  const [userSession, setUserSession] = useState<UserSession | null>(null);
-  const [activeTab, setActiveTab] = useState<PrimaryTab>('Home');
-  const [featureFlags, setFeatureFlags] = useState<AppFeatureFlags>(DEFAULT_FEATURE_FLAGS);
-  const [language, setLanguageState] = useState<AppLanguage>('en_simple');
-  const t = TRANSLATIONS[language] || TRANSLATIONS.en_simple;
+/** Everything the whole app shares. SQLite owns the records, and this is the copy on the screen. */
+const app = createFields<AppFields>({
+  isLoaded: false,
+  products: [],
+  suppliers: [],
+  customers: [],
+  invoices: [],
+  businessProfile: DEFAULT_BUSINESS_PROFILE,
+  businessType: 'retail-wholesale',
+  themeMode: 'system',
+  printerConfig: DEFAULT_PRINTER_CONFIG,
+  isAuthenticated: false,
+  needsSetup: false,
+  testToolsOn: false,
+  phoneAlertsOn: true,
+  userSession: null,
+  activeTab: 'Home',
+  featureFlags: DEFAULT_FEATURE_FLAGS,
+  language: 'en_simple',
+  systemScheme: null,
+});
+const set = app.setters;
+app.store.subscribe(({ language }, before) => {
+  if (language !== before.language) languageStore.setState({ language });
+});
 
-  // Hydrate SQLite database into React store state
-  const reloadFromDatabase = async () => {
-    const db = await getDatabase();
+// Hydrate SQLite database into React store state
+const reloadFromDatabase = async () => {
+  const db = await getDatabase();
 
-    // 1. Load Items & BOMs
-    const itemRows = await db.getAllAsync<ItemRow>(
-      'SELECT * FROM items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC',
-    );
+  // 1. Load Items & BOMs
+  const itemRows = await db.getAllAsync<ItemRow>(
+    'SELECT * FROM items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC',
+  );
 
-    let bomRows: BillOfMaterialRow[] = [];
-    if (itemRows.length > 0) {
-      bomRows = await db.getAllAsync<BillOfMaterialRow>('SELECT * FROM bill_of_materials');
-    }
+  let bomRows: BillOfMaterialRow[] = [];
+  if (itemRows.length > 0) {
+    bomRows = await db.getAllAsync<BillOfMaterialRow>('SELECT * FROM bill_of_materials');
+  }
 
-    const mappedProducts: Product[] = itemRows.map((row) => {
-      const extraMeta = unpackItemMetadata(row.image_path);
-      const boms: BOMItem[] = bomRows
-        .filter((b) => b.parent_item_id === row.id)
-        .map((b) => ({ componentProductId: b.raw_item_id, quantity: b.quantity_required }));
+  const mappedProducts: Product[] = itemRows.map((row) => {
+    const extraMeta = unpackItemMetadata(row.image_path);
+    const boms: BOMItem[] = bomRows
+      .filter((b) => b.parent_item_id === row.id)
+      .map((b) => ({ componentProductId: b.raw_item_id, quantity: b.quantity_required }));
 
-      return {
-        id: row.id,
-        name: row.name,
-        sku: row.sku,
-        category: extraMeta.category,
-        costPrice: row.cost_price / 100,
-        sellingPrice: row.selling_price / 100,
-        stockQuantity: row.current_stock,
-        reorderLevel: row.reorder_level,
-        supplierId: extraMeta.supplierId,
-        supplierName: extraMeta.supplierName,
-        barcode: row.barcode || undefined,
-        description: extraMeta.description,
-        itemType: (row.item_type as ItemType) || 'trading_good',
-        wholesalePrice: extraMeta.wholesalePrice,
-        wholesaleMinQty: extraMeta.wholesaleMinQty,
-        unit: row.unit || 'pcs',
-        bom: boms,
-        imageUrl:
-          extraMeta.imageUrl || (row.image_path && !row.image_path.startsWith('meta:') ? row.image_path : undefined),
-        hsnCode: row.hsn_code || '0000',
-        cgstRate: row.cgst_rate,
-        sgstRate: row.sgst_rate,
-        igstRate: row.igst_rate,
-      };
-    });
-
-    // 2. Load Contacts
-    const contactRows = await db.getAllAsync<ContactRow>(
-      'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC',
-    );
-
-    const contactMetaRaw = await getConfigValue('contacts_metadata');
-    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
-
-    // Worked out from the saved bills and Khata entries, so these can never fall behind
-    const salesByCustomer = new Map(
-      (
-        await db.getAllAsync<{ contact_id: string; bills: number; paise: number }>(
-          `SELECT contact_id, SUM(transaction_type = 'SALE') AS bills, SUM(net_payable) AS paise FROM transactions
-           WHERE transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0
-           GROUP BY contact_id`,
-        )
-      ).map((row) => [row.contact_id, row]),
-    );
-    const dues = new Map((await getContactBalances(db, 'CUSTOMER')).map((b) => [b.id, b.calculatedBalance]));
-
-    const mappedCustomers: Customer[] = [];
-    const mappedSuppliers: Supplier[] = [];
-
-    for (const c of contactRows) {
-      const meta = contactMeta[c.id] || {};
-      if (c.type === 'SUPPLIER') {
-        mappedSuppliers.push({
-          id: c.id,
-          name: c.name,
-          company: meta.company || c.name,
-          email: meta.email || '',
-          phone: c.phone,
-          address: meta.address || '',
-          category: meta.category || 'General',
-          status: c.is_active ? 'Active' : 'Inactive',
-          totalOrders: meta.totalOrders || 0,
-        });
-      } else {
-        mappedCustomers.push({
-          id: c.id,
-          name: c.name,
-          email: meta.email || '',
-          phone: c.phone,
-          address: meta.address || '',
-          status: meta.status || 'Active',
-          totalSpent: (salesByCustomer.get(c.id)?.paise || 0) / 100,
-          totalOrders: salesByCustomer.get(c.id)?.bills || 0,
-          tier: meta.tier || 'Standard',
-          gstin: c.gstin || '',
-          stateCode: meta.stateCode || undefined,
-          creditLimit: c.credit_limit / 100,
-          currentBalance: (dues.get(c.id) || 0) / 100,
-        });
-      }
-    }
-
-    // 3. Load Transactions & Scoped Items (Fixes query leak)
-    const txRows = await db.getAllAsync<TransactionRow>(
-      "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type IN ('SALE', 'RETURN') ORDER BY created_at DESC",
-    );
-
-    let txItemRows: TransactionItemRow[] = [];
-    if (txRows.length > 0) {
-      const txIds = txRows.map((t) => `'${t.id}'`).join(',');
-      txItemRows = await db.getAllAsync<TransactionItemRow>(
-        `SELECT * FROM transaction_items WHERE transaction_id IN (${txIds})`,
-      );
-    }
-
-    const txMetaRaw = await getConfigValue('transactions_metadata');
-    const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
-
-    // Includes deleted customers, so their old bills keep the name
-    const contactNames = new Map(
-      (await db.getAllAsync<{ id: string; name: string; phone: string }>('SELECT id, name, phone FROM contacts')).map(
-        (c) => [c.id, c],
-      ),
-    );
-
-    const billNumbers = new Map(txRows.map((tx) => [tx.id, tx.invoice_number]));
-    const mapTransaction = (tx: TransactionRow): Invoice => {
-      const items: InvoiceItem[] = txItemRows
-        .filter((ti) => ti.transaction_id === tx.id)
-        .map((ti) => ({
-          productId: ti.item_id,
-          name: ti.item_name_snapshot,
-          sku: itemRows.find((row) => row.id === ti.item_id)?.sku || '',
-          hsnCode: ti.hsn_code_snapshot || '0000',
-          // A credit note shows what was given back, after the bill discount
-          price: (tx.return_of ? ti.taxable_amount / ti.quantity : ti.unit_sold_snapshot) / 100,
-          originalPrice: ti.unit_cost_snapshot / 100,
-          // Returns are saved with minus amounts, and shown without the sign
-          quantity: Math.abs(ti.quantity),
-          // Before any bill discount, like the first print of the bill
-          total: (tx.return_of ? -ti.taxable_amount : Math.round(ti.unit_sold_snapshot * ti.quantity)) / 100,
-          unit: 'pcs',
-        }));
-
-      const isReturn = tx.transaction_type === 'RETURN';
-      const { discount: billDiscount, ...billMeta } = txMeta[tx.return_of || tx.id] || {};
-      const meta = isReturn ? billMeta : { ...billMeta, discount: billDiscount };
-      // Older bills did not save the customer's name
-      const contact = contactNames.get(tx.contact_id || '');
-
-      return {
-        id: tx.id,
-        invoiceNumber: tx.invoice_number,
-        customerId: tx.contact_id || 'cust-walkin',
-        // Older bills saved this longer name
-        customerName:
-          meta.customerName?.replace('Walk-in Cashier Sale', 'Walk-in Customer') || contact?.name || 'Walk-in Customer',
-        customerPhone: meta.customerPhone || contact?.phone || '',
-        customerEmail: meta.customerEmail || '',
-        customerAddress: meta.customerAddress || '',
-        date: localDateString(tx.created_at),
-        items,
-        subtotal: Math.abs(tx.total_amount) / 100 + (meta.discountBeforeTax ? meta.discount || 0 : 0),
-        tax: Math.abs(tx.tax_amount) / 100,
-        discount: meta.discount || 0,
-        totalAmount: Math.abs(tx.net_payable) / 100,
-        status:
-          tx.status === 'PENDING_UPI'
-            ? 'Pending'
-            : tx.status === 'COMPLETED'
-              ? 'Paid'
-              : (tx.status as InvoiceStatus) || 'Paid',
-        khataAmount: Math.abs(tx.khata_added || 0) / 100,
-        wasUdhar: tx.khata_added > 0,
-        returnOf: isReturn ? billNumbers.get(tx.return_of || '') : undefined,
-        paymentMethod: PAYMENT_NAMES[tx.payment_mode] || (tx.payment_mode as Invoice['paymentMethod']) || 'UPI',
-        channel: meta.channel || 'retail',
-        invoiceType: meta.invoiceType || 'tax-invoice',
-        b2bDetails: meta.b2bDetails,
-        taxSplit: meta.taxSplit,
-        sellerTradeName: tx.seller_trade_name_snapshot || undefined,
-        sellerGstin: tx.seller_gstin_snapshot ?? undefined,
-        sellerAddress: tx.seller_address_snapshot || undefined,
-        sellerPhone: tx.seller_phone_snapshot || undefined,
-      };
+    return {
+      id: row.id,
+      name: row.name,
+      sku: row.sku,
+      category: extraMeta.category,
+      costPrice: row.cost_price / 100,
+      sellingPrice: row.selling_price / 100,
+      stockQuantity: row.current_stock,
+      reorderLevel: row.reorder_level,
+      supplierId: extraMeta.supplierId,
+      supplierName: extraMeta.supplierName,
+      barcode: row.barcode || undefined,
+      description: extraMeta.description,
+      itemType: (row.item_type as ItemType) || 'trading_good',
+      wholesalePrice: extraMeta.wholesalePrice,
+      wholesaleMinQty: extraMeta.wholesaleMinQty,
+      unit: row.unit || 'pcs',
+      bom: boms,
+      imageUrl:
+        extraMeta.imageUrl || (row.image_path && !row.image_path.startsWith('meta:') ? row.image_path : undefined),
+      hsnCode: row.hsn_code || '0000',
+      cgstRate: row.cgst_rate,
+      sgstRate: row.sgst_rate,
+      igstRate: row.igst_rate,
     };
+  });
 
-    const notesByBill = new Map<string, Invoice[]>();
-    for (const tx of txRows) {
-      if (!tx.return_of) continue;
-      notesByBill.set(tx.return_of, [...(notesByBill.get(tx.return_of) || []), mapTransaction(tx)]);
-    }
-    const mappedInvoices = txRows
-      .filter((tx) => tx.transaction_type === 'SALE')
-      .map((tx) => {
-        const bill = mapTransaction(tx);
-        const creditNotes = notesByBill.get(tx.id);
-        if (!creditNotes) return bill;
-        const count = (list: InvoiceItem[]) => list.reduce((sum, item) => sum + item.quantity, 0);
-        const refundedAmount = creditNotes.reduce((sum, note) => sum + note.totalAmount, 0);
-        const isAllBack = count(creditNotes.flatMap((note) => note.items)) >= count(bill.items) - 0.0005;
-        return {
-          ...bill,
-          creditNotes,
-          refundedAmount,
-          khataAmount: Math.max(0, Math.round(((bill.khataAmount || 0) - refundedAmount) * 100) / 100),
-          status: isAllBack ? ('Returned' as const) : ('Partially Returned' as const),
-        };
+  // 2. Load Contacts
+  const contactRows = await db.getAllAsync<ContactRow>(
+    'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC',
+  );
+
+  const contactMetaRaw = await getConfigValue('contacts_metadata');
+  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+
+  // Worked out from the saved bills and Khata entries, so these can never fall behind
+  const salesByCustomer = new Map(
+    (
+      await db.getAllAsync<{ contact_id: string; bills: number; paise: number }>(
+        `SELECT contact_id, SUM(transaction_type = 'SALE') AS bills, SUM(net_payable) AS paise FROM transactions
+         WHERE transaction_type IN ('SALE', 'RETURN') AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0
+         GROUP BY contact_id`,
+      )
+    ).map((row) => [row.contact_id, row]),
+  );
+  const dues = new Map((await getContactBalances(db, 'CUSTOMER')).map((b) => [b.id, b.calculatedBalance]));
+
+  const mappedCustomers: Customer[] = [];
+  const mappedSuppliers: Supplier[] = [];
+
+  for (const c of contactRows) {
+    const meta = contactMeta[c.id] || {};
+    if (c.type === 'SUPPLIER') {
+      mappedSuppliers.push({
+        id: c.id,
+        name: c.name,
+        company: meta.company || c.name,
+        email: meta.email || '',
+        phone: c.phone,
+        address: meta.address || '',
+        category: meta.category || 'General',
+        status: c.is_active ? 'Active' : 'Inactive',
+        totalOrders: meta.totalOrders || 0,
       });
-
-    // 4. Load App & Hardware Configurations
-    const printerRaw = await getConfigValue('printer_config');
-    if (printerRaw) {
-      try {
-        setPrinterConfigState((prev) => ({ ...prev, ...JSON.parse(printerRaw) }));
-      } catch {}
+    } else {
+      mappedCustomers.push({
+        id: c.id,
+        name: c.name,
+        email: meta.email || '',
+        phone: c.phone,
+        address: meta.address || '',
+        status: meta.status || 'Active',
+        totalSpent: (salesByCustomer.get(c.id)?.paise || 0) / 100,
+        totalOrders: salesByCustomer.get(c.id)?.bills || 0,
+        tier: meta.tier || 'Standard',
+        gstin: c.gstin || '',
+        stateCode: meta.stateCode || undefined,
+        creditLimit: c.credit_limit / 100,
+        currentBalance: (dues.get(c.id) || 0) / 100,
+      });
     }
-    const profileRaw = await getConfigValue('business_profile');
-    if (profileRaw) {
-      try {
-        setBusinessProfile(JSON.parse(profileRaw));
-      } catch {}
-    }
+  }
 
-    const typeRaw = await getConfigValue('business_type');
-    if (typeRaw) setBusinessTypeState(typeRaw as BusinessTypeId);
+  // 3. Load Transactions & Scoped Items (Fixes query leak)
+  const txRows = await db.getAllAsync<TransactionRow>(
+    "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type IN ('SALE', 'RETURN') ORDER BY created_at DESC",
+  );
 
-    const themeRaw = await getConfigValue('theme_mode');
-    if (themeRaw) setThemeModeState(themeRaw as ThemeMode);
-
-    const flagsRaw = await getConfigValue('feature_flags');
-    if (flagsRaw) {
-      try {
-        const parsed = JSON.parse(flagsRaw);
-        setFeatureFlags({ ...DEFAULT_FEATURE_FLAGS, ...parsed });
-      } catch {}
-    }
-
-    const langRaw = await getConfigValue('app_language');
-    if (langRaw === 'hinglish' || langRaw === 'en_simple') {
-      setLanguageState(langRaw);
-    }
-
-    setNeedsSetup((await getConfigValue('setup_pending')) === '1');
-    setTestToolsOnState(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
-    setPhoneAlertsOnState((await getConfigValue('phone_alerts')) !== 'off');
-
-    const authRaw = await getConfigValue('auth_session');
-    if (authRaw) {
-      try {
-        const parsedAuth = JSON.parse(authRaw);
-        setIsAuthenticated(Boolean(parsedAuth.isAuth));
-        setUserSession(parsedAuth.session || null);
-      } catch {}
-    }
-
-    setProducts(mappedProducts);
-    setSuppliers(mappedSuppliers);
-    setCustomers(mappedCustomers);
-    setInvoices(mappedInvoices);
-  };
-
-  // Initial Boot & Legacy Migration Check
-  useEffect(() => {
-    async function initializeAndMigrate() {
-      try {
-        const db = await initDatabaseSchema();
-        const legacyMigrated = await getConfigValue('legacy_migrated');
-
-        if (!legacyMigrated) {
-          console.log('[Store] Checking for legacy AsyncStorage data to migrate...');
-          const savedProducts = await getStorageItem<Product[]>(STORAGE_KEYS.PRODUCTS);
-          const savedSuppliers = await getStorageItem<Supplier[]>(STORAGE_KEYS.SUPPLIERS);
-          const savedCustomers = await getStorageItem<Customer[]>(STORAGE_KEYS.CUSTOMERS);
-          const savedInvoices = await getStorageItem<Invoice[]>(STORAGE_KEYS.INVOICES);
-          const savedProfile = await getStorageItem<BusinessProfile>(STORAGE_KEYS.BUSINESS_PROFILE);
-          const savedType = await getStorageItem<BusinessTypeId>(STORAGE_KEYS.BUSINESS_TYPE);
-          const savedTheme = await getStorageItem<ThemeMode>(STORAGE_KEYS.THEME);
-          const savedAuth = await getStorageItem<{ isAuth: boolean; session: any }>(STORAGE_KEYS.AUTH);
-
-          const hasLegacyData = Boolean(
-            (savedProducts && savedProducts.length > 0) ||
-            (savedCustomers && savedCustomers.length > 0) ||
-            (savedInvoices && savedInvoices.length > 0),
-          );
-
-          await db.withTransactionAsync(async () => {
-            // Migrate Products & BOM
-            if (savedProducts && savedProducts.length > 0) {
-              for (const p of savedProducts) {
-                const now = Date.now();
-                // Check 1: Guaranteed Math.round((val || 0) * 100)
-                const costPaise = Math.round((p.costPrice || 0) * 100);
-                const sellPaise = Math.round((p.sellingPrice || 0) * 100);
-                const packedMeta = packItemMetadata(p);
-
-                await db.runAsync(
-                  `INSERT OR REPLACE INTO items (
-                    id, name, sku, barcode, hsn_code, item_type, unit,
-                    cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
-                    current_stock, reorder_level, image_path, is_active, is_deleted,
-                    created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                  [
-                    p.id,
-                    p.name,
-                    p.sku,
-                    p.barcode || null,
-                    '0000',
-                    p.itemType || 'trading_good',
-                    p.unit || 'pcs',
-                    costPaise,
-                    sellPaise,
-                    900,
-                    900,
-                    1800,
-                    p.stockQuantity || 0,
-                    p.reorderLevel || 5,
-                    packedMeta,
-                    1,
-                    0,
-                    now,
-                    now,
-                  ],
-                );
-
-                if (p.bom && p.bom.length > 0) {
-                  for (const b of p.bom) {
-                    await db.runAsync(
-                      'INSERT OR REPLACE INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-                      [generateUUID(), p.id, b.componentProductId, b.quantity, now],
-                    );
-                  }
-                }
-              }
-            }
-
-            // Migrate Contacts (Suppliers & Customers)
-            const contactMetaMap: Record<string, any> = {};
-
-            if (savedSuppliers && savedSuppliers.length > 0) {
-              for (const s of savedSuppliers) {
-                const now = Date.now();
-                await db.runAsync(
-                  'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                  [s.id, 'SUPPLIER', s.name, s.phone || '', null, 0, s.status === 'Active' ? 1 : 0, 0, now, now],
-                );
-                contactMetaMap[s.id] = {
-                  company: s.company,
-                  email: s.email,
-                  address: s.address,
-                  category: s.category,
-                  totalOrders: s.totalOrders,
-                };
-              }
-            }
-
-            if (savedCustomers && savedCustomers.length > 0) {
-              for (const c of savedCustomers) {
-                const now = Date.now();
-                // Check 1: Guaranteed Math.round((val || 0) * 100)
-                const credPaise = Math.round((c.creditLimit || 0) * 100);
-                await db.runAsync(
-                  'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                  [c.id, 'CUSTOMER', c.name, c.phone || '', c.gstin || null, credPaise, 1, 0, now, now],
-                );
-                contactMetaMap[c.id] = {
-                  email: c.email,
-                  address: c.address,
-                  status: c.status,
-                  totalSpent: c.totalSpent,
-                  totalOrders: c.totalOrders,
-                  tier: c.tier,
-                  stateCode: c.stateCode,
-                  currentBalance: c.currentBalance,
-                };
-              }
-            }
-
-            if (Object.keys(contactMetaMap).length > 0) {
-              await setConfigValue('contacts_metadata', JSON.stringify(contactMetaMap));
-            }
-
-            // Migrate Invoices
-            const txMetaMap: Record<string, any> = {};
-
-            if (savedInvoices && savedInvoices.length > 0) {
-              for (const inv of savedInvoices) {
-                const now = inv.date ? new Date(inv.date).getTime() : Date.now();
-                // Check 1: Guaranteed Math.round((val || 0) * 100)
-                const totalPaise = Math.round((inv.subtotal || 0) * 100);
-                const taxPaise = Math.round((inv.tax || 0) * 100);
-                const netPaise = Math.round((inv.totalAmount || 0) * 100);
-                const fy = getCurrentFinancialYear();
-
-                await db.runAsync(
-                  `INSERT OR REPLACE INTO transactions (
-                    id, invoice_number, financial_year, contact_id, transaction_type,
-                    total_amount, tax_amount, net_payable, payment_mode,
-                    cash_paid, upi_paid, khata_added, upi_reference,
-                    print_status, status, receipt_image_path, is_deleted,
-                    created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                  [
-                    inv.id,
-                    inv.invoiceNumber,
-                    fy,
-                    inv.customerId,
-                    'SALE',
-                    totalPaise,
-                    taxPaise,
-                    netPaise,
-                    inv.paymentMethod || 'UPI',
-                    0,
-                    0,
-                    0,
-                    null,
-                    'COMPLETED',
-                    inv.status || 'Paid',
-                    null,
-                    0,
-                    now,
-                    now,
-                  ],
-                );
-
-                if (inv.items && inv.items.length > 0) {
-                  for (const it of inv.items) {
-                    const prodMatch = savedProducts?.find((p) => p.id === it.productId);
-                    const cgst = prodMatch?.cgstRate ?? 900;
-                    const sgst = prodMatch?.sgstRate ?? 900;
-                    const igst = prodMatch?.igstRate ?? 1800;
-                    const taxable = Math.round((it.total || 0) * 100);
-                    const taxTot = Math.round((taxable * (cgst + sgst)) / 10000);
-                    await db.runAsync(
-                      `INSERT OR REPLACE INTO transaction_items (
-                          id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
-                          unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
-                          sgst_rate_snapshot, igst_rate_snapshot, quantity,
-                          taxable_amount, tax_total, line_total
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                      [
-                        generateUUID(),
-                        inv.id,
-                        it.productId,
-                        it.name,
-                        prodMatch?.hsnCode || '0000',
-                        Math.round((it.originalPrice || it.price || 0) * 100),
-                        Math.round((it.price || 0) * 100),
-                        cgst,
-                        sgst,
-                        igst,
-                        it.quantity,
-                        taxable,
-                        taxTot,
-                        taxable + taxTot,
-                      ],
-                    );
-                  }
-                }
-
-                txMetaMap[inv.id] = {
-                  customerName: inv.customerName,
-                  customerPhone: inv.customerPhone,
-                  customerEmail: inv.customerEmail,
-                  customerAddress: inv.customerAddress,
-                  discount: inv.discount,
-                  channel: inv.channel,
-                  invoiceType: inv.invoiceType,
-                  b2bDetails: inv.b2bDetails,
-                  taxSplit: inv.taxSplit,
-                };
-              }
-            }
-
-            if (Object.keys(txMetaMap).length > 0) {
-              await setConfigValue('transactions_metadata', JSON.stringify(txMetaMap));
-            }
-
-            if (savedProfile) await setConfigValue('business_profile', JSON.stringify(savedProfile));
-            if (savedType) await setConfigValue('business_type', savedType);
-            if (savedTheme) await setConfigValue('theme_mode', savedTheme);
-            if (savedAuth) await setConfigValue('auth_session', JSON.stringify(savedAuth));
-
-            await logAuditEvent('LEGACY_MIGRATION', { migrated: true, hasLegacyData });
-            await setConfigValue('legacy_migrated', '1');
-          });
-
-          // Clear legacy AsyncStorage records
-          await clearAllStorage();
-          console.log('[Store] Legacy migration completed and legacy keys cleared.');
-        }
-
-        // Hydrate React state from SQLite
-        await reloadFromDatabase();
-      } catch (err) {
-        console.error('[Store] Initialization error:', err);
-      } finally {
-        setIsLoaded(true);
-      }
-    }
-
-    initializeAndMigrate();
-  }, []);
-
-  const businessConfig = getBusinessConfig(businessType);
-  const colors = getThemeColors(themeMode);
-
-  // Authentication Handlers
-  const startSession = async (session: UserSession) => {
-    await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
-    setUserSession(session);
-    setIsAuthenticated(true);
-  };
-
-  const login = async (email: string, password: string) => {
-    const account = await getLocalAccount();
-    if (!account) {
-      throw new Error('There is no account on this phone yet. Please use Sign Up.');
-    }
-    if (!(await checkPassword(account, email, password))) {
-      throw new Error('The email or password is not correct.');
-    }
-    await logAuditEvent('USER_LOGIN', { email });
-    await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
-  };
-
-  const resetPassword = async (email: string, recoveryCode: string, newPassword: string) => {
-    const account = await getLocalAccount();
-    if (!account || !(await checkRecoveryCode(account, email, recoveryCode))) {
-      throw new Error('The email or recovery code is not correct.');
-    }
-    const newCode = await saveLocalAccount(account, newPassword);
-    await logAuditEvent('PASSWORD_RESET', { email });
-    await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
-    return newCode;
-  };
-
-  const changePassword = async (currentPassword: string, newPassword: string) => {
-    if (!userSession) throw new Error('Please log in first.');
-    const account = await getLocalAccount();
-    if (account && !(await checkPassword(account, account.email, currentPassword))) {
-      throw new Error('Your current password is not correct.');
-    }
-    const newCode = await saveLocalAccount(account || userSession, newPassword);
-    await logAuditEvent('PASSWORD_CHANGED', {});
-    return newCode;
-  };
-
-  const updateUserDetails = async (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => {
-    if (!userSession) return;
-    const session = { ...userSession, ...details };
-    await updateLocalAccountDetails(details);
-    if (TEST_TOOLS_ALLOWED && !(await getLocalAccount())) await setConfigValue('test_user', JSON.stringify(session));
-    await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
-    setUserSession(session);
-  };
-
-  const logout = async () => {
-    clearBillDraft();
-    await setConfigValue('auth_session', JSON.stringify({ isAuth: false, session: null }));
-    await logAuditEvent('USER_LOGOUT', {});
-    setIsAuthenticated(false);
-    setUserSession(null);
-  };
-
-  const signup = async (email: string, name: string, storeName: string, password: string) => {
-    if (await getLocalAccount()) {
-      throw new Error('This phone already has an account. Please log in, or use Forgot Password.');
-    }
-    const session = {
-      name: name.trim(),
-      email: email.trim(),
-      role: 'Store Owner',
-    };
-    const recoveryCode = await saveLocalAccount(session, password);
-    await updateBusinessProfile({
-      tradeName: storeName.trim(),
-      // Bills already made on this phone keep their numbering
-      ...(invoices.length ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
-    });
-    // Sign up is not possible without agreeing
-    await setConfigValue('terms_accepted', JSON.stringify({ version: TERMS_VERSION, at: Date.now() }));
-    await setConfigValue('setup_pending', '1');
-    setNeedsSetup(true);
-    await logAuditEvent('USER_SIGNUP', { email, storeName });
-    await startSession(session);
-    return recoveryCode;
-  };
-
-  const finishSetup = async (type: BusinessTypeId, flags: AppFeatureFlags, details: Partial<BusinessProfile>) => {
-    await updateBusinessProfile(details);
-    await setBusinessType(type);
-    if (!flags.enableCashRegister) await closeShiftUncounted(await getDatabase());
-    await setConfigValue('feature_flags', JSON.stringify(flags));
-    await setConfigValue('setup_pending', '');
-    await logAuditEvent('SETUP_FINISHED', { type, flags });
-    setFeatureFlags(flags);
-    setNeedsSetup(false);
-  };
-
-  const setTestToolsOn = async (on: boolean) => {
-    if (!TEST_TOOLS_ALLOWED) return;
-    await setConfigValue('test_tools', on ? '1' : '');
-    setTestToolsOnState(on);
-  };
-
-  const setPhoneAlertsOn = async (on: boolean) => {
-    await setConfigValue('phone_alerts', on ? 'on' : 'off');
-    setPhoneAlertsOnState(on);
-  };
-
-  const startTestSession = async () => {
-    if (!TEST_TOOLS_ALLOWED) return;
-    // An empty phone gets a sample store. Existing data is never replaced.
-    const isEmpty = [products, customers, suppliers, invoices].every((list) => list.length === 0);
-    if (isEmpty) {
-      if (!businessProfile.tradeName) await updateBusinessProfile({ tradeName: 'Test Store' });
-      await loadSampleStore('retail-wholesale');
-    }
-    // The test user has no account, so its name and photo are kept on their own
-    const savedTester = await getConfigValue('test_user');
-    const account: UserSession | null = (await getLocalAccount()) || (savedTester ? JSON.parse(savedTester) : null);
-    await startSession({
-      name: account?.name || 'Test User',
-      email: account?.email || 'test@optistore.local',
-      role: account?.role || 'Store Owner',
-      avatar: account?.avatar,
-    });
-  };
-
-  const setThemeMode = async (mode: ThemeMode) => {
-    await setConfigValue('theme_mode', mode);
-    setThemeModeState(mode);
-  };
-
-  const setBusinessType = async (type: BusinessTypeId) => {
-    await setConfigValue('business_type', type);
-    setBusinessTypeState(type);
-  };
-
-  const loadSampleDataForModel = async (modelId: BusinessTypeId) => {
-    const dataset = SAMPLE_DATA_BY_MODEL[modelId];
-    if (!dataset) return;
-    clearBillDraft();
-    const db = await getDatabase();
-
-    await db.withTransactionAsync(async () => {
-      // Clear rows that point at contacts or items first, or the database refuses to delete them
-      await db.runAsync('DELETE FROM ledger_entries WHERE contact_id IS NOT NULL OR transaction_id IS NOT NULL');
-      await db.runAsync('DELETE FROM assistant_chats');
-      await db.runAsync('DELETE FROM transaction_items');
-      await db.runAsync('DELETE FROM transactions');
-      await db.runAsync('DELETE FROM bill_of_materials');
-      await db.runAsync('DELETE FROM items');
-      await db.runAsync('DELETE FROM contacts');
-
-      const now = Date.now();
-      for (const p of dataset.products) {
-        // Check 1: Guaranteed Math.round((val || 0) * 100)
-        const costPaise = Math.round((p.costPrice || 0) * 100);
-        const sellPaise = Math.round((p.sellingPrice || 0) * 100);
-        const packedMeta = packItemMetadata(p);
-
-        await db.runAsync(
-          `INSERT INTO items (
-            id, name, sku, barcode, hsn_code, item_type, unit,
-            cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
-            current_stock, reorder_level, image_path, is_active, is_deleted,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            p.id,
-            p.name,
-            p.sku,
-            p.barcode || null,
-            '0000',
-            p.itemType || 'trading_good',
-            p.unit || 'pcs',
-            costPaise,
-            sellPaise,
-            900,
-            900,
-            1800,
-            p.stockQuantity,
-            p.reorderLevel,
-            packedMeta,
-            1,
-            0,
-            now,
-            now,
-          ],
-        );
-      }
-
-      for (const p of dataset.products) {
-        for (const b of p.bom || []) {
-          await db.runAsync(
-            'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-            [generateUUID(), p.id, b.componentProductId, b.quantity, now],
-          );
-        }
-      }
-
-      const contactMeta: Record<string, any> = {};
-      for (const s of dataset.suppliers) {
-        await db.runAsync(
-          'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now],
-        );
-        contactMeta[s.id] = {
-          company: s.company,
-          email: s.email,
-          address: s.address,
-          category: s.category,
-          totalOrders: s.totalOrders,
-        };
-      }
-
-      for (const c of dataset.customers) {
-        await db.runAsync(
-          'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round((c.creditLimit || 0) * 100), 1, 0, now, now],
-        );
-        if (c.currentBalance && c.currentBalance > 0) {
-          const ledgerEntryId = generateUUID();
-          await db.runAsync(
-            `INSERT INTO ledger_entries (
-              id, contact_id, transaction_id, account_category, entry_type,
-              amount, receipt_image_path, notes, is_deleted, created_at
-            ) VALUES (?, ?, null, 'RECEIVABLE', 'DEBIT', ?, null, 'Opening Khata Balance', 0, ?)`,
-            [ledgerEntryId, c.id, Math.round(c.currentBalance * 100), now],
-          );
-        }
-        contactMeta[c.id] = {
-          email: c.email,
-          address: c.address,
-          status: c.status,
-          totalSpent: c.totalSpent,
-          totalOrders: c.totalOrders,
-          tier: c.tier,
-          stateCode: c.stateCode,
-          currentBalance: c.currentBalance,
-        };
-      }
-
-      await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-      // The store's own name, GSTIN and UPI ID are never replaced by sample details
-      await setConfigValue('transactions_metadata', '{}');
-      await setConfigValue('business_type', modelId);
-      await logAuditEvent('SAMPLE_DATA_LOADED', { modelId });
-    });
-
-    await reloadFromDatabase();
-  };
-
-  const loadSampleStore = async (modelId: BusinessTypeId) => {
-    await loadSampleDataForModel(modelId);
-    await addPracticeHistory(await getDatabase());
-    await reloadFromDatabase();
-  };
-
-  const clearAllData = async () => {
-    clearBillDraft();
-    const db = await getDatabase();
-    await db.withTransactionAsync(async () => {
-      // Children before parents, or the database refuses to delete them
-      await db.runAsync('DELETE FROM ledger_entries');
-      await db.runAsync('DELETE FROM bill_of_materials');
-      await db.runAsync('DELETE FROM assistant_chats');
-      await db.runAsync('DELETE FROM transaction_items');
-      await db.runAsync('DELETE FROM transactions');
-      await db.runAsync('DELETE FROM items');
-      await db.runAsync('DELETE FROM contacts');
-      // Plugged leaks: wipe cash shifts, staff rosters, attendance, and reset invoice sequences
-      await db.runAsync('DELETE FROM cash_shifts');
-      await db.runAsync('DELETE FROM staff_attendance');
-      await db.runAsync('DELETE FROM staff');
-      await db.runAsync('DELETE FROM invoice_sequences');
-
-      await setConfigValue('contacts_metadata', '{}');
-      await setConfigValue('transactions_metadata', '{}');
-      await setConfigValue('business_profile', JSON.stringify(DEFAULT_BUSINESS_PROFILE));
-      await setConfigValue('last_backup_timestamp', '');
-      await logAuditEvent('CLEAR_ALL_DATA', {});
-    });
-
-    setProducts([]);
-    setSuppliers([]);
-    setCustomers([]);
-    setInvoices([]);
-    setBusinessProfile(DEFAULT_BUSINESS_PROFILE);
-  };
-
-  const updatePrinterConfig = async (configUpdate: Partial<PrinterConfig>) => {
-    const updated = { ...printerConfig, ...configUpdate };
-    setPrinterConfigState(updated);
-    await setConfigValue('printer_config', JSON.stringify(updated));
-    await logAuditEvent('PRINTER_CONFIG_UPDATED', { updatedKeys: Object.keys(configUpdate) });
-  };
-
-  const toggleFeatureFlag = async (key: keyof AppFeatureFlags, value: boolean) => {
-    const updated = { ...featureFlags, [key]: value };
-    const db = await getDatabase();
-
-    // Auto-close open shifts when Cash Register is disabled
-    if (key === 'enableCashRegister' && !value) {
-      await closeShiftUncounted(db);
-    }
-
-    // 1. DISK WRITE FIRST (Pessimistic Write Ordering)
-    await setConfigValue('feature_flags', JSON.stringify(updated));
-    await logAuditEvent('FEATURE_FLAG_TOGGLED', { key, value });
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setFeatureFlags(updated);
-  };
-
-  const setLanguage = async (newLang: AppLanguage) => {
-    await setConfigValue('app_language', newLang);
-    await logAuditEvent('LANGUAGE_CHANGED', { language: newLang });
-    setLanguageState(newLang);
-  };
-
-  const updateBusinessProfile = async (profileUpdate: Partial<BusinessProfile>) => {
-    const updated = { ...businessProfile, ...profileUpdate };
-    if (profileUpdate.businessType) {
-      setBusinessTypeState(profileUpdate.businessType as BusinessTypeId);
-      await setConfigValue('business_type', profileUpdate.businessType);
-    }
-    await setConfigValue('business_profile', JSON.stringify(updated));
-    await logAuditEvent('PROFILE_UPDATED', { updatedKeys: Object.keys(profileUpdate) });
-    setBusinessProfile(updated);
-  };
-
-  // Deleted products stay in the table for old bills, so give up their SKU when it is needed again
-  const claimSku = async (skuCode: string, productId: string) => {
-    const db = await getDatabase();
-    const owner = await db.getFirstAsync<{ id: string; name: string; is_deleted: number }>(
-      'SELECT id, name, is_deleted FROM items WHERE sku = ? AND id != ?',
-      [skuCode, productId],
+  let txItemRows: TransactionItemRow[] = [];
+  if (txRows.length > 0) {
+    const txIds = txRows.map((t) => `'${t.id}'`).join(',');
+    txItemRows = await db.getAllAsync<TransactionItemRow>(
+      `SELECT * FROM transaction_items WHERE transaction_id IN (${txIds})`,
     );
-    if (!owner) return;
-    if (!owner.is_deleted) {
-      throw new Error(`Item code ${skuCode} is already used by ${owner.name}. Please enter another one.`);
-    }
-    await db.runAsync('UPDATE items SET sku = ? WHERE id = ?', [`${skuCode}#${owner.id}`, owner.id]);
+  }
+
+  const txMetaRaw = await getConfigValue('transactions_metadata');
+  const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+
+  // Includes deleted customers, so their old bills keep the name
+  const contactNames = new Map(
+    (await db.getAllAsync<{ id: string; name: string; phone: string }>('SELECT id, name, phone FROM contacts')).map(
+      (c) => [c.id, c],
+    ),
+  );
+
+  const billNumbers = new Map(txRows.map((tx) => [tx.id, tx.invoice_number]));
+  const mapTransaction = (tx: TransactionRow): Invoice => {
+    const items: InvoiceItem[] = txItemRows
+      .filter((ti) => ti.transaction_id === tx.id)
+      .map((ti) => ({
+        productId: ti.item_id,
+        name: ti.item_name_snapshot,
+        sku: itemRows.find((row) => row.id === ti.item_id)?.sku || '',
+        hsnCode: ti.hsn_code_snapshot || '0000',
+        // A credit note shows what was given back, after the bill discount
+        price: (tx.return_of ? ti.taxable_amount / ti.quantity : ti.unit_sold_snapshot) / 100,
+        originalPrice: ti.unit_cost_snapshot / 100,
+        // Returns are saved with minus amounts, and shown without the sign
+        quantity: Math.abs(ti.quantity),
+        // Before any bill discount, like the first print of the bill
+        total: (tx.return_of ? -ti.taxable_amount : Math.round(ti.unit_sold_snapshot * ti.quantity)) / 100,
+        unit: 'pcs',
+      }));
+
+    const isReturn = tx.transaction_type === 'RETURN';
+    const { discount: billDiscount, ...billMeta } = txMeta[tx.return_of || tx.id] || {};
+    const meta = isReturn ? billMeta : { ...billMeta, discount: billDiscount };
+    // Older bills did not save the customer's name
+    const contact = contactNames.get(tx.contact_id || '');
+
+    return {
+      id: tx.id,
+      invoiceNumber: tx.invoice_number,
+      customerId: tx.contact_id || 'cust-walkin',
+      // Older bills saved this longer name
+      customerName:
+        meta.customerName?.replace('Walk-in Cashier Sale', 'Walk-in Customer') || contact?.name || 'Walk-in Customer',
+      customerPhone: meta.customerPhone || contact?.phone || '',
+      customerEmail: meta.customerEmail || '',
+      customerAddress: meta.customerAddress || '',
+      date: localDateString(tx.created_at),
+      items,
+      subtotal: Math.abs(tx.total_amount) / 100 + (meta.discountBeforeTax ? meta.discount || 0 : 0),
+      tax: Math.abs(tx.tax_amount) / 100,
+      discount: meta.discount || 0,
+      totalAmount: Math.abs(tx.net_payable) / 100,
+      status:
+        tx.status === 'PENDING_UPI'
+          ? 'Pending'
+          : tx.status === 'COMPLETED'
+            ? 'Paid'
+            : (tx.status as InvoiceStatus) || 'Paid',
+      khataAmount: Math.abs(tx.khata_added || 0) / 100,
+      wasUdhar: tx.khata_added > 0,
+      returnOf: isReturn ? billNumbers.get(tx.return_of || '') : undefined,
+      paymentMethod: PAYMENT_NAMES[tx.payment_mode] || (tx.payment_mode as Invoice['paymentMethod']) || 'UPI',
+      channel: meta.channel || 'retail',
+      invoiceType: meta.invoiceType || 'tax-invoice',
+      b2bDetails: meta.b2bDetails,
+      taxSplit: meta.taxSplit,
+      sellerTradeName: tx.seller_trade_name_snapshot || undefined,
+      sellerGstin: tx.seller_gstin_snapshot ?? undefined,
+      sellerAddress: tx.seller_address_snapshot || undefined,
+      sellerPhone: tx.seller_phone_snapshot || undefined,
+    };
   };
 
-  // Product Mutators (Check 2: Pessimistic Write Ordering)
-  const addProduct = async (productData: Omit<Product, 'id'>): Promise<Product> => {
-    const newId = generateUUID();
-    const newProduct: Product = {
-      ...productData,
-      id: newId,
-      itemType: productData.itemType || 'trading_good',
-      unit: productData.unit || 'pcs',
-      wholesaleMinQty: productData.wholesaleMinQty || 1,
-      bom: productData.bom || [],
-    };
+  const notesByBill = new Map<string, Invoice[]>();
+  for (const tx of txRows) {
+    if (!tx.return_of) continue;
+    notesByBill.set(tx.return_of, [...(notesByBill.get(tx.return_of) || []), mapTransaction(tx)]);
+  }
+  const mappedInvoices = txRows
+    .filter((tx) => tx.transaction_type === 'SALE')
+    .map((tx) => {
+      const bill = mapTransaction(tx);
+      const creditNotes = notesByBill.get(tx.id);
+      if (!creditNotes) return bill;
+      const count = (list: InvoiceItem[]) => list.reduce((sum, item) => sum + item.quantity, 0);
+      const refundedAmount = creditNotes.reduce((sum, note) => sum + note.totalAmount, 0);
+      const isAllBack = count(creditNotes.flatMap((note) => note.items)) >= count(bill.items) - 0.0005;
+      return {
+        ...bill,
+        creditNotes,
+        refundedAmount,
+        khataAmount: Math.max(0, Math.round(((bill.khataAmount || 0) - refundedAmount) * 100) / 100),
+        status: isAllBack ? ('Returned' as const) : ('Partially Returned' as const),
+      };
+    });
 
-    const db = await getDatabase();
+  // 4. Load App & Hardware Configurations
+  const printerRaw = await getConfigValue('printer_config');
+  if (printerRaw) {
+    try {
+      set.printerConfig((prev) => ({ ...prev, ...JSON.parse(printerRaw) }));
+    } catch {}
+  }
+  const profileRaw = await getConfigValue('business_profile');
+  if (profileRaw) {
+    try {
+      set.businessProfile(JSON.parse(profileRaw));
+    } catch {}
+  }
+
+  const typeRaw = await getConfigValue('business_type');
+  if (typeRaw) set.businessType(typeRaw as BusinessTypeId);
+
+  const themeRaw = await getConfigValue('theme_mode');
+  if (themeRaw) set.themeMode(themeRaw as ThemeMode);
+
+  const flagsRaw = await getConfigValue('feature_flags');
+  if (flagsRaw) {
+    try {
+      const parsed = JSON.parse(flagsRaw);
+      set.featureFlags({ ...DEFAULT_FEATURE_FLAGS, ...parsed });
+    } catch {}
+  }
+
+  const langRaw = await getConfigValue('app_language');
+  if (langRaw === 'hinglish' || langRaw === 'en_simple') {
+    set.language(langRaw);
+  }
+
+  set.needsSetup((await getConfigValue('setup_pending')) === '1');
+  set.testToolsOn(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
+  set.phoneAlertsOn((await getConfigValue('phone_alerts')) !== 'off');
+
+  const authRaw = await getConfigValue('auth_session');
+  if (authRaw) {
+    try {
+      const parsedAuth = JSON.parse(authRaw);
+      set.isAuthenticated(Boolean(parsedAuth.isAuth));
+      set.userSession(parsedAuth.session || null);
+    } catch {}
+  }
+
+  set.products(mappedProducts);
+  set.suppliers(mappedSuppliers);
+  set.customers(mappedCustomers);
+  set.invoices(mappedInvoices);
+};
+
+// Authentication Handlers
+const startSession = async (session: UserSession) => {
+  await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
+  set.userSession(session);
+  set.isAuthenticated(true);
+};
+
+const login = async (email: string, password: string) => {
+  const account = await getLocalAccount();
+  if (!account) {
+    throw new Error('There is no account on this phone yet. Please use Sign Up.');
+  }
+  if (!(await checkPassword(account, email, password))) {
+    throw new Error('The email or password is not correct.');
+  }
+  await logAuditEvent('USER_LOGIN', { email });
+  await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
+};
+
+const resetPassword = async (email: string, recoveryCode: string, newPassword: string) => {
+  const account = await getLocalAccount();
+  if (!account || !(await checkRecoveryCode(account, email, recoveryCode))) {
+    throw new Error('The email or recovery code is not correct.');
+  }
+  const newCode = await saveLocalAccount(account, newPassword);
+  await logAuditEvent('PASSWORD_RESET', { email });
+  await startSession({ name: account.name, email: account.email, role: account.role, avatar: account.avatar });
+  return newCode;
+};
+
+const changePassword = async (currentPassword: string, newPassword: string) => {
+  const { userSession } = app.store.getState();
+  if (!userSession) throw new Error('Please log in first.');
+  const account = await getLocalAccount();
+  if (account && !(await checkPassword(account, account.email, currentPassword))) {
+    throw new Error('Your current password is not correct.');
+  }
+  const newCode = await saveLocalAccount(account || userSession, newPassword);
+  await logAuditEvent('PASSWORD_CHANGED', {});
+  return newCode;
+};
+
+const updateUserDetails = async (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => {
+  const { userSession } = app.store.getState();
+  if (!userSession) return;
+  const session = { ...userSession, ...details };
+  await updateLocalAccountDetails(details);
+  if (TEST_TOOLS_ALLOWED && !(await getLocalAccount())) await setConfigValue('test_user', JSON.stringify(session));
+  await setConfigValue('auth_session', JSON.stringify({ isAuth: true, session }));
+  set.userSession(session);
+};
+
+const logout = async () => {
+  clearBillDraft();
+  await setConfigValue('auth_session', JSON.stringify({ isAuth: false, session: null }));
+  await logAuditEvent('USER_LOGOUT', {});
+  set.isAuthenticated(false);
+  set.userSession(null);
+  resetSession();
+};
+
+const signup = async (email: string, name: string, storeName: string, password: string) => {
+  const { invoices } = app.store.getState();
+  if (await getLocalAccount()) {
+    throw new Error('This phone already has an account. Please log in, or use Forgot Password.');
+  }
+  const session = {
+    name: name.trim(),
+    email: email.trim(),
+    role: 'Store Owner',
+  };
+  const recoveryCode = await saveLocalAccount(session, password);
+  await updateBusinessProfile({
+    tradeName: storeName.trim(),
+    // Bills already made on this phone keep their numbering
+    ...(invoices.length ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
+  });
+  // Sign up is not possible without agreeing
+  await setConfigValue('terms_accepted', JSON.stringify({ version: TERMS_VERSION, at: Date.now() }));
+  await setConfigValue('setup_pending', '1');
+  set.needsSetup(true);
+  await logAuditEvent('USER_SIGNUP', { email, storeName });
+  await startSession(session);
+  return recoveryCode;
+};
+
+const finishSetup = async (type: BusinessTypeId, flags: AppFeatureFlags, details: Partial<BusinessProfile>) => {
+  await updateBusinessProfile(details);
+  await setBusinessType(type);
+  if (!flags.enableCashRegister) await closeShiftUncounted(await getDatabase());
+  await setConfigValue('feature_flags', JSON.stringify(flags));
+  await setConfigValue('setup_pending', '');
+  await logAuditEvent('SETUP_FINISHED', { type, flags });
+  set.featureFlags(flags);
+  set.needsSetup(false);
+};
+
+const setTestToolsOn = async (on: boolean) => {
+  if (!TEST_TOOLS_ALLOWED) return;
+  await setConfigValue('test_tools', on ? '1' : '');
+  set.testToolsOn(on);
+};
+
+const setPhoneAlertsOn = async (on: boolean) => {
+  await setConfigValue('phone_alerts', on ? 'on' : 'off');
+  set.phoneAlertsOn(on);
+};
+
+const startTestSession = async () => {
+  const { products, customers, suppliers, invoices, businessProfile } = app.store.getState();
+  if (!TEST_TOOLS_ALLOWED) return;
+  // An empty phone gets a sample store. Existing data is never replaced.
+  const isEmpty = [products, customers, suppliers, invoices].every((list) => list.length === 0);
+  if (isEmpty) {
+    if (!businessProfile.tradeName) await updateBusinessProfile({ tradeName: 'Test Store' });
+    await loadSampleStore('retail-wholesale');
+  }
+  // The test user has no account, so its name and photo are kept on their own
+  const savedTester = await getConfigValue('test_user');
+  const account: UserSession | null = (await getLocalAccount()) || (savedTester ? JSON.parse(savedTester) : null);
+  await startSession({
+    name: account?.name || 'Test User',
+    email: account?.email || 'test@optistore.local',
+    role: account?.role || 'Store Owner',
+    avatar: account?.avatar,
+  });
+};
+
+const setThemeMode = async (mode: ThemeMode) => {
+  await setConfigValue('theme_mode', mode);
+  set.themeMode(mode);
+};
+
+const setBusinessType = async (type: BusinessTypeId) => {
+  await setConfigValue('business_type', type);
+  set.businessType(type);
+};
+
+const loadSampleDataForModel = async (modelId: BusinessTypeId) => {
+  const dataset = SAMPLE_DATA_BY_MODEL[modelId];
+  if (!dataset) return;
+  clearBillDraft();
+  const db = await getDatabase();
+
+  await db.withTransactionAsync(async () => {
+    // Clear rows that point at contacts or items first, or the database refuses to delete them
+    await db.runAsync('DELETE FROM ledger_entries WHERE contact_id IS NOT NULL OR transaction_id IS NOT NULL');
+    await db.runAsync('DELETE FROM assistant_chats');
+    await db.runAsync('DELETE FROM transaction_items');
+    await db.runAsync('DELETE FROM transactions');
+    await db.runAsync('DELETE FROM bill_of_materials');
+    await db.runAsync('DELETE FROM items');
+    await db.runAsync('DELETE FROM contacts');
+
     const now = Date.now();
-    // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const costPaise = Math.round((newProduct.costPrice || 0) * 100);
-    const sellPaise = Math.round((newProduct.sellingPrice || 0) * 100);
-    const packedMeta = packItemMetadata(newProduct);
-    await claimSku(newProduct.sku, newProduct.id);
+    for (const p of dataset.products) {
+      // Check 1: Guaranteed Math.round((val || 0) * 100)
+      const costPaise = Math.round((p.costPrice || 0) * 100);
+      const sellPaise = Math.round((p.sellingPrice || 0) * 100);
+      const packedMeta = packItemMetadata(p);
 
-    // 1. DISK WRITE FIRST
-    await db.withTransactionAsync(async () => {
       await db.runAsync(
         `INSERT INTO items (
           id, name, sku, barcode, hsn_code, item_type, unit,
@@ -1262,20 +847,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          newProduct.id,
-          newProduct.name,
-          newProduct.sku,
-          newProduct.barcode || null,
-          newProduct.hsnCode || '0000',
-          newProduct.itemType || 'trading_good',
-          newProduct.unit || 'pcs',
+          p.id,
+          p.name,
+          p.sku,
+          p.barcode || null,
+          '0000',
+          p.itemType || 'trading_good',
+          p.unit || 'pcs',
           costPaise,
           sellPaise,
-          newProduct.cgstRate ?? 900,
-          newProduct.sgstRate ?? 900,
-          newProduct.igstRate ?? 1800,
-          newProduct.stockQuantity,
-          newProduct.reorderLevel,
+          900,
+          900,
+          1800,
+          p.stockQuantity,
+          p.reorderLevel,
           packedMeta,
           1,
           0,
@@ -1283,655 +868,1126 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           now,
         ],
       );
+    }
 
-      if (newProduct.bom && newProduct.bom.length > 0) {
-        for (const b of newProduct.bom) {
-          await db.runAsync(
-            'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-            [generateUUID(), newProduct.id, b.componentProductId, b.quantity, now],
-          );
-        }
+    for (const p of dataset.products) {
+      for (const b of p.bom || []) {
+        await db.runAsync(
+          'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+          [generateUUID(), p.id, b.componentProductId, b.quantity, now],
+        );
       }
-    });
+    }
 
-    await logAuditEvent('PRODUCT_ADDED', { id: newProduct.id, sku: newProduct.sku });
-    await recordSyncOutbox('items', newProduct.id, 'INSERT', newProduct);
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setProducts((prev) => [newProduct, ...prev]);
-
-    return newProduct;
-  };
-
-  const updateProduct = async (id: string, productData: Partial<Product>): Promise<void> => {
-    const db = await getDatabase();
-    const target = products.find((p) => p.id === id);
-    if (!target) return;
-    const merged = { ...target, ...productData };
-    const now = Date.now();
-    // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const costPaise = Math.round((merged.costPrice || 0) * 100);
-    const sellPaise = Math.round((merged.sellingPrice || 0) * 100);
-    const packedMeta = packItemMetadata(merged);
-    await claimSku(merged.sku, id);
-
-    // 1. DISK WRITE FIRST
-    await db.withTransactionAsync(async () => {
+    const contactMeta: Record<string, any> = {};
+    for (const s of dataset.suppliers) {
       await db.runAsync(
-        `UPDATE items SET
-          name = ?, sku = ?, barcode = ?, hsn_code = ?, item_type = ?, unit = ?,
-          cost_price = ?, selling_price = ?, cgst_rate = ?, sgst_rate = ?, igst_rate = ?,
-          current_stock = ?, reorder_level = ?, image_path = ?, updated_at = ?
-        WHERE id = ?`,
-        [
-          merged.name,
-          merged.sku,
-          merged.barcode || null,
-          merged.hsnCode || '0000',
-          merged.itemType || 'trading_good',
-          merged.unit || 'pcs',
-          costPaise,
-          sellPaise,
-          merged.cgstRate ?? 900,
-          merged.sgstRate ?? 900,
-          merged.igstRate ?? 1800,
-          merged.stockQuantity,
-          merged.reorderLevel,
-          packedMeta,
-          now,
-          id,
-        ],
+        'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [s.id, 'SUPPLIER', s.name, s.phone, null, 0, 1, 0, now, now],
       );
-
-      if (productData.bom !== undefined) {
-        await db.runAsync('DELETE FROM bill_of_materials WHERE parent_item_id = ?', [id]);
-        for (const b of productData.bom) {
-          await db.runAsync(
-            'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
-            [generateUUID(), id, b.componentProductId, b.quantity, now],
-          );
-        }
-      }
-    });
-
-    await logAuditEvent('PRODUCT_UPDATED', { id });
-    await recordSyncOutbox('items', id, 'UPDATE', merged);
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...productData } : p)));
-  };
-
-  const deleteProduct = async (id: string): Promise<void> => {
-    const db = await getDatabase();
-    // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE items SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
-    await logAuditEvent('PRODUCT_DELETED', { id });
-    await recordSyncOutbox('items', id, 'DELETE', { id });
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setProducts((prev) => prev.filter((p) => p.id !== id));
-  };
-
-  const adjustStock = async (productId: string, delta: number): Promise<void> => {
-    const db = await getDatabase();
-    // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock + ?), updated_at = ? WHERE id = ?', [
-      delta,
-      Date.now(),
-      productId,
-    ]);
-    await logAuditEvent('STOCK_ADJUSTED', { productId, delta });
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id === productId) {
-          const newQty = Math.max(0, p.stockQuantity + delta);
-          return { ...p, stockQuantity: newQty };
-        }
-        return p;
-      }),
-    );
-  };
-
-  const executeProductionRun = async (
-    finishedProductId: string,
-    batchQty: number,
-  ): Promise<{ success: boolean; message: string }> => {
-    if (batchQty <= 0) {
-      return { success: false, message: 'Make at least 1.' };
-    }
-
-    const feasibility = checkProductionFeasibility(products, finishedProductId, batchQty);
-    const targetProduct = products.find((p) => p.id === finishedProductId);
-
-    if (!targetProduct) {
-      return { success: false, message: 'This product was not found.' };
-    }
-
-    if (!feasibility.possible) {
-      const shortages = feasibility.requirements
-        .filter((r) => !r.sufficient)
-        .map((r) => `${r.componentName} (needs ${r.requiredQty} ${r.unit}, has ${r.availableQty})`)
-        .join(', ');
-
-      return {
-        success: false,
-        message: `Not enough raw material: ${shortages}. You can make ${feasibility.maxPossible} now.`,
+      contactMeta[s.id] = {
+        company: s.company,
+        email: s.email,
+        address: s.address,
+        category: s.category,
+        totalOrders: s.totalOrders,
       };
     }
 
-    // 1. DISK TRANSACTION FIRST
-    const db = await getDatabase();
-    const now = Date.now();
+    for (const c of dataset.customers) {
+      await db.runAsync(
+        'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [c.id, 'CUSTOMER', c.name, c.phone, c.gstin || null, Math.round((c.creditLimit || 0) * 100), 1, 0, now, now],
+      );
+      if (c.currentBalance && c.currentBalance > 0) {
+        const ledgerEntryId = generateUUID();
+        await db.runAsync(
+          `INSERT INTO ledger_entries (
+            id, contact_id, transaction_id, account_category, entry_type,
+            amount, receipt_image_path, notes, is_deleted, created_at
+          ) VALUES (?, ?, null, 'RECEIVABLE', 'DEBIT', ?, null, 'Opening Khata Balance', 0, ?)`,
+          [ledgerEntryId, c.id, Math.round(c.currentBalance * 100), now],
+        );
+      }
+      contactMeta[c.id] = {
+        email: c.email,
+        address: c.address,
+        status: c.status,
+        totalSpent: c.totalSpent,
+        totalOrders: c.totalOrders,
+        tier: c.tier,
+        stateCode: c.stateCode,
+        currentBalance: c.currentBalance,
+      };
+    }
 
-    await db.withTransactionAsync(async () => {
-      // Increase finished good
-      await db.runAsync('UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?', [
-        batchQty,
+    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+    // The store's own name, GSTIN and UPI ID are never replaced by sample details
+    await setConfigValue('transactions_metadata', '{}');
+    await setConfigValue('business_type', modelId);
+    await logAuditEvent('SAMPLE_DATA_LOADED', { modelId });
+  });
+
+  await reloadFromDatabase();
+};
+
+const reopenStore = async () => {
+  await reloadFromDatabase();
+  resetSession();
+};
+
+const loadSampleStore = async (modelId: BusinessTypeId) => {
+  await loadSampleDataForModel(modelId);
+  await addPracticeHistory(await getDatabase());
+  await reopenStore();
+};
+
+const clearAllData = async () => {
+  clearBillDraft();
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    // Children before parents, or the database refuses to delete them
+    await db.runAsync('DELETE FROM ledger_entries');
+    await db.runAsync('DELETE FROM bill_of_materials');
+    await db.runAsync('DELETE FROM assistant_chats');
+    await db.runAsync('DELETE FROM transaction_items');
+    await db.runAsync('DELETE FROM transactions');
+    await db.runAsync('DELETE FROM items');
+    await db.runAsync('DELETE FROM contacts');
+    // Plugged leaks: wipe cash shifts, staff rosters, attendance, and reset invoice sequences
+    await db.runAsync('DELETE FROM cash_shifts');
+    await db.runAsync('DELETE FROM staff_attendance');
+    await db.runAsync('DELETE FROM staff');
+    await db.runAsync('DELETE FROM invoice_sequences');
+
+    await setConfigValue('contacts_metadata', '{}');
+    await setConfigValue('transactions_metadata', '{}');
+    await setConfigValue('business_profile', JSON.stringify(DEFAULT_BUSINESS_PROFILE));
+    await setConfigValue('last_backup_timestamp', '');
+    await logAuditEvent('CLEAR_ALL_DATA', {});
+  });
+
+  set.products([]);
+  set.suppliers([]);
+  set.customers([]);
+  set.invoices([]);
+  set.businessProfile(DEFAULT_BUSINESS_PROFILE);
+  resetSession();
+};
+
+const updatePrinterConfig = async (configUpdate: Partial<PrinterConfig>) => {
+  const { printerConfig } = app.store.getState();
+  const updated = { ...printerConfig, ...configUpdate };
+  set.printerConfig(updated);
+  await setConfigValue('printer_config', JSON.stringify(updated));
+  await logAuditEvent('PRINTER_CONFIG_UPDATED', { updatedKeys: Object.keys(configUpdate) });
+};
+
+const toggleFeatureFlag = async (key: keyof AppFeatureFlags, value: boolean) => {
+  const { featureFlags } = app.store.getState();
+  const updated = { ...featureFlags, [key]: value };
+  const db = await getDatabase();
+
+  // Auto-close open shifts when Cash Register is disabled
+  if (key === 'enableCashRegister' && !value) {
+    await closeShiftUncounted(db);
+  }
+
+  // 1. DISK WRITE FIRST (Pessimistic Write Ordering)
+  await setConfigValue('feature_flags', JSON.stringify(updated));
+  await logAuditEvent('FEATURE_FLAG_TOGGLED', { key, value });
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.featureFlags(updated);
+};
+
+const setLanguage = async (newLang: AppLanguage) => {
+  await setConfigValue('app_language', newLang);
+  await logAuditEvent('LANGUAGE_CHANGED', { language: newLang });
+  set.language(newLang);
+};
+
+const updateBusinessProfile = async (profileUpdate: Partial<BusinessProfile>) => {
+  const { businessProfile } = app.store.getState();
+  const updated = { ...businessProfile, ...profileUpdate };
+  if (profileUpdate.businessType) {
+    set.businessType(profileUpdate.businessType as BusinessTypeId);
+    await setConfigValue('business_type', profileUpdate.businessType);
+  }
+  await setConfigValue('business_profile', JSON.stringify(updated));
+  await logAuditEvent('PROFILE_UPDATED', { updatedKeys: Object.keys(profileUpdate) });
+  set.businessProfile(updated);
+};
+
+// Deleted products stay in the table for old bills, so give up their SKU when it is needed again
+const claimSku = async (skuCode: string, productId: string) => {
+  const db = await getDatabase();
+  const owner = await db.getFirstAsync<{ id: string; name: string; is_deleted: number }>(
+    'SELECT id, name, is_deleted FROM items WHERE sku = ? AND id != ?',
+    [skuCode, productId],
+  );
+  if (!owner) return;
+  if (!owner.is_deleted) {
+    throw new Error(`Item code ${skuCode} is already used by ${owner.name}. Please enter another one.`);
+  }
+  await db.runAsync('UPDATE items SET sku = ? WHERE id = ?', [`${skuCode}#${owner.id}`, owner.id]);
+};
+
+// Product Mutators (Check 2: Pessimistic Write Ordering)
+const addProduct = async (productData: Omit<Product, 'id'>): Promise<Product> => {
+  const newId = generateUUID();
+  const newProduct: Product = {
+    ...productData,
+    id: newId,
+    itemType: productData.itemType || 'trading_good',
+    unit: productData.unit || 'pcs',
+    wholesaleMinQty: productData.wholesaleMinQty || 1,
+    bom: productData.bom || [],
+  };
+
+  const db = await getDatabase();
+  const now = Date.now();
+  // Check 1: Guaranteed Math.round((val || 0) * 100)
+  const costPaise = Math.round((newProduct.costPrice || 0) * 100);
+  const sellPaise = Math.round((newProduct.sellingPrice || 0) * 100);
+  const packedMeta = packItemMetadata(newProduct);
+  await claimSku(newProduct.sku, newProduct.id);
+
+  // 1. DISK WRITE FIRST
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO items (
+        id, name, sku, barcode, hsn_code, item_type, unit,
+        cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
+        current_stock, reorder_level, image_path, is_active, is_deleted,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        newProduct.id,
+        newProduct.name,
+        newProduct.sku,
+        newProduct.barcode || null,
+        newProduct.hsnCode || '0000',
+        newProduct.itemType || 'trading_good',
+        newProduct.unit || 'pcs',
+        costPaise,
+        sellPaise,
+        newProduct.cgstRate ?? 900,
+        newProduct.sgstRate ?? 900,
+        newProduct.igstRate ?? 1800,
+        newProduct.stockQuantity,
+        newProduct.reorderLevel,
+        packedMeta,
+        1,
+        0,
         now,
-        finishedProductId,
-      ]);
-
-      // Deduct required raw items
-      for (const req of feasibility.requirements) {
-        await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
-          req.requiredQty,
-          now,
-          req.componentProductId,
-        ]);
-      }
-    });
-
-    await logAuditEvent('PRODUCTION_RUN', { finishedProductId, batchQty });
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setProducts((prev) => {
-      const requirementMap = new Map<string, number>();
-      feasibility.requirements.forEach((r) => {
-        requirementMap.set(r.componentProductId, r.requiredQty);
-      });
-
-      return prev.map((p) => {
-        if (p.id === finishedProductId) {
-          return { ...p, stockQuantity: p.stockQuantity + batchQty };
-        }
-        if (requirementMap.has(p.id)) {
-          const required = requirementMap.get(p.id)!;
-          return { ...p, stockQuantity: Math.max(0, p.stockQuantity - required) };
-        }
-        return p;
-      });
-    });
-
-    return {
-      success: true,
-      message: `${batchQty} ${targetProduct.name} added to stock.`,
-    };
-  };
-
-  // Contacts: Suppliers (Pessimistic Write Ordering)
-  const addSupplier = async (supplierData: Omit<Supplier, 'id' | 'totalOrders'>): Promise<Supplier> => {
-    const newId = generateUUID();
-    const newSupplier: Supplier = {
-      ...supplierData,
-      id: newId,
-      totalOrders: 0,
-    };
-
-    const db = await getDatabase();
-    const now = Date.now();
-
-    // 1. DISK WRITE FIRST
-    await db.runAsync(
-      'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [newId, 'SUPPLIER', newSupplier.name, newSupplier.phone, null, 0, 1, 0, now, now],
+        now,
+      ],
     );
 
-    const contactMetaRaw = await getConfigValue('contacts_metadata');
-    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
-    contactMeta[newId] = {
-      company: newSupplier.company,
-      email: newSupplier.email,
-      address: newSupplier.address,
-      category: newSupplier.category,
-      totalOrders: 0,
-    };
-    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-    await logAuditEvent('SUPPLIER_ADDED', { id: newId, name: newSupplier.name });
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setSuppliers((prev) => [newSupplier, ...prev]);
-
-    return newSupplier;
-  };
-
-  const updateSupplier = async (id: string, supplierData: Partial<Supplier>): Promise<void> => {
-    const db = await getDatabase();
-    const target = suppliers.find((s) => s.id === id);
-    if (!target) return;
-    const merged = { ...target, ...supplierData };
-
-    // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE contacts SET name = ?, phone = ?, is_active = ?, updated_at = ? WHERE id = ?', [
-      merged.name,
-      merged.phone,
-      merged.status === 'Active' ? 1 : 0,
-      Date.now(),
-      id,
-    ]);
-
-    const contactMetaRaw = await getConfigValue('contacts_metadata');
-    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
-    contactMeta[id] = {
-      ...contactMeta[id],
-      company: merged.company,
-      email: merged.email,
-      address: merged.address,
-      category: merged.category,
-    };
-    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setSuppliers((prev) => prev.map((s) => (s.id === id ? { ...s, ...supplierData } : s)));
-  };
-
-  const deleteSupplier = async (id: string): Promise<void> => {
-    const db = await getDatabase();
-    // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE contacts SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setSuppliers((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  // Contacts: Customers (Pessimistic Write Ordering)
-  const addCustomer = async (customerData: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>): Promise<Customer> => {
-    const newId = generateUUID();
-    const newCustomer: Customer = {
-      ...customerData,
-      id: newId,
-      tier: customerData.tier || (customerData.status === 'VIP' ? 'VIP' : 'Standard'),
-      gstin: customerData.gstin || '',
-      stateCode: customerData.stateCode || businessProfile.stateCode,
-      creditLimit: customerData.creditLimit ?? (customerData.status === 'VIP' ? 50000 : 20000),
-      currentBalance: customerData.currentBalance || 0,
-      totalSpent: 0,
-      totalOrders: 0,
-    };
-
-    const db = await getDatabase();
-    const now = Date.now();
-    // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const credPaise = Math.round((newCustomer.creditLimit || 0) * 100);
-
-    // 1. DISK WRITE FIRST
-    await db.runAsync(
-      'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [newId, 'CUSTOMER', newCustomer.name, newCustomer.phone, newCustomer.gstin || null, credPaise, 1, 0, now, now],
-    );
-
-    const contactMetaRaw = await getConfigValue('contacts_metadata');
-    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
-    contactMeta[newId] = {
-      email: newCustomer.email,
-      address: newCustomer.address,
-      status: newCustomer.status,
-      totalSpent: 0,
-      totalOrders: 0,
-      tier: newCustomer.tier,
-      stateCode: newCustomer.stateCode,
-      currentBalance: newCustomer.currentBalance,
-    };
-    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-    await logAuditEvent('CUSTOMER_ADDED', { id: newId, name: newCustomer.name });
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setCustomers((prev) => [newCustomer, ...prev]);
-
-    return newCustomer;
-  };
-
-  const updateCustomer = async (id: string, customerData: Partial<Customer>): Promise<void> => {
-    const db = await getDatabase();
-    const target = customers.find((c) => c.id === id);
-    if (!target) return;
-    const merged = { ...target, ...customerData };
-    // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const credPaise = Math.round((merged.creditLimit || 0) * 100);
-
-    // 1. DISK WRITE FIRST
-    await db.runAsync(
-      'UPDATE contacts SET name = ?, phone = ?, gstin = ?, credit_limit = ?, updated_at = ? WHERE id = ?',
-      [merged.name, merged.phone, merged.gstin || null, credPaise, Date.now(), id],
-    );
-
-    const contactMetaRaw = await getConfigValue('contacts_metadata');
-    const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
-    contactMeta[id] = {
-      ...contactMeta[id],
-      email: merged.email,
-      address: merged.address,
-      status: merged.status,
-      tier: merged.tier,
-      stateCode: merged.stateCode,
-      currentBalance: merged.currentBalance,
-    };
-    await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, ...customerData } : c)));
-  };
-
-  const deleteCustomer = async (id: string): Promise<void> => {
-    const db = await getDatabase();
-    // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE contacts SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
-
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setCustomers((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  // Invoices & Billing (Check 2: Pessimistic Write Ordering & Check 3: Sequence Consistency)
-  const createInvoice = async (
-    invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string },
-  ): Promise<Invoice> => {
-    const db = await getDatabase();
-    const dateStr = invoiceData.date || localDateString();
-    const newId = generateUUID();
-    const now = Date.now();
-    const fy = getCurrentFinancialYear();
-    const activeBizConfig = getBusinessConfig(businessType);
-
-    // Check 1: Guaranteed Math.round((val || 0) * 100)
-    const totalPaise = Math.round((invoiceData.subtotal || 0) * 100);
-    const taxPaise = Math.round((invoiceData.tax || 0) * 100);
-    const netPaise = Math.round((invoiceData.totalAmount || 0) * 100);
-
-    let officialInvoiceNum = '';
-
-    // 1. ATOMIC DISK WRITE FIRST (Invoice Number Allocation + Transaction + Items + Stock inside ONE transaction)
-    await db.withTransactionAsync(async () => {
-      // Allocate official sequential invoice number INSIDE transaction
-      const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
-        'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
-        [fy],
-      );
-      const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
-      const prefix = seqRow ? seqRow.prefix : `INV-${fy.slice(0, 4)}-`;
-      officialInvoiceNum = `${prefix}${String(nextSeq).padStart(3, '0')}`;
-
-      if (seqRow) {
-        await db.runAsync('UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?', [
-          nextSeq,
-          fy,
-        ]);
-      } else {
+    if (newProduct.bom && newProduct.bom.length > 0) {
+      for (const b of newProduct.bom) {
         await db.runAsync(
-          'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
-          [fy, prefix, nextSeq],
+          'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+          [generateUUID(), newProduct.id, b.componentProductId, b.quantity, now],
         );
       }
+    }
+  });
 
-      await db.runAsync(
-        `INSERT INTO transactions (
-          id, invoice_number, financial_year, contact_id, transaction_type,
-          total_amount, tax_amount, net_payable, payment_mode,
-          cash_paid, upi_paid, khata_added, upi_reference,
-          print_status, status, receipt_image_path,
-          seller_trade_name_snapshot, seller_gstin_snapshot, seller_address_snapshot, seller_phone_snapshot,
-          is_deleted, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          newId,
-          officialInvoiceNum,
-          fy,
-          invoiceData.customerId,
-          'SALE',
-          totalPaise,
-          taxPaise,
-          netPaise,
-          invoiceData.paymentMethod,
-          invoiceData.paymentMethod === 'Cash' ? netPaise : 0,
-          invoiceData.paymentMethod === 'UPI' ? netPaise : 0,
-          invoiceData.status === 'Pending' ? netPaise : 0,
-          null,
-          'PENDING_PRINT',
-          invoiceData.status,
-          null,
-          businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
-          businessProfile.gstin || '',
-          businessProfile.address || '',
-          businessProfile.phone || '',
-          0,
-          now,
-          now,
-        ],
-      );
+  await logAuditEvent('PRODUCT_ADDED', { id: newProduct.id, sku: newProduct.sku });
+  await recordSyncOutbox('items', newProduct.id, 'INSERT', newProduct);
 
-      for (const item of invoiceData.items) {
-        const prod = products.find((p) => p.id === item.productId);
-        const cgstRate = prod?.cgstRate ?? 900;
-        const sgstRate = prod?.sgstRate ?? 900;
-        const igstRate = prod?.igstRate ?? 1800;
-        const taxablePaise = Math.round((item.total || 0) * 100);
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.products((prev) => [newProduct, ...prev]);
 
-        const isInterState = Boolean(invoiceData.taxSplit?.isInterState);
-        const taxTotalPaise = isInterState
-          ? Math.round((taxablePaise * igstRate) / 10000)
-          : Math.round((taxablePaise * (cgstRate + sgstRate)) / 10000);
-        const lineTotalPaise = taxablePaise + taxTotalPaise;
+  return newProduct;
+};
 
-        await db.runAsync(
-          `INSERT INTO transaction_items (
-            id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
-            unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
-            sgst_rate_snapshot, igst_rate_snapshot, quantity,
-            taxable_amount, tax_total, line_total
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            generateUUID(),
-            newId,
-            item.productId,
-            item.name,
-            prod?.hsnCode || '0000',
-            Math.round((item.originalPrice || prod?.costPrice || item.price || 0) * 100),
-            Math.round((item.price || 0) * 100),
-            isInterState ? 0 : cgstRate,
-            isInterState ? 0 : sgstRate,
-            isInterState ? igstRate : 0,
-            item.quantity,
-            taxablePaise,
-            taxTotalPaise,
-            lineTotalPaise,
-          ],
-        );
+const updateProduct = async (id: string, productData: Partial<Product>): Promise<void> => {
+  const { products } = app.store.getState();
+  const db = await getDatabase();
+  const target = products.find((p) => p.id === id);
+  if (!target) return;
+  const merged = { ...target, ...productData };
+  const now = Date.now();
+  // Check 1: Guaranteed Math.round((val || 0) * 100)
+  const costPaise = Math.round((merged.costPrice || 0) * 100);
+  const sellPaise = Math.round((merged.sellingPrice || 0) * 100);
+  const packedMeta = packItemMetadata(merged);
+  await claimSku(merged.sku, id);
 
-        // Deduct stock in items table
-        await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
-          item.quantity,
-          now,
-          item.productId,
-        ]);
-
-        if (activeBizConfig.deductRawMaterialsOnSale) {
-          const bomRows = await db.getAllAsync<{ raw_item_id: string; quantity_required: number }>(
-            'SELECT raw_item_id, quantity_required FROM bill_of_materials WHERE parent_item_id = ?',
-            [item.productId],
-          );
-          for (const b of bomRows) {
-            await db.runAsync(
-              'UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?',
-              [b.quantity_required * item.quantity, now, b.raw_item_id],
-            );
-          }
-        }
-      }
-
-      // Store invoice metadata
-      const txMetaRaw = await getConfigValue('transactions_metadata');
-      const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
-      txMeta[newId] = {
-        customerName: invoiceData.customerName,
-        customerPhone: invoiceData.customerPhone,
-        customerEmail: invoiceData.customerEmail,
-        customerAddress: invoiceData.customerAddress,
-        discount: invoiceData.discount,
-        channel: invoiceData.channel,
-        invoiceType: invoiceData.invoiceType,
-        b2bDetails: invoiceData.b2bDetails,
-        taxSplit: invoiceData.taxSplit,
-      };
-      await setConfigValue('transactions_metadata', JSON.stringify(txMeta));
-    });
-
-    await logAuditEvent('INVOICE_CREATED', { id: newId, invoiceNumber: officialInvoiceNum });
-    await recordSyncOutbox('transactions', newId, 'INSERT', { id: newId, invoiceNumber: officialInvoiceNum });
-
-    // 2. STATE UPDATE ONLY AFTER DISK WRITE COMPLETES
-    // Check 3: Synchronized official sequence number between memory and disk
-    const newInvoice: Invoice = {
-      ...invoiceData,
-      id: newId,
-      invoiceNumber: officialInvoiceNum,
-      date: dateStr,
-      sellerTradeName: businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
-      sellerGstin: businessProfile.gstin || '',
-      sellerAddress: businessProfile.address || '',
-      sellerPhone: businessProfile.phone || '',
-    };
-
-    setProducts((prev) => {
-      const updatedProducts = [...prev];
-      invoiceData.items.forEach((item) => {
-        const prod = updatedProducts.find((p) => p.id === item.productId);
-        if (!prod) return;
-        prod.stockQuantity = Math.max(0, prod.stockQuantity - item.quantity);
-
-        if (activeBizConfig.deductRawMaterialsOnSale && prod.bom && prod.bom.length > 0) {
-          const bomReqs = resolveAtomicBOM(updatedProducts, prod.id, item.quantity);
-          bomReqs.forEach((req) => {
-            const rawItem = updatedProducts.find((p) => p.id === req.componentProductId);
-            if (rawItem) {
-              rawItem.stockQuantity = Math.max(0, rawItem.stockQuantity - req.requiredQty);
-            }
-          });
-        }
-      });
-      return updatedProducts;
-    });
-
-    setCustomers((prev) =>
-      prev.map((c) => {
-        if (c.id === invoiceData.customerId) {
-          const isPending = invoiceData.status === 'Pending';
-          const addedBalance = isPending ? invoiceData.totalAmount : 0;
-          return {
-            ...c,
-            totalOrders: c.totalOrders + 1,
-            totalSpent: c.totalSpent + (invoiceData.status === 'Paid' ? invoiceData.totalAmount : 0),
-            currentBalance: (c.currentBalance || 0) + addedBalance,
-          };
-        }
-        return c;
-      }),
+  // 1. DISK WRITE FIRST
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE items SET
+        name = ?, sku = ?, barcode = ?, hsn_code = ?, item_type = ?, unit = ?,
+        cost_price = ?, selling_price = ?, cgst_rate = ?, sgst_rate = ?, igst_rate = ?,
+        current_stock = ?, reorder_level = ?, image_path = ?, updated_at = ?
+      WHERE id = ?`,
+      [
+        merged.name,
+        merged.sku,
+        merged.barcode || null,
+        merged.hsnCode || '0000',
+        merged.itemType || 'trading_good',
+        merged.unit || 'pcs',
+        costPaise,
+        sellPaise,
+        merged.cgstRate ?? 900,
+        merged.sgstRate ?? 900,
+        merged.igstRate ?? 1800,
+        merged.stockQuantity,
+        merged.reorderLevel,
+        packedMeta,
+        now,
+        id,
+      ],
     );
 
-    setInvoices((prev) => [newInvoice, ...prev]);
+    if (productData.bom !== undefined) {
+      await db.runAsync('DELETE FROM bill_of_materials WHERE parent_item_id = ?', [id]);
+      for (const b of productData.bom) {
+        await db.runAsync(
+          'INSERT INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+          [generateUUID(), id, b.componentProductId, b.quantity, now],
+        );
+      }
+    }
+  });
 
-    return newInvoice;
-  };
+  await logAuditEvent('PRODUCT_UPDATED', { id });
+  await recordSyncOutbox('items', id, 'UPDATE', merged);
 
-  const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<void> => {
-    const db = await getDatabase();
-    // 1. DISK WRITE FIRST
-    await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [
-      status === 'Paid' ? 'COMPLETED' : status,
-      Date.now(),
-      id,
-    ]);
-    await logAuditEvent('INVOICE_STATUS_UPDATED', { id, status });
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.products((prev) => prev.map((p) => (p.id === id ? { ...p, ...productData } : p)));
+};
 
-    // 2. STATE UPDATE AFTER DISK WRITE
-    setInvoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
-  };
+const deleteProduct = async (id: string): Promise<void> => {
+  const db = await getDatabase();
+  // 1. DISK WRITE FIRST
+  await db.runAsync('UPDATE items SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+  await logAuditEvent('PRODUCT_DELETED', { id });
+  await recordSyncOutbox('items', id, 'DELETE', { id });
 
-  const returnItems = async (request: ReturnRequest) => {
-    const saved = await saveReturn(await getDatabase(), request);
-    await logAuditEvent('ITEMS_RETURNED', { billId: request.billId, ...saved });
-    // Stock, bills and dues all change, so read them again
-    await reloadFromDatabase().catch((err) => console.warn('[Store] Reload after a return failed:', err));
-    return saved;
-  };
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.products((prev) => prev.filter((p) => p.id !== id));
+};
 
-  return (
-    <AppContext.Provider
-      value={{
-        products,
-        suppliers,
-        customers,
-        invoices,
-        businessProfile,
-        businessType,
-        businessConfig,
-        featureFlags,
-        themeMode,
-        colors,
-        isLoaded,
-        isAuthenticated,
-        userSession,
-        login,
-        resetPassword,
-        changePassword,
-        updateUserDetails,
-        logout,
-        signup,
-        needsSetup,
-        finishSetup,
-        testToolsOn,
-        setTestToolsOn,
-        phoneAlertsOn,
-        setPhoneAlertsOn,
-        setThemeMode,
-        setBusinessType,
-        loadSampleStore,
-        startTestSession,
-        clearAllData,
-        toggleFeatureFlag,
-        language,
-        setLanguage,
-        t,
-        addProduct,
-        updateProduct,
-        deleteProduct,
-        addSupplier,
-        updateSupplier,
-        deleteSupplier,
-        addCustomer,
-        updateCustomer,
-        deleteCustomer,
-        adjustStock,
-        executeProductionRun,
-        createInvoice,
-        updateInvoiceStatus,
-        returnItems,
-        updateBusinessProfile,
-        reloadFromDatabase,
-        printerConfig,
-        updatePrinterConfig,
-        activeTab,
-        setActiveTab,
-      }}
-    >
-      <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>
-    </AppContext.Provider>
+const adjustStock = async (productId: string, delta: number): Promise<void> => {
+  const db = await getDatabase();
+  // 1. DISK WRITE FIRST
+  await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock + ?), updated_at = ? WHERE id = ?', [
+    delta,
+    Date.now(),
+    productId,
+  ]);
+  await logAuditEvent('STOCK_ADJUSTED', { productId, delta });
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.products((prev) =>
+    prev.map((p) => {
+      if (p.id === productId) {
+        const newQty = Math.max(0, p.stockQuantity + delta);
+        return { ...p, stockQuantity: newQty };
+      }
+      return p;
+    }),
   );
 };
 
-export const useAppStore = () => {
-  const context = useContext(AppContext);
-  if (!context) {
-    throw new Error('useAppStore must be used within an AppProvider');
+const executeProductionRun = async (
+  finishedProductId: string,
+  batchQty: number,
+): Promise<{ success: boolean; message: string }> => {
+  const { products } = app.store.getState();
+  if (batchQty <= 0) {
+    return { success: false, message: 'Make at least 1.' };
   }
-  return context;
+
+  const feasibility = checkProductionFeasibility(products, finishedProductId, batchQty);
+  const targetProduct = products.find((p) => p.id === finishedProductId);
+
+  if (!targetProduct) {
+    return { success: false, message: 'This product was not found.' };
+  }
+
+  if (!feasibility.possible) {
+    const shortages = feasibility.requirements
+      .filter((r) => !r.sufficient)
+      .map((r) => `${r.componentName} (needs ${r.requiredQty} ${r.unit}, has ${r.availableQty})`)
+      .join(', ');
+
+    return {
+      success: false,
+      message: `Not enough raw material: ${shortages}. You can make ${feasibility.maxPossible} now.`,
+    };
+  }
+
+  // 1. DISK TRANSACTION FIRST
+  const db = await getDatabase();
+  const now = Date.now();
+
+  await db.withTransactionAsync(async () => {
+    // Increase finished good
+    await db.runAsync('UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?', [
+      batchQty,
+      now,
+      finishedProductId,
+    ]);
+
+    // Deduct required raw items
+    for (const req of feasibility.requirements) {
+      await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+        req.requiredQty,
+        now,
+        req.componentProductId,
+      ]);
+    }
+  });
+
+  await logAuditEvent('PRODUCTION_RUN', { finishedProductId, batchQty });
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.products((prev) => {
+    const requirementMap = new Map<string, number>();
+    feasibility.requirements.forEach((r) => {
+      requirementMap.set(r.componentProductId, r.requiredQty);
+    });
+
+    return prev.map((p) => {
+      if (p.id === finishedProductId) {
+        return { ...p, stockQuantity: p.stockQuantity + batchQty };
+      }
+      if (requirementMap.has(p.id)) {
+        const required = requirementMap.get(p.id)!;
+        return { ...p, stockQuantity: Math.max(0, p.stockQuantity - required) };
+      }
+      return p;
+    });
+  });
+
+  return {
+    success: true,
+    message: `${batchQty} ${targetProduct.name} added to stock.`,
+  };
 };
+
+// Contacts: Suppliers (Pessimistic Write Ordering)
+const addSupplier = async (supplierData: Omit<Supplier, 'id' | 'totalOrders'>): Promise<Supplier> => {
+  const newId = generateUUID();
+  const newSupplier: Supplier = {
+    ...supplierData,
+    id: newId,
+    totalOrders: 0,
+  };
+
+  const db = await getDatabase();
+  const now = Date.now();
+
+  // 1. DISK WRITE FIRST
+  await db.runAsync(
+    'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [newId, 'SUPPLIER', newSupplier.name, newSupplier.phone, null, 0, 1, 0, now, now],
+  );
+
+  const contactMetaRaw = await getConfigValue('contacts_metadata');
+  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  contactMeta[newId] = {
+    company: newSupplier.company,
+    email: newSupplier.email,
+    address: newSupplier.address,
+    category: newSupplier.category,
+    totalOrders: 0,
+  };
+  await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+  await logAuditEvent('SUPPLIER_ADDED', { id: newId, name: newSupplier.name });
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.suppliers((prev) => [newSupplier, ...prev]);
+
+  return newSupplier;
+};
+
+const updateSupplier = async (id: string, supplierData: Partial<Supplier>): Promise<void> => {
+  const { suppliers } = app.store.getState();
+  const db = await getDatabase();
+  const target = suppliers.find((s) => s.id === id);
+  if (!target) return;
+  const merged = { ...target, ...supplierData };
+
+  // 1. DISK WRITE FIRST
+  await db.runAsync('UPDATE contacts SET name = ?, phone = ?, is_active = ?, updated_at = ? WHERE id = ?', [
+    merged.name,
+    merged.phone,
+    merged.status === 'Active' ? 1 : 0,
+    Date.now(),
+    id,
+  ]);
+
+  const contactMetaRaw = await getConfigValue('contacts_metadata');
+  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  contactMeta[id] = {
+    ...contactMeta[id],
+    company: merged.company,
+    email: merged.email,
+    address: merged.address,
+    category: merged.category,
+  };
+  await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.suppliers((prev) => prev.map((s) => (s.id === id ? { ...s, ...supplierData } : s)));
+};
+
+const deleteSupplier = async (id: string): Promise<void> => {
+  const db = await getDatabase();
+  // 1. DISK WRITE FIRST
+  await db.runAsync('UPDATE contacts SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.suppliers((prev) => prev.filter((s) => s.id !== id));
+};
+
+// Contacts: Customers (Pessimistic Write Ordering)
+const addCustomer = async (customerData: Omit<Customer, 'id' | 'totalSpent' | 'totalOrders'>): Promise<Customer> => {
+  const { businessProfile } = app.store.getState();
+  const newId = generateUUID();
+  const newCustomer: Customer = {
+    ...customerData,
+    id: newId,
+    tier: customerData.tier || (customerData.status === 'VIP' ? 'VIP' : 'Standard'),
+    gstin: customerData.gstin || '',
+    stateCode: customerData.stateCode || businessProfile.stateCode,
+    creditLimit: customerData.creditLimit ?? (customerData.status === 'VIP' ? 50000 : 20000),
+    currentBalance: customerData.currentBalance || 0,
+    totalSpent: 0,
+    totalOrders: 0,
+  };
+
+  const db = await getDatabase();
+  const now = Date.now();
+  // Check 1: Guaranteed Math.round((val || 0) * 100)
+  const credPaise = Math.round((newCustomer.creditLimit || 0) * 100);
+
+  // 1. DISK WRITE FIRST
+  await db.runAsync(
+    'INSERT INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [newId, 'CUSTOMER', newCustomer.name, newCustomer.phone, newCustomer.gstin || null, credPaise, 1, 0, now, now],
+  );
+
+  const contactMetaRaw = await getConfigValue('contacts_metadata');
+  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  contactMeta[newId] = {
+    email: newCustomer.email,
+    address: newCustomer.address,
+    status: newCustomer.status,
+    totalSpent: 0,
+    totalOrders: 0,
+    tier: newCustomer.tier,
+    stateCode: newCustomer.stateCode,
+    currentBalance: newCustomer.currentBalance,
+  };
+  await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+  await logAuditEvent('CUSTOMER_ADDED', { id: newId, name: newCustomer.name });
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.customers((prev) => [newCustomer, ...prev]);
+
+  return newCustomer;
+};
+
+const updateCustomer = async (id: string, customerData: Partial<Customer>): Promise<void> => {
+  const { customers } = app.store.getState();
+  const db = await getDatabase();
+  const target = customers.find((c) => c.id === id);
+  if (!target) return;
+  const merged = { ...target, ...customerData };
+  // Check 1: Guaranteed Math.round((val || 0) * 100)
+  const credPaise = Math.round((merged.creditLimit || 0) * 100);
+
+  // 1. DISK WRITE FIRST
+  await db.runAsync(
+    'UPDATE contacts SET name = ?, phone = ?, gstin = ?, credit_limit = ?, updated_at = ? WHERE id = ?',
+    [merged.name, merged.phone, merged.gstin || null, credPaise, Date.now(), id],
+  );
+
+  const contactMetaRaw = await getConfigValue('contacts_metadata');
+  const contactMeta: Record<string, any> = contactMetaRaw ? JSON.parse(contactMetaRaw) : {};
+  contactMeta[id] = {
+    ...contactMeta[id],
+    email: merged.email,
+    address: merged.address,
+    status: merged.status,
+    tier: merged.tier,
+    stateCode: merged.stateCode,
+    currentBalance: merged.currentBalance,
+  };
+  await setConfigValue('contacts_metadata', JSON.stringify(contactMeta));
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.customers((prev) => prev.map((c) => (c.id === id ? { ...c, ...customerData } : c)));
+};
+
+const deleteCustomer = async (id: string): Promise<void> => {
+  const db = await getDatabase();
+  // 1. DISK WRITE FIRST
+  await db.runAsync('UPDATE contacts SET is_deleted = 1, updated_at = ? WHERE id = ?', [Date.now(), id]);
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.customers((prev) => prev.filter((c) => c.id !== id));
+};
+
+// Invoices & Billing (Check 2: Pessimistic Write Ordering & Check 3: Sequence Consistency)
+const createInvoice = async (
+  invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string },
+): Promise<Invoice> => {
+  const { businessType, businessProfile, products } = app.store.getState();
+  const db = await getDatabase();
+  const dateStr = invoiceData.date || localDateString();
+  const newId = generateUUID();
+  const now = Date.now();
+  const fy = getCurrentFinancialYear();
+  const activeBizConfig = getBusinessConfig(businessType);
+
+  // Check 1: Guaranteed Math.round((val || 0) * 100)
+  const totalPaise = Math.round((invoiceData.subtotal || 0) * 100);
+  const taxPaise = Math.round((invoiceData.tax || 0) * 100);
+  const netPaise = Math.round((invoiceData.totalAmount || 0) * 100);
+
+  let officialInvoiceNum = '';
+
+  // 1. ATOMIC DISK WRITE FIRST (Invoice Number Allocation + Transaction + Items + Stock inside ONE transaction)
+  await db.withTransactionAsync(async () => {
+    // Allocate official sequential invoice number INSIDE transaction
+    const seqRow = await db.getFirstAsync<{ last_sequence_number: number; prefix: string }>(
+      'SELECT last_sequence_number, prefix FROM invoice_sequences WHERE financial_year = ?',
+      [fy],
+    );
+    const nextSeq = (seqRow ? seqRow.last_sequence_number : 0) + 1;
+    const prefix = seqRow ? seqRow.prefix : `INV-${fy.slice(0, 4)}-`;
+    officialInvoiceNum = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+
+    if (seqRow) {
+      await db.runAsync('UPDATE invoice_sequences SET last_sequence_number = ? WHERE financial_year = ?', [
+        nextSeq,
+        fy,
+      ]);
+    } else {
+      await db.runAsync(
+        'INSERT INTO invoice_sequences (financial_year, prefix, last_sequence_number) VALUES (?, ?, ?)',
+        [fy, prefix, nextSeq],
+      );
+    }
+
+    await db.runAsync(
+      `INSERT INTO transactions (
+        id, invoice_number, financial_year, contact_id, transaction_type,
+        total_amount, tax_amount, net_payable, payment_mode,
+        cash_paid, upi_paid, khata_added, upi_reference,
+        print_status, status, receipt_image_path,
+        seller_trade_name_snapshot, seller_gstin_snapshot, seller_address_snapshot, seller_phone_snapshot,
+        is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        newId,
+        officialInvoiceNum,
+        fy,
+        invoiceData.customerId,
+        'SALE',
+        totalPaise,
+        taxPaise,
+        netPaise,
+        invoiceData.paymentMethod,
+        invoiceData.paymentMethod === 'Cash' ? netPaise : 0,
+        invoiceData.paymentMethod === 'UPI' ? netPaise : 0,
+        invoiceData.status === 'Pending' ? netPaise : 0,
+        null,
+        'PENDING_PRINT',
+        invoiceData.status,
+        null,
+        businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
+        businessProfile.gstin || '',
+        businessProfile.address || '',
+        businessProfile.phone || '',
+        0,
+        now,
+        now,
+      ],
+    );
+
+    for (const item of invoiceData.items) {
+      const prod = products.find((p) => p.id === item.productId);
+      const cgstRate = prod?.cgstRate ?? 900;
+      const sgstRate = prod?.sgstRate ?? 900;
+      const igstRate = prod?.igstRate ?? 1800;
+      const taxablePaise = Math.round((item.total || 0) * 100);
+
+      const isInterState = Boolean(invoiceData.taxSplit?.isInterState);
+      const taxTotalPaise = isInterState
+        ? Math.round((taxablePaise * igstRate) / 10000)
+        : Math.round((taxablePaise * (cgstRate + sgstRate)) / 10000);
+      const lineTotalPaise = taxablePaise + taxTotalPaise;
+
+      await db.runAsync(
+        `INSERT INTO transaction_items (
+          id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
+          unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
+          sgst_rate_snapshot, igst_rate_snapshot, quantity,
+          taxable_amount, tax_total, line_total
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          generateUUID(),
+          newId,
+          item.productId,
+          item.name,
+          prod?.hsnCode || '0000',
+          Math.round((item.originalPrice || prod?.costPrice || item.price || 0) * 100),
+          Math.round((item.price || 0) * 100),
+          isInterState ? 0 : cgstRate,
+          isInterState ? 0 : sgstRate,
+          isInterState ? igstRate : 0,
+          item.quantity,
+          taxablePaise,
+          taxTotalPaise,
+          lineTotalPaise,
+        ],
+      );
+
+      // Deduct stock in items table
+      await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+        item.quantity,
+        now,
+        item.productId,
+      ]);
+
+      if (activeBizConfig.deductRawMaterialsOnSale) {
+        const bomRows = await db.getAllAsync<{ raw_item_id: string; quantity_required: number }>(
+          'SELECT raw_item_id, quantity_required FROM bill_of_materials WHERE parent_item_id = ?',
+          [item.productId],
+        );
+        for (const b of bomRows) {
+          await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
+            b.quantity_required * item.quantity,
+            now,
+            b.raw_item_id,
+          ]);
+        }
+      }
+    }
+
+    // Store invoice metadata
+    const txMetaRaw = await getConfigValue('transactions_metadata');
+    const txMeta: Record<string, any> = txMetaRaw ? JSON.parse(txMetaRaw) : {};
+    txMeta[newId] = {
+      customerName: invoiceData.customerName,
+      customerPhone: invoiceData.customerPhone,
+      customerEmail: invoiceData.customerEmail,
+      customerAddress: invoiceData.customerAddress,
+      discount: invoiceData.discount,
+      channel: invoiceData.channel,
+      invoiceType: invoiceData.invoiceType,
+      b2bDetails: invoiceData.b2bDetails,
+      taxSplit: invoiceData.taxSplit,
+    };
+    await setConfigValue('transactions_metadata', JSON.stringify(txMeta));
+  });
+
+  await logAuditEvent('INVOICE_CREATED', { id: newId, invoiceNumber: officialInvoiceNum });
+  await recordSyncOutbox('transactions', newId, 'INSERT', { id: newId, invoiceNumber: officialInvoiceNum });
+
+  // 2. STATE UPDATE ONLY AFTER DISK WRITE COMPLETES
+  // Check 3: Synchronized official sequence number between memory and disk
+  const newInvoice: Invoice = {
+    ...invoiceData,
+    id: newId,
+    invoiceNumber: officialInvoiceNum,
+    date: dateStr,
+    sellerTradeName: businessProfile.tradeName || businessProfile.legalName || 'OptiStore Flagship',
+    sellerGstin: businessProfile.gstin || '',
+    sellerAddress: businessProfile.address || '',
+    sellerPhone: businessProfile.phone || '',
+  };
+
+  set.products((prev) => {
+    const updatedProducts = [...prev];
+    invoiceData.items.forEach((item) => {
+      const prod = updatedProducts.find((p) => p.id === item.productId);
+      if (!prod) return;
+      prod.stockQuantity = Math.max(0, prod.stockQuantity - item.quantity);
+
+      if (activeBizConfig.deductRawMaterialsOnSale && prod.bom && prod.bom.length > 0) {
+        const bomReqs = resolveAtomicBOM(updatedProducts, prod.id, item.quantity);
+        bomReqs.forEach((req) => {
+          const rawItem = updatedProducts.find((p) => p.id === req.componentProductId);
+          if (rawItem) {
+            rawItem.stockQuantity = Math.max(0, rawItem.stockQuantity - req.requiredQty);
+          }
+        });
+      }
+    });
+    return updatedProducts;
+  });
+
+  set.customers((prev) =>
+    prev.map((c) => {
+      if (c.id === invoiceData.customerId) {
+        const isPending = invoiceData.status === 'Pending';
+        const addedBalance = isPending ? invoiceData.totalAmount : 0;
+        return {
+          ...c,
+          totalOrders: c.totalOrders + 1,
+          totalSpent: c.totalSpent + (invoiceData.status === 'Paid' ? invoiceData.totalAmount : 0),
+          currentBalance: (c.currentBalance || 0) + addedBalance,
+        };
+      }
+      return c;
+    }),
+  );
+
+  set.invoices((prev) => [newInvoice, ...prev]);
+
+  return newInvoice;
+};
+
+const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<void> => {
+  const db = await getDatabase();
+  // 1. DISK WRITE FIRST
+  await db.runAsync('UPDATE transactions SET status = ?, updated_at = ? WHERE id = ?', [
+    status === 'Paid' ? 'COMPLETED' : status,
+    Date.now(),
+    id,
+  ]);
+  await logAuditEvent('INVOICE_STATUS_UPDATED', { id, status });
+
+  // 2. STATE UPDATE AFTER DISK WRITE
+  set.invoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
+};
+
+const returnItems = async (request: ReturnRequest) => {
+  const saved = await saveReturn(await getDatabase(), request);
+  await logAuditEvent('ITEMS_RETURNED', { billId: request.billId, ...saved });
+  // Stock, bills and dues all change, so read them again
+  await reloadFromDatabase().catch((err) => console.warn('[Store] Reload after a return failed:', err));
+  return saved;
+};
+// Initial Boot & Legacy Migration Check
+async function initializeAndMigrate() {
+  try {
+    const db = await initDatabaseSchema();
+    const legacyMigrated = await getConfigValue('legacy_migrated');
+
+    if (!legacyMigrated) {
+      console.log('[Store] Checking for legacy AsyncStorage data to migrate...');
+      const savedProducts = await getStorageItem<Product[]>(STORAGE_KEYS.PRODUCTS);
+      const savedSuppliers = await getStorageItem<Supplier[]>(STORAGE_KEYS.SUPPLIERS);
+      const savedCustomers = await getStorageItem<Customer[]>(STORAGE_KEYS.CUSTOMERS);
+      const savedInvoices = await getStorageItem<Invoice[]>(STORAGE_KEYS.INVOICES);
+      const savedProfile = await getStorageItem<BusinessProfile>(STORAGE_KEYS.BUSINESS_PROFILE);
+      const savedType = await getStorageItem<BusinessTypeId>(STORAGE_KEYS.BUSINESS_TYPE);
+      const savedTheme = await getStorageItem<ThemeMode>(STORAGE_KEYS.THEME);
+      const savedAuth = await getStorageItem<{ isAuth: boolean; session: any }>(STORAGE_KEYS.AUTH);
+
+      const hasLegacyData = Boolean(
+        (savedProducts && savedProducts.length > 0) ||
+        (savedCustomers && savedCustomers.length > 0) ||
+        (savedInvoices && savedInvoices.length > 0),
+      );
+
+      await db.withTransactionAsync(async () => {
+        // Migrate Products & BOM
+        if (savedProducts && savedProducts.length > 0) {
+          for (const p of savedProducts) {
+            const now = Date.now();
+            // Check 1: Guaranteed Math.round((val || 0) * 100)
+            const costPaise = Math.round((p.costPrice || 0) * 100);
+            const sellPaise = Math.round((p.sellingPrice || 0) * 100);
+            const packedMeta = packItemMetadata(p);
+
+            await db.runAsync(
+              `INSERT OR REPLACE INTO items (
+                  id, name, sku, barcode, hsn_code, item_type, unit,
+                  cost_price, selling_price, cgst_rate, sgst_rate, igst_rate,
+                  current_stock, reorder_level, image_path, is_active, is_deleted,
+                  created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                p.id,
+                p.name,
+                p.sku,
+                p.barcode || null,
+                '0000',
+                p.itemType || 'trading_good',
+                p.unit || 'pcs',
+                costPaise,
+                sellPaise,
+                900,
+                900,
+                1800,
+                p.stockQuantity || 0,
+                p.reorderLevel || 5,
+                packedMeta,
+                1,
+                0,
+                now,
+                now,
+              ],
+            );
+
+            if (p.bom && p.bom.length > 0) {
+              for (const b of p.bom) {
+                await db.runAsync(
+                  'INSERT OR REPLACE INTO bill_of_materials (id, parent_item_id, raw_item_id, quantity_required, created_at) VALUES (?, ?, ?, ?, ?)',
+                  [generateUUID(), p.id, b.componentProductId, b.quantity, now],
+                );
+              }
+            }
+          }
+        }
+
+        // Migrate Contacts (Suppliers & Customers)
+        const contactMetaMap: Record<string, any> = {};
+
+        if (savedSuppliers && savedSuppliers.length > 0) {
+          for (const s of savedSuppliers) {
+            const now = Date.now();
+            await db.runAsync(
+              'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+              [s.id, 'SUPPLIER', s.name, s.phone || '', null, 0, s.status === 'Active' ? 1 : 0, 0, now, now],
+            );
+            contactMetaMap[s.id] = {
+              company: s.company,
+              email: s.email,
+              address: s.address,
+              category: s.category,
+              totalOrders: s.totalOrders,
+            };
+          }
+        }
+
+        if (savedCustomers && savedCustomers.length > 0) {
+          for (const c of savedCustomers) {
+            const now = Date.now();
+            // Check 1: Guaranteed Math.round((val || 0) * 100)
+            const credPaise = Math.round((c.creditLimit || 0) * 100);
+            await db.runAsync(
+              'INSERT OR REPLACE INTO contacts (id, type, name, phone, gstin, credit_limit, is_active, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+              [c.id, 'CUSTOMER', c.name, c.phone || '', c.gstin || null, credPaise, 1, 0, now, now],
+            );
+            contactMetaMap[c.id] = {
+              email: c.email,
+              address: c.address,
+              status: c.status,
+              totalSpent: c.totalSpent,
+              totalOrders: c.totalOrders,
+              tier: c.tier,
+              stateCode: c.stateCode,
+              currentBalance: c.currentBalance,
+            };
+          }
+        }
+
+        if (Object.keys(contactMetaMap).length > 0) {
+          await setConfigValue('contacts_metadata', JSON.stringify(contactMetaMap));
+        }
+
+        // Migrate Invoices
+        const txMetaMap: Record<string, any> = {};
+
+        if (savedInvoices && savedInvoices.length > 0) {
+          for (const inv of savedInvoices) {
+            const now = inv.date ? new Date(inv.date).getTime() : Date.now();
+            // Check 1: Guaranteed Math.round((val || 0) * 100)
+            const totalPaise = Math.round((inv.subtotal || 0) * 100);
+            const taxPaise = Math.round((inv.tax || 0) * 100);
+            const netPaise = Math.round((inv.totalAmount || 0) * 100);
+            const fy = getCurrentFinancialYear();
+
+            await db.runAsync(
+              `INSERT OR REPLACE INTO transactions (
+                  id, invoice_number, financial_year, contact_id, transaction_type,
+                  total_amount, tax_amount, net_payable, payment_mode,
+                  cash_paid, upi_paid, khata_added, upi_reference,
+                  print_status, status, receipt_image_path, is_deleted,
+                  created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                inv.id,
+                inv.invoiceNumber,
+                fy,
+                inv.customerId,
+                'SALE',
+                totalPaise,
+                taxPaise,
+                netPaise,
+                inv.paymentMethod || 'UPI',
+                0,
+                0,
+                0,
+                null,
+                'COMPLETED',
+                inv.status || 'Paid',
+                null,
+                0,
+                now,
+                now,
+              ],
+            );
+
+            if (inv.items && inv.items.length > 0) {
+              for (const it of inv.items) {
+                const prodMatch = savedProducts?.find((p) => p.id === it.productId);
+                const cgst = prodMatch?.cgstRate ?? 900;
+                const sgst = prodMatch?.sgstRate ?? 900;
+                const igst = prodMatch?.igstRate ?? 1800;
+                const taxable = Math.round((it.total || 0) * 100);
+                const taxTot = Math.round((taxable * (cgst + sgst)) / 10000);
+                await db.runAsync(
+                  `INSERT OR REPLACE INTO transaction_items (
+                        id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
+                        unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
+                        sgst_rate_snapshot, igst_rate_snapshot, quantity,
+                        taxable_amount, tax_total, line_total
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  [
+                    generateUUID(),
+                    inv.id,
+                    it.productId,
+                    it.name,
+                    prodMatch?.hsnCode || '0000',
+                    Math.round((it.originalPrice || it.price || 0) * 100),
+                    Math.round((it.price || 0) * 100),
+                    cgst,
+                    sgst,
+                    igst,
+                    it.quantity,
+                    taxable,
+                    taxTot,
+                    taxable + taxTot,
+                  ],
+                );
+              }
+            }
+
+            txMetaMap[inv.id] = {
+              customerName: inv.customerName,
+              customerPhone: inv.customerPhone,
+              customerEmail: inv.customerEmail,
+              customerAddress: inv.customerAddress,
+              discount: inv.discount,
+              channel: inv.channel,
+              invoiceType: inv.invoiceType,
+              b2bDetails: inv.b2bDetails,
+              taxSplit: inv.taxSplit,
+            };
+          }
+        }
+
+        if (Object.keys(txMetaMap).length > 0) {
+          await setConfigValue('transactions_metadata', JSON.stringify(txMetaMap));
+        }
+
+        if (savedProfile) await setConfigValue('business_profile', JSON.stringify(savedProfile));
+        if (savedType) await setConfigValue('business_type', savedType);
+        if (savedTheme) await setConfigValue('theme_mode', savedTheme);
+        if (savedAuth) await setConfigValue('auth_session', JSON.stringify(savedAuth));
+
+        await logAuditEvent('LEGACY_MIGRATION', { migrated: true, hasLegacyData });
+        await setConfigValue('legacy_migrated', '1');
+      });
+
+      // Clear legacy AsyncStorage records
+      await clearAllStorage();
+      console.log('[Store] Legacy migration completed and legacy keys cleared.');
+    }
+
+    // Hydrate React state from SQLite
+    await reloadFromDatabase();
+  } catch (err) {
+    console.error('[Store] Initialization error:', err);
+  } finally {
+    set.isLoaded(true);
+  }
+}
+
+/** Starts the store once, when the app opens */
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const systemScheme = useColorScheme();
+  useEffect(() => set.systemScheme(systemScheme), [systemScheme]);
+  useEffect(() => {
+    initializeAndMigrate();
+  }, []);
+  return <>{children}</>;
+};
+
+const actions = {
+  reopenStore,
+  reloadFromDatabase,
+  login,
+  resetPassword,
+  changePassword,
+  updateUserDetails,
+  logout,
+  signup,
+  finishSetup,
+  setTestToolsOn,
+  setPhoneAlertsOn,
+  startTestSession,
+  setThemeMode,
+  setBusinessType,
+  loadSampleStore,
+  clearAllData,
+  updatePrinterConfig,
+  toggleFeatureFlag,
+  setLanguage,
+  updateBusinessProfile,
+  addProduct,
+  updateProduct,
+  deleteProduct,
+  adjustStock,
+  executeProductionRun,
+  addSupplier,
+  updateSupplier,
+  deleteSupplier,
+  addCustomer,
+  updateCustomer,
+  deleteCustomer,
+  createInvoice,
+  updateInvoiceStatus,
+  returnItems,
+  setActiveTab: set.activeTab,
+};
+
+/** Worked out from the fields. Each gives the same object until its field changes. */
+const derived = {
+  businessConfig: (state: AppFields) => getBusinessConfig(state.businessType),
+  colors: (state: AppFields) => getThemeColors(state.themeMode),
+  t: (state: AppFields) => TRANSLATIONS[state.language] || TRANSLATIONS.en_simple,
+};
+
+const readKey = (state: AppFields, key: string): unknown => {
+  if (key in derived) return derived[key as keyof typeof derived](state);
+  if (key in actions) return actions[key as keyof typeof actions];
+  return state[key as keyof AppFields];
+};
+const ALL_KEYS = [
+  ...Object.keys(app.store.getState()),
+  ...Object.keys(derived),
+  ...Object.keys(actions),
+] as (keyof AppStore)[];
+
+/**
+ * The shared store. Name what the component uses, and it only draws again when one of those changes:
+ *
+ *   const { products, addProduct } = useAppStore('products', 'addProduct');
+ *
+ * Without names it gives everything, and draws again on every change.
+ */
+export function useAppStore(): AppStore;
+export function useAppStore<K extends keyof AppStore>(...keys: K[]): Pick<AppStore, K>;
+export function useAppStore(...keys: (keyof AppStore)[]): Partial<AppStore> {
+  const wanted = keys.length ? keys : ALL_KEYS;
+  return useStore(
+    app.store,
+    useShallow((state: AppFields) => Object.fromEntries(wanted.map((key) => [key, readKey(state, key)]))),
+  );
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { PhotoField } from '../../components/PhotoField';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -14,30 +14,33 @@ import { useAppStore } from '../../lib/store';
 import { getGstinState, INDIAN_STATES } from '../../lib/taxEngine';
 import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 const STATES = INDIAN_STATES.map((state) => ({ value: state.code, label: state.name, detail: `Code ${state.code}` }));
 
 export const StoreDetailsPage: React.FC = () => {
-  const { businessProfile, updateBusinessProfile } = useAppStore();
+  const { businessProfile, updateBusinessProfile } = useAppStore('businessProfile', 'updateBusinessProfile');
   const { s } = useStyles();
   const { fail, field } = useFieldErrors();
-  const [form, setForm] = useState({
-    logoUrl: businessProfile.logoUrl || '',
-    tradeName: businessProfile.tradeName || '',
-    phone: businessProfile.phone || '',
-    address: businessProfile.address || '',
-    stateCode: businessProfile.stateCode || '',
-    gstin: businessProfile.gstin || '',
-    upiId: businessProfile.upiId || '',
-    invoicePrefix: businessProfile.invoicePrefix || DEFAULT_BILL_PREFIX,
-    returnPolicy: businessProfile.returnPolicy ?? DEFAULT_RETURN_POLICY,
-    legalName: businessProfile.legalName || '',
-    pan: businessProfile.pan || '',
-    email: businessProfile.email || '',
-    bankName: businessProfile.bankName || '',
-    bankAccountNumber: businessProfile.bankAccountNumber || '',
-    bankIfsc: businessProfile.bankIfsc || '',
-  });
+  const [{ form }, { form: setForm }] = useFields(() => ({
+    form: {
+      logoUrl: businessProfile.logoUrl || '',
+      tradeName: businessProfile.tradeName || '',
+      phone: businessProfile.phone || '',
+      address: businessProfile.address || '',
+      stateCode: businessProfile.stateCode || '',
+      gstin: businessProfile.gstin || '',
+      upiId: businessProfile.upiId || '',
+      invoicePrefix: businessProfile.invoicePrefix || DEFAULT_BILL_PREFIX,
+      returnPolicy: businessProfile.returnPolicy ?? DEFAULT_RETURN_POLICY,
+      legalName: businessProfile.legalName || '',
+      pan: businessProfile.pan || '',
+      email: businessProfile.email || '',
+      bankName: businessProfile.bankName || '',
+      bankAccountNumber: businessProfile.bankAccountNumber || '',
+      bankIfsc: businessProfile.bankIfsc || '',
+    },
+  }));
   const set = (key: keyof typeof form) => (value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const save = async () => {

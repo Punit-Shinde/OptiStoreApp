@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { type Customer, useAppStore } from '../../../lib/store';
 import { customAlert as Alert } from '../../../lib/customAlert';
@@ -6,17 +5,30 @@ import { sendKhataReminderWhatsApp } from '../../../lib/messaging';
 import { parseAmount } from '../../../lib/utils';
 import { getDatabase } from '../../../lib/db';
 import { recordKhataCredit, recordKhataPayment } from '../../../lib/khataEngine';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Recording a payment or udhar, and WhatsApp reminders */
 export function useKhataEntry() {
-  const { businessProfile, reloadFromDatabase } = useAppStore();
+  const { businessProfile, reloadFromDatabase } = useAppStore('businessProfile', 'reloadFromDatabase');
 
-  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
-  const [selectedContactForPay, setSelectedContactForPay] = useState<{ id: string; name: string } | null>(null);
-  const [khataAction, setKhataAction] = useState<'PAYMENT' | 'CREDIT'>('PAYMENT');
-  const [paymentAmount, setPaymentAmount] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI' | 'BANK'>('UPI');
-  const [paymentNotes, setPaymentNotes] = useState('');
+  const [
+    { paymentModalVisible, selectedContactForPay, khataAction, paymentAmount, paymentMode, paymentNotes },
+    {
+      paymentModalVisible: setPaymentModalVisible,
+      selectedContactForPay: setSelectedContactForPay,
+      khataAction: setKhataAction,
+      paymentAmount: setPaymentAmount,
+      paymentMode: setPaymentMode,
+      paymentNotes: setPaymentNotes,
+    },
+  ] = useFields(() => ({
+    paymentModalVisible: false,
+    selectedContactForPay: typed<{ id: string; name: string } | null>(null),
+    khataAction: typed<'PAYMENT' | 'CREDIT'>('PAYMENT'),
+    paymentAmount: '',
+    paymentMode: typed<'CASH' | 'UPI' | 'BANK'>('UPI'),
+    paymentNotes: '',
+  }));
   const { fail: failPayment, field: paymentField } = useFieldErrors(paymentModalVisible, khataAction);
 
   // WhatsApp Payment Reminder

@@ -1,6 +1,7 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 import { Keyboard, Platform, type View } from 'react-native';
 import { keyboardOverlap } from './keyboardOverlap';
+import { useFields } from '../stores/useFields';
 
 const CLOSED = { isOpen: false, covered: 0 };
 
@@ -12,7 +13,9 @@ export function useKeyboardOverlap(
   window: RefObject<React.ComponentRef<typeof View> | null>,
   active: boolean,
 ): { isOpen: boolean; covered: number } {
-  const [state, setState] = useState(CLOSED);
+  const [{ state }, { state: setState }] = useFields(() => ({
+    state: CLOSED,
+  }));
 
   useEffect(() => {
     if (!active) return;
@@ -48,7 +51,7 @@ export function useKeyboardOverlap(
       hide.remove();
       setState(CLOSED);
     };
-  }, [active, window]);
+  }, [active, setState, window]);
 
   return state;
 }

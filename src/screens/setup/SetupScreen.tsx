@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BackHandler, StatusBar, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareContainer } from '../../components/common/KeyboardAwareContainer';
@@ -18,6 +18,7 @@ import { useFieldErrors } from '../../lib/useFieldErrors';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { setupStyles as styles } from '../../styles/screens/setup';
 import { useStyles } from '../../styles/useStyles';
+import { typed, useFields } from '../../stores/useFields';
 
 const TYPES: { id: BusinessTypeId; title: string; detail: string; icon: IconifyName }[] = [
   { id: 'retail', title: 'Retail shop', detail: 'You sell to walk-in customers', icon: 'lucide:store' },
@@ -61,14 +62,23 @@ const STATES = INDIAN_STATES.map((state) => ({ value: state.code, label: state.n
 
 /** Shown once after sign up: the kind of store, the parts of the app it needs, and what goes on its bills. */
 export const SetupScreen: React.FC = () => {
-  const { colors, featureFlags, finishSetup, logout, userSession } = useAppStore();
+  const { colors, featureFlags, finishSetup, logout, userSession } = useAppStore(
+    'colors',
+    'featureFlags',
+    'finishSetup',
+    'logout',
+    'userSession',
+  );
   const { s } = useStyles();
   const { fail, field } = useFieldErrors();
   const keyboardHeight = useKeyboardHeight();
-  const [step, setStep] = useState(0);
-  const [type, setType] = useState<BusinessTypeId | null>(null);
-  const [flags, setFlags] = useState(featureFlags);
-  const [details, setDetails] = useState({ stateCode: '', phone: '', gstin: '', upiId: '' });
+  const [{ step, type, flags, details }, { step: setStep, type: setType, flags: setFlags, details: setDetails }] =
+    useFields(() => ({
+      step: 0,
+      type: typed<BusinessTypeId | null>(null),
+      flags: featureFlags,
+      details: { stateCode: '', phone: '', gstin: '', upiId: '' },
+    }));
   const set = (key: keyof typeof details) => (value: string) => setDetails((prev) => ({ ...prev, [key]: value }));
 
   const goBack = () => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
@@ -18,6 +18,7 @@ import { IconifyIcon } from './IconifyIcon';
 import { animated, computed, HIT_SLOP } from '../../styles/global';
 import { useKeyboardOverlap } from '../../lib/useKeyboardOverlap';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 /** Rows below the children. Only the ones near the screen are drawn. */
 export interface ModalList<T> {
@@ -76,7 +77,9 @@ export function Modal<T = never>({
   // iOS makes room for the keyboard with KeyboardAvoidingView below
   const sheet = useRef<React.ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(sheet, visible && fullScreen && Platform.OS === 'android');
-  const [rendered, setRendered] = useState(visible);
+  const [{ rendered }, { rendered: setRendered }] = useFields(() => ({
+    rendered: visible,
+  }));
   const slideY = useRef(new Animated.Value(visible ? height : 0)).current;
   const visibleRef = useRef(visible);
   const heightRef = useRef(height);

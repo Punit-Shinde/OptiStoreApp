@@ -1,19 +1,24 @@
-import { useState } from 'react';
 import { Share } from 'react-native';
 import { markBillPrinted } from '../../../lib/counterData';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { generateReceiptText, executePrintOrSpool } from '../../../lib/printerEngine';
 import { type Invoice, useAppStore } from '../../../lib/store';
 import { isTaxInvoice } from '../../../lib/taxEngine';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** The finished bill, with print and share */
 export function useReceipt() {
-  const { businessProfile, printerConfig } = useAppStore();
+  const { businessProfile, printerConfig } = useAppStore('businessProfile', 'printerConfig');
 
-  // Checkout & Receipt Modal State
-  const [receiptInvoice, setReceiptInvoice] = useState<Invoice | null>(null);
-  const [receiptVisible, setReceiptVisible] = useState(false);
-  const [printStatus, setPrintStatus] = useState<'PENDING_PRINT' | 'PRINTED'>('PENDING_PRINT');
+  const [
+    { receiptInvoice, receiptVisible, printStatus },
+    { receiptInvoice: setReceiptInvoice, receiptVisible: setReceiptVisible, printStatus: setPrintStatus },
+  ] = useFields(() => ({
+    // Checkout & Receipt Modal State
+    receiptInvoice: typed<Invoice | null>(null),
+    receiptVisible: false,
+    printStatus: typed<'PENDING_PRINT' | 'PRINTED'>('PENDING_PRINT'),
+  }));
 
   const handlePrintReceipt = async () => {
     if (!receiptInvoice) return;

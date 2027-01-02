@@ -4,7 +4,7 @@ import { useAppStore } from '../lib/store';
 
 /** Flat shopfront drawn from the theme colours, so it matches the app in light and dark mode. */
 export const StoreHero: React.FC<{ size: number }> = ({ size }) => {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { primary, primaryLight, card, border, textTertiary, background } = colors;
   return (
     <Svg width={size} height={size} viewBox="0 0 280 280">

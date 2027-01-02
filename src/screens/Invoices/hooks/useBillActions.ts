@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { type Invoice, useAppStore } from '../../../lib/store';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { isTaxInvoice } from '../../../lib/taxEngine';
@@ -6,14 +6,26 @@ import { Share } from 'react-native';
 import { generateReceiptText, executePrintOrSpool } from '../../../lib/printerEngine';
 import { sendInvoiceWhatsApp } from '../../../lib/messaging';
 import type { InvoicesScreenProps } from '../types';
+import { typed, useFields } from '../../../stores/useFields';
 
 /** Opening, sharing, printing, returning and settling a bill */
 export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreenProps, 'openBillId' | 'onBillOpened'>) {
-  const { invoices, updateInvoiceStatus, reloadFromDatabase, businessProfile, printerConfig } = useAppStore();
+  const { invoices, updateInvoiceStatus, reloadFromDatabase, businessProfile, printerConfig } = useAppStore(
+    'invoices',
+    'updateInvoiceStatus',
+    'reloadFromDatabase',
+    'businessProfile',
+    'printerConfig',
+  );
 
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
-  const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
-  const [returningBill, setReturningBill] = useState<Invoice | null>(null);
+  const [
+    { selectedInvoice, isReceiptModalOpen, returningBill },
+    { selectedInvoice: setSelectedInvoice, isReceiptModalOpen: setIsReceiptModalOpen, returningBill: setReturningBill },
+  ] = useFields(() => ({
+    selectedInvoice: typed<Invoice | null>(null),
+    isReceiptModalOpen: false,
+    returningBill: typed<Invoice | null>(null),
+  }));
 
   useEffect(() => {
     if (!openBillId) return;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Image, ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text } from '../components/ui/Text';
 import { Card } from '../components/ui/Card';
@@ -17,6 +17,9 @@ import { getDrawerCash } from '../lib/drawer';
 import { getContactBalances } from '../lib/khataEngine';
 import { getPeriod, loadSalesTrend } from '../lib/salesSeries';
 import { useStyles } from '../styles/useStyles';
+import { useStore } from 'zustand';
+import { sessionResource } from '../stores/resource';
+import { useRead } from '../stores/useResource';
 
 export type HomeAction =
   'new-bill' | 'add-product' | 'receive-payment' | 'scan-bill' | 'register' | 'invoices' | 'khata' | 'alerts';
@@ -37,40 +40,41 @@ interface Today {
   drawer: { openedAt: number; expected: number } | null;
 }
 
-export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backupOverdue, onAction, onOpenBill }) => {
-  const { businessProfile, businessConfig, invoices, customers, featureFlags, userSession, t } = useAppStore();
-  const { s, colors } = useStyles();
-  const [today, setToday] = useState<Today | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const db = await getDatabase();
-      const midnight = new Date().setHours(0, 0, 0, 0);
-      const trend = await loadSalesTrend(db, getPeriod('7D'));
-      const bills = await db.getFirstAsync<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM transactions
+/** Today's numbers, in paise */
+const todayStore = sessionResource<Today>();
+const loadToday = () =>
+  todayStore.run(async () => {
+    const db = await getDatabase();
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const trend = await loadSalesTrend(db, getPeriod('7D'));
+    const bills = await db.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM transactions
          WHERE transaction_type = 'SALE' AND status IN ('COMPLETED', 'Paid') AND is_deleted = 0 AND created_at >= ?`,
-        [midnight],
-      );
-      const owing = (await getContactBalances(db, 'CUSTOMER')).filter((c) => c.calculatedBalance > 0);
-      setToday({
-        trend: trend.current,
-        bills: bills?.n ?? 0,
-        udhar: owing.reduce((sum, c) => sum + c.calculatedBalance, 0),
-        owingCount: owing.length,
-        drawer: await getDrawerCash(db),
-      });
-    } catch (err) {
-      console.error('[HomeScreen] Could not load today:', err);
-      setFailed(true);
-    }
-  }, []);
+      [midnight],
+    );
+    const owing = (await getContactBalances(db, 'CUSTOMER')).filter((c) => c.calculatedBalance > 0);
+    return {
+      trend: trend.current,
+      bills: bills?.n ?? 0,
+      udhar: owing.reduce((sum, c) => sum + c.calculatedBalance, 0),
+      owingCount: owing.length,
+      drawer: await getDrawerCash(db),
+    };
+  });
 
-  useEffect(() => {
-    load();
-  }, [load, invoices, customers]);
+export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backupOverdue, onAction, onOpenBill }) => {
+  const { businessProfile, businessConfig, invoices, customers, featureFlags, userSession, t } = useAppStore(
+    'businessProfile',
+    'businessConfig',
+    'invoices',
+    'customers',
+    'featureFlags',
+    'userSession',
+    't',
+  );
+  const { s, colors } = useStyles();
+  const { status, data: today } = useStore(todayStore);
+  useRead(loadToday, invoices, customers);
 
   // Read again with the numbers, so the days are right after midnight
   // eslint-disable-next-line react-hooks/exhaustive-deps -- today is what changes the week
@@ -121,14 +125,14 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   if (!today) {
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
-        <LoadArea state={failed ? 'failed' : 'loading'} skeleton={<Skeleton hero cards={3} />} onRetry={load} />
+        <LoadArea state={status} skeleton={<Skeleton hero cards={3} />} onRetry={loadToday} />
       </ScrollView>
     );
   }
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
-      <LoadArea state="ready" skeleton={null} onRetry={load} style={s.gap12}>
+      <LoadArea state="success" skeleton={null} onRetry={loadToday} style={s.gap12}>
         <HeroCard
           picture={
             businessProfile.logoUrl ? (

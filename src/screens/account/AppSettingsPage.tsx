@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Linking, Switch, View } from 'react-native';
 import { ModelManager } from '../../components/ModelManager';
 import { Button } from '../../components/ui/Button';
@@ -11,16 +11,26 @@ import { allowPhoneAlerts, PHONE_ALERTS_SUPPORTED } from '../../lib/phoneAlerts'
 import { useAppStore } from '../../lib/store';
 import type { ThemeMode } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
+import { useFields } from '../../stores/useFields';
 
 const AI_NOTE =
   AI_BLOCKED_REASON ??
   'The Store Assistant opens once a model is downloaded here. To ask in your own words, tap + in the assistant and choose Local AI.';
 
 export const AppSettingsPage: React.FC = () => {
-  const { language, setLanguage, setThemeMode, themeMode, phoneAlertsOn, setPhoneAlertsOn } = useAppStore();
+  const { language, setLanguage, setThemeMode, themeMode, phoneAlertsOn, setPhoneAlertsOn } = useAppStore(
+    'language',
+    'setLanguage',
+    'setThemeMode',
+    'themeMode',
+    'phoneAlertsOn',
+    'setPhoneAlertsOn',
+  );
   const { s, colors } = useStyles();
   const alertsOn = PHONE_ALERTS_SUPPORTED && phoneAlertsOn;
-  const [modelsVisible, setModelsVisible] = useState(false);
+  const [{ modelsVisible }, { modelsVisible: setModelsVisible }] = useFields(() => ({
+    modelsVisible: false,
+  }));
 
   const switchAlerts = async (on: boolean) => {
     try {

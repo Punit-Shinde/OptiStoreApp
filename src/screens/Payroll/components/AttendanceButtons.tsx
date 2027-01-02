@@ -14,7 +14,7 @@ interface AttendanceButtonsProps {
 
 /** Present, half day or absent for the chosen date */
 export function AttendanceButtons({ staffRoster, member }: AttendanceButtonsProps) {
-  const { colors, t } = useAppStore();
+  const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
   const { handleMarkAttendance } = staffRoster;
 

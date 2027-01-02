@@ -17,7 +17,7 @@ interface QuickItemsProps {
 
 /** Items that sold the most lately, to add with one tap */
 export function QuickItems({ bill, productSearch }: QuickItemsProps) {
-  const { t, colors } = useAppStore();
+  const { t, colors } = useAppStore('t', 'colors');
   const { s } = useStyles();
   const { addToCart } = bill;
   const { fastMovingItems } = productSearch;

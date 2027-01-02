@@ -15,7 +15,7 @@ interface ProductPhotoProps {
 
 /** Product photo. Tap to add, change or remove it. */
 export function ProductPhoto({ product, resolvedImageUri }: ProductPhotoProps) {
-  const { updateProduct, colors } = useAppStore();
+  const { updateProduct, colors } = useAppStore('updateProduct', 'colors');
   const { s } = useStyles();
 
   return (

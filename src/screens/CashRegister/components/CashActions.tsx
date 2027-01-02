@@ -12,7 +12,7 @@ interface CashActionsProps {
 
 /** Cash in and cash out */
 export function CashActions({ cashEntries }: CashActionsProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { setCashInModalVisible, setCashOutModalVisible } = cashEntries;
 

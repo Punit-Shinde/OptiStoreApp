@@ -1,3 +1,4 @@
+import { createStore } from 'zustand/vanilla';
 import type { InvoiceItem, SalesChannel } from './store';
 
 export interface BillDraft {
@@ -11,12 +12,8 @@ export interface BillDraft {
 const EMPTY: BillDraft = { cart: [], customerId: null, channel: null, discountAmount: '0', showDiscount: false };
 
 /** The bill being made. Kept here because the counter is unmounted when another tab opens, such as Register. */
-let draft = EMPTY;
+const draft = createStore<BillDraft>(() => EMPTY);
 
-export const getBillDraft = (): BillDraft => draft;
-export const saveBillDraft = (next: BillDraft): void => {
-  draft = next;
-};
-export const clearBillDraft = (): void => {
-  draft = EMPTY;
-};
+export const getBillDraft = (): BillDraft => draft.getState();
+export const saveBillDraft = (next: BillDraft): void => draft.setState(next, true);
+export const clearBillDraft = (): void => draft.setState(EMPTY, true);

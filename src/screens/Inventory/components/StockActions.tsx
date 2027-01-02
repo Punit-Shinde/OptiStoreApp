@@ -21,7 +21,7 @@ interface StockActionsProps {
 
 /** Search, scan a bill, add a product or make a batch */
 export function StockActions({ stockList, productForm, stockChange, billScan }: StockActionsProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { searchQuery, setSearchQuery, manufacturedProducts } = stockList;
   const { openAddModal } = productForm;

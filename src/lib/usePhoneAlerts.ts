@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { clearPhoneAlerts, onPhoneAlertTap, PHONE_ALERTS_SUPPORTED, showPhoneAlerts } from './phoneAlerts';
 import type { AppLanguage } from './i18n';
 import { inHinglish } from './translate';
 import { describeAlerts, type StoreNeeds } from './storeAlerts';
+import { useFields } from '../stores/useFields';
 
 /** Several changes at once, such as a bill with many items, become one update */
 const WAIT_MS = 1500;
@@ -29,7 +30,9 @@ export function usePhoneAlerts({
   pendingBills,
   backupOverdue,
 }: Options) {
-  const [opened, setOpened] = useState(0);
+  const [{ opened }, { opened: setOpened }] = useFields(() => ({
+    opened: 0,
+  }));
   const open = useRef(onOpen);
   useEffect(() => {
     open.current = onOpen;
@@ -40,7 +43,7 @@ export function usePhoneAlerts({
     if (!PHONE_ALERTS_SUPPORTED) return;
     const sub = AppState.addEventListener('change', (state) => state === 'active' && setOpened((n) => n + 1));
     return () => sub.remove();
-  }, []);
+  }, [setOpened]);
 
   const needs = JSON.stringify({ lowStock, pendingBills, backupOverdue });
   useEffect(() => {

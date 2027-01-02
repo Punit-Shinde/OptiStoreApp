@@ -51,7 +51,7 @@ interface Props {
 }
 
 export const HelpPage: React.FC<Props> = ({ onShowGuide, onAskAssistant }) => {
-  const { featureFlags } = useAppStore();
+  const { featureFlags } = useAppStore('featureFlags');
   const { s } = useStyles();
   return (
     <>

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { ActivityIndicator, TouchableOpacity, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { useTranslate } from '../../lib/translate';
 import { useStyles } from '../../styles/useStyles';
+import { useMutation } from '../../stores/useMutation';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -36,24 +37,13 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const { s, colors } = useStyles();
   const tr = useTranslate();
-  const [saving, setSaving] = useState(false);
-  // Two quick taps arrive before the button re-renders, so the lock itself is a ref
-  const locked = useRef(false);
+  const { busy: saving, submit, isLocked } = useMutation();
 
   const handlePress = () => {
-    if (locked.current) return;
+    // Two quick taps arrive before the button draws again
+    if (isLocked()) return;
     const result = onPress?.() as Promise<unknown> | undefined;
-    if (typeof result?.then !== 'function') return;
-    locked.current = true;
-    setSaving(true);
-    const unlock = () => {
-      locked.current = false;
-      setSaving(false);
-    };
-    result.then(unlock, (err) => {
-      unlock();
-      throw err;
-    });
+    if (typeof result?.then === 'function') submit(() => result);
   };
 
   const busy = saving || loading;

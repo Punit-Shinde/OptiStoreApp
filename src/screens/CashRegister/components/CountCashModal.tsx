@@ -19,7 +19,7 @@ interface CountCashModalProps {
 
 /** Counts notes and coins against what should be there */
 export function CountCashModal({ cashCount, cashShift }: CountCashModalProps) {
-  const { t, colors } = useAppStore();
+  const { t, colors } = useAppStore('t', 'colors');
   const { s } = useStyles();
   const {
     reconcileModalVisible,

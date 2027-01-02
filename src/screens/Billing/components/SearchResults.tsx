@@ -17,7 +17,7 @@ interface SearchResultsProps {
 
 /** Products that match the search */
 export function SearchResults({ bill, productSearch }: SearchResultsProps) {
-  const { colors } = useAppStore();
+  const { colors } = useAppStore('colors');
   const { s } = useStyles();
   const { addToCart } = bill;
   const { filteredProducts, searchQuery, setSearchQuery } = productSearch;

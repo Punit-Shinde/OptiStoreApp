@@ -16,7 +16,7 @@ interface RecipeBuilderProps {
 
 /** Raw materials used to make one unit */
 export function RecipeBuilder({ productForm }: RecipeBuilderProps) {
-  const { colors, products } = useAppStore();
+  const { colors, products } = useAppStore('colors', 'products');
   const { s } = useStyles();
   const {
     itemType,

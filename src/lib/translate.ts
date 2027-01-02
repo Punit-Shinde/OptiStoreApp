@@ -1,9 +1,9 @@
-import { createContext, useContext } from 'react';
+import { createStore, useStore } from 'zustand';
 import { HINGLISH } from './hinglish';
 import type { AppLanguage } from './i18n';
 
-/** Kept apart from the store, so text only draws again when the language changes */
-export const LanguageContext = createContext<AppLanguage>('en_simple');
+/** Kept apart from the app store, so text only draws again when the language changes */
+export const languageStore = createStore<{ language: AppLanguage }>(() => ({ language: 'en_simple' }));
 
 const has = (text: string) => Object.prototype.hasOwnProperty.call(HINGLISH, text);
 const literal = (key: string) => key.split('{}').join('');
@@ -66,6 +66,6 @@ export function inHinglish(text: string, depth = 1): string {
 
 /** Turns the English on a screen into the chosen language */
 export function useTranslate(): <T extends string | undefined>(text: T) => T {
-  const language = useContext(LanguageContext);
+  const language = useStore(languageStore, (state) => state.language);
   return (text) => (text && language === 'hinglish' ? (inHinglish(text) as typeof text) : text);
 }

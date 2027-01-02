@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { customAlert as Alert } from '../lib/customAlert';
 import { capturePhotoFromCamera, pickImageFromGallery } from '../lib/imagePickerHelper';
@@ -7,6 +7,7 @@ import { PhotoAdjuster } from './PhotoAdjuster';
 import { Avatar, isPhoto } from './ui/Avatar';
 import { Button } from './ui/Button';
 import { IconifyIcon } from './ui/IconifyIcon';
+import { useFields } from '../stores/useFields';
 
 interface Props {
   /** What the picture is called on the buttons */
@@ -20,9 +21,11 @@ interface Props {
 /** Add, adjust or remove the profile photo or the store logo */
 export const PhotoField: React.FC<Props> = ({ noun, value, name, onChange }) => {
   const { s, colors } = useStyles();
-  // The picture as picked and the result it gave, so Adjust can still show the parts that were cut off
-  const [picked, setPicked] = useState({ source: '', result: '' });
-  const [adjusting, setAdjusting] = useState('');
+  const [{ picked, adjusting }, { picked: setPicked, adjusting: setAdjusting }] = useFields(() => ({
+    // The picture as picked and the result it gave, so Adjust can still show the parts that were cut off
+    picked: { source: '', result: '' },
+    adjusting: '',
+  }));
   const hasPhoto = isPhoto(value);
   const isLogo = noun === 'Logo';
 
