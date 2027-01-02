@@ -7,6 +7,7 @@ import { chargesGst } from './taxEngine';
 import { getDrawerCash } from './drawer';
 import { SALARY_MONTH_SQL, salaryMonthValues } from './staffData';
 import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
+import { amountChoices, topicChoices } from './assistantChoices';
 import type { PrimaryTab, Product } from './store';
 
 export type AssistantAction =
@@ -27,6 +28,8 @@ export interface AssistantAnswer {
   actions?: AssistantAction[];
   /** A change to save, only after the owner confirms it */
   confirm?: PendingChange;
+  /** Nothing matched, so this only offers what can be asked. Local AI may still understand it. */
+  isUnsure?: boolean;
 }
 
 export const SUGGESTED_QUESTIONS = [
@@ -209,6 +212,8 @@ export async function answerQuestion(
   }
   const record = await describeByName(question, db, store, true);
   if (record) return record;
+  const amount = await amountChoices(question, db, store);
+  if (amount) return amount;
   const { products } = store;
   const q = question
     .toLowerCase()
@@ -287,7 +292,7 @@ export async function answerQuestion(
   let unknownItem = '';
   if (/\b(stock|left|available|kitna|kitne|how many)\b/.test(q)) {
     const filler = new Set(
-      'how many much what which show is are the of in on for do we have stock left available kitna kitne hai ka ki ke our my pcs units items item low kam khatam out reorder restock'.split(
+      'how many much what which show is are the of in on for do we have stock left available kitna kitne hai ka ki ke our my pcs units items item low kam khatam out reorder restock mein bacha bache maal'.split(
         ' ',
       ),
     );
@@ -516,7 +521,7 @@ export async function answerQuestion(
     };
   }
 
-  if (/\b(analytics|sales?|sold|sell|collect\w*|cash|upi|earn\w*|bikri|kamai|revenue|bills?)\b/.test(q)) {
+  if (/\b(analytics|sales?|sold|sell|collect\w*|cash|upi|earn\w*|bikri|bika|kamai|revenue|bills?)\b/.test(q)) {
     const period = parsePeriod(q, /\banalytics\b/.test(q) ? 'month' : 'today');
     if (!period) return UNSUPPORTED_PERIOD;
     const row = await db.getFirstAsync<{
@@ -556,8 +561,10 @@ export async function answerQuestion(
 
   return (
     (await describeByName(question, db, store, false)) || {
-      ...HELP,
-      actions: [{ label: 'Search the Web', type: 'web', query: question.trim() }],
+      // A word or two is a subject we do not know, so the choices say more than the long help
+      text: q.split(' ').length <= 3 ? 'What would you like to know?' : HELP.text,
+      actions: [...topicChoices(store), { label: 'Search the Web', type: 'web', query: question.trim() }],
+      isUnsure: true,
     }
   );
 }

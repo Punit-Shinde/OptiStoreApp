@@ -16,6 +16,9 @@ function createLocalAI() {
     prompt: '',
     download: async () => {},
     resumedFrom: undefined,
+    memory: 0,
+    noGpu: false,
+    backend: '',
   };
   const saved = {};
   const listeners = {};
@@ -23,7 +26,12 @@ function createLocalAI() {
   const emit = (name, event) => (listeners[name] || []).slice().forEach((listener) => listener(event));
 
   const engine = {
-    initializeEngine: async () => fake.log.push('init'),
+    totalRamBytes: () => fake.memory * 1024 ** 3,
+    initializeEngine: async ({ preferGpu }) => {
+      fake.log.push('init');
+      fake.backend = preferGpu && !fake.noGpu ? 'gpu' : 'cpu';
+      return { backend: fake.backend };
+    },
     createSession: async (options) => {
       fake.log.push('session');
       fake.prompt = options.systemPrompt;
@@ -271,7 +279,7 @@ test('downloads: lost connection, pause, bad file and finish', async () => {
   assert.equal(await ai.installModel(model), true);
 });
 
-test('the assistant is unlocked only while a whole model is on the phone', async () => {
+test('Local AI is ready only while a whole model is on the phone', async () => {
   const { fake, ai } = createLocalAI();
   const [model] = ai.models;
   let changes = 0;
@@ -286,4 +294,78 @@ test('the assistant is unlocked only while a whole model is on the phone', async
   await ai.deleteModel(model);
   assert.equal(changes, 1);
   assert.equal(await ai.hasModel(), false);
+});
+
+test('the model is freed in the background, after a reply that is being written', async () => {
+  const { fake, ai } = createLocalAI();
+  const ask = () =>
+    ai.localReply({ model: ai.models[0], question: 'x', chatId: 'c', past: [], flags: FLAGS, onText: () => {} });
+  const releases = () => fake.log.filter((x) => x === 'release').length;
+  fake.script = [{ text: 'one' }, { text: 'two' }, { text: 'three' }];
+  await ask();
+  ai.setInBackground(true);
+  assert.equal(releases(), 1);
+  ai.setInBackground(false);
+
+  const reply = ask();
+  await new Promise((done) => setTimeout(done, 2));
+  ai.setInBackground(true);
+  assert.equal(releases(), 1, 'not while it writes');
+  assert.deepEqual(await reply, { command: undefined, text: 'two', isStopped: false });
+  assert.equal(releases(), 2);
+
+  ai.setInBackground(false);
+  assert.equal((await ask()).text, 'three');
+  assert.equal(releases(), 2);
+});
+
+test('a GPU failure is answered on the CPU and remembered', async () => {
+  const { fake, ai } = createLocalAI();
+  const ask = () =>
+    ai.localReply({ model: ai.models[0], question: 'x', chatId: 'c', past: [], flags: FLAGS, onText: () => {} });
+  fake.script = [{ error: 'OpenCL device lost' }, { text: 'ok' }, { text: 'again' }];
+  assert.equal((await ask()).text, 'ok');
+  assert.equal(fake.backend, 'cpu');
+  await ask();
+  assert.equal(fake.backend, 'cpu');
+  let { cpu, gpuFailed } = await ai.inventory();
+  assert.deepEqual([cpu, gpuFailed], [true, true]);
+
+  // The owner can try the GPU again
+  await ai.setCpu(false);
+  ({ cpu, gpuFailed } = await ai.inventory());
+  assert.deepEqual([cpu, gpuFailed], [false, false]);
+  fake.script = [{ text: 'fast' }];
+  await ask();
+  assert.equal(fake.backend, 'gpu');
+
+  // The engine itself fell back while starting
+  fake.noGpu = true;
+  fake.script = [{ text: 'slow' }];
+  await ask();
+  assert.equal((await ai.inventory()).cpu, true);
+
+  // Other errors do not turn the GPU off
+  fake.noGpu = false;
+  await ai.setCpu(false);
+  fake.script = [{ error: 'bad input' }, { error: 'bad input' }];
+  await assert.rejects(ask());
+  assert.equal((await ai.inventory()).cpu, false);
+});
+
+test('a model that needs more memory than the phone has is not downloaded', async () => {
+  const { fake, ai } = createLocalAI();
+  const fitting = (memory) => {
+    fake.memory = memory;
+    return ai.models.filter(ai.fitsPhone).map((m) => m.name);
+  };
+  assert.deepEqual(fitting(3.7), []);
+  assert.match(ai.localAIBlocked(), /at least 6 GB/);
+  assert.deepEqual(fitting(5.6), ['Lite', 'Balanced']);
+  assert.deepEqual(fitting(7.4), ['Lite', 'Balanced', 'Enhanced', 'Advanced']);
+  assert.equal(ai.localAIBlocked(), null);
+  // An older app build cannot tell
+  assert.equal(fitting(0).length, 4);
+  fake.memory = 3.7;
+  await assert.rejects(ai.installModel(ai.models[0]), /does not have enough memory/);
 });

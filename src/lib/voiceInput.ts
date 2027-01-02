@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useStore } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { useFields } from '../stores/useFields';
+import { getConfigValue, getDatabase, setConfigValue } from './db';
+import { hindiToHinglish } from './hindiVoice';
+import { languageStore } from './translate';
 
 // Loaded safely: app builds made before voice was added do not have this native part
 let Speech: typeof import('expo-speech-recognition').ExpoSpeechRecognitionModule | null = null;
@@ -9,7 +14,46 @@ try {
   console.log('[VoiceInput] Speech recognition is not part of this app build.');
 }
 
-const LOCALE = 'en-IN';
+export type VoiceLanguage = 'en' | 'hi';
+const LOCALES: Record<VoiceLanguage, string> = { en: 'en-IN', hi: 'hi-IN' };
+
+/** The language spoken into the mic. null until the owner picks one: then it goes with the app's language. */
+const voiceStore = createStore(() => ({ picked: null as VoiceLanguage | null }));
+let isLoaded = false;
+const loadVoiceLanguage = () => {
+  if (isLoaded) return;
+  isLoaded = true;
+  getConfigValue('voice_language')
+    .then((saved) => {
+      if (voiceStore.getState().picked === null && (saved === 'en' || saved === 'hi'))
+        voiceStore.setState({ picked: saved });
+    })
+    .catch((err) => console.warn('[VoiceInput] Could not read the voice language:', err));
+};
+const voiceLanguage = (): VoiceLanguage =>
+  voiceStore.getState().picked ?? (languageStore.getState().language === 'hinglish' ? 'hi' : 'en');
+export const setVoiceLanguage = (picked: VoiceLanguage) => {
+  voiceStore.setState({ picked });
+  setConfigValue('voice_language', picked).catch((err) =>
+    console.warn('[VoiceInput] Could not save the voice language:', err),
+  );
+};
+export function useVoiceLanguage(): VoiceLanguage {
+  const picked = useStore(voiceStore, (state) => state.picked);
+  const language = useStore(languageStore, (state) => state.language);
+  useEffect(loadVoiceLanguage, []);
+  return picked ?? (language === 'hinglish' ? 'hi' : 'en');
+}
+
+/** Names as they are saved, to write a spoken name the same way */
+async function shopNames(): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT name FROM items WHERE is_active = 1 UNION SELECT name FROM contacts WHERE is_active = 1 AND is_deleted = 0
+     UNION SELECT name FROM staff WHERE is_active = 1`,
+  );
+  return rows.map((row) => row.name);
+}
 
 const MESSAGES: Record<string, string> = {
   'not-allowed': 'Allow the microphone for OptiStore in your phone settings to use voice.',
@@ -85,6 +129,7 @@ export function useVoiceInput(onText: (text: string) => void, onDone?: () => voi
   const latestOnDone = useRef(onDone);
   latestOnDone.current = onDone;
   const started = useRef(false);
+  useEffect(loadVoiceLanguage, []);
 
   /** Ends listening at once. Words still on the way are dropped. */
   const cancel = useCallback(() => {
@@ -135,23 +180,31 @@ export function useVoiceInput(onText: (text: string) => void, onDone?: () => voi
         return;
       }
       const before = textBefore.trim();
+      const language = voiceLanguage();
+      const names = language === 'hi' ? await shopNames().catch(() => []) : [];
+      if (ended) return;
       subs.push(
         speech.addListener('result', (e) => {
-          const heard = (e.results[0]?.transcript || '').trim().replace(/[.?!]+$/, '');
+          const words = (e.results[0]?.transcript || '').trim().replace(/[.?!।]+$/, '');
+          const heard = language === 'hi' ? hindiToHinglish(words, names) : words;
           if (!heard) return;
           latestOnText.current([before, spokenNumbersToDigits(heard)].filter(Boolean).join(' '));
         }),
         speech.addListener('error', (e) => {
           end();
           if (e.error !== 'aborted')
-            setError(MESSAGES[e.error] || 'Voice did not work. Please try again or type instead.');
+            setError(
+              (language === 'hi' && e.error === 'language-not-supported'
+                ? 'Hindi voice is not available on this phone. Change it to English in the Store Assistant.'
+                : MESSAGES[e.error]) || 'Voice did not work. Please try again or type instead.',
+            );
         }),
         speech.addListener('end', () => {
           end();
           latestOnDone.current?.();
         }),
       );
-      speech.start({ lang: LOCALE, interimResults: true, continuous: false });
+      speech.start({ lang: LOCALES[language], interimResults: true, continuous: false });
       started.current = true;
     } catch (err) {
       console.warn('[VoiceInput] Could not start:', err);

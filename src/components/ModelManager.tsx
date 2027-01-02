@@ -4,16 +4,17 @@ import { Alert, Switch, TouchableOpacity, View } from 'react-native';
 import { Modal } from './ui/Modal';
 import { Text } from './ui/Text';
 import { useStyles } from '../styles/useStyles';
-import { getLiteRTLM } from '../lib/LiteRTLM';
 import {
   ModelSetupError,
   deleteModel,
   downloads,
+  fitsPhone,
   installModel,
   inventory,
   Model,
   models,
   pauseDownload,
+  phoneMemory,
   selectModel,
   setCpu,
   size,
@@ -32,8 +33,9 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
   }));
   const download = useStore(downloads, (state) => state.download);
   const isOpen = useRef(true);
-  const ram = Math.round((getLiteRTLM()?.totalRamBytes?.() ?? 0) / 1e9);
-  const recommended = ram >= 8 ? models[3] : ram >= 7 ? models[2] : ram >= 6 ? models[1] : models[0];
+  const ram = Math.round(phoneMemory());
+  // The biggest one that fits
+  const recommended = ram ? models.filter(fitsPhone).at(-1) : undefined;
 
   const refresh = useCallback(async () => {
     const next = await inventory();
@@ -65,17 +67,14 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
     const have = data?.partial[m.file] ?? 0;
     const action = remove ? 'Delete' : 'Download';
     const isLast = data?.installed.length === 1 && data.installed[0] === m;
-    const warning = ram && ram < m.ram ? ' This phone may run out of memory.' : '';
     Alert.alert(
       action + ' ' + m.name + '?',
       remove
         ? 'Frees ' +
             size(have || m.bytes) +
             '. Your chats will stay on this device.' +
-            (isLast ? ' The Store Assistant stays locked until you download a model again.' : '')
-        : size(m.bytes) +
-            ' from Hugging Face. Use Wi-Fi. Keep the app open. The app will then use this model.' +
-            warning,
+            (isLast ? ' Local AI stops until you download a model again. The Store Assistant still works.' : '')
+        : size(m.bytes) + ' from Hugging Face. Use Wi-Fi. Keep the app open. The app will then use this model.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -109,6 +108,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
                 const active = data.active === m;
                 const have = data.partial[m.file] ?? 0;
                 const isThis = download?.model === m;
+                const isTooBig = !installed && !fitsPhone(m);
                 return (
                   <View key={m.file} style={[styles.card, active ? s.softPrimary : s.fillElevated]}>
                     <Text style={[styles.title, s.text]}>
@@ -118,7 +118,8 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
                     <Text style={s.textMuted}>
                       {size(m.bytes)} / {m.ram} GB memory needed
                     </Text>
-                    {recommended === m && ram >= m.ram && <Text style={s.textPrimary}>Best for this phone</Text>}
+                    {isTooBig && <Text style={s.textDanger}>Needs more memory than this phone has</Text>}
+                    {recommended === m && <Text style={s.textPrimary}>Best for this phone</Text>}
                     {isThis && (
                       <Text accessibilityLiveRegion="polite" style={s.textPrimary}>
                         {download.status}
@@ -134,7 +135,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
                             <Text style={s.textPrimary}>Pause</Text>
                           </TouchableOpacity>
                         )
-                      ) : (
+                      ) : isTooBig ? null : (
                         <TouchableOpacity
                           accessibilityRole="button"
                           disabled={isBusy}
@@ -169,6 +170,11 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
                 onValueChange={(gpu) => run(() => setCpu(!gpu))}
               />
             </View>
+            {data.gpuFailed && (
+              <Text style={s.textMuted}>
+                Turned off because the GPU did not work on this phone. Replies are slower, but they work.
+              </Text>
+            )}
           </>
         )}
         {download && <Text style={s.textMuted}>You can close this screen while it downloads. Keep the app open.</Text>}

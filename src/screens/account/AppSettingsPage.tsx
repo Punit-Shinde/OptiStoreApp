@@ -6,16 +6,13 @@ import { Card } from '../../components/ui/Card';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
 import { AI_BLOCKED_REASON } from '../../lib/LiteRTLM';
+import { localAIBlocked } from '../../lib/localAI';
 import { customAlert as Alert } from '../../lib/customAlert';
 import { allowPhoneAlerts, PHONE_ALERTS_SUPPORTED } from '../../lib/phoneAlerts';
 import { useAppStore } from '../../lib/store';
 import type { ThemeMode } from '../../styles/global';
 import { useStyles } from '../../styles/useStyles';
 import { useFields } from '../../stores/useFields';
-
-const AI_NOTE =
-  AI_BLOCKED_REASON ??
-  'The Store Assistant opens once a model is downloaded here. To ask in your own words, tap + in the assistant and choose Local AI.';
 
 export const AppSettingsPage: React.FC = () => {
   const { language, setLanguage, setThemeMode, themeMode, phoneAlertsOn, setPhoneAlertsOn } = useAppStore(
@@ -94,7 +91,10 @@ export const AppSettingsPage: React.FC = () => {
       </Card>
       <Card>
         <Text style={s.fieldTitle}>Local AI</Text>
-        <Text style={s.pageNote}>{AI_NOTE}</Text>
+        <Text style={s.pageNote}>
+          {localAIBlocked() ??
+            'The Store Assistant works without a model. To ask in your own words, download one here, then tap + in the assistant and choose Local AI.'}
+        </Text>
         <Button
           title="Manage Models"
           variant="outline"

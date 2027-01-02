@@ -240,12 +240,9 @@ export const HINGLISH: Record<string, string> = {
   Clear: 'Hatayein',
   Delete: 'Delete Karein',
   Download: 'Download Karein',
-  'This phone may run out of memory.': 'Is phone ki memory kam pad sakti hai.',
   'Frees {}. Your chats will stay on this device.{}': '{} jagah khaali hogi. Aapki chats isi phone par rahengi.{}',
-  'The Store Assistant stays locked until you download a model again.':
-    'Jab tak model phir download nahi karte, Store Assistant band rahega.',
-  '{} from Hugging Face. Use Wi-Fi. Keep the app open. The app will then use this model.{}':
-    '{} Hugging Face se aayega. Wi-Fi use karein. App khula rakhein. Phir app yahi model use karega.{}',
+  '{} from Hugging Face. Use Wi-Fi. Keep the app open. The app will then use this model.':
+    '{} Hugging Face se aayega. Wi-Fi use karein. App khula rakhein. Phir app yahi model use karega.',
   'Understands questions about your store in your own words, without internet. Numbers come from your records. Nothing is changed or deleted until you confirm.':
     'Bina internet ke aapke shabdon mein store ke sawal samajhta hai. Number aapke record se aate hain. Aapke haan bolne tak kuch nahi badlega.',
   '{}{} free': '{}{} khaali',
@@ -305,9 +302,6 @@ export const HINGLISH: Record<string, string> = {
   'Save Return': 'Wapasi Save Karein',
   'Return Items: {}': 'Item Wapas: {}',
   'Not available here': 'Yahan nahi chalta',
-  'Download an AI model first': 'Pehle AI model download karein',
-  'The Store Assistant opens once a model is on this phone. You only download it once, and then it works without internet.':
-    'Phone par model aane ke baad Store Assistant khulega. Ek hi baar download karna hai, phir bina internet ke chalta hai.',
   'Choose a Model': 'Model Chunein',
   'Last changed on {}': 'Pichhla badlav {}',
   Shop: 'Dukaan',
@@ -743,8 +737,6 @@ export const HINGLISH: Record<string, string> = {
   'Help and about': 'Madad aur app ke baare mein',
   'For testing': 'Testing ke liye',
   'Sample store and test date': 'Sample store aur test date',
-  'The Store Assistant opens once a model is downloaded here. To ask in your own words, tap + in the assistant and choose Local AI.':
-    'Yahan model download hone par Store Assistant khulega. Apne shabdon mein poochne ke liye assistant mein + dabakar Local AI chunein.',
   'Notifications Are Blocked': 'Notification Band Hain',
   'Your phone is blocking them. Allow notifications for OptiStore in settings.':
     'Phone ne roke hue hain. Settings mein OptiStore ke notification chalu karein.',
@@ -1468,6 +1460,40 @@ export const HINGLISH: Record<string, string> = {
     'Voice ke liye phone settings mein OptiStore ko mic ki permission dein.',
   'The microphone is busy in another app.': 'Mic doosre app mein chal raha hai.',
   'The microphone is busy. Please try again in a moment.': 'Mic abhi busy hai. Thodi der mein try karein.',
+  'Needs more memory than this phone has': 'Is phone mein itni memory nahi hai',
+  'Turned off because the GPU did not work on this phone. Replies are slower, but they work.':
+    'Is phone par GPU nahi chala, isliye band hai. Jawab thode slow aayenge, par chalenge.',
+  'Sales today': 'Aaj ki bikri',
+  'Udhar to get': 'Udhar lena hai',
+  'Profit this month': 'Is mahine ka munafa',
+  'Cash in drawer': 'Galle mein cash',
+  'Got payment from {}': '{} se payment mila',
+  'Gave udhar to {}': '{} ko udhar diya',
+  'Paid supplier {}': 'Supplier {} ko paise diye',
+  'Gave advance to {}': '{} ko advance diya',
+  'Add {} {}': '{} {} jodein',
+  'Sell {} {}': '{} {} bechein',
+  'What do you want to save?': 'Kya save karna hai?',
+  'I could not find anyone called "{}". Nothing was changed.': '"{}" naam ka koi nahi mila. Kuch nahi badla.',
+  'This phone does not have enough memory for this model.': 'Is phone mein is model ke liye memory kam hai.',
+  'What would you like to know?': 'Aap kya jaanna chahte hain?',
+  'Local AI stops until you download a model again. The Store Assistant still works.':
+    'Jab tak model phir download nahi karte, Local AI band rahega. Store Assistant chalta rahega.',
+  'Local AI needs a phone with at least 6 GB of memory. The Store Assistant works without it.':
+    'Local AI ke liye kam se kam 6 GB memory wala phone chahiye. Store Assistant iske bina bhi chalta hai.',
+  'This phone cannot run the AI, but the Store Assistant works without it.':
+    'Yeh phone AI nahi chala sakta, par Store Assistant iske bina bhi chalta hai.',
+  'Local AI only works on Android phones. The Store Assistant works without it.':
+    'Local AI sirf Android phone par chalta hai. Store Assistant iske bina bhi chalta hai.',
+  'Local AI needs the installed OptiStore Android app. The Store Assistant works without it.':
+    'Local AI ke liye installed OptiStore Android app chahiye. Store Assistant iske bina bhi chalta hai.',
+  'The Store Assistant works without a model. To ask in your own words, download one here, then tap + in the assistant and choose Local AI.':
+    'Store Assistant bina model ke chalta hai. Apne shabdon mein poochne ke liye yahan model download karein, phir assistant mein + dabakar Local AI chunein.',
+  'To ask in your own words, set up Local AI. It is one download, and then it works without internet.':
+    'Apne shabdon mein poochne ke liye Local AI set karein. Ek baar download, phir bina internet ke chalta hai.',
+  'Set Up Local AI': 'Local AI Set Karein',
+  'Hindi voice is not available on this phone. Change it to English in the Store Assistant.':
+    'Is phone par Hindi voice nahi hai. Store Assistant mein English chunein.',
   'Indian English voice is not available on this phone.': 'Is phone par Indian English voice nahi hai.',
   'Voice needs the newest version of the app. You can type instead.':
     'Voice ke liye app ka naya version chahiye. Aap likh sakte hain.',
@@ -1508,11 +1534,6 @@ export const HINGLISH: Record<string, string> = {
   Returned: 'Wapas',
   'Partially Returned': 'Kuch Wapas',
   '{}, same as phone': '{}, phone jaisa',
-  'This phone cannot run the AI, so the Store Assistant is not available on it.':
-    'Yeh phone AI nahi chala sakta, isliye Store Assistant yahan nahi hai.',
-  'The Store Assistant only works on Android phones.': 'Store Assistant sirf Android phone par chalta hai.',
-  'The Store Assistant needs the installed OptiStore Android app. It does not work in Expo Go or a browser.':
-    'Store Assistant ke liye installed OptiStore Android app chahiye. Expo Go ya browser mein nahi chalta.',
   'Scanner Not Available': 'Scanner Yahan Nahi Chalta',
   'Scanning needs the installed OptiStore app.': 'Scan karne ke liye installed OptiStore app chahiye.',
   'Do you want to try with a sample bill?': 'Sample bill se try karein?',

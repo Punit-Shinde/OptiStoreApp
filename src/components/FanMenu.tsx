@@ -34,8 +34,6 @@ interface Props {
   onSearch: () => void;
   /** `spoken` is what was said while the button was held */
   onAssistant: (spoken?: string) => void;
-  /** Without an AI model, holding the button opens the assistant's download page instead of listening */
-  assistantReady: boolean;
   /** Space below the buttons */
   bottom: number;
   /** The first-time guide shows the buttons without letting them be tapped */
@@ -56,7 +54,6 @@ export const FanMenu: React.FC<Props> = ({
   onOpenChange,
   onSearch,
   onAssistant,
-  assistantReady,
   bottom,
   locked = false,
 }) => {
@@ -87,7 +84,6 @@ export const FanMenu: React.FC<Props> = ({
   const speaking = voice.listening || !!voiceError;
   const startSpeaking = () => {
     if (voice.listening) return;
-    if (!assistantReady) return onAssistant();
     words.current = '';
     setHeard('');
     setNothingHeard(false);
@@ -242,7 +238,7 @@ export const FanMenu: React.FC<Props> = ({
           pressRetentionOffset={400}
           accessibilityRole="button"
           accessibilityLabel="Store Assistant"
-          accessibilityHint={assistantReady ? 'Hold to speak' : undefined}
+          accessibilityHint="Hold to speak"
         >
           <GradientRing size={CORNER_BUTTON} colors={colors.ringAssistant} />
           <IconifyIcon

@@ -55,7 +55,7 @@ export const AboutPage: React.FC<{ onTerms: () => void }> = ({ onTerms }) => {
     { icon: 'lucide:smartphone', label: 'Your data', value: 'Saved on this phone' },
     {
       icon: 'lucide:sparkles',
-      label: 'Store Assistant',
+      label: 'Local AI',
       value: hasModel === null ? 'Checking...' : hasModel ? 'AI model ready' : 'No AI model yet',
     },
     { icon: 'lucide:globe', label: 'Languages', value: 'English, Hinglish' },

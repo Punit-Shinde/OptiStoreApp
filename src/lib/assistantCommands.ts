@@ -1,3 +1,5 @@
+import { fromHinglish } from './hinglishCommands';
+import { closeNames } from './soundsLike';
 import type * as SQLite from 'expo-sqlite';
 import type { AssistantAction, AssistantAnswer } from './storeAssistant';
 import type { Customer, Product, Supplier, useAppStore } from './store';
@@ -85,13 +87,14 @@ export async function parseCommand(
   db: SQLite.SQLiteDatabase,
   store: AssistantStore,
 ): Promise<AssistantAnswer | null> {
-  const text = raw
+  const words = raw
     .replace(/₹|\brs\.?(?=\s|\d)|\brupees?\b/gi, ' ')
     .replace(/(\d),(?=\d{2,3}\b)/g, '$1')
     .replace(/[?!.\s]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^please /i, '');
+  const text = WRITE_VERB.test(words) ? words : fromHinglish(words);
   try {
     const confirm = await buildChange(text, db, store);
     if (confirm) return { text: confirm.title, confirm };
@@ -114,21 +117,36 @@ async function buildChange(
   const is = (pattern: RegExp) => (m = text.match(pattern)) !== null;
   const g = (i: number) => (m?.[i] || '').trim();
 
-  const choose = <T extends { name: string }>(found: T[], query: string, kind: string): T => {
+  const choose = <T extends { name: string }>(
+    found: T[],
+    query: string,
+    kind: string,
+    all: { name: string }[] = [],
+  ): T => {
     if (found.length === 1) return found[0];
-    if (!found.length) return stop(`I could not find a ${kind} called "${query}". Nothing was changed.`);
+    const at = text.toLowerCase().lastIndexOf(query.toLowerCase());
+    const withName = (name: string) => ({
+      label: name,
+      type: 'ask' as const,
+      question: text.slice(0, at) + name + text.slice(at + query.length),
+    });
+    if (!found.length) {
+      const close = closeNames(
+        query,
+        all.map((row) => row.name),
+      );
+      return stop(
+        `I could not find a ${kind} called "${query}". Nothing was changed.`,
+        close.length ? close.map(withName) : undefined,
+      );
+    }
     const names = [...new Set(found.map((f) => f.name))];
     if (names.length < found.length) {
       return stop(`More than one ${kind} is called "${names[0]}". Please change it from its own screen.`);
     }
-    const at = text.toLowerCase().lastIndexOf(query.toLowerCase());
     return stop(
       `Which ${kind} do you mean?${names.length > 6 ? ' Here are the first 6.' : ''}`,
-      names.slice(0, 6).map((name) => ({
-        label: name,
-        type: 'ask',
-        question: text.slice(0, at) + name + text.slice(at + query.length),
-      })),
+      names.slice(0, 6).map(withName),
     );
   };
   const product = (q: string) =>
@@ -136,17 +154,22 @@ async function buildChange(
       matching(products, q, (p) => p.sku),
       q,
       'product',
+      products,
     );
-  const customer = (q: string) => choose<Customer>(matching(customers, q), q, 'customer');
+  const customer = (q: string) => choose<Customer>(matching(customers, q), q, 'customer', customers);
   const supplier = (q: string) =>
     choose<Supplier>(
       matching(suppliers, q, (s) => s.company || ''),
       q,
       'supplier',
+      suppliers,
     );
   const allStaff = () =>
     db.getAllAsync<StaffMember>('SELECT id, name, salary_type, base_salary FROM staff WHERE is_active = 1');
-  const staffMember = async (q: string) => choose(matching(await allStaff(), q), q, 'staff member');
+  const staffMember = async (q: string) => {
+    const staff = await allStaff();
+    return choose(matching(staff, q), q, 'staff member', staff);
+  };
 
   const askMode = (modes: string[]): never =>
     stop(

@@ -22,8 +22,7 @@ import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { AlertsPanel } from '../components/AlertsPanel';
 import { Coachmarks } from '../components/Coachmarks';
 import { FanMenu } from '../components/FanMenu';
-import { StoreAssistant } from '../components/StoreAssistant';
-import { useHasModel } from '../lib/useHasModel';
+import { AssistantChat } from '../components/AssistantChat';
 import { ScanReviewScreen } from '../screens/ScanReviewScreen';
 import type { ScanResult } from '../lib/scannerEngine';
 import { HubSearchPanel } from '../components/HubSearchPanel';
@@ -101,7 +100,6 @@ export const AppNavigator: React.FC = () => {
     accountPage: typed<AccountPage | null>(null),
   }));
 
-  const hasModel = useHasModel();
   const [
     { assistantVisible, spokenQuestion, billToReview, snoozed },
     {
@@ -477,7 +475,6 @@ export const AppNavigator: React.FC = () => {
             setSpokenQuestion(spoken);
             setAssistantVisible(true);
           }}
-          assistantReady={!!hasModel}
           bottom={cornerBottom}
           locked={guideVisible}
         />
@@ -551,7 +548,7 @@ export const AppNavigator: React.FC = () => {
       </Modal>
 
       {/* Store Assistant */}
-      <StoreAssistant
+      <AssistantChat
         visible={assistantVisible}
         spoken={spokenQuestion}
         onClose={() => setAssistantVisible(false)}

@@ -75,10 +75,10 @@ export function getLiteRTLM(): LiteRTLMNative | null {
 export const AI_BLOCKED_REASON: string | null = native
   ? null
   : deviceCannotRunAi
-    ? 'This phone cannot run the AI, so the Store Assistant is not available on it.'
+    ? 'This phone cannot run the AI, but the Store Assistant works without it.'
     : Platform.OS === 'ios'
-      ? 'The Store Assistant only works on Android phones.'
-      : 'The Store Assistant needs the installed OptiStore Android app. It does not work in Expo Go or a browser.';
+      ? 'Local AI only works on Android phones. The Store Assistant works without it.'
+      : 'Local AI needs the installed OptiStore Android app. The Store Assistant works without it.';
 
 export function isOnDeviceAiSupported(): boolean {
   return native != null;

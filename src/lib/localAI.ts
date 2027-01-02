@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
 import type { AppFeatureFlags } from './businessConfig';
-import { getLiteRTLM, type LiteRTLMNative } from './LiteRTLM';
+import { AI_BLOCKED_REASON, getLiteRTLM, type LiteRTLMNative } from './LiteRTLM';
 import { buildPrompt, clip, estimateTokens, readReply, visibleReply, type PastTurn } from './localPrompt';
 import { createStore } from 'zustand/vanilla';
 
@@ -58,8 +58,33 @@ export const size = (bytes: number) =>
   bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : Math.round(bytes / 1e6) + ' MB';
 const selectedKey = 'localAI.selected';
 const cpuKey = 'localAI.cpu';
+/** Set when the app itself switched to the CPU, so the models screen can say why */
+const gpuFailedKey = 'localAI.gpuFailed';
 export const selectModel = (m: Model) => AsyncStorage.setItem(selectedKey, m.file);
-export const setCpu = (cpu: boolean) => AsyncStorage.setItem(cpuKey, String(cpu));
+export const setCpu = async (cpu: boolean) => {
+  await AsyncStorage.setItem(cpuKey, String(cpu));
+  await AsyncStorage.removeItem(gpuFailedKey);
+};
+/** The GPU did not work on this phone. The CPU is used from now on, until the owner turns the GPU on again. */
+const rememberGpuFailed = async () => {
+  await AsyncStorage.setItem(cpuKey, 'true');
+  await AsyncStorage.setItem(gpuFailedKey, 'true');
+};
+const GPU_ERROR = /\b(?:gpu|opencl|open_cl|vulkan|webgpu|delegate|ml_drift|cl_)\w*/i;
+
+/** What the phone has, in GB, or 0 when the app build cannot tell */
+export const phoneMemory = () => (getLiteRTLM()?.totalRamBytes?.() ?? 0) / 1024 ** 3;
+/** Phones report a little less than they are sold with: an 8 GB phone shows about 7.4 */
+export const fitsPhone = (m: Model) => {
+  const memory = phoneMemory();
+  return !memory || memory >= m.ram * 0.9;
+};
+/** Why Local AI cannot be set up on this phone, or null when it can. The rest of the assistant works without it. */
+export const localAIBlocked = (): string | null =>
+  AI_BLOCKED_REASON ??
+  (models.some(fitsPhone)
+    ? null
+    : 'Local AI needs a phone with at least 6 GB of memory. The Store Assistant works without it.');
 
 const fileSize = async (file: string) => {
   const info = await FS.getInfoAsync(file);
@@ -84,7 +109,8 @@ export async function inventory() {
   const selected = await AsyncStorage.getItem(selectedKey);
   const active = installed.find((m) => m.file === selected) ?? installed[0];
   const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
-  return { installed, partial, active, cpu, free: await FS.getFreeDiskStorageAsync() };
+  const gpuFailed = (await AsyncStorage.getItem(gpuFailedKey)) === 'true';
+  return { installed, partial, active, cpu, gpuFailed, free: await FS.getFreeDiskStorageAsync() };
 }
 
 /** Removes the model, or what was downloaded of it so far. */
@@ -117,6 +143,7 @@ export const pauseDownload = () => pause?.();
 export async function installModel(m: Model): Promise<boolean> {
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI does not work on this phone.');
+  if (!fitsPhone(m)) throw new ModelSetupError('This phone does not have enough memory for this model.');
   if (getDownload()) throw new ModelSetupError('Another model is downloading. Wait for it, or pause it first.');
   const temp = partUri(m);
   setDownload({ model: m, status: 'Starting ' + m.name, canPause: false });
@@ -206,6 +233,16 @@ const endSession = async (engine: LiteRTLMNative) => {
 
 export const stopLocalReply = () => stopReply?.();
 
+let isInBackground = false;
+/**
+ * Android closes apps that hold this much memory in the background, so the model is freed at once.
+ * A timer would not do: Android stops them there. A reply that is being written is finished first.
+ */
+export function setInBackground(value: boolean) {
+  isInBackground = value;
+  if (isInBackground && !stopReply) releaseLocalAI();
+}
+
 /** Frees the memory. Call when the assistant or Local AI is closed. */
 export function releaseLocalAI() {
   stopReply?.();
@@ -239,6 +276,7 @@ export async function localReply({ model, question, chatId, past, flags, onText 
   const engine = getLiteRTLM();
   if (!engine) throw new ModelSetupError('Local AI is not working');
   let isStopped = false;
+  let isOnGpu = false;
   let interrupt: (() => void) | undefined;
   const stop = () => {
     isStopped = true;
@@ -250,7 +288,14 @@ export async function localReply({ model, question, chatId, past, flags, onText 
     const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
     if (isStopped) return '';
     isLoaded = true;
-    await engine.initializeEngine({ modelPath: path(uri(model)), preferGpu: !cpu, maxNumTokens: MAX_TOKENS });
+    const loaded = await engine.initializeEngine({
+      modelPath: path(uri(model)),
+      preferGpu: !cpu,
+      maxNumTokens: MAX_TOKENS,
+    });
+    isOnGpu = loaded?.backend === 'gpu';
+    // The engine could not start on the GPU and took the CPU itself
+    if (!cpu && loaded?.backend === 'cpu') await rememberGpuFailed();
     if (isStopped) return '';
     const key = model.file + cpu;
     let message = question + (model.noThink ? '\n/no_think' : '');
@@ -322,8 +367,13 @@ export async function localReply({ model, question, chatId, past, flags, onText 
     } catch (error) {
       if (isStopped) raw = '';
       else {
-        // The chat may have become too long for the model, so try once more with a new session
-        if (!hadSession || session || String(error).includes('It took too long')) throw error;
+        const didGpuFail = isOnGpu && GPU_ERROR.test(String(error));
+        if (didGpuFail) {
+          await endSession(engine);
+          await rememberGpuFailed();
+        }
+        // Once more: on the CPU, or with a new session, as the chat may have become too long for the model
+        else if (!hadSession || session || String(error).includes('It took too long')) throw error;
         onText('');
         raw = await run();
       }
@@ -333,6 +383,9 @@ export async function localReply({ model, question, chatId, past, flags, onText 
     if (reply.command === undefined && !reply.text) throw new Error('No answer came back');
     return { command: reply.command, text: assistantText(reply.text), isStopped };
   } finally {
-    if (stopReply === stop) stopReply = null;
+    if (stopReply === stop) {
+      stopReply = null;
+      if (isInBackground) releaseLocalAI();
+    }
   }
 }

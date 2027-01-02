@@ -1,9 +1,18 @@
-import { assistantText, localReply, noteAppAnswer, releaseLocalAI, stopLocalReply, type Model } from '../lib/localAI';
+import {
+  assistantText,
+  localAIBlocked,
+  localReply,
+  noteAppAnswer,
+  releaseLocalAI,
+  setInBackground,
+  stopLocalReply,
+  type Model,
+} from '../lib/localAI';
 import { groundCommand } from '../lib/localPrompt';
-import { isOnDeviceAiSupported } from '../lib/LiteRTLM';
+import { useHasModel } from '../lib/useHasModel';
 import { ModelManager } from './ModelManager';
 import React, { useEffect, useRef } from 'react';
-import { View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
+import { AppState, View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
 import { Text, TextInput } from './ui/Text';
 import { useAppStore } from '../lib/store';
 import { generateUUID, getDatabase, logAuditEvent } from '../lib/db';
@@ -26,7 +35,7 @@ import { findMentions, mentionSearch, type Mention } from '../lib/assistantMenti
 import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPhoto';
 import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
 import { useReadAloud } from '../lib/readAloud';
-import { spokenNumbersToDigits, useVoiceInput } from '../lib/voiceInput';
+import { setVoiceLanguage, spokenNumbersToDigits, useVoiceInput, useVoiceLanguage } from '../lib/voiceInput';
 import { answerQuestion, SUGGESTED_QUESTIONS, type AssistantAction, type AssistantAnswer } from '../lib/storeAssistant';
 import { VOICE_STATUS, VoiceOrb, type VoiceState } from './VoiceOrb';
 import { ActionPill } from './ui/ActionPill';
@@ -52,7 +61,7 @@ export interface AssistantProps {
   onReviewBill: (bill: ScanResult) => void;
 }
 
-/** The chat itself. StoreAssistant shows it once an AI model is on the phone. */
+/** The Store Assistant. It answers and saves without an AI model. Only Local AI needs one. */
 export const AssistantChat: React.FC<AssistantProps> = ({
   visible,
   spoken = '',
@@ -136,6 +145,9 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const voice = useVoiceInput(setInput);
+  const voiceLanguage = useVoiceLanguage();
+  const hasModel = useHasModel();
+  const canUseLocal = hasModel || !localAIBlocked();
   const readAloud = useReadAloud();
 
   const menuOpen = !localMode && !webMode && input.startsWith('/');
@@ -146,7 +158,15 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   // The model takes a lot of memory, so it is only kept while Local AI is open
   const isLocalOpen = visible && localMode;
   useEffect(() => {
-    if (isLocalOpen) return releaseLocalAI;
+    if (!isLocalOpen) return;
+    const watch = AppState.addEventListener('change', (state) => {
+      if (state !== 'inactive') setInBackground(state === 'background');
+    });
+    return () => {
+      watch.remove();
+      setInBackground(false);
+      releaseLocalAI();
+    };
   }, [isLocalOpen]);
 
   const clearExtras = () => {
@@ -271,7 +291,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     const spoken = spokenNumbersToDigits(question);
     // A message the assistant already knows needs no model
     const known = await answerFor(spoken);
-    if (known.source === 'stock levels' || known.confirm || known.actions?.some((a) => a.type === 'ask')) {
+    const isKnown = known.source === 'stock levels' || known.confirm || known.actions?.some((a) => a.type === 'ask');
+    if (isKnown && !known.isUnsure) {
       noteAppAnswer(question, known.text);
       return { answer: known, command: spoken };
     }
@@ -291,7 +312,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     const recent = thread.slice(-3);
     const said = [...recent.map((e) => spokenNumbersToDigits(e.question)), spoken].join('\n');
     const command = groundCommand(reply.command, said, recent.map((e) => e.answer.text).join('\n'));
-    const answer = command ? await answerFor(command) : NOT_SURE;
+    const answer = command ? await answerFor(command) : { ...NOT_SURE, actions: known.actions };
     noteAppAnswer('', answer.text);
     return command
       ? { answer: { ...answer, text: `Understood as: ${command}\n\n${answer.text}` }, command }
@@ -657,7 +678,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     { label: 'Take a Photo', icon: 'lucide:camera', onPress: () => attachPhoto('camera') },
     { label: 'Choose a Photo', icon: 'lucide:image', onPress: () => attachPhoto('gallery') },
     { label: 'Mention a Name or Data', icon: 'lucide:at-sign', onPress: startMention },
-    ...(isOnDeviceAiSupported() ? [{ label: 'Local AI', icon: 'lucide:sparkles' as const, onPress: startLocal }] : []),
+    ...(canUseLocal ? [{ label: 'Local AI', icon: 'lucide:sparkles' as const, onPress: startLocal }] : []),
     { label: 'Search the Web', icon: 'lucide:globe', onPress: startWebSearch },
   ];
 
@@ -767,6 +788,16 @@ export const AssistantChat: React.FC<AssistantProps> = ({
           <ActionPill key={q} label={q} disabled={busy} onPress={() => ask(q)} />
         ))}
       </View>
+      {hasModel === false && canUseLocal && (
+        <View style={[styles.card, s.fillElevated, s.gap10]}>
+          <Text style={[styles.note, s.textMuted]}>
+            To ask in your own words, set up Local AI. It is one download, and then it works without internet.
+          </Text>
+          <View style={styles.pills}>
+            <ActionPill label="Set Up Local AI" disabled={busy} onPress={startLocal} />
+          </View>
+        </View>
+      )}
     </>
   );
 
@@ -928,6 +959,18 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 </TouchableOpacity>
               )}
               <View style={styles.flex} />
+              <TouchableOpacity
+                style={[styles.iconBtn, s.fillElevated, (busy || voice.listening) && s.dimmed]}
+                onPress={() => setVoiceLanguage(voiceLanguage === 'hi' ? 'en' : 'hi')}
+                disabled={busy || voice.listening}
+                accessibilityRole="button"
+                accessibilityLabel={voiceLanguage === 'hi' ? 'Voice: Hindi' : 'Voice: English'}
+                accessibilityHint="Changes the language you speak in"
+              >
+                <Text asIs style={[s.size12, s.weight700, s.textPrimary]}>
+                  {voiceLanguage === 'hi' ? 'हिं' : 'EN'}
+                </Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.roundBtn, voice.listening && s.fillDanger]}
                 hitSlop={HIT_SLOP}
