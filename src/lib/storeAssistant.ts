@@ -7,6 +7,7 @@ import { chargesGst } from './taxEngine';
 import { getDrawerCash } from './drawer';
 import { SALARY_MONTH_SQL, salaryMonthValues } from './staffData';
 import { COMMAND_HELP, matching, parseCommand, type AssistantStore, type PendingChange } from './assistantCommands';
+import { findSkill } from './skills';
 import { amountChoices, topicChoices } from './assistantChoices';
 import type { PrimaryTab, Product } from './store';
 
@@ -19,6 +20,10 @@ export type AssistantAction =
   | { label: string; type: 'ask'; question: string }
   /** Opens the browser. The words leave the phone, so it only runs when tapped. */
   | { label: string; type: 'web'; query: string }
+  /** Opens WhatsApp with an order for a supplier */
+  | { label: string; type: 'order'; phone: string; text: string }
+  /** Starts a message for the owner to finish */
+  | { label: string; type: 'write'; insert: string }
   | { label: string; type: 'supplierBill' | 'productPhoto'; uri: string };
 
 export interface AssistantAnswer {
@@ -32,12 +37,7 @@ export interface AssistantAnswer {
   isUnsure?: boolean;
 }
 
-export const SUGGESTED_QUESTIONS = [
-  'Which items are low on stock?',
-  "Today's sales summary",
-  'Who has udhar pending?',
-  'Which item has the least stock?',
-];
+export const SUGGESTED_QUESTIONS = ["Today's sales summary", 'Which items are low on stock?'];
 
 const stockOptions: AssistantAction[] = [
   { label: 'Show low stock items', type: 'ask', question: 'Which items are low on stock?' },
@@ -199,6 +199,8 @@ export async function answerQuestion(
   db: SQLite.SQLiteDatabase,
   store: AssistantStore,
 ): Promise<AssistantAnswer> {
+  const wanted = findSkill(question, store.featureFlags);
+  if (wanted) return wanted.skill.run({ db, store, about: wanted.about });
   const command = await parseCommand(question, db, store);
   if (command) return command;
   const webQuery = question

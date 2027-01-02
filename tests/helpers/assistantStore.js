@@ -92,7 +92,7 @@ function createShop() {
         items: [],
       },
     ],
-    featureFlags: { enableCashRegister: true },
+    featureFlags: { enableCashRegister: true, enableKhataCRM: true, enableStaffPayroll: true },
     businessProfile: { stateCode: '27', gstin: '27AAAAA0000A1Z5', defaultGstRate: 18 },
     businessConfig: { deductRawMaterialsOnSale: false },
   };

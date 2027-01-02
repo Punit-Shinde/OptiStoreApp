@@ -104,8 +104,12 @@ export async function sendReorderRequest(params: {
     `${supplier ? `Namaste ${supplier.name},\n` : ''}` +
     `We need more of: ${productName} (SKU: ${sku}).\n` +
     'Please share the price and delivery date.';
+  await sendOrder(supplier?.phone || '', message);
+}
 
-  const phone = cleanIndianPhoneNumber(supplier?.phone || '');
+/** Opens WhatsApp with this order, or the share sheet if the number cannot be used. Nothing is sent by itself. */
+export async function sendOrder(rawPhone: string, message: string): Promise<void> {
+  const phone = cleanIndianPhoneNumber(rawPhone);
   if (phone.length === 10) {
     try {
       await Linking.openURL(`https://wa.me/91${phone}?text=${encodeURIComponent(message)}`);

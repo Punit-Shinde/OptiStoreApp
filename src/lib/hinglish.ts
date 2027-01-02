@@ -83,7 +83,7 @@ export const HINGLISH: Record<string, string> = {
   '{} more. Type a name to find them.': '{} aur hain. Dhoondne ke liye naam likhein.',
   'Take a Photo': 'Photo Lein',
   'Choose a Photo': 'Photo Chunein',
-  'Mention a Name or Data': 'Naam ya Data Jodein',
+  'Mention a Name': 'Naam Jodein',
   'Search the Web': 'Web Par Search Karein',
   'From: {}': 'Kahan se: {}',
   'Thinking... The first reply takes longer.': 'Soch raha hai... Pehla jawab thoda time leta hai.',
@@ -472,7 +472,6 @@ export const HINGLISH: Record<string, string> = {
   'Attendance and pay': 'Hazri aur salary',
   'Cash drawer': 'Galla',
   'Cash that should be there': 'Jitna cash hona chahiye',
-  'Store data': 'Store ka data',
   '{} {} in stock': '{} {} stock mein',
   '{} in stock': '{} stock mein',
   'Stock and products': 'Stock aur products',
@@ -1553,4 +1552,302 @@ export const HINGLISH: Record<string, string> = {
   'Cash Drawer Surplus Variance (Shift Audit)': 'Galle mein zyada cash',
   'Kaccha Slip Memo #{} (Paid from cash drawer)': 'Parchi #{} (galle se diya)',
   'Kaccha Slip Memo #{} (Unpaid/Due)': 'Parchi #{} (dena baaki)',
+  'Pay {} salary to {}?': '{2} ko {1} salary dein?',
+  'This is more than what is left to pay: {}.': 'Yeh baaki salary se zyada hai. Baaki: {}.',
+  'Pay Salary': 'Salary Dein',
+  'Pay salary': 'Salary dein',
+  '{} salary to {} is recorded.': '{2} ki {1} salary likh di gayi.',
+  Skills: 'Poore kaam',
+  'How much did we sell this month?': 'Is mahine kitni bikri hui?',
+  'it was a loss of {} before': 'pehle {} ka nuksaan tha',
+  'nothing to compare yet': 'abhi tulna ke liye kuch nahi',
+  'same as before': 'pehle jaisa',
+  'up {}%': '{}% zyada',
+  'down {}%': '{}% kam',
+  'Check My Business': 'Dhandha Kaisa Hai',
+  'Sales, profit and costs against the 30 days before, and items not selling':
+    'Bikri, munafa aur kharcha pichhle 30 din se, aur jo item nahi bik rahe',
+  'Sales without GST: {}, {}': 'Bina GST bikri: {}, {}',
+  'Cost of goods sold: {}, {}': 'Beche maal ki laagat: {}, {}',
+  'Expenses and salaries: {}, {}': 'Kharcha aur salary: {}, {}',
+  'Loss: {}': 'Nuksaan: {}',
+  'Profit: {}, {}': 'Munafa: {}, {}',
+  'Last {} days:': 'Pichhle {} din:',
+  'Best sellers:': 'Sabse zyada bikne wale:',
+  'Not sold in {} days: {} items, {} of stock': '{} din se nahi bike: {} item, {} ka stock',
+  'You spent more than you earned. Check expenses and prices first.':
+    'Kamai se zyada kharcha hua. Pehle kharcha aur daam dekhein.',
+  'Sales are down by a lot. Check if your best sellers ran out of stock.':
+    'Bikri bahut kam hui hai. Dekhein ki zyada bikne wale item khatam to nahi.',
+  'Share Report': 'Report Share Karein',
+  'Check a Customer': 'Customer Dekhein',
+  'Balance, limit and last payments before you give more udhar':
+    'Aur udhar dene se pehle baaki, limit aur pichhle payment',
+  'Which customer? Type the name after it.': 'Kaun sa customer? Iske baad naam likhein.',
+  'Pick a Customer': 'Customer Chunein',
+  'Do not give more udhar now. The limit is used up.': 'Abhi aur udhar na dein. Limit poori ho gayi hai.',
+  'Ask for a payment first. Nothing was paid for {} days.': 'Pehle paisa maangein. {} din se kuch nahi diya.',
+  'More udhar looks fine, up to {}.': '{} tak aur udhar theek lagta hai.',
+  'No udhar before, so start small. The limit is {}.':
+    'Pehle kabhi udhar nahi liya, isliye kam se shuru karein. Limit {} hai.',
+  'Udhar limit: {}': 'Udhar limit: {}',
+  'Paid {} on {}': '{2} ko {1} diye',
+  'No payment yet': 'Abhi tak koi payment nahi',
+  'Send Reminder': 'Yaad Dilayein',
+  'Close My Day': 'Din Band Karein',
+  "Today's sales, cash, udhar and what is still to do": 'Aaj ki bikri, cash, udhar aur baaki kaam',
+  'Sales with GST: {} ({} bills)': 'GST ke saath bikri: {} ({} bill)',
+  'New udhar: {}': 'Naya udhar: {}',
+  'Old udhar received: {}': 'Purana udhar mila: {}',
+  'Expenses: {}': 'Kharcha: {}',
+  'Paid to staff: {}': 'Staff ko diya: {}',
+  'Cash the drawer should have: {}': 'Galle mein itna cash hona chahiye: {}',
+  'Count the cash and close the drawer': 'Cash ginein aur galla band karein',
+  'Close Cash Drawer': 'Galla Band Karein',
+  'UPI bills not marked paid: {}': 'UPI bill jo paid nahi hue: {}',
+  'See Bills': 'Bill Dekhein',
+  'Staff not marked today: {}': 'Aaj haaziri nahi lagi: {}',
+  'Make a backup': 'Backup karein',
+  'Share Summary': 'Hisaab Share Karein',
+  'Your day so far:': 'Aaj ka din ab tak:',
+  'Before you close:': 'Band karne se pehle:',
+  'Nothing is left to do. Good night!': 'Koi kaam baaki nahi. Shubh ratri!',
+  'Collect Udhar': 'Udhar Vasool Karein',
+  'Who owes the most, when they last paid, and a reminder for each':
+    'Kiska udhar sabse zyada hai, kab paisa diya, aur sabko yaad dilayein',
+  'last paid {}': 'pichhla payment {}',
+  'no payment yet': 'abhi tak payment nahi',
+  '{} owes nothing.': '{} ka koi udhar nahi.',
+  'To collect: {}. Start with the biggest:': 'Lena hai: {}. Sabse bade se shuru karein:',
+  'No phone number saved: {}': 'Phone number nahi hai: {}',
+  'Order Stock': 'Stock Mangwayein',
+  'What to order from each supplier, and how many': 'Har supplier se kya aur kitna mangwana hai',
+  'I could not find a supplier called "{}".': '"{}" naam ka supplier nahi mila.',
+  'I could not find a customer called "{}".': '"{}" naam ka customer nahi mila.',
+  'Nothing to order. Every item has enough stock.': 'Kuch mangwana nahi hai. Sab item ka stock theek hai.',
+  '{}: order {} {} ({} left, {} sold in {} days)': '{}: {} {} mangwayein ({} baaki, {6} din mein {5} bike)',
+  'No supplier saved:': 'Supplier nahi likha:',
+  'Send Order to {}': '{} ko Order Bhejein',
+  'Suppliers not shown: {}. Ask again after these, or say "order stock from" and the name.':
+    '{} supplier aur hain. Inke baad phir poochein, ya "order stock from" aur naam likhein.',
+  'Salary Day': 'Salary ka Din',
+  'Days worked, advances, and what is left to pay each person': 'Kitne din kaam, advance, aur kisko kitna dena baaki',
+  'Open Staff': 'Staff Kholein',
+  'You have no staff saved yet.': 'Abhi koi staff nahi joda.',
+  '{}: {} days, earned {}, paid {}, {}': '{}: {} din, kamaya {}, diya {}, {}',
+  'nothing left': 'kuch baaki nahi',
+  'left {}': 'baaki {}',
+  '{} extra paid': '{} zyada diya',
+  'Pay {} {}': '{} ko {} dein',
+  'Last Month': 'Pichhla Mahina',
+  'Left to pay: {}. This counts only the days marked in attendance.':
+    'Dena baaki: {}. Isme sirf haaziri lage din gine hain.',
+  'Salary for {}:': '{} ki salary:',
+  'More than one customer is called "{}". Please open Khata to see both.':
+    '"{}" naam ke ek se zyada customer hain. Dono dekhne ke liye Khata kholein.',
+  'bills, Khata, cash drawer and staff records': 'bill, khata, galla aur staff ke record',
+  'stock levels and sales': 'stock aur bikri',
+  'completed bills, expenses and stock': 'poore hue bill, kharcha aur stock',
+  'Plan and analyse': 'Plan aur jaanch',
+  'Find Weak Spots': 'Kamzori Dhoondhein',
+  'Where the shop loses money, and what could hurt it first':
+    'Dukaan ka paisa kahan jaata hai, aur pehla khatra kya hai',
+  'You lose about {} a month. This comes before everything else.':
+    'Har mahine lagbhag {} ka nuksaan hai. Sabse pehle yeh theek karein.',
+  'Plan My Month': 'Mahine ka Plan',
+  'Even your weakest week covers your costs': 'Sabse kamzor hafta bhi kharcha nikaal leta hai',
+  'Sold below cost: {}. Lost {}. Raise the price or correct the cost price.':
+    'Kharid daam se kam mein becha: {}. Nuksaan {}. Daam badhayein ya kharid daam sahi karein.',
+  '{} of your profit comes from {}. Never let it run out, and keep a second supplier.':
+    '{1} munafa {2} se aata hai. Ise khatam na hone dein, aur doosra supplier bhi rakhein.',
+  'Your profit does not hang on one item': 'Munafa sirf ek item par nahi tika hai',
+  '{} makes {} of your sales. What happens to the shop if they stop buying?':
+    '{2} bikri {1} se hai. Agar woh kharidna band karein to dukaan ka kya hoga?',
+  'Customers owe you {}.{}': 'Customer ko aapko {} dena hai.{}',
+  'That is {} of a month of sales, given without payment.':
+    'Yeh ek mahine ki bikri ka {} hai, jo bina paise liye diya.',
+  'Udhar is under control': 'Udhar kaabu mein hai',
+  'You owe suppliers {}, more than half a month of sales. They can stop your stock.':
+    'Supplier ko {} dena hai, jo aadhe mahine ki bikri se zyada hai. Woh maal rok sakte hain.',
+  '{} is stuck in {} items that did not sell in {} weeks. That is {} of your stock money.':
+    '{} un {} item mein phansa hai jo {} hafte mein nahi bike. Yeh stock ke paise ka {} hai.',
+  'Test a Discount': 'Discount Jaanchein',
+  'Biggest first:': 'Sabse bada pehle:',
+  'I found no big weak spot in your records. That is not proof that there is none.':
+    'Record mein koi badi kamzori nahi mili. Iska matlab yeh nahi ki koi hai hi nahi.',
+  'What is strong:': 'Kya mazboot hai:',
+  'I cannot see your bank, loans, rivals or the quality of your goods. Check those yourself.':
+    'Bank, loan, doosri dukaanein aur maal ki quality mujhe nahi dikhti. Yeh khud dekhein.',
+  'I will not guess. This needs at least {} full weeks of bills, and I can see {}. Make every bill in the app, then ask again.':
+    'Main andaaza nahi lagaunga. Iske liye kam se kam {} poore hafte ke bill chahiye, aur mujhe {} dikhe. Har bill app mein banayein, phir poochein.',
+  'Open Billing': 'Billing Kholein',
+  'Only {} weeks of bills, so a normal month is not clear yet.':
+    'Sirf {} hafte ke bill hain, isliye aam mahina abhi saaf nahi.',
+  'Weeks with no sales: {}. Were those bills left out?': 'Bina bikri ke hafte: {}. Kya woh bill chhoot gaye?',
+  '{} of sales are items with no cost price, so the real profit is lower.':
+    '{} bikri un item ki hai jinka kharid daam nahi hai, isliye asli munafa kam hai.',
+  'No expenses are saved. Rent and electricity are missing, so the real profit is lower.':
+    'Koi kharcha nahi likha. Kiraya aur bijli nahi hai, isliye asli munafa kam hai.',
+  'Salaries count as {} a month, as agreed with staff. Only {} a month is saved as paid, so Reports show a higher profit.':
+    'Salary {} mahina gini hai, jo staff se tay hai. Paid sirf {} mahina likhi hai, isliye Reports mein munafa zyada dikhta hai.',
+  'How sure is this?': 'Yeh kitna pakka hai?',
+  'Based on {} full weeks and {} bills': '{} poore hafte aur {} bill par aadharit',
+  'You sell your goods at or below cost, so selling more only adds to the loss. Fix your prices or cost prices before making a plan.':
+    'Aap maal kharid daam par ya usse kam mein bechte hain, isliye zyada bechne se nuksaan hi badhega. Plan se pehle daam theek karein.',
+  'Next 30 days, if nothing changes:': 'Agle 30 din, agar kuch na badle:',
+  'Sales: about {}': 'Bikri: lagbhag {}',
+  'Left after paying for goods: {} ({})': 'Maal ka paisa dene ke baad: {} ({})',
+  'Expenses and salaries: {}': 'Kharcha aur salary: {}',
+  'Likely loss: {}': 'Nuksaan ho sakta hai: {}',
+  'Likely profit: {}': 'Munafa ho sakta hai: {}',
+  'If every week is like your weakest: {}': 'Agar har hafta sabse kamzor jaisa ho: {}',
+  'loss of {}': '{} nuksaan',
+  'profit of {}': '{} munafa',
+  'No profit, no loss at {} of sales a day. You make {}.':
+    'Roz {} ki bikri par na munafa na nuksaan. Abhi {} hoti hai.',
+  'Money to pay and to get:': 'Dena aur lena:',
+  'You owe suppliers: {}': 'Supplier ko dena hai: {}',
+  'Customers owe you: {}. Do not count on it until it is paid.':
+    'Customer se lena hai: {}. Milne tak ise apna na ginein.',
+  'This is not working at the present pace. Sell more, earn more on each sale, or cut costs.':
+    'Abhi ki raftaar se yeh nahi chal raha. Zyada bechein, har bikri par zyada kamayein, ya kharcha kam karein.',
+  'This is fragile. One month of weak weeks turns it into a loss, so do not add fixed costs yet.':
+    'Yeh kamzor hai. Ek kharab mahina ise nuksaan bana dega, isliye abhi naya kharcha na jodein.',
+  'This holds even if every week is as weak as your worst one.': 'Har hafta sabse kamzor jaisa ho, tab bhi yeh tikega.',
+  'Wrong if: a festival, a new shop nearby, or a price change is coming. Past weeks cannot show that.':
+    'Galat hoga agar: tyohaar, paas mein nayi dukaan, ya daam badalna ho. Purane hafte yeh nahi dikhate.',
+  'Test a Target': 'Target Jaanchein',
+  'Share Plan': 'Plan Share Karein',
+  'Likely sales and profit for 30 days, and the sales you need to avoid a loss':
+    '30 din ki bikri aur munafa, aur nuksaan se bachne ke liye kitni bikri chahiye',
+  'Study My Sales': 'Bikri Samjhein',
+  'Growing or falling, best days and hours, and the size of a bill':
+    'Badh rahi ya ghat rahi, achhe din aur samay, aur bill kitne ka',
+  'Your last {} weeks:': 'Pichhle {} hafte:',
+  'Sales are flat: last {} weeks against the {} before':
+    'Bikri wahin hai: pichhle {} hafte, usse pehle ke {} ke saamne',
+  'Sales are {} {}: last {} weeks against the {} before':
+    'Bikri {2} {1}: pichhle {3} hafte, usse pehle ke {4} ke saamne',
+  up: 'zyada',
+  down: 'kam',
+  'Weakest week: {}. Best week: {}.': 'Sabse kamzor hafta: {}. Sabse achha: {}.',
+  'Average bill: {}. You keep {} after paying for goods.': 'Ek bill ausat: {}. Maal ke baad {} bachta hai.',
+  'Best day: {}, {}. Weakest: {}, {}.': 'Sabse achha din: {}, {}. Sabse kamzor: {}, {}.',
+  'No day is clearly better than the others': 'Koi din baaki se saaf behtar nahi',
+  'Best days need {} weeks of bills': 'Achhe din jaanne ke liye {} hafte ke bill chahiye',
+  'Busiest time: {}, {} of bills': 'Sabse zyada bheed: {}, {} bill',
+  'Before 12 noon': 'Dopahar 12 se pehle',
+  '12 noon to 4 pm': 'Dopahar 12 se 4',
+  '4 pm to 8 pm': 'Shaam 4 se 8',
+  'After 8 pm': 'Raat 8 ke baad',
+  'Sales are falling. Find the cause first: fewer buyers, smaller bills, or items out of stock?':
+    'Bikri ghat rahi hai. Pehle wajah dhoondhein: kam customer, chhote bill, ya stock khatam?',
+  'Try one thing on {} for 4 weeks, such as an offer, and compare the sales. Keep it only if they go up.':
+    '{} ko 4 hafte tak ek cheez aazmayein, jaise offer, aur bikri dekhein. Badhe tabhi jaari rakhein.',
+  'Nothing here calls for a big change. Change one thing at a time, so you can see what worked.':
+    'Kisi bade badlav ki zaroorat nahi. Ek baar mein ek cheez badlein, taaki pata chale kya kaam aaya.',
+  'Items that earn you the most:': 'Sabse zyada kamai wale item:',
+  '{}: {} profit': '{}: {} munafa',
+  'This shows what happened, not why. Weather, holidays and stock also change sales.':
+    'Yeh batata hai kya hua, kyun nahi. Mausam, chhutti aur stock se bhi bikri badalti hai.',
+  'How much will it cost every month? For example: can I afford 15000':
+    'Har mahine kitna kharcha hoga? Jaise: can I afford 15000',
+  'Type the Cost': 'Kharcha Likhein',
+  'New cost: {} a month': 'Naya kharcha: {} mahina',
+  'No. The shop already runs at a loss, and this makes it worse.':
+    'Nahi. Dukaan pehle se nuksaan mein hai, aur yeh use badhayega.',
+  'No, not at the present sales. It turns your profit into a loss unless it brings in the extra sales below.':
+    'Nahi, abhi ki bikri par nahi. Neeche likhi extra bikri na aaye to munafa nuksaan ban jayega.',
+  'Risky. It fits a usual month, but weak weeks would put you in a loss.':
+    'Khatra hai. Aam mahine mein chalega, par kamzor hafton mein nuksaan hoga.',
+  'Yes, by your records. Even your weakest week, for a whole month, would cover it.':
+    'Haan, aapke record ke hisaab se. Sabse kamzor hafta poore mahine chale, tab bhi yeh nikal jayega.',
+  'A usual month now: {}': 'Abhi aam mahina: {}',
+  'With this cost: {}': 'Is kharche ke saath: {}',
+  'Extra sales to pay for it: {} a month, {} a day': 'Iske liye extra bikri: {} mahina, {} roz',
+  'Extra sales to pay for it: {} a month, {} a day{}': 'Iske liye extra bikri: {} mahina, {} roz{}',
+  '({} more)': '({} zyada)',
+  'Ask yourself: what exactly will bring those extra sales, and by when? If you have no answer, wait.':
+    'Khud se poochein: extra bikri kis cheez se aur kab tak aayegi? Jawab na ho to rukein.',
+  'I cannot see your bank balance, loans or home expenses. Keep those apart before you decide.':
+    'Bank balance, loan aur ghar ka kharcha mujhe nahi dikhta. Faisle se pehle use alag rakhein.',
+  'Try Another Cost': 'Doosra Kharcha',
+  'Test a New Cost': 'Naya Kharcha Jaanchein',
+  'Can the shop carry a new helper, rent or loan payment every month':
+    'Kya dukaan har mahine naya helper, kiraya ya loan utha sakti hai',
+  'You already sell this at or below its cost of {}. Raise the price above that first.':
+    'Aap ise pehle se kharid daam {} par ya usse kam mein bechte hain. Pehle daam usse upar karein.',
+  'Do not do this. It costs you {}, so you earn nothing or lose on every piece.':
+    'Aisa na karein. Yeh aapko {} ka padta hai, har piece par kuch nahi bachega ya nuksaan hoga.',
+  'Profit on each: {} now, {} after': 'Ek par munafa: abhi {}, baad mein {}',
+  'Sold in 30 days: {} {}': '30 din mein bike: {} {}',
+  'You must sell {} {} to earn the same, {} more': 'Utna hi kamane ke liye {} {} bechne honge, {} zyada',
+  'You earn the same even if sales drop to {} {}, {} less': 'Bikri {} {} tak gire, {} kam, tab bhi utni hi kamai',
+  'You have only {} {} in stock': 'Stock mein sirf {} {} hain',
+  'It did not sell in 30 days. A lower price can clear it, but price may not be the reason.':
+    '30 din mein nahi bika. Kam daam se nikal sakta hai, par wajah daam hi ho yeh zaroori nahi.',
+  'It did not sell in 30 days. A higher price will not help.': '30 din mein nahi bika. Daam badhane se fayda nahi.',
+  'Try it for 2 weeks and count what you sell. Go back if sales drop below that number.':
+    '2 hafte aazmayein aur ginein. Bikri us number se neeche jaye to purana daam rakhein.',
+  'Try it for 2 weeks and count what you sell. Stop if you stay below that number.':
+    '2 hafte aazmayein aur ginein. Us number se kam bike to band karein.',
+  'This is a bad trade unless you want to clear old stock. Nothing in your records shows that a discount brings that many more buyers.':
+    'Yeh ghaate ka sauda hai, jab tak purana stock na nikalna ho. Record mein koi saboot nahi ki discount se itne zyada customer aate hain.',
+  'This is a bad trade unless it clears old stock. Nothing in your records shows that a discount brings that many more buyers.':
+    'Yeh ghaate ka sauda hai, jab tak purana stock na nikle. Record mein koi saboot nahi ki discount se itne zyada customer aate hain.',
+  'Try it on a few items for 7 days first. Stop if you do not sell that many more.':
+    'Pehle 7 din kuch item par aazmayein. Utna zyada na bike to band karein.',
+  'The profit figures are exact if the cost price is right': 'Kharid daam sahi ho to munafe ke number sahi hain',
+  'How buyers will react is not in your records. Only a trial can show it.':
+    'Customer kya karenge, yeh record mein nahi hai. Aazmane se hi pata chalega.',
+  'Use This Price': 'Yeh Daam Rakhein',
+  'Do not do this. You keep {} after paying for goods, so {} off takes all of it and every sale makes a loss.':
+    'Aisa na karein. Maal ke baad {} bachta hai, {} discount mein sab chala jayega aur har bikri par nuksaan hoga.',
+  '{} off everything': 'Sab par {} discount',
+  'You keep {} of each sale now, and {} with the discount': 'Abhi har bikri ka {} bachta hai, discount ke baad {}',
+  'Cost to you at the present pace: {} a month': 'Abhi ki raftaar par aapka kharcha: {} mahina',
+  'You must sell {} more items only to earn what you earn now':
+    'Abhi jitna kamane ke liye hi {} zyada item bechne honge',
+  'Wrong if: the discount brings new customers who come back. Your records cannot show that before you try.':
+    'Galat hoga agar: discount se naye customer aayein jo phir lautein. Aazmane se pehle record yeh nahi dikhata.',
+  'Test a Price or Discount': 'Daam ya Discount Jaanchein',
+  'How many more you must sell before a discount or a new price pays off':
+    'Discount ya naye daam ka fayda hone ke liye kitna zyada bechna hoga',
+  'Say the discount, or the item and its new price. For example:': 'Discount batayein, ya item aur naya daam. Jaise:',
+  'Test a Price': 'Daam Jaanchein',
+  'A discount must be below 100%.': 'Discount 100% se kam hona chahiye.',
+  'I could not find an item called "{}".': '"{}" naam ka item nahi mila.',
+  'Which item do you mean?': 'Kaun sa item?',
+  'cost price': 'kharid daam',
+  '{} has no {} saved, so I cannot test this. Add it first.':
+    '{} ka {} nahi likha, isliye jaanch nahi ho sakti. Pehle jodein.',
+  '{} already sells at {}.': '{} pehle se {} mein bikta hai.',
+  '{}: {} to {} without GST': '{}: {} se {}, bina GST',
+  'How much do you want to sell in 30 days, without GST? For example: can I sell 2 lakh':
+    '30 din mein bina GST kitna bechna hai? Jaise: can I sell 2 lakh',
+  'Type the Target': 'Target Likhein',
+  'Target: {} in 30 days without GST': 'Target: 30 din mein {}, bina GST',
+  'Too easy. You already sell this much, so it is not a target. Aim higher.':
+    'Bahut aasaan. Itna to aap pehle se bechte hain. Bada target rakhein.',
+  'Possible, but hard. Every week must be close to the best one you ever had here.':
+    'Ho sakta hai, par mushkil. Har hafta aapke sabse achhe hafte jaisa hona chahiye.',
+  'Your records do not support this. In {} weeks you never sold at this pace, not even for one week.':
+    'Record iska saath nahi dete. {} hafton mein ek hafta bhi itni bikri nahi hui.',
+  'Needed each day: {}. You make {}.': 'Roz chahiye: {}. Abhi hoti hai: {}.',
+  'Growth needed: {}': 'Itni badhani hogi: {}',
+  'Your best week, for a whole month: {}': 'Sabse achha hafta poore mahine chale to: {}',
+  'Extra bills each day: {}, at {} a bill': 'Roz extra bill: {}, har bill {}',
+  'Even then you lose: {}': 'Tab bhi nuksaan: {}',
+  'Profit if you reach it: {}': 'Target poora hua to munafa: {}',
+  'Check after 7 days. Below {} of sales means the target is failing. Change the plan then, not at the end of the month.':
+    '7 din baad dekhein. {} se kam bikri matlab target fail ho raha hai. Plan tabhi badlein, mahine ke ant mein nahi.',
+  'Wrong if: you give big discounts to reach it. Sales go up, but the profit above will not come.':
+    'Galat hoga agar: target ke liye bada discount dein. Bikri badhegi, par upar wala munafa nahi aayega.',
+  'Try Another Target': 'Doosra Target',
+  'Is a monthly sales target real, and what it needs each day':
+    'Mahine ka target sahi hai ya nahi, aur roz kitna chahiye',
+  'completed bills, expenses, staff and Khata': 'poore hue bill, kharcha, staff aur khata',
+  'completed bills, expenses and staff': 'poore hue bill, kharcha aur staff',
+  'stock and completed bills': 'stock aur poore hue bill',
+  'completed bills, expenses, stock and Khata': 'poore hue bill, kharcha, stock aur khata',
 };

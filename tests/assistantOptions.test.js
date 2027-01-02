@@ -14,7 +14,7 @@ test('every example in the "/" menu works', async (t) => {
     // Bell is already in the test shop
     if (message.startsWith('add product Bell')) continue;
     await t.test(message, async () => {
-      const isQuestion = /^(how|which|what|who|when|price|show)/i.test(message);
+      const isQuestion = option.detail || /^(how|which|what|who|when|price|show)/i.test(message);
       const { text } = await shop.ask(message);
       assert.match(text, isQuestion ? /^TEXT (?!I (did not|could not find a|can answer|can make))/ : /\?/);
     });

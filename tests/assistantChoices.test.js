@@ -40,7 +40,7 @@ test('an unclear message offers choices, and each choice works', async (t) => {
     assert.ok(answer.isUnsure);
     assert.deepEqual(
       answer.asks.map((a) => a.label),
-      ['Sales today', 'Low stock', 'Profit this month', 'Cash in drawer'],
+      ['Sales today', 'Low stock', 'Udhar to get', 'Profit this month', 'Cash in drawer'],
     );
     for (const a of answer.asks) assert.ok(!(await asks(a.question)).isUnsure, a.question);
   });

@@ -1,3 +1,6 @@
+import { getOpenShiftId } from './counterData';
+import { salaryDate, salaryMonthName } from './skills/paySalaries';
+import { loadStaffForDate, recordSalaryPayment } from './staffData';
 import { fromHinglish } from './hinglishCommands';
 import { closeNames } from './soundsLike';
 import type * as SQLite from 'expo-sqlite';
@@ -488,6 +491,7 @@ async function buildChange(
   const creditOther =
     !isCredit &&
     (is(/^give (.+?) (\d+(?:\.\d+)?) (?:(?:on|as|in) )?(?:credit|udhar)$/i) ||
+      is(/^give (?:credit|udhar) to (.+?) (\d+(?:\.\d+)?)$/i) ||
       is(/^(.+?) ko (\d+(?:\.\d+)?) (?:ka )?udhar(?: (?:diya|do|dena))?$/i));
   if (isCredit || creditOther) {
     const who = customer(isCredit ? g(2) : g(1));
@@ -502,9 +506,11 @@ async function buildChange(
       },
     };
   }
-  if (is(/^(?:got|received?) (\d+(?:\.\d+)?) from (.+)$/i)) {
-    const amount = paise(g(1));
-    const { rest, mode } = withMode(g(2));
+  // "received from Ravi 200 cash" has the amount after the name
+  const nameFirst = is(/^(?:got|received?) from (.+?) (\d+(?:\.\d+)?)( .+)?$/i);
+  if (nameFirst || is(/^(?:got|received?) (\d+(?:\.\d+)?) from (.+)$/i)) {
+    const amount = paise(g(nameFirst ? 2 : 1));
+    const { rest, mode } = withMode(nameFirst ? `${g(1)} ${g(3)}`.trim() : g(2));
     const who = customer(rest);
     const due = await dueOf('CUSTOMER', who.id);
     return {
@@ -546,6 +552,36 @@ async function buildChange(
           [generateUUID(), who.id, day, status],
         );
         return `${who.name} is marked ${label} for ${day}.`;
+      },
+    };
+  }
+  if (is(/^(?:give|pay|paid) salary (?:of )?(\d+(?:\.\d+)?) to (.+)$/i)) {
+    const amount = paise(g(1));
+    const { rest, mode } = withMode(g(2));
+    const isLastMonth = / for last month$/i.test(rest);
+    const date = salaryDate(isLastMonth);
+    const who = await staffMember(rest.replace(/ for (?:last|this) month$/i, ''));
+    await needOpenDrawer(mode);
+    const left = (await loadStaffForDate(date)).find((s) => s.id === who.id)?.netPayablePaise || 0;
+    const month = salaryMonthName(date);
+    return {
+      title: `Pay ${rupees(amount)} salary to ${who.name}?`,
+      lines: [
+        `For: ${month}`,
+        `Paid by: ${mode}`,
+        ...(amount > left ? [`This is more than what is left to pay: ${rupees(Math.max(0, left))}.`] : []),
+      ],
+      confirmLabel: 'Pay Salary',
+      run: async () => {
+        await recordSalaryPayment({
+          staffId: who.id,
+          amountPaise: amount,
+          notes: `Salary paid to ${who.name} - ${month} [${mode === 'CASH' ? 'Cash' : mode}]`,
+          mode,
+          month: date.slice(0, 7),
+          shiftId: mode === 'CASH' && featureFlags.enableCashRegister ? await getOpenShiftId() : null,
+        });
+        return `${rupees(amount)} salary to ${who.name} is recorded.`;
       },
     };
   }

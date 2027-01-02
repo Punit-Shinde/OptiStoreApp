@@ -76,19 +76,19 @@ test('mentions: what counts as one, and what the list shows', () => {
     findMentions(search, { ...shop.store, staff: [{ name: 'Asha', role: 'Tailor' }] }, flags)
       .map((g) => `${g.title}:${g.options.map((o) => o.label)}`)
       .join(' ; ');
-  assert.match(list(''), /Store data.*Customers.*Suppliers.*Staff.*Products/);
+  assert.match(list(''), /^Customers.*Suppliers.*Staff.*Products/);
   assert.match(list('labour'), /Asha/);
   assert.equal(list('rav'), 'Customers:Ravi Kumar,Ravi Shah');
-  assert.doesNotMatch(list('', { ...FLAGS, enableKhataCRM: false }), /Customers|Udhar/);
+  assert.doesNotMatch(list('', { ...FLAGS, enableKhataCRM: false }), /Customers|Suppliers/);
 });
 
-test('mentions: data and names on their own are answered', async (t) => {
+test('mentions: short questions and names on their own are answered', async (t) => {
   const shop = createShop();
-  const { findMentions } = shop.load('lib/assistantMentions');
   const now = Date.now();
-  const data = findMentions('', { ...shop.store, staff: [] }, FLAGS).find((g) => g.title === 'Store data');
   const cases = [
-    ...data.options.map((o) => [o.insert, /^TEXT (?!I can answer|I could|Which|I did)/]),
+    ...['Sales this month', 'Accounts this month', 'Top sellers this month', 'Supplier dues', 'Staff today'].map(
+      (q) => [q, /^TEXT (?!I can answer|I could|Which|I did)/],
+    ),
     ['Meena', /customer.*Owes you: ₹400.*paid ₹100.*took credit of ₹500/],
     ['3D TOP', /product.*Stock: 50/],
     ['Asha', /Today: not marked.*₹500.00 per day/],

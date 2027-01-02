@@ -42,7 +42,8 @@ function lookUp(text: string, depth: number): string {
       return at === 0 && said !== value ? said[0].toUpperCase() + said.slice(1) : said;
     });
   }
-  return text;
+  // A row in a list reads the same without its dot
+  return text.startsWith('• ') ? `• ${inHinglish(text.slice(2), depth)}` : text;
 }
 
 /** Text that has no Hinglish, such as names, comes back as it was */

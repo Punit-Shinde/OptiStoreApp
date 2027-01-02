@@ -18,7 +18,7 @@ export interface ChatSummary {
 
 export const MAX_TITLE = 60;
 /** Actions that go out of date, or need a photo that is not saved */
-const NOT_SAVED = ['remind', 'supplierBill', 'productPhoto'];
+const NOT_SAVED = ['remind', 'order', 'supplierBill', 'productPhoto'];
 const MAX_CHATS = 50;
 const MAX_ENTRIES = 100;
 

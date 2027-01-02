@@ -24,19 +24,6 @@ export interface MentionSources {
 
 const MAX_PER_GROUP = 6;
 
-const STORE_DATA: (Mention & { module?: keyof AppFeatureFlags })[] = [
-  { label: 'Sales report', insert: 'Sales this month', detail: 'Bills and money collected' },
-  { label: 'Accounts', insert: 'Accounts this month', detail: 'Profit and loss' },
-  { label: 'Expenses', insert: 'Expenses this month', detail: 'What you spent' },
-  { label: 'GST', insert: 'GST this month', detail: 'On sales and purchases' },
-  { label: 'Top sellers', insert: 'Top sellers this month', detail: 'What sold the most' },
-  { label: 'Low stock', insert: 'Low stock', detail: 'Items to order' },
-  { label: 'Udhar', insert: 'Udhar pending', detail: 'Who owes you', module: 'enableKhataCRM' },
-  { label: 'Supplier dues', insert: 'Supplier dues', detail: 'What you owe', module: 'enableKhataCRM' },
-  { label: 'Staff', insert: 'Staff today', detail: 'Attendance and pay', module: 'enableStaffPayroll' },
-  { label: 'Cash drawer', insert: 'Cash drawer', detail: 'Cash that should be there', module: 'enableCashRegister' },
-];
-
 /** The text typed after "@", or null when no mention is being typed. An email address is not a mention. */
 export function mentionSearch(input: string): string | null {
   return input.match(/(?:^|\s)@([^@]*)$/)?.[1] ?? null;
@@ -44,20 +31,15 @@ export function mentionSearch(input: string): string | null {
 
 export function findMentions(search: string, from: MentionSources, flags: AppFeatureFlags): MentionGroup[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const group = (title: string, all: Mention[], max = MAX_PER_GROUP): MentionGroup => {
+  const group = (title: string, all: Mention[]): MentionGroup => {
     const found = all.filter((m) => {
       const text = `${title === 'Staff' ? 'labour' : ''} ${title} ${m.label} ${m.detail || ''}`.toLowerCase();
       return words.every((w) => text.includes(w));
     });
-    return { title, options: found.slice(0, max), more: Math.max(0, found.length - max) };
+    return { title, options: found.slice(0, MAX_PER_GROUP), more: Math.max(0, found.length - MAX_PER_GROUP) };
   };
   const named = (name: string, detail?: string): Mention => ({ label: name, insert: name, detail });
   return [
-    group(
-      'Store data',
-      STORE_DATA.filter((d) => !d.module || flags[d.module]),
-      STORE_DATA.length,
-    ),
     ...(flags.enableKhataCRM
       ? [
           group(

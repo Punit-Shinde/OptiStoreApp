@@ -1,4 +1,6 @@
 import type { AppFeatureFlags } from './businessConfig';
+import { SKILLS } from './skills';
+import type { Skill } from './skills/types';
 
 export interface AssistantOption {
   label: string;
@@ -7,6 +9,9 @@ export interface AssistantOption {
   isQuestion?: boolean;
   /** A full message, shown while the owner fills in the rest */
   example?: string;
+  /** What a skill does, shown under its name */
+  detail?: string;
+  module?: keyof AppFeatureFlags;
 }
 
 export interface AssistantOptionGroup {
@@ -18,8 +23,20 @@ export interface AssistantOptionGroup {
 const ask = (question: string): AssistantOption => ({ label: question, insert: question, isQuestion: true });
 const change = (label: string, insert: string, example: string): AssistantOption => ({ label, insert, example });
 
+const skills = (group?: Skill['group']): AssistantOption[] =>
+  SKILLS.filter((skill) => skill.group === group).map(({ label, detail, question, example, module }) => ({
+    label,
+    detail,
+    insert: question,
+    example,
+    module,
+    isQuestion: !example,
+  }));
+
 /** Everything the assistant can do, shown when the owner types "/" */
 export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
+  { title: 'Skills', options: skills() },
+  { title: 'Plan and analyse', options: skills('plan') },
   {
     title: 'Stock and products',
     options: [
@@ -38,6 +55,7 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
     title: 'Bills and sales',
     options: [
       ask('How much did we sell today?'),
+      ask('How much did we sell this month?'),
       ask('How much did we collect yesterday?'),
       ask('What sold the most this month?'),
       change('Make a bill', 'sell 1 ', 'sell 2 3D TOP to Ravi upi'),
@@ -78,6 +96,7 @@ export const ASSISTANT_OPTIONS: AssistantOptionGroup[] = [
     options: [
       ask('Which staff are present today?'),
       change('Mark attendance', 'mark ', 'mark Asha present'),
+      change('Pay salary', 'pay salary ', 'pay salary 5000 to Asha upi'),
       change('Pay an advance', 'advance ', 'advance 500 to Asha cash'),
       change('Add a staff member', 'add staff ', 'add staff Asha 500 per day'),
       change('Delete a staff member', 'delete staff ', 'delete staff Asha'),
@@ -96,7 +115,8 @@ export function findOptions(search: string, flags: AppFeatureFlags): AssistantOp
     .map((group) => ({
       ...group,
       options: group.options.filter((o) => {
-        const text = `${group.title} ${o.label} ${o.insert}`.toLowerCase();
+        if (o.module && !flags[o.module]) return false;
+        const text = `${group.title} ${o.label} ${o.insert} ${o.detail || ''}`.toLowerCase();
         return words.every((w) => text.includes(w));
       }),
     }))

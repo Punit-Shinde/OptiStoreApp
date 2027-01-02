@@ -17,7 +17,7 @@ import { Text, TextInput } from './ui/Text';
 import { useAppStore } from '../lib/store';
 import { generateUUID, getDatabase, logAuditEvent } from '../lib/db';
 import { eyebrow, HIT_SLOP } from '../styles/global';
-import { sendKhataReminderWhatsApp } from '../lib/messaging';
+import { sendKhataReminderWhatsApp, sendOrder } from '../lib/messaging';
 import { shareText } from '../lib/shareSummary';
 import type { PendingChange } from '../lib/assistantCommands';
 import {
@@ -31,6 +31,7 @@ import {
   type ChatSummary,
 } from '../lib/assistantHistory';
 import { findOptions, type AssistantOption } from '../lib/assistantOptions';
+import { findSkill, SKILLS } from '../lib/skills';
 import { findMentions, mentionSearch, type Mention } from '../lib/assistantMentions';
 import { answerPhoto, pickPhoto, PRODUCT_PHOTO_PREFIX } from '../lib/assistantPhoto';
 import { parseDocumentImage, type ScanResult } from '../lib/scannerEngine';
@@ -150,10 +151,11 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const canUseLocal = hasModel || !localAIBlocked();
   const readAloud = useReadAloud();
 
-  const menuOpen = !localMode && !webMode && input.startsWith('/');
+  // "/collect udhar @Ravi": the name list opens over the menu
+  const menuOpen = !localMode && !webMode && input.startsWith('/') && !input.includes('@');
   const mention = localMode || webMode || menuOpen ? null : mentionSearch(input);
   const mentionOpen = mention !== null;
-  const canSend = (!!input.trim() || !!photo) && !menuOpen && !busy;
+  const canSend = (!!input.trim() || !!photo) && (!menuOpen || !!findSkill(input, featureFlags)) && !busy;
 
   // The model takes a lot of memory, so it is only kept while Local AI is open
   const isLocalOpen = visible && localMode;
@@ -291,7 +293,11 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     const spoken = spokenNumbersToDigits(question);
     // A message the assistant already knows needs no model
     const known = await answerFor(spoken);
-    const isKnown = known.source === 'stock levels' || known.confirm || known.actions?.some((a) => a.type === 'ask');
+    const isKnown =
+      findSkill(spoken, featureFlags) ||
+      known.source === 'stock levels' ||
+      known.confirm ||
+      known.actions?.some((a) => a.type === 'ask');
     if (isKnown && !known.isUnsure) {
       noteAppAnswer(question, known.text);
       return { answer: known, command: spoken };
@@ -320,7 +326,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   };
 
   const ask = (raw: string, photoUri?: string, onWeb = false, local = false, aloud = false) => {
-    const question = (local || onWeb ? raw : raw.replace(/(^|\s)@/g, '$1')).trim();
+    const question = (local || onWeb ? raw : raw.replace(/^\s*\//, '').replace(/(^|\s)@/g, '$1')).trim();
     if ((!question && !photoUri) || isWorking()) return;
     voice.cancel();
     voice.clearError();
@@ -410,7 +416,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   };
 
   const pickMention = (picked: Mention) => {
-    setInput(`${input.slice(0, input.length - (mention || '').length - 1)}${picked.insert} `);
+    // After a name the message is complete, so the "/" menu need not open again
+    setInput(`${input.slice(0, input.length - (mention || '').length - 1)}${picked.insert} `.replace(/^\//, ''));
     inputRef.current?.focus();
   };
 
@@ -469,6 +476,12 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     }
     if (action.type === 'tab' || action.type === 'account') onNavigate(action);
     if (action.type === 'share') shareText(action.text);
+    if (action.type === 'order') sendOrder(action.phone, action.text);
+    if (action.type === 'write') {
+      clearExtras();
+      setInput(action.insert);
+      inputRef.current?.focus();
+    }
     if (action.type === 'remind') {
       sendKhataReminderWhatsApp({
         customerName: action.name,
@@ -631,7 +644,9 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 accessibilityRole="button"
               >
                 <Text style={[styles.optionLabel, s.text]}>{option.label}</Text>
-                {option.example && <Text style={[styles.small, s.textMuted]}>{option.example}</Text>}
+                {!!(option.detail || option.example) && (
+                  <Text style={[styles.small, s.textMuted]}>{option.detail || option.example}</Text>
+                )}
               </TouchableOpacity>
             ))}
           </View>
@@ -677,7 +692,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const plusOptions: { label: string; icon: IconifyName; onPress: () => void }[] = [
     { label: 'Take a Photo', icon: 'lucide:camera', onPress: () => attachPhoto('camera') },
     { label: 'Choose a Photo', icon: 'lucide:image', onPress: () => attachPhoto('gallery') },
-    { label: 'Mention a Name or Data', icon: 'lucide:at-sign', onPress: startMention },
+    { label: 'Mention a Name', icon: 'lucide:at-sign', onPress: startMention },
     ...(canUseLocal ? [{ label: 'Local AI', icon: 'lucide:sparkles' as const, onPress: startLocal }] : []),
     { label: 'Search the Web', icon: 'lucide:globe', onPress: startWebSearch },
   ];
@@ -784,6 +799,17 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     <>
       <Text style={[styles.note, s.textMuted]}>Try a question about your store. Changes need your confirmation.</Text>
       <View style={styles.pills}>
+        {SKILLS.filter((skill) => !skill.example && (!skill.module || featureFlags[skill.module]))
+          .filter((skill, i) => i < 3 || skill.question === 'Plan my month')
+          .map((skill) => (
+            <ActionPill
+              key={skill.label}
+              label={skill.label}
+              primary
+              disabled={busy}
+              onPress={() => ask(skill.question)}
+            />
+          ))}
         {SUGGESTED_QUESTIONS.map((q) => (
           <ActionPill key={q} label={q} disabled={busy} onPress={() => ask(q)} />
         ))}
