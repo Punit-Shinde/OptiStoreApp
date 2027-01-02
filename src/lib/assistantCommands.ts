@@ -1,4 +1,5 @@
 import type { Area } from './assistants';
+import { isMadeToOrder, stockProblem } from './sellable';
 import { getOpenShiftId } from './counterData';
 import { loadStaffForDate, recordSalaryPayment, salaryDate, salaryMonthName } from './staffData';
 import { fromHinglish } from './hinglishCommands';
@@ -417,7 +418,7 @@ async function buildChange(
       const item = product(bits[2].trim());
       const quantity = wholeNumber(bits[1]);
       if (!quantity) return stop('The quantity must be at least 1.');
-      const madeToOrder = businessConfig.deductRawMaterialsOnSale && !!item.bom?.length;
+      const madeToOrder = isMadeToOrder(item, businessConfig);
       if (!madeToOrder && quantity > item.stockQuantity) {
         return stop(`Only ${item.stockQuantity} ${item.unit || 'pcs'} of ${item.name} are in stock.`);
       }
@@ -425,6 +426,11 @@ async function buildChange(
     });
     if (new Set(cart.map((c) => c.item.id)).size < cart.length)
       return stop('The same item is listed twice. Please write it once with the full quantity.');
+    const bill = cart.map((c) => ({ productId: c.item.id, quantity: c.quantity }));
+    for (const { item } of cart) {
+      const problem = isMadeToOrder(item, businessConfig) && stockProblem(item, bill, products, businessConfig);
+      if (problem) return stop(problem.message);
+    }
     const free = cart.find((c) => !(c.unitPrice > 0));
     if (free)
       return stop(

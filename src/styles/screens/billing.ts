@@ -327,6 +327,14 @@ export const billingStyles = StyleSheet.create({
     minWidth: 32,
     textAlign: 'center',
   },
+  stepperQtyInput: {
+    width: 68,
+    height: 40,
+    paddingHorizontal: 4,
+    paddingVertical: 0,
+    borderWidth: 1,
+    borderRadius: 10,
+  },
   cartRowLineTotal: {
     fontSize: 14,
     fontWeight: '800',

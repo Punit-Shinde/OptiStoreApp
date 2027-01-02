@@ -29,6 +29,7 @@ function runHook(file, name, start, store) {
       'lib/db': { getDatabase: async () => ({}) },
       'lib/khataEngine': { recordKhataPayment: async () => {}, recordKhataCredit: async () => {} },
       'lib/messaging': {},
+      'stores/useMutation': { useMutation: () => ({ busy: false, submit: (work) => work() }) },
       'lib/printerEngine': {},
     },
   });

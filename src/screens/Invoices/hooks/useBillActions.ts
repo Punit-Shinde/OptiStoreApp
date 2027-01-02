@@ -7,14 +7,27 @@ import { generateReceiptText, executePrintOrSpool } from '../../../lib/printerEn
 import { sendInvoiceWhatsApp } from '../../../lib/messaging';
 import type { InvoicesScreenProps } from '../types';
 import { typed, useFields } from '../../../stores/useFields';
+import { useMutation } from '../../../stores/useMutation';
 
 /** Opening, sharing, printing, returning and settling a bill */
 export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreenProps, 'openBillId' | 'onBillOpened'>) {
-  const { invoices, updateInvoiceStatus, refreshAfterSave, businessProfile, printerConfig } = useAppStore(
+  const {
+    invoices,
+    updateInvoiceStatus,
+    payBillInCash,
+    cancelBill,
+    refreshAfterSave,
+    businessProfile,
+    businessConfig,
+    printerConfig,
+  } = useAppStore(
     'invoices',
     'updateInvoiceStatus',
+    'payBillInCash',
+    'cancelBill',
     'refreshAfterSave',
     'businessProfile',
+    'businessConfig',
     'printerConfig',
   );
 
@@ -52,6 +65,63 @@ export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreen
       Alert.alert('Not Saved', err?.message || 'Could not update this bill. Please try again.');
     }
   };
+
+  const { busy, submit } = useMutation();
+  const closeBill = () => {
+    setIsReceiptModalOpen(false);
+    setSelectedInvoice(null);
+  };
+
+  const handlePaidInCash = (inv: Invoice) =>
+    Alert.alert('Paid in Cash?', 'Use this when the UPI money did not come and the customer gave you cash instead.', [
+      { text: 'Go Back', style: 'cancel' },
+      {
+        text: 'Yes, Got Cash',
+        onPress: () =>
+          submit(
+            async () => {
+              const { paidPaise } = await payBillInCash(inv.id);
+              closeBill();
+              Alert.alert(
+                'Payment Saved',
+                `₹${(paidPaise / 100).toFixed(2)} in cash is saved on bill #${inv.invoiceNumber}.`,
+              );
+            },
+            (err) => Alert.alert('Not Saved', err?.message || 'Could not update this bill. Please try again.'),
+          ),
+      },
+    ]);
+
+  const handleCancelBill = (inv: Invoice) =>
+    Alert.alert(
+      'Cancel This Bill?',
+      `${
+        businessConfig.deductRawMaterialsOnSale
+          ? 'Check that no UPI money came. Food made to order and its ingredients do not go back in stock.'
+          : 'Check that no UPI money came. The items go back in stock.'
+      } This cannot be undone.`,
+      [
+        { text: 'Keep Bill', style: 'cancel' },
+        {
+          text: 'Cancel Bill',
+          style: 'destructive',
+          onPress: () =>
+            submit(
+              async () => {
+                const { cashBackPaise } = await cancelBill(inv.id);
+                closeBill();
+                Alert.alert(
+                  'Bill Cancelled',
+                  cashBackPaise > 0
+                    ? `Give ₹${(cashBackPaise / 100).toFixed(2)} in cash back to the customer.`
+                    : `Bill #${inv.invoiceNumber} stays in the list as cancelled.`,
+                );
+              },
+              (err) => Alert.alert('Bill Not Cancelled', err?.message || 'Please try again.'),
+            ),
+        },
+      ],
+    );
 
   const selectedIsTaxInvoice = !!selectedInvoice && isTaxInvoice(selectedInvoice, businessProfile);
 
@@ -128,6 +198,9 @@ export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreen
     handleShareText,
     setReturningBill,
     handleMarkAsPaid,
+    handlePaidInCash,
+    handleCancelBill,
+    busy,
     returningBill,
   };
 }

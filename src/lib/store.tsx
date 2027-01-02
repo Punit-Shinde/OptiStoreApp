@@ -34,6 +34,7 @@ import { clearBillDraft } from './billDraft';
 import { suggestBillPrefix } from './billNumber';
 import { closeShiftUncounted } from './drawer';
 import { saveReturn, type ReturnRequest } from './returnEngine';
+import { cancelUnpaidBill, payUnpaidInCash } from './unpaidBill';
 import { getContactBalances } from './khataEngine';
 import { type PrinterConfig, DEFAULT_PRINTER_CONFIG } from './printerEngine';
 import { languageStore } from './translate';
@@ -305,6 +306,10 @@ export interface AppStore {
 
   createInvoice: (invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'date'> & { date?: string }) => Promise<Invoice>;
   updateInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+  /** The UPI money never came and the customer paid cash instead */
+  payBillInCash: (id: string) => Promise<{ paidPaise: number }>;
+  /** Only for a bill still waiting for UPI */
+  cancelBill: (id: string) => Promise<{ cashBackPaise: number }>;
   returnItems: (request: ReturnRequest) => Promise<{ noteNumber: string; refundPaise: number }>;
 
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
@@ -589,7 +594,7 @@ const reloadFromDatabase = async () => {
         quantity: Math.abs(ti.quantity),
         // Before any bill discount, like the first print of the bill
         total: (tx.return_of ? -ti.taxable_amount : Math.round(ti.unit_sold_snapshot * ti.quantity)) / 100,
-        unit: 'pcs',
+        unit: itemRows.find((row) => row.id === ti.item_id)?.unit || 'pcs',
       }));
 
     const isReturn = tx.transaction_type === 'RETURN';
@@ -1724,6 +1729,28 @@ const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<v
 const refreshAfterSave = () =>
   reloadFromDatabase().catch((err) => console.warn('[Store] Saved, but the lists could not be read again:', err));
 
+const unpaidRules = () => {
+  const { featureFlags, businessType } = app.store.getState();
+  return {
+    needsOpenShift: featureFlags.enableCashRegister,
+    madeToOrder: getBusinessConfig(businessType).deductRawMaterialsOnSale,
+  };
+};
+
+const payBillInCash = async (id: string) => {
+  const saved = await payUnpaidInCash(await getDatabase(), id, unpaidRules());
+  await logAuditEvent('BILL_PAID_IN_CASH', { id, ...saved });
+  await refreshAfterSave();
+  return saved;
+};
+
+const cancelBill = async (id: string) => {
+  const saved = await cancelUnpaidBill(await getDatabase(), id, unpaidRules());
+  await logAuditEvent('BILL_CANCELLED', { id, ...saved });
+  await refreshAfterSave();
+  return saved;
+};
+
 const returnItems = async (request: ReturnRequest) => {
   const saved = await saveReturn(await getDatabase(), request);
   await logAuditEvent('ITEMS_RETURNED', { billId: request.billId, ...saved });
@@ -2020,6 +2047,8 @@ const actions = {
   deleteCustomer,
   createInvoice,
   updateInvoiceStatus,
+  payBillInCash,
+  cancelBill,
   returnItems,
   setActiveTab: set.activeTab,
 };

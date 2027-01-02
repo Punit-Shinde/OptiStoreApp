@@ -3,6 +3,7 @@ import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
+import { isMadeToOrder } from '../../../lib/sellable';
 import { useAppStore } from '../../../lib/store';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
@@ -17,7 +18,7 @@ interface QuickItemsProps {
 
 /** Items that sold the most lately, to add with one tap */
 export function QuickItems({ bill, productSearch }: QuickItemsProps) {
-  const { t, colors } = useAppStore('t', 'colors');
+  const { t, colors, businessConfig } = useAppStore('t', 'colors', 'businessConfig');
   const { s } = useStyles();
   const { addToCart } = bill;
   const { fastMovingItems } = productSearch;
@@ -31,7 +32,7 @@ export function QuickItems({ bill, productSearch }: QuickItemsProps) {
 
       <View style={styles.fastMovingGrid}>
         {fastMovingItems.map((item) => {
-          const isLowStock = item.stockQuantity <= item.reorderLevel;
+          const isLowStock = !isMadeToOrder(item, businessConfig) && item.stockQuantity <= item.reorderLevel;
 
           return (
             <TouchableOpacity

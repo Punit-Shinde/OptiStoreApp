@@ -30,6 +30,9 @@ export function BillDetailsModal({ billActions }: BillDetailsModalProps) {
     handleShareText,
     setReturningBill,
     handleMarkAsPaid,
+    handlePaidInCash,
+    handleCancelBill,
+    busy,
   } = billActions;
 
   return (
@@ -168,7 +171,7 @@ export function BillDetailsModal({ billActions }: BillDetailsModalProps) {
           {/* Modal Actions */}
           <View style={styles.modalActionButtons}>
             {/* WhatsApp Share Button */}
-            {!!selectedInvoice.customerPhone && (
+            {!!selectedInvoice.customerPhone && selectedInvoice.status !== 'Cancelled' && (
               <TouchableOpacity
                 style={[styles.modalBtn, s.fillWhatsapp]}
                 activeOpacity={0.85}
@@ -219,15 +222,38 @@ export function BillDetailsModal({ billActions }: BillDetailsModalProps) {
 
             {/* Mark Paid (if Pending) */}
             {selectedInvoice.status === 'Pending' && (
-              <TouchableOpacity
-                style={[styles.modalBtn, s.fillSuccess]}
-                activeOpacity={0.85}
-                onPress={() => handleMarkAsPaid(selectedInvoice)}
-                accessibilityRole="button"
-              >
-                <IconifyIcon name="lucide:check-circle" size={18} color={colors.onStatus} />
-                <Text style={[styles.modalBtnText, s.textOnStatus]}>Mark as Paid (UPI received)</Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  style={[styles.modalBtn, s.fillSuccess]}
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => handleMarkAsPaid(selectedInvoice)}
+                  accessibilityRole="button"
+                >
+                  <IconifyIcon name="lucide:check-circle" size={18} color={colors.onStatus} />
+                  <Text style={[styles.modalBtnText, s.textOnStatus]}>Mark as Paid (UPI received)</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalBtn, s.fillButton, s.line, s.border1]}
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => handlePaidInCash(selectedInvoice)}
+                  accessibilityRole="button"
+                >
+                  <IconifyIcon name="lucide:banknote" size={18} color={colors.text} />
+                  <Text style={[styles.modalBtnText, s.text]}>Paid in Cash</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalBtn, s.fillButton, s.lineDanger, s.border1]}
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => handleCancelBill(selectedInvoice)}
+                  accessibilityRole="button"
+                >
+                  <IconifyIcon name="lucide:x" size={18} color={colors.danger} />
+                  <Text style={[styles.modalBtnText, s.textDanger]}>Cancel Bill</Text>
+                </TouchableOpacity>
+              </>
             )}
           </View>
         </View>

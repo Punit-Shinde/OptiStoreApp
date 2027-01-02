@@ -151,6 +151,7 @@ export function generateReceiptText(invoice: Invoice, profile: BusinessProfile, 
 
   // Bill Metadata
   if (invoice.returnOf) lines.push(padCenter('CREDIT NOTE (RETURN)', width));
+  if (invoice.status === 'Cancelled') lines.push(padCenter('*** CANCELLED ***', width));
   lines.push(
     ...detailLines(
       `${invoice.returnOf ? 'NOTE' : 'INV'}: #${invoice.invoiceNumber}`,

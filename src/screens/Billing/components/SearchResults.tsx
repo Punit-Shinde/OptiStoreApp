@@ -3,6 +3,7 @@ import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
+import { isMadeToOrder } from '../../../lib/sellable';
 import { useAppStore } from '../../../lib/store';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
@@ -17,7 +18,7 @@ interface SearchResultsProps {
 
 /** Products that match the search */
 export function SearchResults({ bill, productSearch }: SearchResultsProps) {
-  const { colors } = useAppStore('colors');
+  const { colors, businessConfig } = useAppStore('colors', 'businessConfig');
   const { s } = useStyles();
   const { addToCart } = bill;
   const { filteredProducts, searchQuery, setSearchQuery } = productSearch;
@@ -63,7 +64,9 @@ export function SearchResults({ bill, productSearch }: SearchResultsProps) {
                 {item.name}
               </Text>
               <Text style={[styles.searchItemMeta, s.textMuted]}>
-                Stock: {item.stockQuantity} {item.unit || 'pcs'}
+                {isMadeToOrder(item, businessConfig)
+                  ? 'Made to order'
+                  : `Stock: ${item.stockQuantity} ${item.unit || 'pcs'}`}
               </Text>
             </View>
             <Text style={[styles.searchItemPrice, s.text]}>₹{item.sellingPrice.toFixed(2)}</Text>

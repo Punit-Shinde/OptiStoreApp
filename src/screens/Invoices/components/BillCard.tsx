@@ -7,6 +7,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { BillStatus } from './BillStatus';
 import { HIT_SLOP } from '../../../styles/global';
 import { type Invoice, useAppStore } from '../../../lib/store';
+import { cleanQty } from '../../../lib/sellable';
 import { useStyles } from '../../../styles/useStyles';
 import type { BillActions } from '../hooks/useBillActions';
 
@@ -29,7 +30,7 @@ export function BillCard({ bill: inv, billActions }: BillCardProps) {
   const { s } = useStyles();
   const { handleWhatsApp, handlePrint, setSelectedInvoice, setIsReceiptModalOpen } = billActions;
 
-  const itemCount = inv.items.reduce((sum, item) => sum + item.quantity, 0);
+  const itemCount = cleanQty(inv.items.reduce((sum, item) => sum + item.quantity, 0));
   const itemsSummary = inv.items.map((i) => `${i.name} (${i.quantity})`).join(', ');
 
   return (
@@ -84,7 +85,7 @@ export function BillCard({ bill: inv, billActions }: BillCardProps) {
 
         {/* Actions Group */}
         <View style={styles.actionButtonsRow}>
-          {!!inv.customerPhone && (
+          {!!inv.customerPhone && inv.status !== 'Cancelled' && (
             <TouchableOpacity
               style={[styles.miniActionBtn, s.softSuccess]}
               activeOpacity={0.7}

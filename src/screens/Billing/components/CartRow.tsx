@@ -1,11 +1,13 @@
 import { View, Image, TouchableOpacity } from 'react-native';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
-import { Text } from '../../../components/ui/Text';
+import { Text, TextInput } from '../../../components/ui/Text';
 import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
+import { allowsParts } from '../../../lib/sellable';
 import { useAppStore } from '../../../lib/store';
 import { HIT_SLOP } from '../../../styles/global';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
+import { typed, useFields } from '../../../stores/useFields';
 import type { Product, InvoiceItem } from '../../../lib/store';
 
 import type { Bill } from '../hooks/useBill';
@@ -20,7 +22,21 @@ interface CartRowProps {
 export function CartRow({ bill, item, productObj }: CartRowProps) {
   const { colors } = useAppStore('colors');
   const { s } = useStyles();
-  const { removeFromCart, updateQuantity } = bill;
+  const { removeFromCart, updateQuantity, setQuantity } = bill;
+  const hasParts = allowsParts(item.unit);
+  // What is being typed, which can be "0." on the way to 0.5. Null shows the quantity on the bill.
+  const [{ typing }, { typing: setTyping }] = useFields(() => ({ typing: typed<string | null>(null) }));
+
+  const typeQuantity = (text: string) => {
+    const value = hasParts ? text.replace(',', '.').replace(/[^\d.]/g, '') : text.replace(/\D/g, '');
+    const quantity = Number(value);
+    // Too much for the stock: go back to what is on the bill
+    setTyping(quantity > 0 && !setQuantity(item.productId, quantity) ? null : value);
+  };
+  const step = (delta: number) => {
+    setTyping(null);
+    updateQuantity(item.productId, delta);
+  };
 
   return (
     <View style={[styles.cartRow, s.lineBottom]}>
@@ -62,18 +78,27 @@ export function CartRow({ bill, item, productObj }: CartRowProps) {
           <View style={styles.stepperContainer}>
             <TouchableOpacity
               style={[styles.stepperSquareBtn, s.fillButton, s.line]}
-              onPress={() => updateQuantity(item.productId, -1)}
+              onPress={() => step(-1)}
               accessibilityLabel={`Less ${item.name}`}
               accessibilityRole="button"
             >
               <Text style={[styles.stepperBtnText, s.text]}>-</Text>
             </TouchableOpacity>
 
-            <Text style={[styles.stepperQtyText, s.text]}>{item.quantity}</Text>
+            <TextInput
+              style={[styles.stepperQtyText, styles.stepperQtyInput, s.fillInput, s.line, s.text]}
+              value={typing ?? String(item.quantity)}
+              onChangeText={typeQuantity}
+              onBlur={() => setTyping(null)}
+              keyboardType={hasParts ? 'decimal-pad' : 'number-pad'}
+              maxLength={8}
+              selectTextOnFocus
+              accessibilityLabel={`Quantity of ${item.name}`}
+            />
 
             <TouchableOpacity
               style={[styles.stepperSquareBtn, s.fillButton, s.line]}
-              onPress={() => updateQuantity(item.productId, 1)}
+              onPress={() => step(1)}
               accessibilityLabel={`More ${item.name}`}
               accessibilityRole="button"
             >

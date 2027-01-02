@@ -12,7 +12,7 @@ import { useFields } from '../../../stores/useFields';
 
 /** Finding products to bill: search, quick items and barcode camera */
 export function useProductSearch(bill: Bill) {
-  const { products, invoices } = useAppStore('products', 'invoices');
+  const { products, invoices, businessConfig } = useAppStore('products', 'invoices', 'businessConfig');
   const { addToCart } = bill;
 
   const [{ searchQuery, cameraVisible }, { searchQuery: setSearchQuery, cameraVisible: setCameraVisible }] = useFields(
@@ -41,7 +41,10 @@ export function useProductSearch(bill: Bill) {
     [unitsSold],
   );
   useRead(readSold, invoices);
-  const fastMovingItems = useMemo(() => (sold ? pickQuickItems(products, sold) : []), [products, sold]);
+  const fastMovingItems = useMemo(
+    () => (sold ? pickQuickItems(products, sold, businessConfig) : []),
+    [products, sold, businessConfig],
+  );
 
   // Filtered products for instant search
   const filteredProducts = useMemo(() => {
@@ -82,9 +85,9 @@ export function useProductSearch(bill: Bill) {
       try {
         Vibration.vibrate(60);
       } catch {}
-      addToCart(matchedProduct);
       setCameraVisible(false);
-      Alert.alert('Item Added', `Scanned: ${matchedProduct.name}`);
+      // When it could not be added, the reason is already on screen
+      if (addToCart(matchedProduct)) Alert.alert('Item Added', `Scanned: ${matchedProduct.name}`);
     } else {
       Alert.alert('Barcode Not Found', `No product has this barcode: ${scannedCode}`, [
         { text: 'Scan Again', onPress: () => setIsScanningActive(true) },

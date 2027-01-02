@@ -5,6 +5,7 @@ import { calculateCartTotals } from '../../../lib/cartTotals';
 import { type CheckoutLineItem } from '../../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { resolveItemPrice } from '../../../lib/pricingEngine';
+import { allowsParts, cleanQty, stockProblem } from '../../../lib/sellable';
 import { chargesGst, cleanStateCode, getBillRates } from '../../../lib/taxEngine';
 import { parseAmount } from '../../../lib/utils';
 import { type InvoiceItem, type Customer, type SalesChannel, type Product, useAppStore } from '../../../lib/store';
@@ -65,62 +66,60 @@ export function useBill() {
   };
 
   // Cart operations
-  const addToCart = (product: Product) => {
-    if (product.stockQuantity <= 0) {
-      Alert.alert('Out of Stock', `${product.name} is out of stock.`);
-      return;
-    }
-
-    try {
-      Vibration.vibrate(40);
-    } catch {}
-
-    setClearedCart(null);
+  /** Changes how much of one item is on the bill. False, with the reason on screen, when there is not enough. */
+  const changeQuantity = (product: Product, next: (now: number) => number): boolean => {
+    let isDone = true;
     setCart((prevCart) => {
       const existing = prevCart.find((item) => item.productId === product.id);
-      const currentQty = existing ? existing.quantity + 1 : 1;
+      const now = existing?.quantity ?? 0;
+      const quantity = cleanQty(next(now));
+      if (quantity <= 0) return prevCart.filter((item) => item !== existing);
 
-      if (currentQty > product.stockQuantity) {
-        Alert.alert('Not Enough Stock', `You have only ${product.stockQuantity} in stock.`);
-        return prevCart;
-      }
-
-      const priceResult = resolveItemPrice({
-        product,
-        quantity: currentQty,
-        channel,
-        customerTier: selectedCustomer?.tier,
-      });
-
-      if (existing) {
-        return prevCart.map((item) =>
-          item.productId === product.id
-            ? {
-                ...item,
-                quantity: currentQty,
-                price: priceResult.unitPrice,
-                total: priceResult.lineTotal,
-                isWholesaleApplied: priceResult.isWholesaleApplied,
-              }
-            : item,
-        );
-      }
-
-      return [
-        ...prevCart,
-        {
+      const price = resolveItemPrice({ product, quantity, channel, customerTier: selectedCustomer?.tier });
+      const line: InvoiceItem = {
+        ...(existing ?? {
           productId: product.id,
           name: product.name,
           sku: product.sku,
-          price: priceResult.unitPrice,
           originalPrice: product.sellingPrice,
-          quantity: 1,
-          total: priceResult.lineTotal,
           unit: product.unit || 'pcs',
-          isWholesaleApplied: priceResult.isWholesaleApplied,
-        },
-      ];
+        }),
+        quantity,
+        price: price.unitPrice,
+        total: price.lineTotal,
+        isWholesaleApplied: price.isWholesaleApplied,
+      };
+      const nextCart = existing ? prevCart.map((item) => (item === existing ? line : item)) : [...prevCart, line];
+
+      // Taking some off is always fine, even if the stock went down meanwhile
+      const problem = quantity > now ? stockProblem(product, nextCart, products, businessConfig) : null;
+      if (problem) {
+        Alert.alert(problem.title, problem.message);
+        isDone = false;
+        return prevCart;
+      }
+      return nextCart;
     });
+    return isDone;
+  };
+
+  const vibrate = (ms: number) => {
+    try {
+      Vibration.vibrate(ms);
+    } catch {}
+  };
+
+  /** True when it was added */
+  const addToCart = (product: Product): boolean => {
+    const { stockQuantity } = product;
+    // The last half kilo starts as half a kilo
+    const isLastPart = allowsParts(product.unit) && stockQuantity > 0 && stockQuantity < 1;
+    const isAdded = changeQuantity(product, (now) => (now === 0 && isLastPart ? stockQuantity : now + 1));
+    if (isAdded) {
+      vibrate(40);
+      setClearedCart(null);
+    }
+    return isAdded;
   };
 
   // Prices depend on Retail / Wholesale and the customer, so refresh the cart when either changes
@@ -154,53 +153,26 @@ export function useBill() {
   const updateQuantity = (productId: string, delta: number) => {
     const product = products.find((p) => p.id === productId);
     if (!product) return;
+    vibrate(25);
+    changeQuantity(product, (now) => now + delta);
+  };
 
-    try {
-      Vibration.vibrate(25);
-    } catch {}
-
-    setCart((prevCart) => {
-      return prevCart
-        .map((item) => {
-          if (item.productId === productId) {
-            const newQty = item.quantity + delta;
-            if (newQty <= 0) return null;
-            if (newQty > product.stockQuantity) {
-              Alert.alert('Not Enough Stock', `You have only ${product.stockQuantity} in stock.`);
-              return item;
-            }
-
-            const priceResult = resolveItemPrice({
-              product,
-              quantity: newQty,
-              channel,
-              customerTier: selectedCustomer?.tier,
-            });
-
-            return {
-              ...item,
-              quantity: newQty,
-              price: priceResult.unitPrice,
-              total: priceResult.lineTotal,
-              isWholesaleApplied: priceResult.isWholesaleApplied,
-            };
-          }
-          return item;
-        })
-        .filter(Boolean) as InvoiceItem[];
-    });
+  /** For a typed quantity. False when it cannot be used. */
+  const setQuantity = (productId: string, quantity: number): boolean => {
+    const product = products.find((p) => p.id === productId);
+    if (!product || !(quantity > 0)) return false;
+    if (!allowsParts(product.unit) && !Number.isInteger(quantity)) return false;
+    return changeQuantity(product, () => quantity);
   };
 
   const removeFromCart = (productId: string) => {
-    try {
-      Vibration.vibrate(50);
-    } catch {}
+    vibrate(50);
     setCart((prev) => prev.filter((item) => item.productId !== productId));
   };
 
   // Tax & Financial Calculations
   const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
-  const totalItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalItemsCount = cleanQty(cart.reduce((sum, item) => sum + item.quantity, 0));
   const numericDiscount = Math.min(subtotal, Math.max(0, parseAmount(discountAmount)));
 
   const buyerStateCode = cleanStateCode(selectedCustomer?.stateCode || businessProfile.stateCode || '27');
@@ -257,6 +229,7 @@ export function useBill() {
     setShowDiscount,
     addToCart,
     updateQuantity,
+    setQuantity,
     removeFromCart,
     subtotal,
     totalItemsCount,

@@ -93,7 +93,7 @@ export async function saveReturn(
 
   await db.withTransactionAsync(async () => {
     const { bill, rows, lines } = await readBill(db, billId);
-    if (bill.status === 'PENDING_UPI') throw new Error('This bill is not paid yet. Mark it as paid first.');
+    if (bill.status === 'PENDING_UPI') throw new Error('This bill is not paid yet. Mark it as paid, or cancel it.');
 
     const items = request.items
       .filter((item) => item.qty > 0)
@@ -185,7 +185,7 @@ export async function saveReturn(
         ],
       );
       if (restock) {
-        await db.runAsync('UPDATE items SET current_stock = current_stock + ?, updated_at = ? WHERE id = ?', [
+        await db.runAsync('UPDATE items SET current_stock = ROUND(current_stock + ?, 6), updated_at = ? WHERE id = ?', [
           qty,
           time,
           row.item_id,

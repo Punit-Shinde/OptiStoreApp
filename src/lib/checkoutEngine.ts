@@ -213,19 +213,17 @@ export async function executeBulletproofCheckout(
       );
 
       // Decrement stock in items table
-      await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
-        line.qty,
-        timestamp,
-        line.itemId,
-      ]);
+      await db.runAsync(
+        'UPDATE items SET current_stock = ROUND(MAX(0, current_stock - ?), 6), updated_at = ? WHERE id = ?',
+        [line.qty, timestamp, line.itemId],
+      );
     }
 
     for (const raw of payload.rawMaterials || []) {
-      await db.runAsync('UPDATE items SET current_stock = MAX(0, current_stock - ?), updated_at = ? WHERE id = ?', [
-        raw.qty,
-        timestamp,
-        raw.itemId,
-      ]);
+      await db.runAsync(
+        'UPDATE items SET current_stock = ROUND(MAX(0, current_stock - ?), 6), updated_at = ? WHERE id = ?',
+        [raw.qty, timestamp, raw.itemId],
+      );
     }
 
     if (payload.meta) {
