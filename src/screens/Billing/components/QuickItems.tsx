@@ -1,4 +1,5 @@
 import { View, TouchableOpacity, Image } from 'react-native';
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { Card } from '../../../components/ui/Card';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
@@ -14,14 +15,29 @@ import type { ProductSearch } from '../hooks/useProductSearch';
 interface QuickItemsProps {
   bill: Bill;
   productSearch: ProductSearch;
+  onAddProduct: () => void;
 }
 
 /** Items that sold the most lately, to add with one tap */
-export function QuickItems({ bill, productSearch }: QuickItemsProps) {
-  const { t, colors, businessConfig } = useAppStore('t', 'colors', 'businessConfig');
+export function QuickItems({ bill, productSearch, onAddProduct }: QuickItemsProps) {
+  const { t, colors, businessConfig, products } = useAppStore('t', 'colors', 'businessConfig', 'products');
   const { s } = useStyles();
   const { addToCart } = bill;
   const { fastMovingItems } = productSearch;
+
+  if (products.length === 0)
+    return (
+      <Card>
+        <EmptyState
+          icon="lucide:box"
+          illustration="inventory"
+          title="No products yet"
+          description="Products you add to Stock show here, ready to sell with one tap."
+          actionLabel="Add your first product"
+          onAction={onAddProduct}
+        />
+      </Card>
+    );
 
   return (
     <Card>

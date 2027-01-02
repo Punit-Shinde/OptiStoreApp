@@ -55,7 +55,7 @@ export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreen
   const handleMarkAsPaid = async (inv: Invoice) => {
     try {
       await updateInvoiceStatus(inv.id, 'Paid');
-      await refreshAfterSave();
+      await refreshAfterSave([inv.id]);
       if (selectedInvoice && selectedInvoice.id === inv.id) {
         setSelectedInvoice({ ...selectedInvoice, status: 'Paid' });
       }

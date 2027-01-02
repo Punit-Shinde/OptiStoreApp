@@ -227,14 +227,12 @@ export async function executeBulletproofCheckout(
     }
 
     if (payload.meta) {
-      const metaRow = await db.getFirstAsync<{ value: string }>(
-        "SELECT value FROM app_config WHERE key = 'transactions_metadata'",
+      // Added inside the database, so the details of every old bill are not copied out and back for each sale
+      await db.runAsync("INSERT OR IGNORE INTO app_config (key, value) VALUES ('transactions_metadata', '{}')");
+      await db.runAsync(
+        "UPDATE app_config SET value = json_set(value, ?, json(?)) WHERE key = 'transactions_metadata'",
+        [`$."${transactionId}"`, JSON.stringify(payload.meta)],
       );
-      const allMeta = metaRow?.value ? JSON.parse(metaRow.value) : {};
-      allMeta[transactionId] = payload.meta;
-      await db.runAsync("INSERT OR REPLACE INTO app_config (key, value) VALUES ('transactions_metadata', ?)", [
-        JSON.stringify(allMeta),
-      ]);
     }
 
     // 4.4. Ledger debit if Khata credit extended

@@ -26,10 +26,11 @@ import { useCheckout } from './hooks/useCheckout';
 interface BillingScreenProps {
   /** Counter / invoices switch, shown in the top card */
   tabs: ReactNode;
+  onAddProduct: () => void;
 }
 
 /** The billing counter: search, cart, customer and payment */
-export function BillingScreen({ tabs }: BillingScreenProps) {
+export function BillingScreen({ tabs, onAddProduct }: BillingScreenProps) {
   const { businessProfile, businessConfig, t } = useAppStore('businessProfile', 'businessConfig', 't');
   const { s } = useStyles();
 
@@ -102,7 +103,7 @@ export function BillingScreen({ tabs }: BillingScreenProps) {
           {cart.length === 0 ? (
             <>
               {bill.clearedCart ? <UndoNote text="All items removed from the bill." onUndo={bill.undoClear} /> : null}
-              <QuickItems bill={bill} productSearch={productSearch} />
+              <QuickItems bill={bill} productSearch={productSearch} onAddProduct={onAddProduct} />
             </>
           ) : (
             /* 4. Cart Item Rows & Inline Controls (When Items in Cart) */

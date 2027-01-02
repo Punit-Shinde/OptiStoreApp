@@ -1,5 +1,7 @@
 import type * as SQLite from 'expo-sqlite';
 import { getUnitsSold } from '../counterData';
+import { notSelling } from '../deadStock';
+import { NO_COST_SALES, noCostNote } from '../missingCost';
 import { rupees } from '../shareSummary';
 import { bullets, DAY, dayStart } from './shared';
 import type { Skill } from './types';
@@ -9,18 +11,21 @@ const SALE = "t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLET
 
 /** Sales without GST, what the goods cost, and the other costs, in paise */
 async function totals(db: SQLite.SQLiteDatabase, start: number, end: number) {
-  const row = await db.getFirstAsync<{ sales: number; goods: number; costs: number }>(
+  const row = await db.getFirstAsync<{ sales: number; goods: number; noCost: number; costs: number }>(
     `SELECT (SELECT COALESCE(SUM(t.total_amount), 0) FROM transactions t
              WHERE ${SALE} AND t.created_at >= ? AND t.created_at < ?) AS sales,
             (SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0)
              FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
              WHERE ${SALE} AND t.created_at >= ? AND t.created_at < ?) AS goods,
+            (SELECT ${NO_COST_SALES}
+             FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
+             WHERE ${SALE} AND t.created_at >= ? AND t.created_at < ?) AS noCost,
             (SELECT COALESCE(SUM(amount), 0) FROM ledger_entries
              WHERE account_category IN ('EXPENSE', 'SALARY') AND is_deleted = 0 AND created_at >= ? AND created_at < ?) AS costs`,
-    [start, end, start, end, start, end],
+    [start, end, start, end, start, end, start, end],
   );
-  const { sales, goods, costs } = row || { sales: 0, goods: 0, costs: 0 };
-  return { sales, goods: Math.round(goods), costs, profit: Math.round(sales - goods - costs) };
+  const { sales, goods, noCost, costs } = row || { sales: 0, goods: 0, noCost: 0, costs: 0 };
+  return { sales, goods: Math.round(goods), noCost, costs, profit: Math.round(sales - goods - costs) };
 }
 
 const change = (now: number, before: number) => {
@@ -69,12 +74,13 @@ export const checkBusiness: Skill = {
       (await db.getAllAsync<{ id: string }>('SELECT id FROM items WHERE created_at < ?', [start])).map((r) => r.id),
     );
     // Items added this month have had no time to sell
-    const stuck = store.products
-      .filter((p) => old.has(p.id) && p.stockQuantity > 0 && !(sold.get(p.id)! > 0))
+    const stuck = notSelling(store.products, sold)
+      .filter((p) => old.has(p.id))
       .map((p) => ({ ...p, value: Math.round(p.stockQuantity * p.costPrice * 100) }))
       .sort((a, b) => b.value - a.value);
 
     const parts = [`Last ${DAYS} days:\n${bullets(rows)}`];
+    if (current.noCost) parts.push(noCostNote(current.noCost));
     if (best.length) parts.push(`Best sellers:\n${bullets(best.slice(0, 3))}`);
     if (stuck.length) {
       parts.push(

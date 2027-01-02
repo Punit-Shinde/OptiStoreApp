@@ -7,7 +7,7 @@ import { closeNames } from './soundsLike';
 import type * as SQLite from 'expo-sqlite';
 import type { AssistantAction, AssistantAnswer } from './storeAssistant';
 import type { Customer, Product, Supplier, useAppStore } from './store';
-import { resolveAtomicBOM } from './bomEngine';
+import { resolveAtomicBOM, unitCost } from './bomEngine';
 import { calculateCartTotals } from './cartTotals';
 import { ALL_INDIAN_GST_SLABS, chargesGst, getBillRates } from './taxEngine';
 import { executeBulletproofCheckout } from './checkoutEngine';
@@ -443,7 +443,7 @@ async function buildChange(
       itemId: item.id,
       name: item.name,
       hsn: item.hsnCode || '0000',
-      costPrice: Math.round((item.costPrice || unitPrice) * 100),
+      costPrice: Math.round(unitCost(item, products) * 100),
       sellingPrice: Math.round(unitPrice * 100),
       ...getBillRates(item, businessProfile),
       qty: quantity,

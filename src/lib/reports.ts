@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { NO_COST_SALES } from './missingCost';
 import { type getPeriod, loadSalesTrend } from './salesSeries';
 
 export interface TenderDistribution {
@@ -18,6 +19,7 @@ export interface TopProductRow {
 export interface AnalyticsMetrics {
   revenuePaise: number;
   cogsPaise: number;
+  noCostPaise: number;
   grossProfitPaise: number;
   overheadPaise: number;
   netProfitPaise: number;
@@ -42,6 +44,7 @@ export const NO_REPORTS: Reports = {
   metrics: {
     revenuePaise: 0,
     cogsPaise: 0,
+    noCostPaise: 0,
     grossProfitPaise: 0,
     overheadPaise: 0,
     netProfitPaise: 0,
@@ -89,10 +92,11 @@ export async function readReports(db: SQLiteDatabase, period: ReturnType<typeof 
   );
   const priorRevenuePaise = priorRevRow?.prior_rev || 0;
 
-  const cogsRow = await db.getFirstAsync<{ cogs: number; total_units: number }>(
+  const cogsRow = await db.getFirstAsync<{ cogs: number; total_units: number; no_cost: number }>(
     `SELECT 
            COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cogs,
-           COALESCE(SUM(ti.quantity), 0) AS total_units
+           COALESCE(SUM(ti.quantity), 0) AS total_units,
+           ${NO_COST_SALES} AS no_cost
          FROM transaction_items ti 
          JOIN transactions t ON ti.transaction_id = t.id 
          WHERE t.transaction_type IN ('SALE', 'RETURN') 
@@ -179,6 +183,7 @@ export async function readReports(db: SQLiteDatabase, period: ReturnType<typeof 
     metrics: {
       revenuePaise,
       cogsPaise,
+      noCostPaise: cogsRow?.no_cost || 0,
       grossProfitPaise,
       overheadPaise,
       netProfitPaise,

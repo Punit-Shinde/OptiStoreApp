@@ -501,7 +501,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             onSaved={async () => {
               setReviewModalVisible(false);
               setScanResult(null);
-              await refreshAfterSave();
+              await refreshAfterSave([]);
               await loadDynamicBalances();
             }}
           />

@@ -307,7 +307,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
         sellerPhone: businessProfile.phone || '',
       };
 
-      await refreshAfterSave();
+      await refreshAfterSave([checkoutResult.transactionId]);
 
       setReceiptInvoice(createdInvoice);
       setPrintStatus('PENDING_PRINT');

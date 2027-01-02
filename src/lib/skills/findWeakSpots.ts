@@ -1,5 +1,7 @@
 import { getUnitsSold } from '../counterData';
+import { notSelling } from '../deadStock';
 import { getContactBalances } from '../khataEngine';
+import { NO_COST_SALES } from '../missingCost';
 import type { AssistantAction } from '../storeAssistant';
 import { money, percent, proof, readHistory, sum } from './history';
 import { bullets, dayStart } from './shared';
@@ -51,7 +53,9 @@ export const findWeakSpots: Skill = {
        FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
        WHERE t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?
-       GROUP BY ti.item_id ORDER BY profit`,
+       GROUP BY ti.item_id
+       -- Without a cost price, all of the sale would look like profit
+       HAVING ${NO_COST_SALES} = 0 ORDER BY profit`,
       [start, dayStart()],
     );
     const atLoss = lines.filter((line) => line.sales > 0 && line.profit < 0);
@@ -116,7 +120,7 @@ export const findWeakSpots: Skill = {
       (await db.getAllAsync<{ id: string }>('SELECT id FROM items WHERE created_at < ?', [start])).map((row) => row.id),
     );
     const value = (list: typeof products) => sum(list.map((p) => Math.max(0, p.stockQuantity) * p.costPrice * 100));
-    const stuck = products.filter((p) => isOld.has(p.id) && p.stockQuantity > 0 && !((sold.get(p.id) || 0) > 0));
+    const stuck = notSelling(products, sold).filter((p) => isOld.has(p.id));
     if (value(stuck) > value(products) * 0.2)
       spots.push({
         size: value(stuck),

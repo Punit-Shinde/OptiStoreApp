@@ -1,6 +1,7 @@
 import type * as SQLite from 'expo-sqlite';
 import type { AssistantStore } from '../assistantCommands';
 import type { AssistantAnswer } from '../storeAssistant';
+import { NO_COST_SALES } from '../missingCost';
 import { bullets, dayStart } from './shared';
 
 /** What planning skills know about the past. Only whole weeks are used, so a busy Sunday never tips the result. */
@@ -79,7 +80,7 @@ export async function readHistory(
     await db.getAllAsync<Omit<Bill, 'isSale'> & { type: string }>(
       `SELECT t.created_at AS at, t.transaction_type AS type, t.total_amount AS sales, t.contact_id AS customer,
               COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS goods,
-              COALESCE(SUM(CASE WHEN ti.unit_cost_snapshot = 0 AND ti.quantity > 0 THEN ti.taxable_amount END), 0) AS noCost
+              ${NO_COST_SALES} AS noCost
        FROM transactions t LEFT JOIN transaction_items ti ON ti.transaction_id = t.id
        WHERE ${SALE} AND t.created_at >= ? AND t.created_at < ?
        GROUP BY t.id`,

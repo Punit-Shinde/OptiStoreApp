@@ -2,6 +2,7 @@ import type { Area, AssistantId } from './assistants';
 import * as SQLite from 'expo-sqlite';
 import { getContactBalances } from './khataEngine';
 import { checkBackupHealth } from './watchdog';
+import { NO_COST_SALES, noCostNote } from './missingCost';
 import { rupees } from './shareSummary';
 import { localDateString } from './utils';
 import { chargesGst } from './taxEngine';
@@ -511,8 +512,8 @@ async function readRecords(
         actions,
       };
     }
-    const cost = await db.getFirstAsync<{ cost: number }>(
-      `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cost
+    const cost = await db.getFirstAsync<{ cost: number; noCost: number }>(
+      `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cost, ${NO_COST_SALES} AS noCost
        FROM transaction_items ti JOIN transactions t ON ti.transaction_id = t.id
        WHERE t.transaction_type IN ('SALE', 'RETURN') AND t.status IN ('COMPLETED', 'Paid') AND t.is_deleted = 0
          AND t.created_at >= ? AND t.created_at < ?`,
@@ -522,7 +523,8 @@ async function readRecords(
     return {
       text:
         `${net >= 0 ? 'Profit' : 'Loss'} ${period.label}: ${rupees(Math.abs(net))}\n• Sales before GST: ${rupees(totals?.sales || 0)}\n` +
-        `• Cost of items sold: ${rupees(cost?.cost || 0)}\n• Expenses: ${rupees(expenses)}\n• Staff: ${rupees(salaries)}`,
+        `• Cost of items sold: ${rupees(cost?.cost || 0)}\n• Expenses: ${rupees(expenses)}\n• Staff: ${rupees(salaries)}` +
+        (cost?.noCost ? `\n\n${noCostNote(cost.noCost)}` : ''),
       source: 'bills, expenses and salaries',
       actions,
     };

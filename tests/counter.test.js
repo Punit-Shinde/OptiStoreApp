@@ -128,3 +128,10 @@ test('food made to order is sold by its ingredients, shared by the whole bill', 
   const shop = openCounter(products, false);
   assert.equal(shop.bill().addToCart(tea), false);
 });
+
+test('an item without a cost price is billed with no cost, not with its selling price', () => {
+  const gift = item('gift', 'PCS', 5, { costPrice: 0 });
+  const counter = openCounter([gift]);
+  counter.bill().addToCart(gift);
+  assert.equal(counter.bill().checkoutItems[0].costPrice, 0);
+});

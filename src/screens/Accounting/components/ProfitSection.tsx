@@ -2,9 +2,11 @@ import { Card } from '../../../components/ui/Card';
 import { accountingStyles as styles } from '../../../styles/screens/accounting';
 import { View } from 'react-native';
 import { Text } from '../../../components/ui/Text';
+import { Notice } from '../../../components/ui/Notice';
 import { Badge } from '../../../components/ui/Badge';
 import { computed } from '../../../styles/global';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
+import { noCostNote } from '../../../lib/missingCost';
 import { formatPaise } from '../../../lib/utils';
 import { SeriesChart } from '../../../components/ui/Charts';
 import { useAppStore } from '../../../lib/store';
@@ -21,7 +23,15 @@ interface ProfitSectionProps {
 export function ProfitSection({ accounts, summary }: ProfitSectionProps) {
   const { colors, t } = useAppStore('colors', 't');
   const { s } = useStyles();
-  const { selectedPeriod, grossRevenuePaise, cogsPaise, generalExpensesPaise, salaryExpensesPaise, monthly } = accounts;
+  const {
+    selectedPeriod,
+    grossRevenuePaise,
+    cogsPaise,
+    noCostPaise,
+    generalExpensesPaise,
+    salaryExpensesPaise,
+    monthly,
+  } = accounts;
   const { cogsShare, expShare, netProfitPaise, profitShare, netMargin, grossMargin, grossProfitPaise } = summary;
 
   return (
@@ -125,6 +135,7 @@ export function ProfitSection({ accounts, summary }: ProfitSectionProps) {
             />
           </View>
         </View>
+        {noCostPaise > 0 && <Notice tone="warning" text={noCostNote(noCostPaise)} />}
       </Card>
 
       {monthly && (

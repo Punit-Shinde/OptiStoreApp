@@ -26,6 +26,25 @@ export function calculateBOMCost(products: Product[], bom?: BOMItem[]): number {
   }, 0);
 }
 
+/** What one unit costs: its own cost price, or the cost of its recipe. 0 means it is not known, and is never guessed. */
+export function unitCost(product: Product | undefined, products: Product[], seen: string[] = []): number {
+  if (!product) return 0;
+  if (product.costPrice > 0) return product.costPrice;
+  if (!product.bom?.length || seen.includes(product.id)) return 0;
+  let total = 0;
+  for (const part of product.bom) {
+    const cost = unitCost(
+      products.find((p) => p.id === part.componentProductId),
+      products,
+      [...seen, product.id],
+    );
+    // Half a cost would look like a real one
+    if (!(cost > 0)) return 0;
+    total += cost * part.quantity;
+  }
+  return total;
+}
+
 export function resolveAtomicBOM(
   products: Product[],
   finishedProductId: string,

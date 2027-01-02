@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { EXPENSES_PAGE, type ExpenseRow, loadExpenses } from '../../lib/expenses';
+import { NO_COST_SALES } from '../../lib/missingCost';
 import { loadMonthlyAccounts, type MonthlyAccounts } from '../../lib/salesSeries';
 
 export type PeriodOption = 'today' | 'mtd' | 'ytd' | 'all';
@@ -34,6 +35,8 @@ export const getPeriodStartTimestamp = (period: PeriodOption): number => {
 export interface AccountsData {
   grossRevenuePaise: number;
   cogsPaise: number;
+  /** Sales of items with no cost price */
+  noCostPaise: number;
   generalExpensesPaise: number;
   salaryExpensesPaise: number;
   itcPaise: number;
@@ -46,6 +49,7 @@ export interface AccountsData {
 export const NO_ACCOUNTS: AccountsData = {
   grossRevenuePaise: 0,
   cogsPaise: 0,
+  noCostPaise: 0,
   generalExpensesPaise: 0,
   salaryExpensesPaise: 0,
   itcPaise: 0,
@@ -71,8 +75,8 @@ export async function readAccounts(db: SQLiteDatabase, period: PeriodOption): Pr
   );
 
   // 2. Cost of Goods Sold (COGS)
-  const cogsRow = await db.getFirstAsync<{ cogs: number }>(
-    `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cogs 
+  const cogsRow = await db.getFirstAsync<{ cogs: number; no_cost: number }>(
+    `SELECT COALESCE(SUM(ti.unit_cost_snapshot * ti.quantity), 0) AS cogs, ${NO_COST_SALES} AS no_cost
        FROM transaction_items ti 
        JOIN transactions t ON ti.transaction_id = t.id 
        WHERE t.transaction_type IN ('SALE', 'RETURN') 
@@ -137,6 +141,7 @@ export async function readAccounts(db: SQLiteDatabase, period: PeriodOption): Pr
   return {
     grossRevenuePaise: revRow?.rev || 0,
     cogsPaise: cogsRow?.cogs || 0,
+    noCostPaise: cogsRow?.no_cost || 0,
     generalExpensesPaise: expRow?.general_exp || 0,
     salaryExpensesPaise: expRow?.salary_exp || 0,
     itcPaise: itcRow?.itc || 0,

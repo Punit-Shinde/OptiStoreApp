@@ -320,7 +320,8 @@ export interface AppStore {
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
   /** Use after a save. It never fails, as what was saved must not be called a failure and done twice. */
-  refreshAfterSave: () => Promise<void>;
+  /** Shows what was just saved, and never fails. Give the changed bills, or [] for none, and old bills are not read again. */
+  refreshAfterSave: (billIds?: string[]) => Promise<void>;
   /** Reads everything when the app opens, and again from Try Again */
   openStore: () => Promise<void>;
   /** After a backup or copy took the place of all data: nothing read before it may stay on the screen */
@@ -335,6 +336,16 @@ export interface UserSession {
   role: string;
   /** Profile photo, or the id of a ready-made picture */
   avatar?: string;
+}
+
+function groupBy<T>(rows: T[], keyOf: (row: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(keyOf(row));
+    if (group) group.push(row);
+    else groups.set(keyOf(row), [row]);
+  }
+  return groups;
 }
 
 /** The pages in the corner menu */
@@ -447,6 +458,8 @@ app.store.subscribe(({ language }, before) => {
 });
 
 let foundDamage = false;
+/** Set when a save could not be shown, so the next one reads everything */
+let needsFullRead = false;
 /** Details kept as one text for the whole shop. A damaged one is put aside, so the rest of the shop still opens. */
 const readDetails = async (
   key: 'contacts_metadata' | 'transactions_metadata' | 'business_profile',
@@ -463,11 +476,9 @@ const readDetails = async (
   return {};
 };
 
-// Hydrate SQLite database into React store state
-const reloadFromDatabase = async () => {
-  const db = await getDatabase();
+type Database = Awaited<ReturnType<typeof getDatabase>>;
 
-  // 1. Load Items & BOMs
+const readProducts = async (db: Database): Promise<Product[]> => {
   const itemRows = await db.getAllAsync<ItemRow>(
     'SELECT * FROM items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC',
   );
@@ -477,11 +488,14 @@ const reloadFromDatabase = async () => {
     bomRows = await db.getAllAsync<BillOfMaterialRow>('SELECT * FROM bill_of_materials');
   }
 
-  const mappedProducts: Product[] = itemRows.map((row) => {
+  const recipes = groupBy(bomRows, (b) => b.parent_item_id);
+
+  return itemRows.map((row) => {
     const extraMeta = unpackItemMetadata(row.image_path);
-    const boms: BOMItem[] = bomRows
-      .filter((b) => b.parent_item_id === row.id)
-      .map((b) => ({ componentProductId: b.raw_item_id, quantity: b.quantity_required }));
+    const boms: BOMItem[] = (recipes.get(row.id) || []).map((b) => ({
+      componentProductId: b.raw_item_id,
+      quantity: b.quantity_required,
+    }));
 
     return {
       id: row.id,
@@ -509,8 +523,9 @@ const reloadFromDatabase = async () => {
       igstRate: row.igst_rate,
     };
   });
+};
 
-  // 2. Load Contacts
+const readContacts = async (db: Database): Promise<{ customers: Customer[]; suppliers: Supplier[] }> => {
   const contactRows = await db.getAllAsync<ContactRow>(
     'SELECT * FROM contacts WHERE is_deleted = 0 ORDER BY created_at DESC',
   );
@@ -565,20 +580,41 @@ const reloadFromDatabase = async () => {
     }
   }
 
-  // 3. Load Transactions & Scoped Items (Fixes query leak)
+  return { customers: mappedCustomers, suppliers: mappedSuppliers };
+};
+
+const BILLS = "is_deleted = 0 AND transaction_type IN ('SALE', 'RETURN')";
+
+/** Past bills with their returns, newest first. With `ids`, only those bills. */
+const readBills = async (db: Database, products: Product[], ids?: string[]) => {
+  const marks = ids?.map(() => '?').join(',');
+  const which = ids ? `${BILLS} AND (id IN (${marks}) OR return_of IN (${marks}))` : BILLS;
+  const values = ids ? [...ids, ...ids] : [];
   const txRows = await db.getAllAsync<TransactionRow>(
-    "SELECT * FROM transactions WHERE is_deleted = 0 AND transaction_type IN ('SALE', 'RETURN') ORDER BY created_at DESC",
+    `SELECT * FROM transactions WHERE ${which} ORDER BY created_at DESC`,
+    values,
   );
+  const linesByBill = groupBy(
+    await db.getAllAsync<TransactionItemRow>(
+      `SELECT * FROM transaction_items WHERE transaction_id IN (SELECT id FROM transactions WHERE ${which}) ORDER BY rowid`,
+      values,
+    ),
+    (line) => line.transaction_id,
+  );
+  const productById = new Map(products.map((p) => [p.id, p]));
 
-  let txItemRows: TransactionItemRow[] = [];
-  if (txRows.length > 0) {
-    const txIds = txRows.map((t) => `'${t.id}'`).join(',');
-    txItemRows = await db.getAllAsync<TransactionItemRow>(
-      `SELECT * FROM transaction_items WHERE transaction_id IN (${txIds})`,
-    );
-  }
-
-  const txMeta = await readDetails('transactions_metadata');
+  // One text holds the details of every bill, so a short read takes only its own part out of it
+  const txMeta: Record<string, any> = ids
+    ? Object.fromEntries(
+        (
+          await db.getAllAsync<{ id: string; details: string | null }>(
+            `SELECT t.id, json_extract(c.value, '$."' || t.id || '"') AS details
+             FROM transactions t JOIN app_config c ON c.key = 'transactions_metadata' WHERE t.id IN (${marks})`,
+            ids,
+          )
+        ).map((row) => [row.id, JSON.parse(row.details || '{}')]),
+      )
+    : await readDetails('transactions_metadata');
 
   // Includes deleted customers, so their old bills keep the name
   const contactNames = new Map(
@@ -589,22 +625,20 @@ const reloadFromDatabase = async () => {
 
   const billNumbers = new Map(txRows.map((tx) => [tx.id, tx.invoice_number]));
   const mapTransaction = (tx: TransactionRow): Invoice => {
-    const items: InvoiceItem[] = txItemRows
-      .filter((ti) => ti.transaction_id === tx.id)
-      .map((ti) => ({
-        productId: ti.item_id,
-        name: ti.item_name_snapshot,
-        sku: itemRows.find((row) => row.id === ti.item_id)?.sku || '',
-        hsnCode: ti.hsn_code_snapshot || '0000',
-        // A credit note shows what was given back, after the bill discount
-        price: (tx.return_of ? ti.taxable_amount / ti.quantity : ti.unit_sold_snapshot) / 100,
-        originalPrice: ti.unit_cost_snapshot / 100,
-        // Returns are saved with minus amounts, and shown without the sign
-        quantity: Math.abs(ti.quantity),
-        // Before any bill discount, like the first print of the bill
-        total: (tx.return_of ? -ti.taxable_amount : Math.round(ti.unit_sold_snapshot * ti.quantity)) / 100,
-        unit: itemRows.find((row) => row.id === ti.item_id)?.unit || 'pcs',
-      }));
+    const items: InvoiceItem[] = (linesByBill.get(tx.id) || []).map((ti) => ({
+      productId: ti.item_id,
+      name: ti.item_name_snapshot,
+      sku: productById.get(ti.item_id)?.sku || '',
+      hsnCode: ti.hsn_code_snapshot || '0000',
+      // A credit note shows what was given back, after the bill discount
+      price: (tx.return_of ? ti.taxable_amount / ti.quantity : ti.unit_sold_snapshot) / 100,
+      originalPrice: ti.unit_cost_snapshot / 100,
+      // Returns are saved with minus amounts, and shown without the sign
+      quantity: Math.abs(ti.quantity),
+      // Before any bill discount, like the first print of the bill
+      total: (tx.return_of ? -ti.taxable_amount : Math.round(ti.unit_sold_snapshot * ti.quantity)) / 100,
+      unit: productById.get(ti.item_id)?.unit || 'pcs',
+    }));
 
     const isReturn = tx.transaction_type === 'RETURN';
     const { discount: billDiscount, ...billMeta } = txMeta[tx.return_of || tx.id] || {};
@@ -654,7 +688,7 @@ const reloadFromDatabase = async () => {
     if (!tx.return_of) continue;
     notesByBill.set(tx.return_of, [...(notesByBill.get(tx.return_of) || []), mapTransaction(tx)]);
   }
-  const mappedInvoices = txRows
+  const invoices = txRows
     .filter((tx) => tx.transaction_type === 'SALE')
     .map((tx) => {
       const bill = mapTransaction(tx);
@@ -672,7 +706,24 @@ const reloadFromDatabase = async () => {
       };
     });
 
-  // 4. Load App & Hardware Configurations
+  return { invoices, savedAt: new Map(txRows.map((tx) => [tx.id, tx.created_at])) };
+};
+
+/** Reads run one after another, so a slow older one can never replace what a newer one showed */
+let lastRead: Promise<unknown> = Promise.resolve();
+const inTurn = <T,>(read: () => Promise<T>): Promise<T> => {
+  const mine = lastRead.then(read);
+  lastRead = mine.catch(() => {});
+  return mine;
+};
+
+const readEverything = async () => {
+  const db = await getDatabase();
+  const products = await readProducts(db);
+  const { customers, suppliers } = await readContacts(db);
+  const { invoices } = await readBills(db, products);
+
+  // Load App & Hardware Configurations
   const printerRaw = await getConfigValue('printer_config');
   if (printerRaw) {
     try {
@@ -703,7 +754,7 @@ const reloadFromDatabase = async () => {
 
   set.hasAccount(Boolean(await getConfigValue(ACCOUNT_KEY)));
   // Setup saves the business type. Stores from before setup have records.
-  set.hasStore(Boolean(typeRaw) || [itemRows, contactRows, txRows].some((rows) => rows.length > 0));
+  set.hasStore(Boolean(typeRaw) || [products, customers, suppliers, invoices].some((rows) => rows.length > 0));
   set.needsSetup((await getConfigValue('setup_pending')) === '1');
   set.unsavedCode((await getConfigValue(UNSAVED_CODE)) || '');
   set.testToolsOn(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
@@ -718,10 +769,11 @@ const reloadFromDatabase = async () => {
     } catch {}
   }
 
-  set.products(mappedProducts);
-  set.suppliers(mappedSuppliers);
-  set.customers(mappedCustomers);
-  set.invoices(mappedInvoices);
+  set.products(products);
+  set.suppliers(suppliers);
+  set.customers(customers);
+  set.invoices(invoices);
+  needsFullRead = false;
 
   if (foundDamage) {
     foundDamage = false;
@@ -730,6 +782,46 @@ const reloadFromDatabase = async () => {
       'Your products, bills and dues are safe. Check your GSTIN and UPI ID in Store Details, and the email, address and price type of your customers. You can also restore a backup.',
     );
   }
+};
+
+const reloadFromDatabase = () => inTurn(readEverything);
+
+/** Stock, dues and only the given bills. False when the bills on the screen cannot be trusted, so all must be read. */
+const readChanges = async (ids: string[]): Promise<boolean> => {
+  const db = await getDatabase();
+  const products = await readProducts(db);
+  const { customers, suppliers } = await readContacts(db);
+  const { invoices: changed, savedAt } = ids.length
+    ? await readBills(db, products, ids)
+    : { invoices: [], savedAt: new Map<string, number>() };
+
+  const shown = new Map(app.store.getState().invoices.map((bill) => [bill.id, bill]));
+  const added: { bill: Invoice; place: number }[] = [];
+  for (const bill of changed) {
+    if (shown.has(bill.id)) {
+      shown.set(bill.id, bill);
+      continue;
+    }
+    // A bill can be given an older date, so it does not always go on top
+    const newer = await db.getFirstAsync<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM transactions WHERE is_deleted = 0 AND transaction_type = 'SALE' AND created_at > ?",
+      [savedAt.get(bill.id) || 0],
+    );
+    added.push({ bill, place: newer?.count || 0 });
+  }
+  const invoices = [...shown.values()];
+  added.sort((a, b) => a.place - b.place).forEach(({ bill, place }) => invoices.splice(place, 0, bill));
+
+  const saved = await db.getFirstAsync<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM transactions WHERE is_deleted = 0 AND transaction_type = 'SALE'",
+  );
+  if (saved?.count !== invoices.length) return false;
+
+  set.products(products);
+  set.suppliers(suppliers);
+  set.customers(customers);
+  set.invoices(invoices);
+  return true;
 };
 
 // Authentication Handlers
@@ -1623,7 +1715,7 @@ const createInvoice = async (
           item.productId,
           item.name,
           prod?.hsnCode || '0000',
-          Math.round((item.originalPrice || prod?.costPrice || item.price || 0) * 100),
+          Math.round((item.originalPrice || prod?.costPrice || 0) * 100),
           Math.round((item.price || 0) * 100),
           isInterState ? 0 : cgstRate,
           isInterState ? 0 : sgstRate,
@@ -1744,8 +1836,20 @@ const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<v
   set.invoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
 };
 
-const refreshAfterSave = () =>
-  reloadFromDatabase().catch((err) => console.warn('[Store] Saved, but the lists could not be read again:', err));
+const refreshAfterSave = (billIds?: string[]) =>
+  inTurn(async () => {
+    if (billIds && !needsFullRead) {
+      try {
+        if (await readChanges(billIds)) return;
+      } catch (err) {
+        console.warn('[Store] The short read failed, so everything is read:', err);
+      }
+    }
+    await readEverything();
+  }).catch((err) => {
+    needsFullRead = true;
+    console.warn('[Store] Saved, but the lists could not be read again:', err);
+  });
 
 const unpaidRules = () => {
   const { featureFlags, businessType } = app.store.getState();
@@ -1758,22 +1862,21 @@ const unpaidRules = () => {
 const payBillInCash = async (id: string) => {
   const saved = await payUnpaidInCash(await getDatabase(), id, unpaidRules());
   await logAuditEvent('BILL_PAID_IN_CASH', { id, ...saved });
-  await refreshAfterSave();
+  await refreshAfterSave([id]);
   return saved;
 };
 
 const cancelBill = async (id: string) => {
   const saved = await cancelUnpaidBill(await getDatabase(), id, unpaidRules());
   await logAuditEvent('BILL_CANCELLED', { id, ...saved });
-  await refreshAfterSave();
+  await refreshAfterSave([id]);
   return saved;
 };
 
 const returnItems = async (request: ReturnRequest) => {
   const saved = await saveReturn(await getDatabase(), request);
   await logAuditEvent('ITEMS_RETURNED', { billId: request.billId, ...saved });
-  // Stock, bills and dues all change, so read them again
-  await refreshAfterSave();
+  await refreshAfterSave([request.billId]);
   return saved;
 };
 // Initial Boot & Legacy Migration Check

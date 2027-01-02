@@ -188,7 +188,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
           Alert.alert('Already Saved', `Bill ${invoiceNumber.trim()} from this supplier was saved before.`);
           return;
         }
-        await refreshAfterSave();
+        await refreshAfterSave([]);
         Alert.alert('Stock Added', 'Your stock is updated and the supplier bill is saved.');
         onSaved();
       },
@@ -254,7 +254,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
         }
       });
 
-      await refreshAfterSave();
+      await refreshAfterSave([]);
       Alert.alert('Slip Saved', `₹${amtRupees.toFixed(2)} saved with the slip photo.`);
       onSaved();
     } catch (err: any) {
@@ -282,7 +282,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
         [qtyNum, ratePaise, now, selectedProductId],
       );
 
-      await refreshAfterSave();
+      await refreshAfterSave([]);
       const targetProd = products.find((p) => p.id === selectedProductId);
       Alert.alert('Stock Added', `${qtyNum} added to ${targetProd?.name || 'Item'}.`);
       onSaved();

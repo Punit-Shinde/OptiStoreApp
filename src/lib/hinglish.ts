@@ -1766,6 +1766,12 @@ export const HINGLISH: Record<string, string> = {
   'Only {} weeks of bills, so a normal month is not clear yet.':
     'Sirf {} hafte ke bill hain, isliye aam mahina abhi saaf nahi.',
   'Weeks with no sales: {}. Were those bills left out?': 'Bina bikri ke hafte: {}. Kya woh bill chhoot gaye?',
+  '{} of sales had no cost price, so the real profit is lower. Add the cost price in Stock.':
+    '{} ki bikri mein kharid daam nahi tha, isliye asli munafa kam hai. Stock mein kharid daam daalein.',
+  'Sales with no cost price': 'Bina kharid daam ki bikri',
+  'No products yet': 'Abhi koi product nahi',
+  'Products you add to Stock show here, ready to sell with one tap.':
+    'Stock mein jode gaye product yahan dikhenge, ek tap mein bechne ke liye.',
   '{} of sales are items with no cost price, so the real profit is lower.':
     '{} bikri un item ki hai jinka kharid daam nahi hai, isliye asli munafa kam hai.',
   'No expenses are saved. Rent and electricity are missing, so the real profit is lower.':

@@ -6,6 +6,7 @@ import { type CheckoutLineItem } from '../../../lib/checkoutEngine';
 import { customAlert as Alert } from '../../../lib/customAlert';
 import { resolveItemPrice } from '../../../lib/pricingEngine';
 import { allowsParts, cleanQty, stockProblem } from '../../../lib/sellable';
+import { unitCost } from '../../../lib/bomEngine';
 import { chargesGst, cleanStateCode, getBillRates } from '../../../lib/taxEngine';
 import { parseAmount } from '../../../lib/utils';
 import { type InvoiceItem, type Customer, type SalesChannel, type Product, useAppStore } from '../../../lib/store';
@@ -186,7 +187,7 @@ export function useBill() {
       itemId: c.productId,
       name: c.name,
       hsn: prod?.hsnCode || '0000',
-      costPrice: Math.round((prod?.costPrice || c.price || 0) * 100),
+      costPrice: Math.round(unitCost(prod, products) * 100),
       sellingPrice: Math.round((c.price || 0) * 100),
       ...getBillRates(prod, businessProfile),
       qty: c.quantity,

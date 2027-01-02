@@ -17,9 +17,11 @@ interface POSScreenProps {
   /** A past bill to open, from Home or an alert */
   openBillId?: string | null;
   onBillOpened?: () => void;
+  /** Opens the new product form in Stock */
+  onAddProduct: () => void;
 }
 
-export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBillId, onBillOpened }) => {
+export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBillId, onBillOpened, onAddProduct }) => {
   const { invoices } = useAppStore('invoices');
   const { s } = useStyles();
   const [{ activeSegment }, { activeSegment: setActiveSegment }] = useFields(() => ({
@@ -90,7 +92,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBi
       {/* Render Active Subpage Viewport */}
       <View style={s.fill}>
         {activeSegment === 'billing' ? (
-          <BillingScreen tabs={tabs} />
+          <BillingScreen tabs={tabs} onAddProduct={onAddProduct} />
         ) : (
           <InvoicesScreen
             tabs={tabs}

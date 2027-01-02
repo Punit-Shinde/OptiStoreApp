@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { LoadArea } from '../components/ui/LoadArea';
 import { Skeleton } from '../components/ui/Skeleton';
+import { Notice } from '../components/ui/Notice';
 import { EmptyState } from '../components/ui/EmptyState';
 import { HeroCard } from '../components/ui/HeroCard';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
@@ -19,6 +20,7 @@ import { getDatabase } from '../lib/db';
 import { useStyles } from '../styles/useStyles';
 import { analyticsStyles as styles } from '../styles/screens/analytics';
 import { useStore } from 'zustand';
+import { noCostNote } from '../lib/missingCost';
 import { NO_REPORTS, readReports, type Reports } from '../lib/reports';
 import { isReady } from '../stores/resource';
 import { useOwnResource, useRead } from '../stores/useResource';
@@ -81,6 +83,9 @@ export const AnalyticsScreen: React.FC = () => {
               ['Bills', String(metrics.transactionCount)],
               ['Items sold', String(metrics.totalUnitsSold)],
               [`Final profit (${metrics.netMarginPct}%)`, formatRupees(metrics.netProfitPaise)],
+              ...(metrics.noCostPaise
+                ? [['Sales with no cost price', formatRupees(metrics.noCostPaise)] as [string, string]]
+                : []),
             ],
           },
           {
@@ -293,6 +298,8 @@ export const AnalyticsScreen: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
                 </View>
+
+                {metrics.noCostPaise > 0 && <Notice tone="warning" text={noCostNote(metrics.noCostPaise)} />}
 
                 {/* Profit Breakdown with Proportional Stacked Bar */}
                 <Card style={[styles.dashCard, s.fillCard]}>

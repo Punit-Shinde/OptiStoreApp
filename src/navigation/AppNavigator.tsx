@@ -377,6 +377,7 @@ export const AppNavigator: React.FC = () => {
             onStarted={() => setStartWith(null)}
             openBillId={billToOpen}
             onBillOpened={() => setBillToOpen(null)}
+            onAddProduct={() => handleHomeAction('add-product')}
           />
         );
       case 'Inventory':

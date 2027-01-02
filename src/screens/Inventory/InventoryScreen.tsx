@@ -123,7 +123,7 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
             onSaved={async () => {
               setReviewModalVisible(false);
               setScanResult(null);
-              await refreshAfterSave();
+              await refreshAfterSave([]);
             }}
           />
         </RNModal>

@@ -12,6 +12,7 @@ export function useAccountsSummary(accounts: Accounts) {
     status,
     grossRevenuePaise,
     cogsPaise,
+    noCostPaise,
     generalExpensesPaise,
     salaryExpensesPaise,
     gstSummary,
@@ -60,6 +61,7 @@ export function useAccountsSummary(accounts: Accounts) {
               ['Expenses', formatPaise(generalExpensesPaise)],
               ['Staff pay', formatPaise(salaryExpensesPaise)],
               [`Final profit (${netMargin}%)`, formatPaise(netProfitPaise)],
+              ...(noCostPaise ? [['Sales with no cost price', formatPaise(noCostPaise)] as [string, string]] : []),
             ],
           },
           {

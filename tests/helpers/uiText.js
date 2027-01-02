@@ -76,7 +76,7 @@ function collect() {
         if (!/[A-Za-z]{2}/.test(words) || isSkipped(node)) continue;
         if (!sure && !/[A-Za-z]\S* \S/.test(words.trim()) && !/^[A-Z][a-z]{2}/.test(words.trim())) continue;
         if (
-          /^(SELECT|INSERT|UPDATE|DELETE|lucide:|bitcoin|M\d|rgb|[a-z_]+ = |\(salary|Bearer|Content-)|\(\?:|\/resolve\/|media\/|base64|upi:|documentDirectory|useAppStore must|https?:|IN \(|\.db$|litertlm/.test(
+          /^(SELECT|COALESCE\(SUM|INSERT|UPDATE|DELETE|lucide:|bitcoin|M\d|rgb|[a-z_]+ = |\(salary|Bearer|Content-)|\(\?:|\/resolve\/|media\/|base64|upi:|documentDirectory|useAppStore must|https?:|IN \(|\.db$|litertlm/.test(
             key,
           )
         )
