@@ -113,14 +113,8 @@ export const HINGLISH: Record<string, string> = {
   'Scan Barcode': 'Barcode Scan Karein',
   'Keep the barcode inside the box': 'Barcode ko box ke andar rakhein',
   'Add your first product': 'Pehla product jodein',
-  'Tap the menu button below and choose Stock. Then tap Add Product or scan a supplier bill.':
-    'Neeche menu button dabayein aur Stock chunein. Phir Product Jodein dabayein ya supplier ka bill scan karein.',
   'Enter your starting cash': 'Shuru ka cash likhein',
-  'On Home, tap Open and enter the cash in your drawer. You need this before you take cash.':
-    'Home par Kholein dabayein aur galle ka cash likhein. Cash lene se pehle yeh zaroori hai.',
   'Make your first bill': 'Pehla bill banayein',
-  'Choose Billing from the menu, tap an item to add it to the bill, then tap Take Payment.':
-    'Menu se Billing chunein, item par tap karke bill mein jodein, phir Payment Lein dabayein.',
   Skip: 'Chhodein',
   Start: 'Shuru Karein',
   Next: 'Aage',
@@ -1326,8 +1320,25 @@ export const HINGLISH: Record<string, string> = {
   'Save the recipe once. Raw material comes out of stock each time you make the item.':
     'Recipe ek baar save karein. Maal banane par kaccha maal stock se ghat jata hai.',
   'Please enter your email address.': 'Apna email likhein.',
-  'Please enter your name and store name.': 'Apna naam aur store ka naam likhein.',
-  'Please enter a valid email address.': 'Sahi email likhein.',
+  'Please enter a valid email address, like store@company.com.': 'Sahi email likhein, jaise store@company.com.',
+  'Please enter your password.': 'Apna password likhein.',
+  'Please enter your name.': 'Apna naam likhein.',
+  'Please enter your store name.': 'Apne store ka naam likhein.',
+  'Enter the recovery code you saved when you signed up.': 'Sign up ke time save kiya recovery code likhein.',
+  'The recovery code has 12 letters and numbers.': 'Recovery code mein 12 akshar aur number hote hain.',
+  'Enter the recovery code you saved when you signed up, and choose a new password.':
+    'Sign up ke time save kiya recovery code likhein, aur naya password chunein.',
+  'New Password * (at least 6 characters)': 'Naya Password * (kam se kam 6 akshar)',
+  'Your store is ready. Choose the email and password to open it on this phone.':
+    'Aapka store taiyar hai. Ise is phone par kholne ke liye email aur password chunein.',
+  '{} is on this phone. Sign up to choose its email and password.':
+    '{} is phone par hai. Email aur password chunne ke liye Sign Up karein.',
+  'This is your Stock page. Tap Add Product here, or scan a supplier bill. The round button below opens every page.':
+    'Yeh aapka Stock page hai. Yahan Product Jodein dabayein, ya supplier ka bill scan karein. Neeche wala gol button har page kholta hai.',
+  'This is Home. Tap Open here and enter the cash in your drawer. You need this before you take cash.':
+    'Yeh Home hai. Yahan Kholein dabakar drawer ka cash likhein. Cash lene se pehle yeh zaroori hai.',
+  'This is Billing. Tap an item to add it to the bill, then tap Take Payment.':
+    'Yeh Billing hai. Item dabakar bill mein jodein, phir Payment Lein dabayein.',
   'Please read and agree to the Terms and Conditions.': 'Niyam aur sharten padhkar haan karein.',
   'Something went wrong. Please try again.': 'Kuch gadbad hui. Phir try karein.',
   'Could Not Skip Login': 'Login Skip Nahi Hua',

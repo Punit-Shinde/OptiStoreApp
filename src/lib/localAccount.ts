@@ -13,7 +13,7 @@ interface LocalAccount {
   recoveryHash: string;
 }
 
-const KEY = 'local_account';
+export const ACCOUNT_KEY = 'local_account';
 /** Kept until the owner says it is saved. Never part of a backup. */
 export const UNSAVED_CODE = 'recovery_code_unsaved';
 const TRIES = 'login_tries';
@@ -73,7 +73,7 @@ function newRecoveryCode(): string {
 }
 
 export async function getLocalAccount(): Promise<LocalAccount | null> {
-  const raw = await getConfigValue(KEY);
+  const raw = await getConfigValue(ACCOUNT_KEY);
   return raw ? JSON.parse(raw) : null;
 }
 
@@ -97,7 +97,7 @@ export async function saveLocalAccount(
     passwordHash: await hash(password, salt),
     recoveryHash: await hash(cleanCode(recoveryCode), salt),
   };
-  await setConfigValues({ ...also, [KEY]: JSON.stringify(account), [UNSAVED_CODE]: recoveryCode });
+  await setConfigValues({ ...also, [ACCOUNT_KEY]: JSON.stringify(account), [UNSAVED_CODE]: recoveryCode });
   return recoveryCode;
 }
 
@@ -107,7 +107,7 @@ export async function updateLocalAccountDetails(details: {
   avatar?: string;
 }): Promise<void> {
   const account = await getLocalAccount();
-  if (account) await setConfigValue(KEY, JSON.stringify({ ...account, ...details }));
+  if (account) await setConfigValue(ACCOUNT_KEY, JSON.stringify({ ...account, ...details }));
 }
 
 const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -117,7 +117,7 @@ export const checkPassword = (account: LocalAccount, email: string, password: st
     const isRight = sameEmail(account.email, email) && (await matches(password, account.salt, account.passwordHash));
     if (isRight && !account.passwordHash.startsWith(SLOW)) {
       const passwordHash = await hash(password, account.salt);
-      await setConfigValue(KEY, JSON.stringify({ ...account, passwordHash }));
+      await setConfigValue(ACCOUNT_KEY, JSON.stringify({ ...account, passwordHash }));
     }
     return isRight;
   });

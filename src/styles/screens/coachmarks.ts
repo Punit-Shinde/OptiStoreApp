@@ -5,7 +5,7 @@ export const coachmarksStyles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 998, elevation: 19 },
   main: { flex: 1, backgroundColor: FIXED.scrim, justifyContent: 'flex-end', padding: 16 },
   card: { borderRadius: RADII.notice, padding: 18 },
-  pointer: { alignSelf: 'flex-end', paddingTop: 6, marginRight: 16 },
+  pointer: { alignSelf: 'center', paddingTop: 6 },
   dots: { flexDirection: 'row', gap: 6, marginBottom: 12 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   title: { fontSize: 17, fontWeight: '800' },

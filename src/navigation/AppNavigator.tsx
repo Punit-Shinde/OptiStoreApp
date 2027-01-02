@@ -130,15 +130,16 @@ export const AppNavigator: React.FC = () => {
     );
   };
 
-  const [{ guideVisible, menuOpen }, { guideVisible: setGuideVisible, menuOpen: setMenuOpen }] = useFields(() => ({
-    // First-time guide, shown once and only to stores without any bills
-    guideVisible: false,
+  const [{ guideStep, menuOpen }, { guideStep: setGuideStep, menuOpen: setMenuOpen }] = useFields(() => ({
+    // First-time guide, shown once and only to stores without any bills. Null while it is closed.
+    guideStep: typed<number | null>(null),
     menuOpen: false,
   }));
   const keyboardHeight = useKeyboardHeight();
-  const finishGuide = () => {
-    setGuideVisible(false);
-    setActiveTab('Home');
+  const guideVisible = guideStep !== null;
+  const finishGuide = (tab: PrimaryTab) => {
+    setGuideStep(null);
+    setActiveTab(tab);
     setConfigValue('first_time_guide_done', '1').catch((err) =>
       console.warn('[AppNavigator] Could not save guide status:', err),
     );
@@ -150,7 +151,7 @@ export const AppNavigator: React.FC = () => {
       try {
         const saved = await getConfigValue('snoozed_alerts');
         if (saved) setSnoozed(JSON.parse(saved));
-        if (invoices.length === 0 && !(await getConfigValue('first_time_guide_done'))) setGuideVisible(true);
+        if (invoices.length === 0 && !(await getConfigValue('first_time_guide_done'))) setGuideStep(0);
       } catch (err) {
         console.warn('[AppNavigator] Could not load alert and guide settings:', err);
       }
@@ -258,8 +259,9 @@ export const AppNavigator: React.FC = () => {
     // The setup after sign up has its own steps to go back through
     if (needsSetup) return;
     const onBackPress = () => {
-      if (guideVisible) {
-        finishGuide();
+      if (guideStep !== null) {
+        if (guideStep > 0) setGuideStep(guideStep - 1);
+        else finishGuide('Home');
         return true;
       }
       if (menuOpen) {
@@ -293,7 +295,7 @@ export const AppNavigator: React.FC = () => {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGuide only wraps state setters
-  }, [needsSetup, guideVisible, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
+  }, [needsSetup, guideStep, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
 
   if (!isLoaded) {
     return (
@@ -465,11 +467,14 @@ export const AppNavigator: React.FC = () => {
       {/* 2. Main Screen Viewport */}
       <View style={[styles.content, computed.padBottom(insets.bottom)]}>{renderPrimaryContent()}</View>
 
-      {guideVisible && (
+      {guideStep !== null && (
         <Coachmarks
           cashRegister={featureFlags.enableCashRegister}
           bottom={cornerBottom + CORNER_BUTTON}
-          onDone={finishGuide}
+          index={guideStep}
+          onIndexChange={setGuideStep}
+          onSkip={() => finishGuide('Home')}
+          onStart={() => finishGuide('POS')}
         />
       )}
 
@@ -506,7 +511,7 @@ export const AppNavigator: React.FC = () => {
             onBackupChanged={refreshBackupHealth}
             onShowGuide={() => {
               setAccountPage(null);
-              setGuideVisible(true);
+              setGuideStep(0);
             }}
             onAskAssistant={() => {
               setAccountPage(null);

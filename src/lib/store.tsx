@@ -22,6 +22,7 @@ import { getThemeColors, type ThemeMode, type ThemeColors } from '../styles/glob
 import {
   checkPassword,
   checkRecoveryCode,
+  ACCOUNT_KEY,
   getLocalAccount,
   saveLocalAccount,
   UNSAVED_CODE,
@@ -268,6 +269,10 @@ export interface AppStore {
   startTestSession: () => Promise<void>;
   signup: (email: string, name: string, storeName: string, password: string) => Promise<void>;
   updateUserDetails: (details: Pick<UserSession, 'name' | 'role' | 'avatar'>) => Promise<void>;
+  /** This phone has an account to log in to. It can only hold one. */
+  hasAccount: boolean;
+  /** There is already a store on this phone, such as one from a backup */
+  hasStore: boolean;
   /** True from sign up until the store setup is finished, even if the app is closed in between */
   needsSetup: boolean;
   finishSetup: (type: BusinessTypeId, flags: AppFeatureFlags, details: Partial<BusinessProfile>) => Promise<void>;
@@ -398,6 +403,8 @@ interface AppFields {
   themeMode: ThemeMode;
   printerConfig: PrinterConfig;
   isAuthenticated: boolean;
+  hasAccount: boolean;
+  hasStore: boolean;
   needsSetup: boolean;
   testToolsOn: boolean;
   phoneAlertsOn: boolean;
@@ -423,6 +430,8 @@ const app = createFields<AppFields>({
   themeMode: 'system',
   printerConfig: DEFAULT_PRINTER_CONFIG,
   isAuthenticated: false,
+  hasAccount: false,
+  hasStore: false,
   needsSetup: false,
   testToolsOn: false,
   phoneAlertsOn: true,
@@ -692,6 +701,9 @@ const reloadFromDatabase = async () => {
     set.language(langRaw);
   }
 
+  set.hasAccount(Boolean(await getConfigValue(ACCOUNT_KEY)));
+  // Setup saves the business type. Stores from before setup have records.
+  set.hasStore(Boolean(typeRaw) || [itemRows, contactRows, txRows].some((rows) => rows.length > 0));
   set.needsSetup((await getConfigValue('setup_pending')) === '1');
   set.unsavedCode((await getConfigValue(UNSAVED_CODE)) || '');
   set.testToolsOn(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
@@ -741,7 +753,10 @@ const login = async (email: string, password: string) => {
 
 const resetPassword = async (email: string, recoveryCode: string, newPassword: string) => {
   const account = await getLocalAccount();
-  if (!account || !(await checkRecoveryCode(account, email, recoveryCode))) {
+  if (!account) {
+    throw new Error('There is no account on this phone yet. Please use Sign Up.');
+  }
+  if (!(await checkRecoveryCode(account, email, recoveryCode))) {
     throw new Error('The email or recovery code is not correct.');
   }
   const session = { name: account.name, email: account.email, role: account.role, avatar: account.avatar };
@@ -758,6 +773,7 @@ const changePassword = async (currentPassword: string, newPassword: string) => {
     throw new Error('Your current password is not correct.');
   }
   set.unsavedCode(await saveLocalAccount(account || userSession, newPassword));
+  set.hasAccount(true);
   await logAuditEvent('PASSWORD_CHANGED', {});
 };
 
@@ -787,7 +803,7 @@ const logout = async () => {
 };
 
 const signup = async (email: string, name: string, storeName: string, password: string) => {
-  const { businessProfile, invoices } = app.store.getState();
+  const { businessProfile, hasStore } = app.store.getState();
   if (await getLocalAccount()) {
     throw new Error('This phone already has an account. Please log in, or use Forgot Password.');
   }
@@ -799,20 +815,22 @@ const signup = async (email: string, name: string, storeName: string, password: 
   const profile = {
     ...businessProfile,
     tradeName: storeName.trim(),
-    // Bills already made on this phone keep their numbering
-    ...(invoices.length ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
+    // A restored store keeps its bill numbering
+    ...(hasStore ? {} : { invoicePrefix: suggestBillPrefix(storeName) }),
   };
   // All at once. An account without the rest could not be used, and would stop a second sign up.
   const code = await saveLocalAccount(session, password, {
     business_profile: JSON.stringify(profile),
     // Sign up is not possible without agreeing
     terms_accepted: JSON.stringify({ version: TERMS_VERSION, at: Date.now() }),
-    setup_pending: '1',
+    // It is set up already, and setup would overwrite its GSTIN and state
+    setup_pending: hasStore ? '' : '1',
     auth_session: JSON.stringify({ isAuth: true, session }),
   });
   await logAuditEvent('USER_SIGNUP', { email, storeName });
   set.businessProfile(profile);
-  set.needsSetup(true);
+  set.needsSetup(!hasStore);
+  set.hasAccount(true);
   set.unsavedCode(code);
   set.userSession(session);
   set.isAuthenticated(true);

@@ -3,6 +3,7 @@ import { Linking, Switch, View } from 'react-native';
 import { ModelManager } from '../../components/ModelManager';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LanguageTabs } from '../../components/LanguageTabs';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
 import { AI_BLOCKED_REASON } from '../../lib/LiteRTLM';
@@ -15,9 +16,7 @@ import { useStyles } from '../../styles/useStyles';
 import { useFields } from '../../stores/useFields';
 
 export const AppSettingsPage: React.FC = () => {
-  const { language, setLanguage, setThemeMode, themeMode, phoneAlertsOn, setPhoneAlertsOn } = useAppStore(
-    'language',
-    'setLanguage',
+  const { setThemeMode, themeMode, phoneAlertsOn, setPhoneAlertsOn } = useAppStore(
     'setThemeMode',
     'themeMode',
     'phoneAlertsOn',
@@ -50,14 +49,7 @@ export const AppSettingsPage: React.FC = () => {
     <>
       <Card>
         <Text style={s.fieldTitle}>Language</Text>
-        <Tabs<'en_simple' | 'hinglish'>
-          options={[
-            { value: 'en_simple', label: 'English' },
-            { value: 'hinglish', label: 'Hinglish' },
-          ]}
-          value={language === 'hinglish' ? 'hinglish' : 'en_simple'}
-          onChange={setLanguage}
-        />
+        <LanguageTabs />
         <Text style={[s.fieldTitle, s.mt16]}>Colours</Text>
         <Tabs<ThemeMode>
           options={[
