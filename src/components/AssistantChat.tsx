@@ -412,10 +412,11 @@ export const AssistantChat: React.FC<AssistantProps> = ({
           return;
         }
         const done = await change.run();
+        // Saved from here on. Nothing below may call it a failure.
         replaceNewest({ text: done });
         if (localMode) noteAppAnswer('', done);
         await logAuditEvent('ASSISTANT_CHANGE', { command: question });
-        await store.reloadFromDatabase();
+        await store.refreshAfterSave();
       } catch (err: any) {
         console.warn('[StoreAssistant] Change failed:', err);
         replaceNewest({ text: `This could not be saved. ${err?.message || 'Please try again.'}` });

@@ -8,7 +8,7 @@ import type { AssistantAction, AssistantAnswer } from './storeAssistant';
 import type { Customer, Product, Supplier, useAppStore } from './store';
 import { resolveAtomicBOM } from './bomEngine';
 import { calculateCartTotals } from './cartTotals';
-import { chargesGst, getBillRates } from './taxEngine';
+import { ALL_INDIAN_GST_SLABS, chargesGst, getBillRates } from './taxEngine';
 import { executeBulletproofCheckout } from './checkoutEngine';
 import { generateUUID } from './db';
 import { getContactBalances, recordKhataCredit, recordKhataPayment } from './khataEngine';
@@ -405,8 +405,12 @@ async function buildChange(
     const toAt = body[1].toLowerCase().lastIndexOf(' to ');
     const buyer = toAt > 0 ? customer(body[1].slice(toAt + 4).trim()) : undefined;
     if (mode === 'KHATA' && !buyer) return stop('Udhar needs a customer. For example: sell 2 3D TOP to Ravi udhar');
+    if (businessConfig.requireCustomerForCheckout && !buyer)
+      return stop('Wholesale bills need a customer. For example: sell 2 3D TOP to Ravi cash');
     await needOpenDrawer(mode);
 
+    // The same prices as at the counter
+    const channel = businessConfig.defaultChannel;
     const cart = (toAt > 0 ? body[1].slice(0, toAt) : body[1]).split(/(?:,| and) (?=\d)/i).map((part) => {
       const bits = part.trim().match(/^(\d+) (?:(?:pcs|pieces|units?|x) )?(?:of )?(.+)$/i);
       if (!bits) return stop('Please write each item as a quantity and a name. For example: sell 2 3D TOP cash');
@@ -417,7 +421,7 @@ async function buildChange(
       if (!madeToOrder && quantity > item.stockQuantity) {
         return stop(`Only ${item.stockQuantity} ${item.unit || 'pcs'} of ${item.name} are in stock.`);
       }
-      return { item, quantity, ...resolveItemPrice({ product: item, quantity, customerTier: buyer?.tier }) };
+      return { item, quantity, ...resolveItemPrice({ product: item, quantity, channel, customerTier: buyer?.tier }) };
     });
     if (new Set(cart.map((c) => c.item.id)).size < cart.length)
       return stop('The same item is listed twice. Please write it once with the full quantity.');
@@ -441,6 +445,7 @@ async function buildChange(
     const totals = calculateCartTotals(items, 0, isInterState);
     const lines = [
       ...cart.map((c) => `${c.quantity} x ${c.item.name} at ${money(c.unitPrice)}`),
+      ...(cart.some((c) => c.isWholesaleApplied) ? ['Wholesale prices are used.'] : []),
       ...(chargesGst(businessProfile) ? [`GST: ${rupees(totals.tax)}`] : []),
       `Total: ${rupees(totals.netPayable)}`,
       `Customer: ${buyer?.name || 'Walk-in'}`,
@@ -480,7 +485,7 @@ async function buildChange(
               customerAddress: buyer?.address,
               discount: 0,
               discountBeforeTax: true,
-              channel: 'retail',
+              channel,
               invoiceType: 'tax-invoice',
               b2bDetails: { buyerGstin: buyer?.gstin || '', stateCode: buyerState, companyName: buyer?.name || '' },
               taxSplit: {
@@ -746,7 +751,8 @@ async function buildChange(
     if (products.some((p) => p.name.toLowerCase() === name.toLowerCase()))
       return stop(`${name} is already in your products.`);
     const gst = Number(values.gst ?? businessProfile.defaultGstRate ?? 18);
-    if (![0, 5, 12, 18, 28].includes(gst)) return stop('GST must be 0, 5, 12, 18 or 28.');
+    if (!ALL_INDIAN_GST_SLABS.some((slab) => slab.rate === gst))
+      return stop('GST must be 0, 0.25, 3, 5, 12, 18, 28 or 40.');
     const price = positive(values.price);
     const cost = Number(values.cost || 0);
     const stock = wholeNumber(values.stock || '0');

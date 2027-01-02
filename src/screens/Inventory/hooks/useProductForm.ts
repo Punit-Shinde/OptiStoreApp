@@ -5,7 +5,7 @@ import { customAlert as Alert } from '../../../lib/customAlert';
 import { type ItemType, type BOMItem, type Product, useAppStore } from '../../../lib/store';
 import { useFieldErrors } from '../../../lib/useFieldErrors';
 import { parseAmount } from '../../../lib/utils';
-import { type TaxSlab } from '../types';
+import { ratesOf, slabOf } from '../types';
 import { typed, useFields } from '../../../stores/useFields';
 
 /** The form that adds, edits or deletes a product, with its recipe and barcode camera */
@@ -55,7 +55,7 @@ export function useProductForm() {
     sku: '',
     barcode: '',
     hsnCode: '0000',
-    taxSlab: typed<TaxSlab>('18%'),
+    taxSlab: '18%',
     category: 'General',
   }));
   const categoryOptions = [...new Set(['General', ...products.map((p) => p.category).filter(Boolean)])]
@@ -149,13 +149,7 @@ export function useProductForm() {
     setBarcode(p.barcode || '');
     setHsnCode(p.hsnCode || '0000');
 
-    // Resolve tax slab from igstRate or default 18%
-    if (p.igstRate === 0) setTaxSlab('0%');
-    else if (p.igstRate === 500) setTaxSlab('5%');
-    else if (p.igstRate === 1200) setTaxSlab('12%');
-    else if (p.igstRate === 2800) setTaxSlab('28%');
-    else setTaxSlab('18%');
-
+    setTaxSlab(slabOf(p.igstRate));
     setCategory(p.category || 'General');
     setCostPrice(String(p.costPrice));
     setSellingPrice(String(p.sellingPrice));
@@ -239,40 +233,12 @@ export function useProductForm() {
 
     const supplierObj = suppliers.find((s) => s.id === supplierId);
 
-    // Compute basis points based on selected tax slab
-    let cgstRate = 900;
-    let sgstRate = 900;
-    let igstRate = 1800;
-    if (taxSlab === '0%') {
-      cgstRate = 0;
-      sgstRate = 0;
-      igstRate = 0;
-    } else if (taxSlab === '5%') {
-      cgstRate = 250;
-      sgstRate = 250;
-      igstRate = 500;
-    } else if (taxSlab === '12%') {
-      cgstRate = 600;
-      sgstRate = 600;
-      igstRate = 1200;
-    } else if (taxSlab === '18%') {
-      cgstRate = 900;
-      sgstRate = 900;
-      igstRate = 1800;
-    } else if (taxSlab === '28%') {
-      cgstRate = 1400;
-      sgstRate = 1400;
-      igstRate = 2800;
-    }
-
     const productPayload = {
       name: name.trim(),
       sku: sku.trim() || `SKU-${Date.now()}`,
       barcode: barcode.trim() || undefined,
       hsnCode: hsnCode.trim() || '0000',
-      cgstRate,
-      sgstRate,
-      igstRate,
+      ...ratesOf(taxSlab),
       category: category.trim() || 'General',
       costPrice: parseAmount(costPrice),
       sellingPrice: parseAmount(sellingPrice),

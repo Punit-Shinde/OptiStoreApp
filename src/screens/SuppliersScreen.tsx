@@ -37,17 +37,16 @@ export interface SuppliersScreenProps {
 }
 
 export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataUpdated }) => {
-  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, t, reloadFromDatabase } =
-    useAppStore(
-      'suppliers',
-      'products',
-      'addSupplier',
-      'updateSupplier',
-      'deleteSupplier',
-      'colors',
-      't',
-      'reloadFromDatabase',
-    );
+  const { suppliers, products, addSupplier, updateSupplier, deleteSupplier, colors, t, refreshAfterSave } = useAppStore(
+    'suppliers',
+    'products',
+    'addSupplier',
+    'updateSupplier',
+    'deleteSupplier',
+    'colors',
+    't',
+    'refreshAfterSave',
+  );
   const { s } = useStyles();
 
   const [{ modalVisible, editingId }, { modalVisible: setModalVisible, editingId: setEditingId }] = useFields(() => ({
@@ -502,7 +501,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
             onSaved={async () => {
               setReviewModalVisible(false);
               setScanResult(null);
-              await reloadFromDatabase();
+              await refreshAfterSave();
               await loadDynamicBalances();
             }}
           />

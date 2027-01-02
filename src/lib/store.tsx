@@ -300,6 +300,8 @@ export interface AppStore {
 
   updateBusinessProfile: (profile: Partial<BusinessProfile>) => Promise<void>;
   reloadFromDatabase: () => Promise<void>;
+  /** Use after a save. It never fails, as what was saved must not be called a failure and done twice. */
+  refreshAfterSave: () => Promise<void>;
   /** After a backup or copy took the place of all data: nothing read before it may stay on the screen */
   reopenStore: () => Promise<void>;
   printerConfig: PrinterConfig;
@@ -1663,11 +1665,14 @@ const updateInvoiceStatus = async (id: string, status: InvoiceStatus): Promise<v
   set.invoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, status } : inv)));
 };
 
+const refreshAfterSave = () =>
+  reloadFromDatabase().catch((err) => console.warn('[Store] Saved, but the lists could not be read again:', err));
+
 const returnItems = async (request: ReturnRequest) => {
   const saved = await saveReturn(await getDatabase(), request);
   await logAuditEvent('ITEMS_RETURNED', { billId: request.billId, ...saved });
   // Stock, bills and dues all change, so read them again
-  await reloadFromDatabase().catch((err) => console.warn('[Store] Reload after a return failed:', err));
+  await refreshAfterSave();
   return saved;
 };
 // Initial Boot & Legacy Migration Check
@@ -1922,6 +1927,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 const actions = {
   reopenStore,
   reloadFromDatabase,
+  refreshAfterSave,
   login,
   resetPassword,
   changePassword,

@@ -10,10 +10,10 @@ import { typed, useFields } from '../../../stores/useFields';
 
 /** Opening, sharing, printing, returning and settling a bill */
 export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreenProps, 'openBillId' | 'onBillOpened'>) {
-  const { invoices, updateInvoiceStatus, reloadFromDatabase, businessProfile, printerConfig } = useAppStore(
+  const { invoices, updateInvoiceStatus, refreshAfterSave, businessProfile, printerConfig } = useAppStore(
     'invoices',
     'updateInvoiceStatus',
-    'reloadFromDatabase',
+    'refreshAfterSave',
     'businessProfile',
     'printerConfig',
   );
@@ -42,7 +42,7 @@ export function useBillActions({ openBillId, onBillOpened }: Pick<InvoicesScreen
   const handleMarkAsPaid = async (inv: Invoice) => {
     try {
       await updateInvoiceStatus(inv.id, 'Paid');
-      await reloadFromDatabase();
+      await refreshAfterSave();
       if (selectedInvoice && selectedInvoice.id === inv.id) {
         setSelectedInvoice({ ...selectedInvoice, status: 'Paid' });
       }

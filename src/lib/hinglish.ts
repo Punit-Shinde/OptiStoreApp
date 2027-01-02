@@ -417,7 +417,10 @@ export const HINGLISH: Record<string, string> = {
   'Please write the name first, then the price. For example: add product Bell price 80 cost 50 stock 20':
     'Pehle naam, phir daam likhein. Jaise: add product Bell price 80 cost 50 stock 20',
   '{} is already in your products.': '{} pehle se products mein hai.',
-  'GST must be 0, 5, 12, 18 or 28.': 'GST 0, 5, 12, 18 ya 28 hona chahiye.',
+  'GST must be 0, 0.25, 3, 5, 12, 18, 28 or 40.': 'GST 0, 0.25, 3, 5, 12, 18, 28 ya 40 hona chahiye.',
+  'Wholesale bills need a customer. For example: sell 2 3D TOP to Ravi cash':
+    'Wholesale bill ke liye customer chahiye. Jaise: sell 2 3D TOP to Ravi cash',
+  'Wholesale prices are used.': 'Wholesale daam lage hain.',
   'Add product {}?': 'Product {} jodein?',
   'Selling price: {}': 'Bechne ka daam: {}',
   'Cost: {}': 'Kharid daam: {}',
@@ -1379,8 +1382,25 @@ export const HINGLISH: Record<string, string> = {
   'Qty: {} • Rate: {}': 'Quantity: {} • Daam: {}',
   'In your stock: {}': 'Aapke stock mein: {}',
   'New item, will be added to Stock': 'Naya item, Stock mein jud jayega',
-  'The items add up to {}, but the bill total reads {}. Check them before saving.':
-    'Items ka jod {} hai, par bill ka total {} hai. Save karne se pehle check karein.',
+  'This adds up to {}, but the bill total reads {}. Check the items and the GST.':
+    'Iska jod {} hai, par bill ka total {} hai. Items aur GST check karein.',
+  'Quantity and rate do not match this total. Tap to check.':
+    'Quantity aur daam is total se nahi milte. Check karne ke liye tap karein.',
+  'GST on This Bill (₹)': 'Is Bill ka GST (₹)',
+  'Copy the total GST from the bill. Leave it empty if there is none.':
+    'Bill se poora GST likhein. GST nahi hai to khaali chhodein.',
+  'Copy the total GST from the bill. Your store has no GSTIN, so it is added to your cost.':
+    'Bill se poora GST likhein. Aapke store ka GSTIN nahi hai, isliye yeh kharid daam mein jodega.',
+  'The item prices already include this GST': 'Items ke daam mein yeh GST pehle se hai',
+  'Enter the GST amount in rupees, not a percent.': 'GST rupaye mein likhein, percent mein nahi.',
+  'This is more than 40% of the items. Check the GST amount.':
+    'Yeh items ke 40% se zyada hai. GST ka amount check karein.',
+  'Change Item': 'Item Badlein',
+  'Add Item': 'Item Jodein',
+  'Item in Your Stock': 'Aapke Stock ka Item',
+  'New item': 'Naya item',
+  'Save Item': 'Item Save Karein',
+  'Item total: {}': 'Item ka total: {}',
   'Save Stock • {}': 'Stock Save Karein • {}',
   'View Full Bill': 'Poora Bill Dekhein',
   'Amount only': 'Sirf amount',

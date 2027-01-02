@@ -30,7 +30,7 @@ interface InventoryScreenProps {
 
 /** Products, stock levels and supplier bill scanning */
 export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) {
-  const { reloadFromDatabase, t } = useAppStore('reloadFromDatabase', 't');
+  const { refreshAfterSave, t } = useAppStore('refreshAfterSave', 't');
   const { s } = useStyles();
 
   const stockList = useStockList();
@@ -123,7 +123,7 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
             onSaved={async () => {
               setReviewModalVisible(false);
               setScanResult(null);
-              await reloadFromDatabase();
+              await refreshAfterSave();
             }}
           />
         </RNModal>

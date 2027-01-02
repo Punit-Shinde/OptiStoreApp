@@ -67,7 +67,7 @@ export function TaxSection({ productForm }: TaxSectionProps) {
 
         <Text style={[styles.formLabel, s.text]}>GST Rate</Text>
         <View style={[styles.slabRow, s.mb14]}>
-          {TAX_SLABS.map((slab) => (
+          {(TAX_SLABS.includes(taxSlab) ? TAX_SLABS : [...TAX_SLABS, taxSlab]).map((slab) => (
             <TouchableOpacity
               key={slab}
               style={[styles.slabBtn, taxSlab === slab ? s.fillSelected : [s.fillButton, s.lineInput]]}

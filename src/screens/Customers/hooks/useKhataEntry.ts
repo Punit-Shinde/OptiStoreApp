@@ -9,7 +9,7 @@ import { typed, useFields } from '../../../stores/useFields';
 
 /** Recording a payment or udhar, and WhatsApp reminders */
 export function useKhataEntry() {
-  const { businessProfile, reloadFromDatabase } = useAppStore('businessProfile', 'reloadFromDatabase');
+  const { businessProfile, refreshAfterSave } = useAppStore('businessProfile', 'refreshAfterSave');
 
   const [
     { paymentModalVisible, selectedContactForPay, khataAction, paymentAmount, paymentMode, paymentNotes },
@@ -78,7 +78,7 @@ export function useKhataEntry() {
       setPaymentAmount('');
       setPaymentNotes('');
       // The counter shows this due too
-      await reloadFromDatabase();
+      await refreshAfterSave();
       if (khataAction === 'CREDIT') {
         Alert.alert('Udhar Saved', `₹${amtRupees.toFixed(2)} added to what ${selectedContactForPay.name} owes you.`);
       } else {

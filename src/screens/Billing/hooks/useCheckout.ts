@@ -15,14 +15,14 @@ import { typed, useFields } from '../../../stores/useFields';
 
 /** Taking payment in cash, UPI, udhar or a split, and saving the bill */
 export function useCheckout(bill: Bill, receipt: Receipt) {
-  const { t, businessConfig, featureFlags, setActiveTab, products, businessProfile, reloadFromDatabase } = useAppStore(
+  const { t, businessConfig, featureFlags, setActiveTab, products, businessProfile, refreshAfterSave } = useAppStore(
     't',
     'businessConfig',
     'featureFlags',
     'setActiveTab',
     'products',
     'businessProfile',
-    'reloadFromDatabase',
+    'refreshAfterSave',
   );
   const {
     totalPaise,
@@ -307,7 +307,7 @@ export function useCheckout(bill: Bill, receipt: Receipt) {
         sellerPhone: businessProfile.phone || '',
       };
 
-      await reloadFromDatabase();
+      await refreshAfterSave();
 
       setReceiptInvoice(createdInvoice);
       setPrintStatus('PENDING_PRINT');

@@ -1,11 +1,11 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { useFieldErrors } from '../lib/useFieldErrors';
 import { Notice } from '../components/ui/Notice';
 import { customAlert as Alert } from '../lib/customAlert';
-import { useAppStore } from '../lib/store';
+import { type Product, useAppStore } from '../lib/store';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -14,17 +14,22 @@ import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
 import { Tabs } from '../components/ui/Tabs';
 import { parseDate, timeOnDate } from '../lib/dates';
-import { localDateString, parseAmount } from '../lib/utils';
+import { formatPaise, localDateString, parseAmount } from '../lib/utils';
+import { gstProblem, saveSupplierBill, workOutBill } from '../lib/supplierBill';
+import { chargesGst } from '../lib/taxEngine';
+import { BillItemEditor } from '../components/BillItemEditor';
+import { CheckRow } from '../components/ui/CheckRow';
 import { Modal } from '../components/ui/Modal';
 import { IconifyIcon } from '../components/ui/IconifyIcon';
 import { getAbsoluteMediaPath } from '../lib/mediaEngine';
 import type { ScanResult, ParsedBillItem } from '../lib/scannerEngine';
-import { getDatabase, getCurrentFinancialYear } from '../lib/db';
+import { getDatabase } from '../lib/db';
 import * as Crypto from 'expo-crypto';
 import { FIXED, HIT_SLOP } from '../styles/global';
 import { scanReviewStyles as styles } from '../styles/screens/scanReview';
 import { useStyles } from '../styles/useStyles';
 import { typed, useFields } from '../stores/useFields';
+import { useMutation } from '../stores/useMutation';
 
 export interface ScanReviewScreenProps {
   scanResult: ScanResult;
@@ -32,12 +37,22 @@ export interface ScanReviewScreenProps {
   onSaved: () => void;
 }
 
+/** The product a line on the bill is most likely about */
+function findProduct(products: Product[], description: string) {
+  const wanted = description.toLowerCase().trim();
+  return (
+    products.find((p) => p.name.toLowerCase() === wanted) ??
+    products.find((p) => p.name.toLowerCase().includes(wanted) || wanted.includes(p.name.toLowerCase()))
+  );
+}
+
 export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, onClose, onSaved }) => {
-  const { colors, products, suppliers, reloadFromDatabase } = useAppStore(
+  const { businessProfile, colors, products, suppliers, refreshAfterSave } = useAppStore(
+    'businessProfile',
     'colors',
     'products',
     'suppliers',
-    'reloadFromDatabase',
+    'refreshAfterSave',
   );
   const { s } = useStyles();
 
@@ -53,6 +68,9 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
       invoiceNumber,
       selectedSupplierId,
       reviewItems,
+      editing,
+      gstText,
+      gstIncluded,
       fallbackTab,
       voucherAmount,
       voucherMemoNo,
@@ -68,6 +86,9 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
       invoiceNumber: setInvoiceNumber,
       selectedSupplierId: setSelectedSupplierId,
       reviewItems: setReviewItems,
+      editing: setEditing,
+      gstText: setGstText,
+      gstIncluded: setGstIncluded,
       fallbackTab: setFallbackTab,
       voucherAmount: setVoucherAmount,
       voucherMemoNo: setVoucherMemoNo,
@@ -89,7 +110,15 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
     invoiceNumber: isAutoParsed ? scanResult.data.invoiceNumber || '' : '',
     // Never guess between suppliers, as the due would go to the wrong one
     selectedSupplierId: suppliers.length === 1 ? suppliers[0].id : '',
-    reviewItems: typed<ParsedBillItem[]>(isAutoParsed ? scanResult.data.items : []),
+    reviewItems: typed<ParsedBillItem[]>(
+      isAutoParsed
+        ? scanResult.data.items.map((item) => ({ ...item, matchedItemId: findProduct(products, item.description)?.id }))
+        : [],
+    ),
+    /** The line being corrected, by its place. One past the last is a new line. */
+    editing: typed<number | null>(null),
+    gstText: '',
+    gstIncluded: false,
     // Mode B: Kaccha Slip Fallback State
     fallbackTab: typed<'voucher' | 'itemized'>('voucher'),
     voucherAmount: '',
@@ -102,34 +131,15 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
   }));
   const { fail, field } = useFieldErrors();
 
-  // Auto match SKU candidates on initial load
-  useEffect(() => {
-    if (isAutoParsed && scanResult.data.items.length > 0) {
-      const updated = scanResult.data.items.map((item) => {
-        const cleanDesc = item.description.toLowerCase().trim();
-        const matched = products.find(
-          (p) =>
-            p.name.toLowerCase() === cleanDesc ||
-            p.name.toLowerCase().includes(cleanDesc) ||
-            cleanDesc.includes(p.name.toLowerCase()),
-        );
-        return {
-          ...item,
-          matchedItemId: matched ? matched.id : undefined,
-        };
-      });
-      setReviewItems(updated);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the scan does not change while it is being checked
-  }, [isAutoParsed, products]);
+  const { busy, submit } = useMutation();
 
   // Mode A calculations
   const itemsTotalPaise = reviewItems.reduce((sum, i) => sum + i.lineTotal, 0);
+  const canClaimGst = chargesGst(businessProfile);
+  const gstPaise = Math.max(0, Math.round(parseAmount(gstText) * 100));
+  const bill = workOutBill(reviewItems, gstPaise, { gstIncluded, canClaimGst });
   const detectedTotalPaise = isAutoParsed ? scanResult.data.detectedTotal || 0 : 0;
-  const hasTotalMismatch = detectedTotalPaise > 0 && Math.abs(itemsTotalPaise - detectedTotalPaise) > 100;
-
-  // Format currency helpers
-  const formatRupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+  const hasTotalMismatch = detectedTotalPaise > 0 && Math.abs(bill.netPayable - detectedTotalPaise) > 100;
 
   const hasSupplier = () => {
     if (selectedSupplierId) return true;
@@ -161,127 +171,32 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
     if (!hasSupplier()) return;
     if (!invoiceDate) return fail('date', 'Enter the date on the bill.');
 
-    try {
-      const db = await getDatabase();
-      const now = Date.now();
-      // The bill counts in the month and financial year printed on it, not the day it was scanned
-      const billTime = timeOnDate(invoiceDate);
-      const txId = Crypto.randomUUID();
-      const fy = getCurrentFinancialYear(new Date(billTime));
-      let billNumber = invoiceNumber.trim() || `PUR-${txId.slice(0, 8)}`;
-      const sameNumber = await db.getFirstAsync<{ contact_id: string; transaction_type: string }>(
-        'SELECT contact_id, transaction_type FROM transactions WHERE invoice_number = ?',
-        [billNumber],
-      );
-      if (sameNumber?.transaction_type === 'PURCHASE' && sameNumber.contact_id === selectedSupplierId) {
-        Alert.alert('Already Saved', `Bill ${billNumber} from this supplier was saved before.`);
-        return;
-      }
-      // Two suppliers can use the same bill number
-      if (sameNumber) billNumber += ` (${txId.slice(0, 4)})`;
+    const wrongGst = gstProblem(gstText, itemsTotalPaise, gstIncluded);
+    if (wrongGst) return fail('gst', wrongGst);
 
-      await db.withTransactionAsync(async () => {
-        // 1. Insert master PURCHASE transaction
-        await db.runAsync(
-          `INSERT INTO transactions (
-            id, invoice_number, financial_year, contact_id, transaction_type,
-            total_amount, tax_amount, net_payable, payment_mode,
-            cash_paid, upi_paid, khata_added, upi_reference,
-            print_status, status, receipt_image_path, is_deleted,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, 'PURCHASE', ?, 0, ?, 'CREDIT', 0, 0, ?, null, 'COMPLETED', 'COMPLETED', ?, 0, ?, ?)`,
-          [
-            txId,
-            billNumber,
-            fy,
-            selectedSupplierId,
-            itemsTotalPaise,
-            itemsTotalPaise,
-            itemsTotalPaise,
-            relativeImagePath,
-            billTime,
-            now,
-          ],
-        );
-
-        // 2. Insert items and update catalog current_stock
-        for (const item of reviewItems) {
-          let targetItemId = item.matchedItemId;
-          if (!targetItemId) {
-            targetItemId = Crypto.randomUUID();
-            await db.runAsync(
-              `INSERT INTO items (
-                id, name, sku, item_type, unit, cost_price, selling_price,
-                cgst_rate, sgst_rate, igst_rate, current_stock, reorder_level,
-                image_path, is_active, is_deleted, created_at, updated_at
-              ) VALUES (?, ?, ?, 'trading_good', 'pcs', ?, ?, 900, 900, 1800, ?, 5, null, 1, 0, ?, ?)`,
-              [
-                targetItemId,
-                item.description,
-                `SKU-${targetItemId.slice(0, 8).toUpperCase()}`,
-                item.rate,
-                Math.round(item.rate * 1.3),
-                item.qty,
-                now,
-                now,
-              ],
-            );
-          } else {
-            await db.runAsync(
-              'UPDATE items SET current_stock = current_stock + ?, cost_price = ?, updated_at = ? WHERE id = ?',
-              [item.qty, item.rate, now, targetItemId],
-            );
-          }
-
-          // Insert line item snapshot
-          await db.runAsync(
-            `INSERT INTO transaction_items (
-              id, transaction_id, item_id, item_name_snapshot, hsn_code_snapshot,
-              unit_cost_snapshot, unit_sold_snapshot, cgst_rate_snapshot,
-              sgst_rate_snapshot, igst_rate_snapshot, quantity,
-              taxable_amount, tax_total, line_total
-            ) VALUES (?, ?, ?, ?, '0000', ?, ?, 900, 900, 1800, ?, ?, 0, ?)`,
-            [
-              Crypto.randomUUID(),
-              txId,
-              targetItemId,
-              item.description,
-              item.rate,
-              item.rate,
-              item.qty,
-              item.lineTotal,
-              item.lineTotal,
-            ],
-          );
+    await submit(
+      async () => {
+        const isSaved = await saveSupplierBill(await getDatabase(), {
+          supplierId: selectedSupplierId,
+          billNumber: invoiceNumber,
+          // The bill counts in the month and financial year printed on it, not the day it was scanned
+          billTime: timeOnDate(invoiceDate),
+          photo: relativeImagePath,
+          bill,
+        });
+        if (!isSaved) {
+          Alert.alert('Already Saved', `Bill ${invoiceNumber.trim()} from this supplier was saved before.`);
+          return;
         }
-
-        // 3. Ledger entry (PAYABLE liability for vendor)
-        if (selectedSupplierId) {
-          await db.runAsync(
-            `INSERT INTO ledger_entries (
-              id, contact_id, transaction_id, account_category, entry_type,
-              amount, receipt_image_path, notes, is_deleted, created_at
-            ) VALUES (?, ?, ?, 'PAYABLE', 'CREDIT', ?, ?, ?, 0, ?)`,
-            [
-              Crypto.randomUUID(),
-              selectedSupplierId,
-              txId,
-              itemsTotalPaise,
-              relativeImagePath,
-              `Inward bill: ${invoiceNumber || 'Vendor Slip'}`,
-              billTime,
-            ],
-          );
-        }
-      });
-
-      await reloadFromDatabase();
-      Alert.alert('Stock Added', 'Your stock is updated and the supplier bill is saved.');
-      onSaved();
-    } catch (err: any) {
-      console.error('[ScanReview] Save error:', err);
-      Alert.alert('Not Saved', err?.message || 'Could not save this stock.');
-    }
+        await refreshAfterSave();
+        Alert.alert('Stock Added', 'Your stock is updated and the supplier bill is saved.');
+        onSaved();
+      },
+      (err) => {
+        console.error('[ScanReview] Save error:', err);
+        Alert.alert('Not Saved', err?.message || 'Could not save this stock.');
+      },
+    );
   };
 
   // Mode B Option 1: Quick Kaccha Voucher (Financial Tracking only)
@@ -339,7 +254,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
         }
       });
 
-      await reloadFromDatabase();
+      await refreshAfterSave();
       Alert.alert('Slip Saved', `₹${amtRupees.toFixed(2)} saved with the slip photo.`);
       onSaved();
     } catch (err: any) {
@@ -367,7 +282,7 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
         [qtyNum, ratePaise, now, selectedProductId],
       );
 
-      await reloadFromDatabase();
+      await refreshAfterSave();
       const targetProd = products.find((p) => p.id === selectedProductId);
       Alert.alert('Stock Added', `${qtyNum} added to ${targetProd?.name || 'Item'}.`);
       onSaved();
@@ -462,20 +377,31 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
           <Card style={styles.tableCard}>
             <View style={styles.tableHeaderRow}>
               <Text style={[styles.cardTitle, s.text]}>Items ({reviewItems.length})</Text>
-              <Text style={[styles.tableTotalVal, s.text]}>{formatRupees(itemsTotalPaise)}</Text>
+              <Text style={[styles.tableTotalVal, s.text]}>{formatPaise(itemsTotalPaise)}</Text>
             </View>
 
             {reviewItems.map((item, index) => {
               const matchedProd = products.find((p) => p.id === item.matchedItemId);
               return (
-                <View key={index} style={[styles.itemReviewRow, s.lineBottom]}>
+                <TouchableOpacity
+                  key={index}
+                  style={[styles.itemReviewRow, s.lineBottom]}
+                  onPress={() => setEditing(index)}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens this item so you can correct it"
+                >
                   <View style={s.fill}>
                     <Text asIs style={[styles.itemName, s.text]}>
                       {item.description}
                     </Text>
                     <Text style={[styles.itemSub, s.textMuted]}>
-                      Qty: {item.qty} • Rate: {formatRupees(item.rate)}
+                      Qty: {item.qty} • Rate: {formatPaise(item.rate)}
                     </Text>
+                    {Math.abs(item.qty * item.rate - item.lineTotal) > 100 && (
+                      <Text style={[styles.itemSub, s.textDanger]}>
+                        Quantity and rate do not match this total. Tap to check.
+                      </Text>
+                    )}
 
                     {/* Matched SKU Badge */}
                     <View style={styles.skuMatchRow}>
@@ -490,22 +416,46 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
                     </View>
                   </View>
 
-                  <Text style={[styles.itemLineTotal, s.text]}>{formatRupees(item.lineTotal)}</Text>
-                </View>
+                  <Text style={[styles.itemLineTotal, s.text]}>{formatPaise(item.lineTotal)}</Text>
+                  <IconifyIcon name="lucide:chevron-right" size={16} color={colors.textTertiary} />
+                </TouchableOpacity>
               );
             })}
+            <Button title="Add Item" variant="outline" style={s.mt16} onPress={() => setEditing(reviewItems.length)} />
+          </Card>
+
+          <Card style={styles.metaCard}>
+            <Input
+              label="GST on This Bill (₹)"
+              value={gstText}
+              {...field('gst', setGstText)}
+              keyboardType="numeric"
+              helperText={
+                canClaimGst
+                  ? 'Copy the total GST from the bill. Leave it empty if there is none.'
+                  : 'Copy the total GST from the bill. Your store has no GSTIN, so it is added to your cost.'
+              }
+            />
+            {gstPaise > 0 && (
+              <CheckRow
+                label="The item prices already include this GST"
+                checked={gstIncluded}
+                onChange={setGstIncluded}
+              />
+            )}
           </Card>
 
           {/* Mismatch Warning & Confirm Action */}
           {hasTotalMismatch && (
             <Notice
               tone="danger"
-              text={`The items add up to ${formatRupees(itemsTotalPaise)}, but the bill total reads ${formatRupees(detectedTotalPaise)}. Check them before saving.`}
+              text={`This adds up to ${formatPaise(bill.netPayable)}, but the bill total reads ${formatPaise(detectedTotalPaise)}. Check the items and the GST.`}
             />
           )}
 
           <Button
-            title={`Save Stock • ${formatRupees(itemsTotalPaise)}`}
+            title={`Save Stock • ${formatPaise(bill.netPayable)}`}
+            disabled={busy}
             variant="primary"
             size="lg"
             style={s.mt16}
@@ -631,6 +581,24 @@ export const ScanReviewScreen: React.FC<ScanReviewScreenProps> = ({ scanResult, 
             </ScrollView>
           </View>
         </View>
+      )}
+
+      {editing !== null && (
+        <BillItemEditor
+          key={editing}
+          item={reviewItems[editing] ?? null}
+          onSave={(item) => {
+            setReviewItems((prev) =>
+              editing < prev.length ? prev.map((old, i) => (i === editing ? item : old)) : [...prev, item],
+            );
+            setEditing(null);
+          }}
+          onRemove={() => {
+            setReviewItems((prev) => prev.filter((_, i) => i !== editing));
+            setEditing(null);
+          }}
+          onClose={() => setEditing(null)}
+        />
       )}
 
       {/* Full-Screen Pinch-to-Zoom Modal */}
