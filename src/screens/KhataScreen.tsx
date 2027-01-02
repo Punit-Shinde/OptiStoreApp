@@ -5,6 +5,7 @@ import { HeroCard } from '../components/ui/HeroCard';
 import { Bone } from '../components/ui/Skeleton';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
+import { tourRef } from '../lib/tourTargets';
 import { CustomersScreen } from './Customers';
 import { SuppliersScreen } from './SuppliersScreen';
 import { getDatabase } from '../lib/db';
@@ -85,7 +86,7 @@ export const KhataScreen: React.FC = () => {
   // Scrolls with the list, so it is drawn inside each one
   const hero = (
     <HeroCard picture="customers" title={t.navigation.khata} subtitle={t.hero.khata}>
-      <View style={[s.horizontal, s.gap8]}>
+      <View ref={tourRef('khata.totals')} collapsable={false} style={[s.horizontal, s.gap8]}>
         <View style={s.fill}>
           <Text style={s.statTitle}>{t.khata.toReceive}</Text>
           {showTotal(totals?.receivablePaise)}
@@ -96,6 +97,7 @@ export const KhataScreen: React.FC = () => {
         </View>
       </View>
       <Tabs
+        ref={tourRef('khata.people')}
         options={[
           { value: 'customers', label: `Customers (${customers.length})`, icon: 'lucide:users' },
           { value: 'suppliers', label: `Suppliers (${suppliers.length})`, icon: 'lucide:truck' },

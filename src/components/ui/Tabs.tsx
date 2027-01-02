@@ -12,6 +12,7 @@ export interface TabOption<T extends string> {
   iconTone?: 'danger';
   badge?: string;
   badgeTone?: 'danger' | 'warning';
+  ref?: React.Ref<React.ComponentRef<typeof TouchableOpacity>>;
 }
 
 export interface TabsProps<T extends string> {
@@ -20,13 +21,14 @@ export interface TabsProps<T extends string> {
   onChange: (value: T) => void;
   /** Full-width bar at the top of a screen */
   bar?: boolean;
+  ref?: React.Ref<React.ComponentRef<typeof View>>;
 }
 
 /** Tabs share the width evenly, and scroll sideways when they do not fit. */
-export function Tabs<T extends string>({ options, value, onChange, bar = false }: TabsProps<T>) {
+export function Tabs<T extends string>({ options, value, onChange, bar = false, ref }: TabsProps<T>) {
   const { s, colors } = useStyles();
   const track = (
-    <View style={s.tabsTrack}>
+    <View ref={ref} collapsable={false} style={s.tabsTrack}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabsInner}>
         {options.map((o) => {
           const active = o.value === value;
@@ -34,6 +36,7 @@ export function Tabs<T extends string>({ options, value, onChange, bar = false }
           return (
             <TouchableOpacity
               key={o.value}
+              ref={o.ref}
               style={[s.tab, active && s.tabActive]}
               activeOpacity={0.8}
               onPress={() => onChange(o.value)}

@@ -2,6 +2,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { TextInput } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
+import { tourRef } from '../../../lib/tourTargets';
 import { HIT_SLOP } from '../../../styles/global';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
@@ -20,7 +21,11 @@ export function CounterHeader({ productSearch }: CounterHeaderProps) {
 
   return (
     <View style={[styles.headerContainer, s.fillCanvas]}>
-      <View style={[styles.searchBarWrapper, s.fillCard, s.lineInput]}>
+      <View
+        ref={tourRef('billing.search')}
+        collapsable={false}
+        style={[styles.searchBarWrapper, s.fillCard, s.lineInput]}
+      >
         <IconifyIcon name="lucide:search" size={17} color={colors.textSecondary} />
         <TextInput
           placeholder={t.pos.searchPlaceholder}

@@ -1,5 +1,6 @@
 import { Tabs } from '../../../components/ui/Tabs';
 import { useAppStore } from '../../../lib/store';
+import { tourRef } from '../../../lib/tourTargets';
 
 import type { StockList } from '../hooks/useStockList';
 
@@ -14,6 +15,7 @@ export function StockTabs({ stockList }: StockTabsProps) {
 
   return (
     <Tabs
+      ref={tourRef('stock.tabs')}
       options={availableSegments.map(
         (segment) =>
           ({

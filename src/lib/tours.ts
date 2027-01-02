@@ -105,14 +105,222 @@ const SEARCH: TourStep[] = [];
 const ASSISTANT: TourStep[] = [];
 
 // Stage 7
-const HOME: TourStep[] = [];
-const BILLING: TourStep[] = [];
-const STOCK: TourStep[] = [];
-const KHATA: TourStep[] = [];
-const CASH: TourStep[] = [];
-const STAFF: TourStep[] = [];
-const ACCOUNTS: TourStep[] = [];
-const REPORTS: TourStep[] = [];
+const HOME: TourStep[] = [
+  {
+    tab: 'Home',
+    target: 'home.sales',
+    title: "Today's sales",
+    text: 'Your sales today without GST, the number of bills, and what you sold yesterday.',
+  },
+  {
+    tab: 'Home',
+    target: 'home.quick',
+    title: 'Quick buttons',
+    text: 'Shortcuts to your most common jobs, such as New Bill, Add Product and Scan Bill.',
+  },
+  {
+    tab: 'Home',
+    target: 'home.drawer',
+    title: 'Cash drawer',
+    text: 'Shows the cash that should be in your drawer. The button takes you to the Cash page to open or close it.',
+    when: ({ flags }) => flags.enableCashRegister,
+  },
+  {
+    tab: 'Home',
+    target: 'home.udhar',
+    title: 'Udhar to receive',
+    text: 'The total your customers owe you. Tap it to open Khata.',
+    when: ({ flags }) => flags.enableKhataCRM,
+  },
+  {
+    tab: 'Home',
+    target: 'corner.search',
+    title: 'Search',
+    text: 'Find any page or setting from here.',
+  },
+  {
+    tab: 'Home',
+    target: 'corner.assistant',
+    title: 'Store Assistant',
+    text: 'Tap to ask about your store in your own words. Hold the button to speak.',
+  },
+  {
+    tab: 'Home',
+    target: 'home.alerts',
+    title: 'Alerts',
+    text: 'The bell shows low stock, UPI bills not marked paid, and when it is time to back up.',
+  },
+];
+const BILLING: TourStep[] = [
+  {
+    tab: 'POS',
+    target: 'billing.search',
+    title: 'Find an item',
+    text: 'Type a name, or tap the barcode button to scan an item with the camera.',
+  },
+  {
+    tab: 'POS',
+    target: 'billing.customer',
+    title: 'Choose the customer',
+    text: 'Tap Select Khata to pick a customer. If one is already picked, tap Change to pick another.',
+  },
+  {
+    tab: 'POS',
+    target: 'billing.quick',
+    title: 'Quick Items',
+    text: 'While the bill is empty, products from your Stock show here. Tap one to add it to the bill.',
+  },
+  {
+    tab: 'POS',
+    target: 'billing.past',
+    title: 'Past Bills',
+    text: 'See old bills here. Open one to share it, print it or return items.',
+  },
+];
+const STOCK: TourStep[] = [
+  {
+    tab: 'Inventory',
+    target: 'stock.tabs',
+    title: 'Choose what to see',
+    text: 'Show all your items, only the ones low on stock, or only raw materials.',
+    when: ({ flags }) => flags.enableInventoryBOM,
+  },
+  {
+    tab: 'Inventory',
+    target: 'stock.tabs',
+    title: 'Choose what to see',
+    text: 'Show all your items, or only the ones low on stock.',
+    when: ({ flags }) => !flags.enableInventoryBOM,
+  },
+  {
+    tab: 'Inventory',
+    target: 'stock.search',
+    title: 'Find a product',
+    text: 'Type a name, item code or barcode to find a product in your stock.',
+  },
+  {
+    tab: 'Inventory',
+    target: 'stock.scan',
+    title: 'Scan Supplier Bill',
+    text: 'Take a photo of a supplier bill. You check the items before they are added to stock.',
+  },
+  {
+    tab: 'Inventory',
+    target: 'stock.add',
+    title: 'Add Product',
+    text: 'Add an item yourself, with its name, price and how many you have.',
+  },
+];
+const KHATA: TourStep[] = [
+  {
+    tab: 'Khata',
+    target: 'khata.totals',
+    title: 'To receive and to pay',
+    text: 'You will get is what customers owe you. You will pay is what you owe your suppliers.',
+  },
+  {
+    tab: 'Khata',
+    target: 'khata.people',
+    title: 'Customers and Suppliers',
+    text: 'Switch between the people who buy from you and the people you buy from.',
+  },
+];
+const CASH: TourStep[] = [
+  {
+    tab: 'Register',
+    target: 'cash.open',
+    title: 'Open Cash Drawer',
+    text: 'Start here each day. Enter the cash you have, then you can take cash and pay from the drawer.',
+    when: ({ isDrawerOpen }) => !isDrawerOpen,
+  },
+  {
+    tab: 'Register',
+    target: 'cash.in',
+    title: 'Cash In',
+    text: 'Use this when you put cash in the drawer yourself, such as change from the bank. Cash sales are counted for you.',
+    when: ({ isDrawerOpen }) => isDrawerOpen,
+  },
+  {
+    tab: 'Register',
+    target: 'cash.out',
+    title: 'Cash Out',
+    text: 'Use this when cash leaves the drawer, such as for tea, fuel, or cash the owner takes.',
+    when: ({ isDrawerOpen }) => isDrawerOpen,
+  },
+  {
+    tab: 'Register',
+    target: 'cash.count',
+    title: 'Count Cash and Close',
+    text: 'At the end of the day, count your notes and coins here. You see any difference before you close the drawer.',
+    when: ({ isDrawerOpen }) => isDrawerOpen,
+  },
+];
+const STAFF: TourStep[] = [
+  {
+    tab: 'Payroll',
+    target: 'staff.add',
+    title: 'Add Staff',
+    text: 'Add each person with their name, phone and pay.',
+  },
+  {
+    tab: 'Payroll',
+    target: 'staff.date',
+    title: 'Attendance date',
+    text: 'In Attendance, move the day with the arrows or pick a date. You can correct past days too.',
+  },
+  {
+    tab: 'Payroll',
+    target: 'staff.tabs',
+    title: 'Attendance and Salary',
+    text: 'Mark each day in Attendance. Pay people and see their month in Salary and Calendar.',
+  },
+];
+const ACCOUNTS: TourStep[] = [
+  {
+    tab: 'Accounting',
+    target: 'accounts.period',
+    title: 'Choose the period',
+    text: 'See your accounts for today, this month, this financial year or all time.',
+  },
+  {
+    tab: 'Accounting',
+    target: 'accounts.sections',
+    title: 'Profit, GST and Expenses',
+    text: 'Switch between your profit, your GST and the list of your expenses.',
+  },
+  {
+    tab: 'Accounting',
+    target: 'accounts.expense',
+    title: 'Add an expense',
+    text: 'Tap + Expense to add rent, electricity, tea or repairs, so your profit is right.',
+  },
+  {
+    tab: 'Accounting',
+    target: 'accounts.share',
+    title: 'Share your accounts',
+    text: 'Share with CA or Partner makes a short summary of the period you chose. You pick who gets it.',
+  },
+];
+const REPORTS: TourStep[] = [
+  {
+    tab: 'Analytics',
+    target: 'reports.period',
+    title: 'Choose the dates',
+    text: 'See the last 7, 30 or 90 days, or this financial year.',
+  },
+  {
+    tab: 'Analytics',
+    target: 'reports.tabs',
+    title: 'Overview, Payments, Products',
+    text: 'See sales and profit, how customers paid, and what sold the most.',
+  },
+  {
+    tab: 'Analytics',
+    target: 'reports.share',
+    title: 'Share your report',
+    text: 'Share makes a short summary for the dates you chose. You pick who gets it.',
+  },
+];
 
 export const TOURS: Tour[] = [
   { id: 'firstDay', title: 'First Day', detail: 'Add a product, open the drawer and make a bill', steps: FIRST_DAY },

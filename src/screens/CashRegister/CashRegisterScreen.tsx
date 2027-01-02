@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { IconifyIcon } from '../../components/ui/IconifyIcon';
 import { Text } from '../../components/ui/Text';
 import { useAppStore } from '../../lib/store';
+import { tourRef, tourScrollRef } from '../../lib/tourTargets';
 import { useStyles } from '../../styles/useStyles';
 import { CashPosition } from './components/CashPosition';
 import { CashActions } from './components/CashActions';
@@ -35,6 +36,7 @@ export function CashRegisterScreen() {
 
   return (
     <ScrollView
+      ref={tourScrollRef('cash.scroll')}
       style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -66,6 +68,7 @@ export function CashRegisterScreen() {
               title="Cash drawer is not open"
               description="Open it and enter the cash you start with. Then you can take cash and pay from it."
               actionLabel={t.register.openShiftBtn}
+              actionRef={tourRef('cash.open')}
               onAction={() => setOpenShiftModalVisible(true)}
             />
           </Card>
@@ -79,6 +82,7 @@ export function CashRegisterScreen() {
 
             {/* Kept on its own row so it is not tapped by mistake while logging cash */}
             <TouchableOpacity
+              ref={tourRef('cash.count')}
               style={[styles.closeShiftBtn, s.lineStrong]}
               activeOpacity={0.7}
               onPress={() => setReconcileModalVisible(true)}

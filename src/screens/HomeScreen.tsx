@@ -12,6 +12,7 @@ import { HeroCard } from '../components/ui/HeroCard';
 
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { useAppStore } from '../lib/store';
+import { tourRef, tourScrollRef } from '../lib/tourTargets';
 import { getDatabase } from '../lib/db';
 import { getDrawerCash } from '../lib/drawer';
 import { getContactBalances } from '../lib/khataEngine';
@@ -131,7 +132,12 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
   }
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.screenContent} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      ref={tourScrollRef('home.scroll')}
+      style={s.screen}
+      contentContainerStyle={s.screenContent}
+      showsVerticalScrollIndicator={false}
+    >
       <LoadArea state="success" skeleton={null} onRetry={loadToday} style={s.gap12}>
         <HeroCard
           picture={
@@ -148,7 +154,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
           subtitle={[greeting, userSession?.name].filter(Boolean).join(', ')}
           badge={<Badge label={businessConfig.title.split(' (')[0]} variant="neutral" />}
         >
-          <View>
+          <View ref={tourRef('home.sales')} collapsable={false}>
             <View style={s.heroStatRow}>
               <Text style={s.statTitle}>Today&apos;s sales (without GST)</Text>
               <Text style={s.heroDate}>
@@ -162,7 +168,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
           </View>
         </HeroCard>
 
-        <View style={s.quickRow}>
+        <View ref={tourRef('home.quick')} collapsable={false} style={s.quickRow}>
           {quick.map((q) => (
             <TouchableOpacity
               key={q.action}
@@ -182,7 +188,7 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
         </View>
 
         {featureFlags.enableCashRegister ? (
-          <Card style={s.homeRow}>
+          <Card ref={tourRef('home.drawer')} style={s.homeRow}>
             <View style={[s.iconCircle, !today.drawer && s.fillElevated]}>
               <IconifyIcon
                 name="lucide:wallet"
@@ -229,7 +235,12 @@ export const HomeScreen: React.FC<Props> = ({ lowStockCount, pendingCount, backu
         ) : null}
 
         {featureFlags.enableKhataCRM ? (
-          <TouchableOpacity activeOpacity={0.8} onPress={() => onAction('khata')} accessibilityRole="button">
+          <TouchableOpacity
+            ref={tourRef('home.udhar')}
+            activeOpacity={0.8}
+            onPress={() => onAction('khata')}
+            accessibilityRole="button"
+          >
             <Card style={s.homeRow}>
               <View style={[s.iconCircle, today.udhar > 0 ? s.softWarning : s.softSuccess]}>
                 <IconifyIcon name="lucide:users" size={18} color={today.udhar > 0 ? colors.warning : colors.success} />

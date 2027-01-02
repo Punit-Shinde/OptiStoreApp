@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { View, PanResponder } from 'react-native';
 import { Tabs } from '../components/ui/Tabs';
 import { useAppStore } from '../lib/store';
+import { tourRef } from '../lib/tourTargets';
 import { BillingScreen } from './Billing';
 import { InvoicesScreen } from './Invoices';
 import { pOSStyles as styles } from '../styles/screens/pos';
@@ -80,6 +81,7 @@ export const POSScreen: React.FC<POSScreenProps> = ({ startOn, onStarted, openBi
           icon: 'lucide:receipt',
           badge: totalInvoicesCount > 0 ? String(totalInvoicesCount) : undefined,
           badgeTone: pendingInvoicesCount > 0 ? 'danger' : undefined,
+          ref: tourRef('billing.past'),
         },
       ]}
       value={activeSegment}

@@ -6,6 +6,7 @@ import { LongList } from '../../components/ui/LongList';
 import { HeroCard } from '../../components/ui/HeroCard';
 import { getAbsoluteMediaPath } from '../../lib/mediaEngine';
 import { useAppStore } from '../../lib/store';
+import { tourScrollRef } from '../../lib/tourTargets';
 import { inventoryStyles as styles } from '../../styles/screens/inventory';
 import { useStyles } from '../../styles/useStyles';
 import { ScanReviewScreen } from '../ScanReviewScreen';
@@ -53,6 +54,7 @@ export function InventoryScreen({ startWith, onStarted }: InventoryScreenProps) 
   return (
     <View style={[styles.container, s.fillCanvas]} {...panResponder.panHandlers}>
       <LongList
+        scrollRef={tourScrollRef('stock.scroll')}
         items={filteredProducts}
         keyOf={(product) => product.id}
         renderItem={(product) => {

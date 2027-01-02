@@ -8,6 +8,7 @@ import { LoadArea } from '../components/ui/LoadArea';
 import { Skeleton } from '../components/ui/Skeleton';
 import { customAlert as Alert } from '../lib/customAlert';
 import { useAppStore, type Supplier } from '../lib/store';
+import { tourScrollRef } from '../lib/tourTargets';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -323,6 +324,7 @@ export const SuppliersScreen: React.FC<SuppliersScreenProps> = ({ hero, onKhataU
   return (
     <View style={[styles.container, s.fillCanvas]}>
       <LongList
+        scrollRef={tourScrollRef('khata.scroll')}
         items={isShown ? shown : []}
         keyOf={(supplier) => supplier.id}
         renderItem={renderSupplier}

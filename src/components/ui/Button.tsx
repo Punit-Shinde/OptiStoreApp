@@ -21,6 +21,7 @@ export interface ButtonProps {
   icon?: React.ReactNode;
   /** For titles that are only a symbol */
   accessibilityLabel?: string;
+  ref?: React.Ref<React.ComponentRef<typeof TouchableOpacity>>;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -34,6 +35,7 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   icon,
   accessibilityLabel,
+  ref,
 }) => {
   const { s, colors } = useStyles();
   const tr = useTranslate();
@@ -60,6 +62,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <TouchableOpacity
+      ref={ref}
       activeOpacity={0.7}
       onPress={handlePress}
       disabled={disabled || busy}

@@ -5,6 +5,7 @@ import { HeroCard } from '../../components/ui/HeroCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ReturnItemsModal } from '../../components/ReturnItemsModal';
 import { useAppStore } from '../../lib/store';
+import { tourScrollRef } from '../../lib/tourTargets';
 import { useStyles } from '../../styles/useStyles';
 import { BillCard } from './components/BillCard';
 import { BillSummary } from './components/BillSummary';
@@ -26,6 +27,8 @@ export function InvoicesScreen({ tabs, onNewBill, openBillId, onBillOpened }: In
   return (
     <View style={[styles.container, s.fillCanvas]}>
       <LongList
+        // The Past Bills tab is on this page too
+        scrollRef={tourScrollRef('billing.scroll')}
         items={filteredInvoices}
         keyOf={(inv) => inv.id}
         renderItem={(inv) => <BillCard bill={inv} billActions={billActions} />}

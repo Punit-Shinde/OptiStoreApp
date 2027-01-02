@@ -5,6 +5,7 @@ import { Tabs } from '../components/ui/Tabs';
 import { RankChart, RingChart, SeriesChart } from '../components/ui/Charts';
 import { getPeriod, type TimeHorizon } from '../lib/salesSeries';
 import { useAppStore } from '../lib/store';
+import { tourRef, tourScrollRef } from '../lib/tourTargets';
 import { buildSummary, shareText } from '../lib/shareSummary';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -161,6 +162,7 @@ export const AnalyticsScreen: React.FC = () => {
 
   return (
     <ScrollView
+      ref={tourScrollRef('reports.scroll')}
       style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -171,6 +173,7 @@ export const AnalyticsScreen: React.FC = () => {
         subtitle={t.hero.reports}
         action={
           <TouchableOpacity
+            ref={tourRef('reports.share')}
             style={[s.pill, s.fillButton, s.row, s.gap6]}
             hitSlop={HIT_SLOP}
             disabled={isLoading}
@@ -184,6 +187,7 @@ export const AnalyticsScreen: React.FC = () => {
         }
       >
         <Tabs
+          ref={tourRef('reports.period')}
           options={[
             { value: '7D', label: '7D' },
             { value: '30D', label: '30D' },
@@ -195,6 +199,7 @@ export const AnalyticsScreen: React.FC = () => {
         />
 
         <Tabs
+          ref={tourRef('reports.tabs')}
           options={[
             { value: 'overview', label: 'Overview', icon: 'lucide:trending-up' },
             { value: 'payments', label: 'Payments', icon: 'lucide:wallet' },

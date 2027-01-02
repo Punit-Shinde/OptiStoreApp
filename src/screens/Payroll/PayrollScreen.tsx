@@ -9,6 +9,7 @@ import { HeroCard } from '../../components/ui/HeroCard';
 import { Tabs } from '../../components/ui/Tabs';
 import { Text } from '../../components/ui/Text';
 import { useAppStore } from '../../lib/store';
+import { tourRef, tourScrollRef } from '../../lib/tourTargets';
 import { payrollStyles as styles } from '../../styles/screens/payroll';
 import { useStyles } from '../../styles/useStyles';
 import { DateStepperCard } from './components/DateStepperCard';
@@ -38,6 +39,7 @@ export function PayrollScreen() {
 
   return (
     <ScrollView
+      ref={tourScrollRef('staff.scroll')}
       style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -47,9 +49,18 @@ export function PayrollScreen() {
         picture="staff"
         title={t.navigation.staff}
         subtitle={t.hero.staff}
-        action={<Button title="+ Add Staff" variant="primary" size="sm" onPress={handleOpenNewStaffModal} />}
+        action={
+          <Button
+            ref={tourRef('staff.add')}
+            title="+ Add Staff"
+            variant="primary"
+            size="sm"
+            onPress={handleOpenNewStaffModal}
+          />
+        }
       >
         <Tabs
+          ref={tourRef('staff.tabs')}
           options={[
             { value: 'attendance', label: 'Attendance', icon: 'lucide:check-square' },
             { value: 'payroll', label: 'Salary and Calendar', icon: 'lucide:wallet' },

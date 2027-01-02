@@ -3,6 +3,7 @@ import { Button } from '../../../components/ui/Button';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { TextInput } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
+import { tourRef } from '../../../lib/tourTargets';
 import { HIT_SLOP } from '../../../styles/global';
 import { inventoryStyles as styles } from '../../../styles/screens/inventory';
 import { useStyles } from '../../../styles/useStyles';
@@ -30,7 +31,7 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
 
   return (
     <View style={styles.actionHeader}>
-      <View style={[styles.searchBar, s.fillCard, s.lineInput]}>
+      <View ref={tourRef('stock.search')} collapsable={false} style={[styles.searchBar, s.fillCard, s.lineInput]}>
         <IconifyIcon name="lucide:search" size={17} color={colors.textTertiary} />
         <TextInput
           placeholder="Search name, code or barcode..."
@@ -53,6 +54,7 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
 
       <View style={styles.buttonRow}>
         <Button
+          ref={tourRef('stock.scan')}
           title="Scan Supplier Bill"
           icon={<IconifyIcon name="lucide:scan-line" size={15} color={colors.text} />}
           variant="outline"
@@ -60,6 +62,7 @@ export function StockActions({ stockList, productForm, stockChange, billScan }: 
           onPress={handleTriggerScan}
         />
         <Button
+          ref={tourRef('stock.add')}
           title="Add Product"
           icon={<IconifyIcon name="lucide:plus" size={15} color={colors.onPrimary} />}
           variant="primary"

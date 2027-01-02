@@ -4,6 +4,7 @@ import { DateField } from '../../../components/ui/DateField';
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
+import { tourRef } from '../../../lib/tourTargets';
 import { HIT_SLOP } from '../../../styles/global';
 import { payrollStyles as styles } from '../../../styles/screens/payroll';
 import { useStyles } from '../../../styles/useStyles';
@@ -21,7 +22,7 @@ export function DateStepperCard({ staffRoster }: DateStepperCardProps) {
   const { handlePrevDate, selectedDate, todayIso, handleNextDate, setSelectedDate, handleSnapToToday } = staffRoster;
 
   return (
-    <Card style={[styles.dateStepperCard, s.fillCard]}>
+    <Card ref={tourRef('staff.date')} style={[styles.dateStepperCard, s.fillCard]}>
       <View style={styles.stepperTopRow}>
         <View style={[s.row, s.gap6, s.fill]}>
           <TouchableOpacity

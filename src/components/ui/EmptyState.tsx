@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from './Text';
-import { Button } from './Button';
+import { Button, type ButtonProps } from './Button';
 import { IconifyIcon, type IconifyName } from './IconifyIcon';
 import { EmptyIllustration, type EmptyIllustrationKind } from '../Illustrations';
 import { useStyles } from '../../styles/useStyles';
@@ -13,6 +13,8 @@ export interface EmptyStateProps {
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** The button */
+  actionRef?: ButtonProps['ref'];
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -22,6 +24,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   actionLabel,
   onAction,
+  actionRef,
 }) => {
   const { s, colors } = useStyles();
   return (
@@ -35,7 +38,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       )}
       <Text style={s.emptyTitle}>{title}</Text>
       {description ? <Text style={s.emptyText}>{description}</Text> : null}
-      {actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} style={s.emptyAction} /> : null}
+      {actionLabel && onAction ? (
+        <Button ref={actionRef} title={actionLabel} onPress={onAction} style={s.emptyAction} />
+      ) : null}
     </View>
   );
 };

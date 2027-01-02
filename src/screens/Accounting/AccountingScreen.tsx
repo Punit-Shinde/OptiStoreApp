@@ -7,6 +7,7 @@ import { LoadArea } from '../../components/ui/LoadArea';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { IconifyIcon } from '../../components/ui/IconifyIcon';
 import { useAppStore } from '../../lib/store';
+import { tourRef, tourScrollRef } from '../../lib/tourTargets';
 import { useStyles } from '../../styles/useStyles';
 import { ProfitSection } from './components/ProfitSection';
 import { GstSection } from './components/GstSection';
@@ -36,6 +37,7 @@ export function AccountingScreen() {
 
   return (
     <ScrollView
+      ref={tourScrollRef('accounts.scroll')}
       style={[styles.container, s.fillCanvas]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -44,9 +46,18 @@ export function AccountingScreen() {
         picture="accounts"
         title={t.navigation.accounts}
         subtitle={t.hero.accounts}
-        action={<Button title="+ Expense" variant="primary" size="sm" onPress={() => setExpenseModalVisible(true)} />}
+        action={
+          <Button
+            ref={tourRef('accounts.expense')}
+            title="+ Expense"
+            variant="primary"
+            size="sm"
+            onPress={() => setExpenseModalVisible(true)}
+          />
+        }
       >
         <Tabs
+          ref={tourRef('accounts.period')}
           options={[
             { value: 'today', label: 'Today' },
             { value: 'mtd', label: 'This Month' },
@@ -58,6 +69,7 @@ export function AccountingScreen() {
         />
 
         <Tabs
+          ref={tourRef('accounts.sections')}
           options={[
             { value: 'pnl', label: 'Profit', icon: 'lucide:trending-up' },
             { value: 'gst', label: 'GST', icon: 'lucide:receipt' },
@@ -90,6 +102,7 @@ export function AccountingScreen() {
       <ExpenseFormModal expenseForm={expenseForm} />
 
       <Button
+        ref={tourRef('accounts.share')}
         title="Share with CA or Partner"
         icon={<IconifyIcon name="lucide:arrow-up-right" size={16} color={colors.text} />}
         variant="outline"

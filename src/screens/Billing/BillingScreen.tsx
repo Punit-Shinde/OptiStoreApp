@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { View, ScrollView } from 'react-native';
 import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { DynamicUpiModal } from '../../components/DynamicUpiModal';
@@ -6,6 +6,7 @@ import { HeroCard } from '../../components/ui/HeroCard';
 import { Tabs } from '../../components/ui/Tabs';
 import { UndoNote } from '../../components/ui/UndoNote';
 import { useAppStore } from '../../lib/store';
+import { tourScrollRef } from '../../lib/tourTargets';
 import { billingStyles as styles } from '../../styles/screens/billing';
 import { useStyles } from '../../styles/useStyles';
 import { CounterHeader } from './components/CounterHeader';
@@ -45,6 +46,10 @@ export function BillingScreen({ tabs, onAddProduct }: BillingScreenProps) {
 
   // While searching, the search box moves to the top so the matches are not behind the keyboard
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pageRef = useCallback((node: ComponentRef<typeof ScrollView> | null) => {
+    page.current = node;
+    tourScrollRef('billing.scroll')(node);
+  }, []);
   const topHeight = useRef(0);
   const searching = !!searchQuery;
   useEffect(() => {
@@ -70,7 +75,7 @@ export function BillingScreen({ tabs, onAddProduct }: BillingScreenProps) {
   return (
     <View style={[styles.container, s.fillCanvas]}>
       <ScrollView
-        ref={page}
+        ref={pageRef}
         style={s.fill}
         contentContainerStyle={styles.scrollBody}
         stickyHeaderIndices={[1]}

@@ -3,6 +3,7 @@ import { cashRegisterStyles as styles } from '../../../styles/screens/cashRegist
 import { IconifyIcon } from '../../../components/ui/IconifyIcon';
 import { Text } from '../../../components/ui/Text';
 import { useAppStore } from '../../../lib/store';
+import { tourRef } from '../../../lib/tourTargets';
 import { useStyles } from '../../../styles/useStyles';
 import type { CashEntries } from '../hooks/useCashEntries';
 
@@ -19,6 +20,7 @@ export function CashActions({ cashEntries }: CashActionsProps) {
   return (
     <View style={styles.actionRow}>
       <TouchableOpacity
+        ref={tourRef('cash.in')}
         style={[styles.actionBtn, s.fillCard]}
         activeOpacity={0.7}
         onPress={() => setCashInModalVisible(true)}
@@ -33,6 +35,7 @@ export function CashActions({ cashEntries }: CashActionsProps) {
       </TouchableOpacity>
 
       <TouchableOpacity
+        ref={tourRef('cash.out')}
         style={[styles.actionBtn, s.fillCard]}
         activeOpacity={0.7}
         onPress={() => setCashOutModalVisible(true)}

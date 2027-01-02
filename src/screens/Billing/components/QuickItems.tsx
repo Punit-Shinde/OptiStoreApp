@@ -6,6 +6,7 @@ import { Text } from '../../../components/ui/Text';
 import { getAbsoluteMediaPath } from '../../../lib/mediaEngine';
 import { isMadeToOrder } from '../../../lib/sellable';
 import { useAppStore } from '../../../lib/store';
+import { tourRef } from '../../../lib/tourTargets';
 import { billingStyles as styles } from '../../../styles/screens/billing';
 import { useStyles } from '../../../styles/useStyles';
 
@@ -27,7 +28,7 @@ export function QuickItems({ bill, productSearch, onAddProduct }: QuickItemsProp
 
   if (products.length === 0)
     return (
-      <Card>
+      <Card ref={tourRef('billing.quick')}>
         <EmptyState
           icon="lucide:box"
           illustration="inventory"
@@ -40,7 +41,7 @@ export function QuickItems({ bill, productSearch, onAddProduct }: QuickItemsProp
     );
 
   return (
-    <Card>
+    <Card ref={tourRef('billing.quick')}>
       <View style={styles.fastMovingHeaderRow}>
         <Text style={[styles.sectionHeading, s.textMuted, s.mb0]}>{t.pos.quickAdd}</Text>
         <Text style={[styles.fastMovingSubText, s.textMuted]}>{t.pos.quickAddHint}</Text>

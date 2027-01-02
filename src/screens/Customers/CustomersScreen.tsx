@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatementModal } from '../../components/khata/StatementModal';
 import { type Customer, useAppStore } from '../../lib/store';
+import { tourScrollRef } from '../../lib/tourTargets';
 import { useStyles } from '../../styles/useStyles';
 import { CustomerCard } from './components/CustomerCard';
 import { CustomerFormModal } from './components/CustomerFormModal';
@@ -52,6 +53,7 @@ export function CustomersScreen({ hero, onKhataUpdated }: CustomersScreenProps) 
   return (
     <View style={[styles.container, s.fillCanvas]}>
       <LongList
+        scrollRef={tourScrollRef('khata.scroll')}
         items={isShown ? shown : []}
         keyOf={(c) => c.id}
         renderItem={(c) => (
