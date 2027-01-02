@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View } from 'react-native';
+import { useStore } from 'zustand';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { MoreOptions } from '../../components/ui/MoreOptions';
 import { Text } from '../../components/ui/Text';
 import type { AppFeatureFlags } from '../../lib/businessConfig';
 import { useAppStore } from '../../lib/store';
+import { readSeenTours } from '../../lib/tourProgress';
+import { toursFor, type TourId } from '../../lib/tours';
+import { useOwnResource, useRead } from '../../stores/useResource';
 import { useStyles } from '../../styles/useStyles';
 
 const QUESTIONS: { title: string; text: string; needs?: keyof AppFeatureFlags }[] = [
@@ -46,19 +50,43 @@ const QUESTIONS: { title: string; text: string; needs?: keyof AppFeatureFlags }[
 ];
 
 interface Props {
-  onShowGuide: () => void;
+  onStartTour: (id: TourId) => void;
   onAskAssistant: () => void;
 }
 
-export const HelpPage: React.FC<Props> = ({ onShowGuide, onAskAssistant }) => {
+export const HelpPage: React.FC<Props> = ({ onStartTour, onAskAssistant }) => {
   const { featureFlags } = useAppStore('featureFlags');
   const { s } = useStyles();
+  const seenStore = useOwnResource<TourId[]>();
+  useRead(useCallback(() => seenStore.run(readSeenTours), [seenStore]));
+  const seen = useStore(seenStore, (state) => state.data) ?? [];
+  // The drawer only decides one step, not which tours there are
+  const tours = toursFor({ flags: featureFlags, isDrawerOpen: false });
   return (
     <>
       <Card>
-        <Text style={s.menuTitle}>New to OptiStore?</Text>
-        <Text style={s.bodyText}>A short guide shows you how to add a product and make your first bill.</Text>
-        <Button title="Show the Guide" variant="outline" onPress={onShowGuide} style={s.mt12} />
+        <Text style={s.menuTitle}>Product Tours</Text>
+        <Text style={[s.bodyText, s.mb10]}>
+          Each tour points at the real buttons and says what they do. Nothing is added or changed.
+        </Text>
+        {tours.map(({ id, title, detail }, i) => {
+          const action = seen.includes(id) ? 'Replay' : 'Start';
+          return (
+            <View key={id} style={[s.menuRow, i > 0 && s.menuDivider]}>
+              <View style={s.fill}>
+                <Text style={s.optionText}>{title}</Text>
+                <Text style={s.menuDetail}>{detail}</Text>
+              </View>
+              <Button
+                title={action}
+                variant="outline"
+                size="sm"
+                accessibilityLabel={`${action} the ${title} tour`}
+                onPress={() => onStartTour(id)}
+              />
+            </View>
+          );
+        })}
       </Card>
       <Card style={s.menu}>
         {QUESTIONS.filter(({ needs }) => !needs || featureFlags[needs]).map(({ title, text }, i) => (

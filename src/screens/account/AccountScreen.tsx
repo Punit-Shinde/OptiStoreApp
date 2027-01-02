@@ -20,6 +20,7 @@ import { AiSettingsPage } from './AiSettingsPage';
 import { AppSettingsPage } from './AppSettingsPage';
 import { BackupPage, backupStatus } from './BackupPage';
 import { HelpPage } from './HelpPage';
+import type { TourId } from '../../lib/tours';
 import { PasswordPage } from './PasswordPage';
 import { PrinterPage } from './PrinterPage';
 import { ProfilePage } from './ProfilePage';
@@ -66,7 +67,7 @@ interface Props {
   /** null closes the account */
   onOpen: (page: AccountPage | null) => void;
   onBackupChanged: () => void;
-  onShowGuide: () => void;
+  onStartTour: (id: TourId) => void;
   onAskAssistant: () => void;
 }
 
@@ -82,7 +83,7 @@ export const AccountScreen: React.FC<Props> = ({
   backupHealth,
   onOpen,
   onBackupChanged,
-  onShowGuide,
+  onStartTour,
   onAskAssistant,
 }) => {
   const { testToolsOn } = useAppStore('testToolsOn');
@@ -112,7 +113,7 @@ export const AccountScreen: React.FC<Props> = ({
         {page === 'aiActivity' && <AiActivityPage />}
         {page === 'features' && <StoreFeaturesPage onLeave={() => onOpen(null)} />}
         {page === 'password' && <PasswordPage />}
-        {page === 'help' && <HelpPage onShowGuide={onShowGuide} onAskAssistant={onAskAssistant} />}
+        {page === 'help' && <HelpPage onStartTour={onStartTour} onAskAssistant={onAskAssistant} />}
         {page === 'about' && <AboutPage onTerms={() => onOpen('terms')} />}
         {page === 'terms' && (
           <Card>
@@ -215,7 +216,7 @@ const AccountHome: React.FC<Pick<Props, 'backupHealth' | 'onOpen'>> = ({ backupH
           {
             title: TITLES.help,
             icon: 'lucide:help-circle',
-            detail: 'Guide and common questions',
+            detail: 'Tours and common questions',
             onPress: () => onOpen('help'),
           },
           {

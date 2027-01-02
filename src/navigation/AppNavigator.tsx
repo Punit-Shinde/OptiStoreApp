@@ -1,10 +1,22 @@
-import React, { useEffect } from 'react';
-import { View, Image, TouchableOpacity, StatusBar, BackHandler, Platform, Modal as RNModal } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import {
+  View,
+  Image,
+  Keyboard,
+  TouchableOpacity,
+  StatusBar,
+  BackHandler,
+  Platform,
+  Modal as RNModal,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/ui/Text';
 import { BrandLoader } from '../components/ui/BrandLoader';
 import { useAppStore, type PrimaryTab } from '../lib/store';
-import { computed, CORNER_BUTTON } from '../styles/global';
+import { beginTour, endTour, isFirstDayDue } from '../lib/tourProgress';
+import { runningTour, stopTour, type TourId } from '../lib/tours';
+import { tourRef } from '../lib/tourTargets';
+import { computed } from '../styles/global';
 import { HomeScreen, type HomeAction } from '../screens/HomeScreen';
 import { POSScreen } from '../screens/POSScreen';
 import { InventoryScreen } from '../screens/Inventory';
@@ -20,7 +32,7 @@ import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { IconifyIcon, type IconifyName } from '../components/ui/IconifyIcon';
 import { AlertsPanel } from '../components/AlertsPanel';
-import { Coachmarks } from '../components/Coachmarks';
+import { PageTour } from '../components/PageTour';
 import { FanMenu } from '../components/FanMenu';
 import { AssistantChat } from '../components/AssistantChat';
 import { StartProblem } from '../components/StartProblem';
@@ -130,20 +142,14 @@ export const AppNavigator: React.FC = () => {
     );
   };
 
-  const [{ guideStep, menuOpen }, { guideStep: setGuideStep, menuOpen: setMenuOpen }] = useFields(() => ({
-    // First-time guide, shown once and only to stores without any bills. Null while it is closed.
-    guideStep: typed<number | null>(null),
+  const [{ menuOpen, replays }, { menuOpen: setMenuOpen, replays: setReplays }] = useFields(() => ({
     menuOpen: false,
+    /** Goes up with each tour from Help, so the page behind it starts afresh and shows its buttons */
+    replays: 0,
   }));
   const keyboardHeight = useKeyboardHeight();
-  const guideVisible = guideStep !== null;
-  const finishGuide = (tab: PrimaryTab) => {
-    setGuideStep(null);
-    setActiveTab(tab);
-    setConfigValue('first_time_guide_done', '1').catch((err) =>
-      console.warn('[AppNavigator] Could not save guide status:', err),
-    );
-  };
+  const tour = useStore(runningTour, (state) => state.tour);
+  const tourIndex = useStore(runningTour, (state) => state.index);
 
   useEffect(() => {
     if (!isLoaded || !isAuthenticated) return;
@@ -151,13 +157,25 @@ export const AppNavigator: React.FC = () => {
       try {
         const saved = await getConfigValue('snoozed_alerts');
         if (saved) setSnoozed(JSON.parse(saved));
-        if (invoices.length === 0 && !(await getConfigValue('first_time_guide_done'))) setGuideStep(0);
       } catch (err) {
-        console.warn('[AppNavigator] Could not load alert and guide settings:', err);
+        console.warn('[AppNavigator] Could not load alert settings:', err);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the guide is only offered when the app opens
-  }, [isLoaded, isAuthenticated]);
+  }, [isLoaded, isAuthenticated, setSnoozed]);
+
+  useEffect(() => {
+    if (!isLoaded || !isAuthenticated || needsSetup) return;
+    let isCurrent = true;
+    isFirstDayDue(invoices.length)
+      .then((isDue) => {
+        if (isDue && isCurrent) return beginTour('firstDay', featureFlags, () => isCurrent);
+      })
+      .catch((err) => console.warn('[AppNavigator] Could not start the First Day tour:', err));
+    return () => {
+      isCurrent = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only offered when the app opens or the setup ends
+  }, [isLoaded, isAuthenticated, needsSetup]);
 
   const [
     { hubSearchActive, hubSearchQuery },
@@ -172,6 +190,37 @@ export const AppNavigator: React.FC = () => {
     setHubSearchQuery('');
   };
 
+  // The page and the window that the tour's step is about
+  const tourWindow = useRef<'search' | 'assistant' | undefined>(undefined);
+  useEffect(() => {
+    const step = tour?.steps[tourIndex];
+    const wanted = step?.window;
+    if (step?.tab) setActiveTab(step.tab);
+    const show = {
+      search: (on: boolean) => (on ? setHubSearchActive(true) : closeSearch()),
+      assistant: (on: boolean) => {
+        setSpokenQuestion('');
+        setAssistantVisible(on);
+      },
+    };
+    const isOpen = { search: hubSearchActive, assistant: assistantVisible };
+    const toClose = (['search', 'assistant'] as const).filter(
+      // At the end, a window that was open before the tour stays
+      (name) => name !== wanted && isOpen[name] && (tour || tourWindow.current === name),
+    );
+    toClose.forEach((name) => show[name](false));
+    if (!wanted) {
+      tourWindow.current = undefined;
+      return;
+    }
+    if (isOpen[wanted]) return;
+    tourWindow.current = wanted;
+    // iOS cannot open one modal while another is still closing
+    const timer = setTimeout(() => show[wanted](true), toClose.length && Platform.OS === 'ios' ? 400 : 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for each step
+  }, [tour, tourIndex]);
+
   // Backup Watchdog State (Phase 6 Spec)
   const backupHealth = useStore(backupHealthStore, (state) => state.data) ?? BACKUP_OK;
   useRead(refreshBackupHealth, activeTab);
@@ -179,6 +228,7 @@ export const AppNavigator: React.FC = () => {
   // The next login starts on Home, not on the account page
   useEffect(() => {
     if (isAuthenticated) return;
+    stopTour();
     setAccountPage(null);
     setMenuOpen(false);
     setActiveTab('Home');
@@ -222,7 +272,7 @@ export const AppNavigator: React.FC = () => {
   usePhoneAlerts({
     language,
     on: !isLoaded || startFailed || (isAuthenticated && phoneAlertsOn),
-    wait: !isLoaded || startFailed || needsSetup || guideVisible,
+    wait: !isLoaded || startFailed || needsSetup || !!tour,
     lowStock: lowStockItems.map((p) => p.name),
     pendingBills: pendingInvoices.length,
     backupOverdue: showBackupAlert,
@@ -232,6 +282,7 @@ export const AppNavigator: React.FC = () => {
         ? backupHealth.lastBackupTime + BACKUP_EVERY_MS
         : null,
     onOpen: () => {
+      endTour();
       closeSearch();
       setMenuOpen(false);
       setAssistantVisible(false);
@@ -259,9 +310,8 @@ export const AppNavigator: React.FC = () => {
     // The setup after sign up has its own steps to go back through
     if (needsSetup) return;
     const onBackPress = () => {
-      if (guideStep !== null) {
-        if (guideStep > 0) setGuideStep(guideStep - 1);
-        else finishGuide('Home');
+      if (tour) {
+        endTour();
         return true;
       }
       if (menuOpen) {
@@ -294,8 +344,8 @@ export const AppNavigator: React.FC = () => {
 
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- finishGuide only wraps state setters
-  }, [needsSetup, guideStep, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest only sets state
+  }, [needsSetup, tour, menuOpen, assistantVisible, hubSearchActive, alertsVisible, accountPage, activeTab]);
 
   if (!isLoaded) {
     return (
@@ -316,6 +366,17 @@ export const AppNavigator: React.FC = () => {
   if (needsSetup) {
     return <SetupScreen />;
   }
+
+  const startTourFromHelp = (id: TourId) => {
+    Keyboard.dismiss();
+    setMenuOpen(false);
+    setStartWith(null);
+    setAccountPage(null);
+    setReplays((count) => count + 1);
+    void beginTour(id, featureFlags);
+  };
+  // For a screen reader, which could otherwise still press what is behind the tour
+  const behindTour = tour ? 'no-hide-descendants' : 'auto';
 
   const openTab = (tab: PrimaryTab, start: typeof startWith = null) => {
     setStartWith(start);
@@ -405,7 +466,10 @@ export const AppNavigator: React.FC = () => {
       <StatusBar barStyle={colors.statusBarStyle} />
 
       {/* 1. Header Bar Reorganization */}
-      <View style={[styles.headerWrapper, s.fillSurface, s.lineBottom, computed.padTop(insets.top)]}>
+      <View
+        style={[styles.headerWrapper, s.fillSurface, s.lineBottom, computed.padTop(insets.top)]}
+        importantForAccessibility={behindTour}
+      >
         <View style={styles.topNavbar}>
           {/* App logo and name. Opens Home. */}
           <TouchableOpacity
@@ -430,6 +494,7 @@ export const AppNavigator: React.FC = () => {
           <View style={styles.rightCluster}>
             {/* Alerts Bell Button */}
             <TouchableOpacity
+              ref={tourRef('home.alerts')}
               style={[styles.headerIconBtn, s.fillButton]}
               activeOpacity={0.8}
               onPress={() => setAlertsVisible(true)}
@@ -442,6 +507,7 @@ export const AppNavigator: React.FC = () => {
 
             {/* User Avatar Badge */}
             <TouchableOpacity
+              ref={tourRef('header.account')}
               activeOpacity={0.8}
               onPress={() => openAccount('account')}
               accessibilityRole="button"
@@ -466,18 +532,13 @@ export const AppNavigator: React.FC = () => {
       )}
 
       {/* 2. Main Screen Viewport */}
-      <View style={[styles.content, computed.padBottom(insets.bottom)]}>{renderPrimaryContent()}</View>
-
-      {guideStep !== null && (
-        <Coachmarks
-          cashRegister={featureFlags.enableCashRegister}
-          bottom={cornerBottom + CORNER_BUTTON}
-          index={guideStep}
-          onIndexChange={setGuideStep}
-          onSkip={() => finishGuide('Home')}
-          onStart={() => finishGuide('POS')}
-        />
-      )}
+      <View
+        key={replays}
+        style={[styles.content, computed.padBottom(insets.bottom)]}
+        importantForAccessibility={behindTour}
+      >
+        {renderPrimaryContent()}
+      </View>
 
       {/* 3. Bottom buttons: search, assistant and menu, out of the way while typing */}
       {(!keyboardHeight || menuOpen) && !hubSearchActive && (
@@ -491,7 +552,7 @@ export const AppNavigator: React.FC = () => {
             setAssistantVisible(true);
           }}
           bottom={cornerBottom}
-          locked={guideVisible}
+          locked={!!tour}
         />
       )}
 
@@ -510,10 +571,7 @@ export const AppNavigator: React.FC = () => {
             backupHealth={backupHealth}
             onOpen={setAccountPage}
             onBackupChanged={refreshBackupHealth}
-            onShowGuide={() => {
-              setAccountPage(null);
-              setGuideStep(0);
-            }}
+            onStartTour={startTourFromHelp}
             onAskAssistant={() => {
               setAccountPage(null);
               setSpokenQuestion('');
@@ -527,7 +585,8 @@ export const AppNavigator: React.FC = () => {
       <HubSearchPanel
         visible={hubSearchActive}
         bottom={cornerBottom}
-        onClose={closeSearch}
+        // The phone's back button in the window closes the tour, which then closes the window
+        onClose={tour ? endTour : closeSearch}
         searchQuery={hubSearchQuery}
         setSearchQuery={setHubSearchQuery}
         onInventoryAction={handleHomeAction}
@@ -567,7 +626,7 @@ export const AppNavigator: React.FC = () => {
         visible={assistantVisible}
         spoken={spokenQuestion}
         page={activeTab}
-        onClose={() => setAssistantVisible(false)}
+        onClose={tour ? endTour : () => setAssistantVisible(false)}
         onNavigate={(action) => {
           setAssistantVisible(false);
           if (action.type === 'account') openAccount(action.page);
@@ -589,6 +648,8 @@ export const AppNavigator: React.FC = () => {
           />
         </RNModal>
       )}
+
+      <PageTour />
     </SafeAreaView>
   );
 };

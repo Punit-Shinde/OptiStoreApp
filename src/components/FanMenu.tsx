@@ -12,6 +12,7 @@ import {
 import { Text } from './ui/Text';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
 import { VoiceOverlay } from './VoiceOverlay';
+import { tourRef } from '../lib/tourTargets';
 import { useVoiceInput } from '../lib/voiceInput';
 import { animated, computed, CORNER_BUTTON, outerFanAngle } from '../styles/global';
 import { GradientRing } from './ui/GradientRing';
@@ -36,7 +37,7 @@ interface Props {
   onAssistant: (spoken?: string) => void;
   /** Space below the buttons */
   bottom: number;
-  /** The first-time guide shows the buttons without letting them be tapped */
+  /** A tour shows the buttons without letting them be tapped */
   locked?: boolean;
 }
 
@@ -131,7 +132,10 @@ export const FanMenu: React.FC<Props> = ({
   const rings = [items.slice(0, innerCount), items.slice(innerCount)];
 
   return (
-    <View style={[s.cornerLayer, locked && s.noTouch]}>
+    <View
+      style={[s.cornerLayer, locked && s.noTouch]}
+      importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}
+    >
       {rendered && (
         <Animated.View style={[s.fanScrim, animated.fade(progress)]}>
           <Pressable
@@ -212,6 +216,7 @@ export const FanMenu: React.FC<Props> = ({
 
       {!open && !speaking && (
         <TouchableOpacity
+          ref={tourRef('corner.search')}
           style={[s.searchButton, computed.bottom(bottom)]}
           activeOpacity={0.85}
           onPress={onSearch}
@@ -224,6 +229,7 @@ export const FanMenu: React.FC<Props> = ({
 
       {!open && (
         <TouchableOpacity
+          ref={tourRef('corner.assistant')}
           style={[s.assistantButton, voice.listening && s.assistantButtonOn, computed.bottom(bottom)]}
           activeOpacity={0.85}
           onPress={() => {
@@ -251,6 +257,7 @@ export const FanMenu: React.FC<Props> = ({
 
       {!speaking && (
         <TouchableOpacity
+          ref={tourRef('corner.menu')}
           style={[s.menuButton, computed.bottom(bottom)]}
           activeOpacity={0.85}
           onPress={() => onOpenChange(!open)}

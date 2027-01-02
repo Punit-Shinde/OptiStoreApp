@@ -15,8 +15,11 @@ import { Text, TextInput } from './ui/Text';
 import { inHinglish } from '../lib/translate';
 import { animated, computed, HIT_SLOP } from '../styles/global';
 import { IconifyIcon, type IconifyName } from './ui/IconifyIcon';
+import { PageTour } from './PageTour';
 import type { AccountPage } from '../screens/account/AccountScreen';
 import { useAppStore, type PrimaryTab } from '../lib/store';
+import { runningTour, useTourRunning } from '../lib/tours';
+import { tourRef } from '../lib/tourTargets';
 import { useKeyboardOverlap } from '../lib/useKeyboardOverlap';
 import { useStyles } from '../styles/useStyles';
 import { hubSearchPanelStyles as styles } from '../styles/screens/hubSearchPanel';
@@ -75,6 +78,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 }) => {
   const { t, testToolsOn } = useAppStore('t', 'testToolsOn');
   const { s, colors } = useStyles();
+  const behindTour = useTourRunning() ? 'no-hide-descendants' : 'auto';
   const insets = useSafeAreaInsets();
   const [
     { selectedCategory, moreCategories },
@@ -104,6 +108,8 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
 
   // Android opens the keyboard only once the window is on screen
   const focusSoon = () => {
+    // The keyboard would hide what the tour shows
+    if (runningTour.getState().tour) return;
     setTimeout(() => inputRef.current?.focus(), 100);
   };
 
@@ -636,11 +642,32 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       },
 
       {
+        id: 'settings-tours',
+        category: 'Settings',
+        title: 'Product Tours',
+        breadcrumb: 'Account > Help',
+        desc: 'Short tours of each page',
+        icon: 'lucide:help-circle',
+        keywords: [
+          'product tours',
+          'tour',
+          'guide',
+          'learn',
+          'show me',
+          'training',
+          'sikho',
+          'seekho',
+          'sikhao',
+          'kaise',
+        ],
+        action: () => onOpenAccount('help'),
+      },
+      {
         id: 'settings-help',
         category: 'Settings',
         title: 'Help',
         breadcrumb: 'Account > Help',
-        desc: 'Guide and common questions',
+        desc: 'Tours and common questions',
         icon: 'lucide:help-circle',
         keywords: ['help', 'guide', 'how to', 'faq', 'question', 'support', 'tour', 'madad'],
         action: () => onOpenAccount('help'),
@@ -786,9 +813,12 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
       >
         <Pressable style={s.fanScrim} onPress={onClose} accessibilityLabel="Close search" />
 
-        <Animated.View style={[styles.drawer, s.fillCanvas, animated.slideUp(slideY)]}>
+        <Animated.View
+          style={[styles.drawer, s.fillCanvas, animated.slideUp(slideY)]}
+          importantForAccessibility={behindTour}
+        >
           {/* Category Filter Chips */}
-          <View style={styles.categoryScrollWrap}>
+          <View ref={tourRef('search.categories')} style={styles.categoryScrollWrap} collapsable={false}>
             <ScrollView
               horizontal
               keyboardShouldPersistTaps="handled"
@@ -863,9 +893,10 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
                 </Text>
               </View>
             ) : (
-              filteredResults.map((item) => (
+              filteredResults.map((item, i) => (
                 <TouchableOpacity
                   key={item.id}
+                  ref={i === 0 ? tourRef('search.results') : undefined}
                   style={[styles.resultCard, s.fillSurface, s.line]}
                   activeOpacity={0.75}
                   onPress={() => handleSelectResult(item)}
@@ -898,8 +929,8 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
           </ScrollView>
         </Animated.View>
 
-        <View style={styles.fieldRow}>
-          <View style={[styles.field, s.fillSurface, s.lineInput]}>
+        <View style={styles.fieldRow} importantForAccessibility={behindTour}>
+          <View ref={tourRef('search.box')} style={[styles.field, s.fillSurface, s.lineInput]} collapsable={false}>
             <IconifyIcon name="lucide:search" size={20} color={colors.textSecondary} />
             <TextInput
               ref={inputRef}
@@ -926,6 +957,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
             )}
           </View>
           <TouchableOpacity
+            ref={tourRef('search.close')}
             style={[styles.closeBtn, s.fillPrimary]}
             activeOpacity={0.85}
             onPress={onClose}
@@ -935,6 +967,7 @@ export const HubSearchPanel: React.FC<HubSearchPanelProps> = ({
             <IconifyIcon name="lucide:x" size={24} color={colors.onPrimary} />
           </TouchableOpacity>
         </View>
+        <PageTour window="search" />
       </View>
     </Modal>
   );

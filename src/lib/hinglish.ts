@@ -1940,8 +1940,56 @@ export const HINGLISH: Record<string, string> = {
   'Each tour points at the real buttons and says what they do. Nothing is added or changed.':
     'Har tour asli button dikhata hai aur batata hai ki woh kya karta hai. Kuch juda ya badla nahi jayega.',
   Replay: 'Phir Se Dekhein',
-  'Start {}': '{} shuru karein',
-  'Replay {}': '{} phir se dekhein',
+  'Start the {} tour': '{} tour shuru karein',
+  'Replay the {} tour': '{} tour phir se dekhein',
+  'Tap this button to find any page or setting in the app.':
+    'App ka koi bhi page ya setting dhoondne ke liye yeh button dabayein.',
+  'Type what you need in a word or two, such as add product, printer or backup.':
+    'Jo chahiye woh ek do shabdon mein likhein, jaise add product, printer ya backup.',
+  Categories: 'Hisse',
+  'Tap one, such as Billing or Stock, to see only that part. Swipe sideways for more.':
+    'Sirf ek hissa dekhne ke liye use dabayein, jaise Billing ya Stock. Aur dekhne ke liye side mein swipe karein.',
+  Results: 'Nateeje',
+  'Common jobs show first, and change as you type. Tap one to open its page.':
+    'Pehle roz ke kaam dikhte hain, aur likhne par badalte hain. Page kholne ke liye ek dabayein.',
+  'Close search': 'Search band karein',
+  'Tap the cross to close Search and go back to your page.':
+    'Search band karke apne page par lautne ke liye cross dabayein.',
+  'Tap this button to type your question. Hold it to speak, and the answer is read aloud.':
+    'Sawal likhne ke liye yeh button dabayein. Bolne ke liye dabaye rakhein, jawab bolkar sunaya jayega.',
+  'Switch assistant': 'Assistant badlein',
+  'Tap the name at the top to pick another assistant. Each one knows its own part of the shop and has its own chats.':
+    'Doosra assistant chunne ke liye upar naam dabayein. Har ek dukan ka apna hissa jaanta hai aur uski apni chats hain.',
+  'Ready questions': 'Taiyar sawal',
+  'A new chat starts with ready questions. Tap one to ask it without typing.':
+    'Nayi chat mein taiyar sawal dikhte hain. Bina likhe poochne ke liye ek dabayein.',
+  'Message box and @': 'Message box aur @',
+  'Type your question here. Type @ to pick a saved name from a list.':
+    'Apna sawal yahan likhein. List se save kiya naam chunne ke liye @ likhein.',
+  'All commands with /': '/ se sabhi command',
+  'Tap the slash button, or type / in an empty box, to see everything the assistant can do.':
+    'Assistant kya kya kar sakta hai, yeh dekhne ke liye slash button dabayein, ya khali box mein / likhein.',
+  'The + button': '+ button',
+  'Add a photo, such as a supplier bill, or mention a name. Search the Web opens your browser.':
+    'Photo lagayein, jaise supplier ka bill, ya naam jodein. Web Par Search Karein aapka browser kholta hai.',
+  'Choose who answers': 'Kaun jawab de',
+  'Tap here to pick the Store Assistant, which needs no download, or an AI model that runs on a phone with enough memory.':
+    'Store Assistant chunne ke liye yahan dabayein, jise download nahi chahiye, ya AI model, jo zyada memory wale phone par chalta hai.',
+  'The same menu has the reply style, from Concise to Detailed. It is only for replies an AI model writes.':
+    'Isi menu mein jawab ka tareeka hai, Chhota se Poora tak. Yeh sirf AI model ke likhe jawab ke liye hai.',
+  'Open AI Settings from this menu. Choose what Local AI remembers, how many days chats are kept, and write your shop notes.':
+    'Is menu se AI Settings kholein. Local AI kya yaad rakhe aur chats kitne din rahein, yeh chunein, aur dukan ke note likhein.',
+  'Mic and language': 'Mic aur bhasha',
+  'Tap the mic to speak, then check the words before you send. The button next to it changes between English and Hindi.':
+    'Bolne ke liye mic dabayein, phir bhejne se pehle shabd dekh lein. Saath wala button English aur Hindi badalta hai.',
+  'Past chats and New chat': 'Purani chats aur nayi chat',
+  'The clock button shows your past chats. The pencil button starts a new chat.':
+    'Ghadi wala button purani chats dikhata hai. Pencil wala button nayi chat shuru karta hai.',
+  'You confirm every change': 'Har badlav aap confirm karte hain',
+  'When you ask for a change to your records, the assistant shows it first. Nothing is saved until you confirm.':
+    'Jab aap record mein badlav maangte hain, assistant pehle use dikhata hai. Aapke confirm karne tak kuch save nahi hota.',
+  'Find any page or setting': 'Koi bhi page ya setting dhoondein',
+  'Find any page or setting from here.': 'Yahan se koi bhi page ya setting dhoondein.',
   'Products you add to Stock show here, ready to sell with one tap.':
     'Stock mein jode gaye product yahan dikhenge, ek tap mein bechne ke liye.',
   '{} of sales are items with no cost price, so the real profit is lower.':

@@ -82,16 +82,3 @@ test('each form names the field that is wrong, from the top down', () => {
   assert.equal(first(signupProblem, { password: 'abc', hasAgreed: false }), 'password');
   assert.equal(first(signupProblem, { hasAgreed: false }), 'terms');
 });
-
-test('the guide talks about the page that is already open', () => {
-  const { guideSteps } = createLoader()('lib/guideSteps');
-  assert.deepEqual(
-    guideSteps(true).map((step) => step.tab),
-    ['Inventory', 'Home', 'POS'],
-  );
-  assert.deepEqual(
-    guideSteps(false).map((step) => step.tab),
-    ['Inventory', 'POS'],
-  );
-  for (const { text } of guideSteps(true)) assert.doesNotMatch(text, /choose Stock|Choose Billing/);
-});

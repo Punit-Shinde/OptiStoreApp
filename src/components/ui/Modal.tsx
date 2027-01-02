@@ -19,6 +19,7 @@ import { animated, computed, HIT_SLOP } from '../../styles/global';
 import { useKeyboardOverlap } from '../../lib/useKeyboardOverlap';
 import { useStyles } from '../../styles/useStyles';
 import { useFields } from '../../stores/useFields';
+import { useTourRunning } from '../../lib/tours';
 
 /** Rows below the children. Only the ones near the screen are drawn. */
 export interface ModalList<T> {
@@ -33,7 +34,12 @@ export interface ModalProps<T = never> {
   /** Before the title, such as the assistant button */
   headerIcon?: React.ReactNode;
   /** Makes the title a button that opens a list, such as the assistants */
-  titleMenu?: { isOpen: boolean; label: string; onPress: () => void };
+  titleMenu?: {
+    isOpen: boolean;
+    label: string;
+    onPress: () => void;
+    ref?: React.Ref<React.ComponentRef<typeof View>>;
+  };
   /** Small line under the title */
   status?: string;
   onClose: () => void;
@@ -52,8 +58,10 @@ export interface ModalProps<T = never> {
   scrollable?: boolean;
   /** For lists that can grow long. The children stay above it. */
   list?: ModalList<T>;
-  scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   onContentSizeChange?: () => void;
+  /** Over the whole window, such as its tour */
+  overlay?: React.ReactNode;
 }
 
 export function Modal<T = never>({
@@ -73,8 +81,10 @@ export function Modal<T = never>({
   list,
   scrollRef,
   onContentSizeChange,
+  overlay,
 }: ModalProps<T>) {
   const { s, colors } = useStyles();
+  const isBehindTour = useTourRunning() && !!overlay;
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   // iOS makes room for the keyboard with KeyboardAvoidingView below
@@ -127,6 +137,7 @@ export function Modal<T = never>({
 
         <Animated.View
           ref={sheet}
+          importantForAccessibility={isBehindTour ? 'no-hide-descendants' : 'auto'}
           style={[
             s.sheet,
             tall && s.sheetTall,
@@ -142,6 +153,7 @@ export function Modal<T = never>({
             <View style={[s.shrink, !!headerIcon && s.sheetTitleAfterIcon]}>
               {titleMenu ? (
                 <TouchableOpacity
+                  ref={titleMenu.ref}
                   style={s.sheetTitleMenu}
                   onPress={titleMenu.onPress}
                   hitSlop={HIT_SLOP}
@@ -211,6 +223,7 @@ export function Modal<T = never>({
           )}
           {footer}
         </Animated.View>
+        {overlay}
       </KeyboardAvoidingView>
     </RNModal>
   );
