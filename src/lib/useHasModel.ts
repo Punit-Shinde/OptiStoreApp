@@ -1,18 +1,20 @@
 import { useEffect } from 'react';
-import { getDownload, hasModel, watchDownload } from './localAI';
+import { getDownload, installedModels, watchDownload } from './localAI';
 import { typed, useFields } from '../stores/useFields';
 
-/** Whether an AI model is on this phone, or null while that is being checked. Updates after a download or delete. */
-export function useHasModel(): boolean | null {
+type Installed = Awaited<ReturnType<typeof installedModels>>;
+
+/** The AI models on this phone, or null while that is being checked. Updates after a download, delete or choice. */
+export function useLocalModels(): Installed | null {
   const [{ found }, { found: setFound }] = useFields(() => ({
-    found: typed<boolean | null>(null),
+    found: typed<Installed | null>(null),
   }));
   useEffect(() => {
     let isCurrent = true;
     const check = () => {
       if (getDownload()) return;
-      hasModel()
-        .catch(() => false)
+      installedModels()
+        .catch(() => ({ installed: [], active: undefined }))
         .then((result) => {
           if (isCurrent) setFound(result);
         });
@@ -25,4 +27,9 @@ export function useHasModel(): boolean | null {
     };
   }, [setFound]);
   return found;
+}
+
+export function useHasModel(): boolean | null {
+  const models = useLocalModels();
+  return models && models.installed.length > 0;
 }

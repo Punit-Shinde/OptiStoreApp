@@ -31,6 +31,7 @@ import {
 import { customAlert as Alert } from './customAlert';
 import { purgeOrphanMediaFiles } from './mediaEngine';
 import { localDateString } from './utils';
+import { loadAiSettings } from './aiSettings';
 import { clearBillDraft } from './billDraft';
 import { suggestBillPrefix } from './billNumber';
 import { closeShiftUncounted } from './drawer';
@@ -758,6 +759,7 @@ const readEverything = async () => {
   set.needsSetup((await getConfigValue('setup_pending')) === '1');
   set.unsavedCode((await getConfigValue(UNSAVED_CODE)) || '');
   set.testToolsOn(TEST_TOOLS_ALLOWED && (await getConfigValue('test_tools')) === '1');
+  await loadAiSettings();
   set.phoneAlertsOn((await getConfigValue('phone_alerts')) !== 'off');
 
   const authRaw = await getConfigValue('auth_session');
@@ -1133,7 +1135,7 @@ const clearAllData = async () => {
     await db.runAsync('DELETE FROM audit_events');
     await db.runAsync('DELETE FROM sync_outbox');
     await db.runAsync(
-      "DELETE FROM app_config WHERE key IN ('snoozed_alerts', 'phone_alerts_sent', 'test_user') OR key LIKE '%_damaged'",
+      "DELETE FROM app_config WHERE key IN ('snoozed_alerts', 'phone_alerts_sent', 'test_user', 'ai_settings') OR key LIKE '%_damaged'",
     );
 
     await setConfigValue('contacts_metadata', '{}');
@@ -1144,6 +1146,7 @@ const clearAllData = async () => {
   });
   // No record uses a photo any more, so this removes them all
   await purgeOrphanMediaFiles(db);
+  await loadAiSettings();
 
   set.products([]);
   set.suppliers([]);

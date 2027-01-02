@@ -1,6 +1,7 @@
 import type { AppFeatureFlags } from './businessConfig';
 import { ASSISTANT_OPTIONS, findOptions } from './assistantOptions';
 import { type Assistant, openAssistants, STORE } from './assistants';
+import { type ReplyStyle, styleOf } from './aiSettings';
 import { WRITE_VERB } from './assistantCommands';
 
 /**
@@ -31,7 +32,16 @@ const EXAMPLES: [string, string][] = [
   ['Sunil ko 300 udhar do', 'give credit 300 to Sunil'],
 ];
 
-export function buildPrompt(flags: AppFeatureFlags, past: PastTurn[], assistant: Assistant = STORE): string {
+export interface PromptOptions {
+  style?: ReplyStyle;
+}
+
+export function buildPrompt(
+  flags: AppFeatureFlags,
+  past: PastTurn[],
+  assistant: Assistant = STORE,
+  { style = 'normal' }: PromptOptions = {},
+): string {
   const isStore = assistant.id === 'store';
   const others = openAssistants(flags).filter((a) => a.id !== 'store' && a.id !== assistant.id);
   const requests = findOptions('', flags, assistant)
@@ -56,7 +66,8 @@ export function buildPrompt(flags: AppFeatureFlags, past: PastTurn[], assistant:
         ]),
     'Examples:',
     ...EXAMPLES.map(([said, request]) => `${said} -> STORE: ${request}`),
-    "For anything else, give short practical advice in the owner's language. You cannot see the records, so never state a figure about this shop. Never say which AI model you are.",
+    `For anything else, give practical advice in the owner's language. ${styleOf(style).expertise}`,
+    'You cannot see the records, so never state a figure about this shop. Never say which AI model you are.',
     ...(earlier ? ['Earlier in this chat:', earlier] : []),
   ].join('\n');
 }

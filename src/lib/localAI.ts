@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
 import type { AppFeatureFlags } from './businessConfig';
 import { AI_BLOCKED_REASON, getLiteRTLM, type LiteRTLMNative } from './LiteRTLM';
+import { aiSettings, styleOf } from './aiSettings';
 import { buildPrompt, clip, estimateTokens, readReply, visibleReply, type PastTurn } from './localPrompt';
 import { createStore } from 'zustand/vanilla';
 
@@ -61,7 +62,10 @@ const selectedKey = 'localAI.selected';
 const cpuKey = 'localAI.cpu';
 /** Set when the app itself switched to the CPU, so the models screen can say why */
 const gpuFailedKey = 'localAI.gpuFailed';
-export const selectModel = (m: Model) => AsyncStorage.setItem(selectedKey, m.file);
+export const selectModel = async (m: Model) => {
+  await AsyncStorage.setItem(selectedKey, m.file);
+  notifyWatchers();
+};
 export const setCpu = async (cpu: boolean) => {
   await AsyncStorage.setItem(cpuKey, String(cpu));
   await AsyncStorage.removeItem(gpuFailedKey);
@@ -80,6 +84,8 @@ export const fitsPhone = (m: Model) => {
   const memory = phoneMemory();
   return !memory || memory >= m.ram * 0.9;
 };
+/** The biggest one that fits. Undefined when the phone does not say how much memory it has. */
+export const bestModel = (): Model | undefined => (phoneMemory() ? models.filter(fitsPhone).at(-1) : undefined);
 /** Why Local AI cannot be set up on this phone, or null when it can. The rest of the assistant works without it. */
 export const localAIBlocked = (): string | null =>
   AI_BLOCKED_REASON ??
@@ -92,23 +98,20 @@ const fileSize = async (file: string) => {
   return info.exists ? info.size : 0;
 };
 
-/** True when at least one model is fully downloaded and this phone can run it */
-export async function hasModel(): Promise<boolean> {
-  if (!getLiteRTLM()) return false;
-  for (const m of models) if ((await fileSize(uri(m))) === m.bytes) return true;
-  return false;
+/** The models that are fully downloaded, and the chosen one. None when this phone cannot run them. */
+export async function installedModels(): Promise<{ installed: Model[]; active: Model | undefined }> {
+  const installed: Model[] = [];
+  if (getLiteRTLM()) for (const m of models) if ((await fileSize(uri(m))) === m.bytes) installed.push(m);
+  const selected = await AsyncStorage.getItem(selectedKey);
+  return { installed, active: installed.find((m) => m.file === selected) ?? installed[0] };
 }
+export const hasModel = async () => (await installedModels()).installed.length > 0;
 
 export async function inventory() {
-  const installed: Model[] = [];
+  const { installed, active } = await installedModels();
   /** Bytes already downloaded of the unfinished models, by file name */
   const partial: Record<string, number> = {};
-  for (const m of models) {
-    if ((await fileSize(uri(m))) === m.bytes) installed.push(m);
-    else partial[m.file] = await fileSize(partUri(m));
-  }
-  const selected = await AsyncStorage.getItem(selectedKey);
-  const active = installed.find((m) => m.file === selected) ?? installed[0];
+  for (const m of models) if (!installed.includes(m)) partial[m.file] = await fileSize(partUri(m));
   const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
   const gpuFailed = (await AsyncStorage.getItem(gpuFailedKey)) === 'true';
   return { installed, partial, active, cpu, gpuFailed, free: await FS.getFreeDiskStorageAsync() };
@@ -211,9 +214,8 @@ export async function installModel(m: Model): Promise<boolean> {
 
 // The model stays loaded while Local AI is open, so only the first reply has to wait for it.
 const MAX_TOKENS = 2048;
-/** A new session starts above this, which leaves room for the reply */
-const FULL = 1450;
-const MAX_REPLY = 420;
+/** Kept free on top of the longest reply, as tokens are only estimated */
+const SPARE = 178;
 const SILENCE_MS = 120000;
 
 let session: { id: string; key: string; chatId: string; used: number } | null = null;
@@ -298,6 +300,8 @@ export async function localReply({
   const run = async (): Promise<string> => {
     const cpu = (await AsyncStorage.getItem(cpuKey)) === 'true';
     if (isStopped) return '';
+    const { style } = aiSettings.getState();
+    const longest = styleOf(style).length;
     isLoaded = true;
     const loaded = await engine.initializeEngine({
       modelPath: path(uri(model)),
@@ -308,13 +312,18 @@ export async function localReply({
     // The engine could not start on the GPU and took the CPU itself
     if (!cpu && loaded?.backend === 'cpu') await rememberGpuFailed();
     if (isStopped) return '';
-    const key = model.file + cpu;
+    const key = [model.file, cpu, style].join();
     let message = question + (model.noThink ? '\n/no_think' : '');
     const cost = estimateTokens(notes + message);
-    if (!session || session.key !== key || session.chatId !== chatId || session.used + cost > FULL) {
+    if (
+      !session ||
+      session.key !== key ||
+      session.chatId !== chatId ||
+      session.used + cost > MAX_TOKENS - longest - SPARE
+    ) {
       await endSession(engine);
       notes = ''; // the new session is told about the whole chat
-      const systemPrompt = buildPrompt(flags, past, assistant);
+      const systemPrompt = buildPrompt(flags, past, assistant, { style });
       const id = await engine.createSession({ systemPrompt, toolsJson: '[]', temperature: 0.2, topK: 40, topP: 0.9 });
       session = { id, key, chatId, used: estimateTokens(systemPrompt) };
       if (isStopped) return '';
@@ -343,7 +352,7 @@ export async function localReply({
             waitForMore();
             onText(assistantText(visibleReply(output)));
             // Small models can repeat themselves without end
-            if (estimateTokens(output) > MAX_REPLY) resolve(output);
+            if (estimateTokens(output) > longest) resolve(output);
           }),
         );
         listeners.push(

@@ -9,7 +9,9 @@ import {
   type Model,
 } from '../lib/localAI';
 import { groundCommand } from '../lib/localPrompt';
-import { useHasModel } from '../lib/useHasModel';
+import { useLocalModels } from '../lib/useHasModel';
+import { changeAiSettings, useAiSettings } from '../lib/aiSettings';
+import { ModelMenu } from './ModelMenu';
 import { ModelManager } from './ModelManager';
 import React, { useEffect, useRef } from 'react';
 import { AppState, View, TouchableOpacity, Platform, Image, Keyboard, Linking, type ScrollView } from 'react-native';
@@ -55,6 +57,13 @@ const NOT_SURE: AssistantAnswer = {
   text: 'I was not sure what you meant, so nothing was changed. Please say it again with the full name and amount, such as "received 200 from Ravi cash".',
 };
 
+interface AskOptions {
+  photoUri?: string;
+  onWeb?: boolean;
+  typed?: boolean;
+  aloud?: boolean;
+}
+
 export interface AssistantProps {
   visible: boolean;
   /** Said while holding the assistant button: asked on opening, and the answer is read aloud */
@@ -94,9 +103,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       renaming,
       plusOpen,
       photo,
-      localMode,
+      modelsOpen,
       manager,
-      chosen,
       writing,
       waiting,
       webMode,
@@ -115,9 +123,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       renaming: setRenaming,
       plusOpen: setPlusOpen,
       photo: setPhoto,
-      localMode: setLocalMode,
+      modelsOpen: setModelsOpen,
       manager: setManager,
-      chosen: setChosen,
       writing: setWriting,
       waiting: setWaiting,
       webMode: setWebMode,
@@ -138,9 +145,9 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     renaming: typed<{ id: string; name: string } | null>(null),
     plusOpen: false,
     photo: '',
-    localMode: false,
+    /** The menu with the models and reply styles is showing */
+    modelsOpen: false,
     manager: false,
-    chosen: typed<Model | undefined>(undefined),
     /** The Local AI reply that is still being written */
     writing: typed<{ text: string } | null>(null),
     /** Sent, and not answered yet */
@@ -165,18 +172,20 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const voice = useVoiceInput(setInput);
   const voiceLanguage = useVoiceLanguage();
-  const hasModel = useHasModel();
-  const canUseLocal = hasModel || !localAIBlocked();
+  const localModels = useLocalModels();
+  const { model: modelChoice } = useAiSettings();
+  /** Set while Local AI is chosen and its model is on this phone */
+  const localModel = modelChoice === 'local' ? localModels?.active : undefined;
   const readAloud = useReadAloud();
 
   // "/collect udhar @Ravi": the name list opens over the menu
-  const menuOpen = !localMode && !webMode && input.startsWith('/') && !input.includes('@');
-  const mention = localMode || webMode || menuOpen ? null : mentionSearch(input);
+  const menuOpen = !webMode && input.startsWith('/') && !input.includes('@');
+  const mention = webMode || menuOpen ? null : mentionSearch(input);
   const mentionOpen = mention !== null;
   const canSend = (!!input.trim() || !!photo) && (!menuOpen || !!findSkill(input, featureFlags)) && !busy;
 
   // The model takes a lot of memory, so it is only kept while Local AI is open
-  const isLocalOpen = visible && localMode;
+  const isLocalOpen = visible && !!localModel;
   useEffect(() => {
     if (!isLocalOpen) return;
     const watch = AppState.addEventListener('change', (state) => {
@@ -191,8 +200,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
 
   const clearExtras = () => {
     setPlusOpen(false);
+    setModelsOpen(false);
     setPhoto('');
-    setLocalMode(false);
     setWebMode(false);
     setProblem('');
   };
@@ -245,7 +254,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       .then(() => {
         if (!isCurrent || !spoken) return;
         if (isWorking()) setInput(spoken);
-        else ask(spoken, undefined, false, false, true);
+        else ask(spoken, { aloud: true, typed: true });
       });
     return () => {
       isCurrent = false;
@@ -355,8 +364,10 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       : { answer };
   };
 
-  const ask = (raw: string, photoUri?: string, onWeb = false, local = false, aloud = false) => {
-    const question = (local || onWeb ? raw : raw.replace(/^\s*\//, '').replace(/(^|\s)@/g, '$1')).trim();
+  /** `typed` is for the owner's own words. What the app offers on a button needs no model. */
+  const ask = (raw: string, { photoUri, onWeb = false, typed: isTyped = false, aloud = false }: AskOptions = {}) => {
+    const local = isTyped && !photoUri && !onWeb && !raw.trimStart().startsWith('/') ? localModel : undefined;
+    const question = (onWeb ? raw : raw.replace(/^\s*\//, '').replace(/(^|\s)@/g, '$1')).trim();
     if ((!question && !photoUri) || isWorking()) return;
     voice.cancel();
     voice.clearError();
@@ -366,17 +377,15 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     setHistory(null);
     setChoosing(false);
     clearExtras();
-    // Local AI stays on until it is switched off, so the model is not loaded again for each question
-    if (localMode && !photoUri && !onWeb) setLocalMode(true);
     setIsThinkingAloud(aloud);
     return work(async () => {
       setWaiting({ question, photo: photoUri });
       let answer: AssistantAnswer;
       let command: string | undefined;
       try {
-        if (local && chosen) ({ answer, command } = await askLocal(question, chosen));
+        if (local) ({ answer, command } = await askLocal(question, local));
         else answer = onWeb ? await searchWeb(question) : await answerFor(question, photoUri);
-        if (localMode && !local) noteAppAnswer(question, answer.text);
+        if (localModel && !local) noteAppAnswer(question, answer.text);
       } catch (err) {
         console.warn('[StoreAssistant] Could not answer:', err);
         answer = local
@@ -395,7 +404,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     });
   };
   const send = () => {
-    if (canSend) ask(input, photo || undefined, webMode, localMode);
+    if (canSend) ask(input, { photoUri: photo || undefined, onWeb: webMode, typed: true });
   };
 
   const confirmChange = ({ question: words, command, photo: photoUri }: ChatEntry, shown: PendingChange) =>
@@ -414,7 +423,7 @@ export const AssistantChat: React.FC<AssistantProps> = ({
         const done = await change.run();
         // Saved from here on. Nothing below may call it a failure.
         replaceNewest({ text: done });
-        if (localMode) noteAppAnswer('', done);
+        if (localModel) noteAppAnswer('', done);
         await logAuditEvent('ASSISTANT_CHANGE', { command: question });
         await store.refreshAfterSave();
       } catch (err: any) {
@@ -430,7 +439,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       const uri = await pickPhoto(from);
       if (!uri) return;
       setHistory(null);
-      setLocalMode(false);
       setWebMode(false);
       setPhoto(uri);
     } catch (err: any) {
@@ -441,7 +449,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   const startMention = () => {
     setPlusOpen(false);
     setHistory(null);
-    setLocalMode(false);
     setWebMode(false);
     setInput(menuOpen || !input.trim() ? '@' : `${input.trimEnd()} @`);
     inputRef.current?.focus();
@@ -453,27 +460,23 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     inputRef.current?.focus();
   };
 
-  const startLocal = () => {
+  const manageModels = () => {
     if (isWorking()) return;
     Keyboard.dismiss();
     setPlusOpen(false);
-    setLocalMode(false);
+    setModelsOpen(false);
     setManager(true);
   };
 
-  const activate = (model: Model) => {
-    clearExtras();
-    setHistory(null);
-    setExample('');
-    if (menuOpen) setInput('');
-    setChosen(model);
-    setLocalMode(true);
+  const chooseLocalAI = () => {
     setManager(false);
-    inputRef.current?.focus();
+    changeAiSettings({ model: 'local' }).catch((err) => {
+      console.warn('[StoreAssistant] Could not save the model:', err);
+      setProblem('The model could not be chosen. Please try again.');
+    });
   };
 
   const startWebSearch = () => {
-    setLocalMode(false);
     setPlusOpen(false);
     setHistory(null);
     setPhoto('');
@@ -521,13 +524,12 @@ export const AssistantChat: React.FC<AssistantProps> = ({
   };
 
   const runAction = (action: AssistantAction, photoUri?: string) => {
-    if (action.type === 'ask') ask(action.question, photoUri);
+    if (action.type === 'ask') ask(action.question, { photoUri });
     if (action.type === 'switch') switchTo(action.assistant, action.question);
-    if (action.type === 'web') ask(action.query, undefined, true);
+    if (action.type === 'web') ask(action.query, { onWeb: true });
     if (action.type === 'supplierBill') reviewBill(action.uri);
     if (action.type === 'productPhoto') {
       setProblem('');
-      setLocalMode(false);
       setWebMode(false);
       setPhoto(action.uri);
       setInput(`${PRODUCT_PHOTO_PREFIX}@`);
@@ -567,9 +569,10 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     voice.clearError();
     setProblem('');
     setPlusOpen(false);
+    setModelsOpen(false);
     if (!text) setExample('');
     setChoosing(false);
-    if (!localMode && !webMode && (text.startsWith('/') || mentionSearch(text) !== null)) setHistory(null);
+    if (!webMode && (text.startsWith('/') || mentionSearch(text) !== null)) setHistory(null);
     setInput(text);
   };
 
@@ -761,7 +764,6 @@ export const AssistantChat: React.FC<AssistantProps> = ({
     { label: 'Take a Photo', icon: 'lucide:camera', onPress: () => attachPhoto('camera') },
     { label: 'Choose a Photo', icon: 'lucide:image', onPress: () => attachPhoto('gallery') },
     { label: 'Mention a Name', icon: 'lucide:at-sign', onPress: startMention },
-    ...(canUseLocal ? [{ label: 'Local AI', icon: 'lucide:sparkles' as const, onPress: startLocal }] : []),
     { label: 'Search the Web', icon: 'lucide:globe', onPress: startWebSearch },
   ];
 
@@ -885,13 +887,13 @@ export const AssistantChat: React.FC<AssistantProps> = ({
           <ActionPill key={q} label={q} disabled={busy} onPress={() => ask(q)} />
         ))}
       </View>
-      {hasModel === false && canUseLocal && (
+      {localModels?.installed.length === 0 && !localAIBlocked() && (
         <View style={[styles.card, s.fillElevated, s.gap10]}>
           <Text style={[styles.note, s.textMuted]}>
             To ask in your own words, set up Local AI. It is one download, and then it works without internet.
           </Text>
           <View style={styles.pills}>
-            <ActionPill label="Set Up Local AI" disabled={busy} onPress={startLocal} />
+            <ActionPill label="Set Up Local AI" disabled={busy} onPress={manageModels} />
           </View>
         </View>
       )}
@@ -976,7 +978,8 @@ export const AssistantChat: React.FC<AssistantProps> = ({
       }
       footer={
         <View style={[styles.footer, s.lineTop]}>
-          {manager && visible && <ModelManager close={() => setManager(false)} onUse={activate} />}
+          {manager && visible && <ModelManager close={() => setManager(false)} onUse={chooseLocalAI} />}
+          {modelsOpen && <ModelMenu onClose={() => setModelsOpen(false)} onManage={manageModels} />}
           {!!hint && (
             <Text style={[styles.small, error ? s.textDanger : s.textMuted]} accessibilityLiveRegion="polite">
               {hint}
@@ -998,21 +1001,19 @@ export const AssistantChat: React.FC<AssistantProps> = ({
             </View>
           )}
           <View style={[styles.inputBox, s.fillInput, voice.listening ? s.linePrimary : s.lineInput]}>
-            {(!!photo || localMode || webMode) && (
+            {(!!photo || webMode) && (
               <View style={[styles.chip, s.fillElevated]}>
                 {photo ? (
                   <Image source={{ uri: photo }} style={styles.thumb} />
                 ) : (
-                  <IconifyIcon name={localMode ? 'lucide:sparkles' : 'lucide:globe'} size={18} color={colors.primary} />
+                  <IconifyIcon name="lucide:globe" size={18} color={colors.primary} />
                 )}
-                <Text style={[styles.small, s.text]}>
-                  {photo ? 'Photo attached' : localMode ? chosen?.name : 'Web search'}
-                </Text>
+                <Text style={[styles.small, s.text]}>{photo ? 'Photo attached' : 'Web search'}</Text>
                 <TouchableOpacity
                   style={styles.iconBtn}
                   onPress={() => (photo ? setPhoto('') : clearExtras())}
                   accessibilityRole="button"
-                  accessibilityLabel={photo ? 'Remove photo' : localMode ? 'Stop Local AI' : 'Stop web search'}
+                  accessibilityLabel={photo ? 'Remove photo' : 'Stop web search'}
                 >
                   <IconifyIcon name="lucide:x" size={16} color={colors.textSecondary} />
                 </TouchableOpacity>
@@ -1022,12 +1023,12 @@ export const AssistantChat: React.FC<AssistantProps> = ({
               ref={inputRef}
               style={[styles.input, s.text, Platform.OS === 'web' && (s.noOutline as object)]}
               placeholder={
-                localMode
-                  ? 'Ask in your own words'
-                  : webMode
-                    ? 'What do you want to search?'
-                    : photo
-                      ? 'Add a message, or just send'
+                webMode
+                  ? 'What do you want to search?'
+                  : photo
+                    ? 'Add a message, or just send'
+                    : localModel
+                      ? 'Ask in your own words'
                       : 'Ask, or type / for all options'
               }
               placeholderTextColor={colors.textTertiary}
@@ -1044,16 +1045,17 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                 hitSlop={HIT_SLOP}
                 onPress={() => {
                   if (!plusOpen) Keyboard.dismiss();
+                  setModelsOpen(false);
                   setPlusOpen(!plusOpen);
                 }}
                 disabled={busy}
                 accessibilityRole="button"
-                accessibilityLabel="More options including Local AI"
+                accessibilityLabel="More options"
                 accessibilityState={{ expanded: plusOpen }}
               >
                 <IconifyIcon name="lucide:plus" size={20} color={plusOpen ? colors.primary : colors.text} />
               </TouchableOpacity>
-              {!localMode && !webMode && (!input || menuOpen) && (
+              {!webMode && (!input || menuOpen) && (
                 <TouchableOpacity
                   style={[styles.iconBtn, menuOpen ? s.softPrimary : s.fillElevated]}
                   accessibilityRole="button"
@@ -1065,9 +1067,32 @@ export const AssistantChat: React.FC<AssistantProps> = ({
                     typeText(menuOpen ? '' : '/');
                   }}
                 >
-                  <Text style={[styles.answerText, s.textPrimary, s.weight800]}>/</Text>
+                  <IconifyIcon name="lucide:square-slash" size={21} color={menuOpen ? colors.primary : colors.text} />
                 </TouchableOpacity>
               )}
+              <TouchableOpacity
+                style={[styles.modelBtn, modelsOpen ? s.softPrimary : s.fillElevated]}
+                onPress={() => {
+                  if (!modelsOpen) Keyboard.dismiss();
+                  setPlusOpen(false);
+                  if (menuOpen || mentionOpen) setInput('');
+                  setModelsOpen(!modelsOpen);
+                }}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={`Model: ${localModel?.name ?? 'Store Assistant'}`}
+                accessibilityHint="Changes who answers and the reply style"
+                accessibilityState={{ expanded: modelsOpen }}
+              >
+                <Text style={[s.size12, s.weight700, s.text, s.shrink]} numberOfLines={1}>
+                  {localModel?.name ?? 'Store'}
+                </Text>
+                <IconifyIcon
+                  name={modelsOpen ? 'lucide:chevron-down' : 'lucide:chevron-up'}
+                  size={14}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
               <View style={styles.flex} />
               <TouchableOpacity
                 style={[styles.iconBtn, s.fillElevated, (busy || voice.listening) && s.dimmed]}

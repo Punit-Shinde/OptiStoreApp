@@ -85,17 +85,24 @@ function createLocalAI() {
   // Only the pattern is needed from the commands file, not everything it imports
   const commands = fs.readFileSync(path.join(SRC, 'lib', 'assistantCommands.ts'), 'utf8');
   const [, pattern, patternFlags] = commands.match(/WRITE_VERB =\s*\/(.*)\/(\w*)/);
+  const config = {};
   const load = createLoader({
     stubs: {
       '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
       'expo-file-system/legacy': fileSystem,
     },
     replace: {
+      'lib/db': {
+        getConfigValue: async (key) => config[key] ?? null,
+        setConfigValue: async (key, value) => {
+          config[key] = value;
+        },
+      },
       'lib/LiteRTLM': { getLiteRTLM: () => engine },
       'lib/assistantCommands': { WRITE_VERB: new RegExp(pattern, patternFlags) },
     },
   });
-  return { fake, load, ai: load('lib/localAI') };
+  return { fake, load, config, ai: load('lib/localAI') };
 }
 
 test('the instructions and a long chat fit the model', () => {
@@ -368,4 +375,59 @@ test('a model that needs more memory than the phone has is not downloaded', asyn
   assert.equal(fitting(0).length, 4);
   fake.memory = 3.7;
   await assert.rejects(ai.installModel(ai.models[0]), /does not have enough memory/);
+});
+
+test('AI settings survive damage, and are saved before they are shown', async () => {
+  const { load, config } = createLocalAI();
+  const settings = load('lib/aiSettings');
+  const { DEFAULT_AI_SETTINGS: first, readAiSettings } = settings;
+  for (const bad of [null, '', '{broken', '[]', '7', '{"model":3,"style":"loud"}'])
+    assert.deepEqual(readAiSettings(bad), first, String(bad));
+  await settings.changeAiSettings({ style: 'simple' });
+  assert.equal(JSON.parse(config.ai_settings).style, 'simple');
+  delete config.ai_settings;
+  await settings.loadAiSettings();
+  assert.deepEqual(settings.aiSettings.getState(), first);
+});
+
+test('a reply style changes the instructions, the length and the session', async () => {
+  const { fake, load, ai } = createLocalAI();
+  const { changeAiSettings } = load('lib/aiSettings');
+  const ask = () =>
+    ai.localReply({ model: ai.models[0], question: 'x', chatId: 'c', past: [], flags: FLAGS, onText: () => {} });
+  const endless = { text: 'la '.repeat(2000), hangs: true };
+  const lengths = {};
+  for (const style of ['concise', 'normal', 'detailed']) {
+    await changeAiSettings({ style });
+    fake.script = [endless];
+    lengths[style] = (await ask()).text.length;
+    assert.match(
+      fake.prompt,
+      { concise: /one or two short/, normal: /Keep it short/, detailed: /step by step/ }[style],
+    );
+  }
+  assert.ok(lengths.concise < lengths.normal && lengths.normal < lengths.detailed, JSON.stringify(lengths));
+  fake.log.length = 0;
+  fake.script = [{ text: 'a' }, { text: 'b' }, { text: 'c' }];
+  await ask();
+  await ask();
+  await changeAiSettings({ style: 'simple' });
+  await ask();
+  assert.equal(fake.log.filter((x) => x === 'session').length, 2);
+});
+
+test('the best model is the biggest one that fits', () => {
+  const { fake, ai } = createLocalAI();
+  const best = (memory) => {
+    fake.memory = memory;
+    return ai.bestModel()?.name;
+  };
+  assert.deepEqual([0, 4, 5.5, 6.6, 7.4, 12].map(best), [
+    undefined,
+    undefined,
+    'Balanced',
+    'Enhanced',
+    'Advanced',
+    'Advanced',
+  ]);
 });

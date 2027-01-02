@@ -59,6 +59,30 @@ export const storeAssistantStyles = StyleSheet.create({
   input: { fontSize: 15, paddingHorizontal: 10, paddingVertical: 8 },
   plusMenu: { borderRadius: RADII.notice, paddingVertical: 4 },
   plusOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 14 },
+  // Scrolls, so it also fits above the keyboard of a small phone
+  modelMenu: { borderRadius: RADII.notice, maxHeight: 380, flexGrow: 0 },
+  modelMenuInner: { padding: 6, gap: 2 },
+  modelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADII.field,
+  },
+  modelGroup: { paddingHorizontal: 10, paddingVertical: 4 },
+  // The name gives way first when the row is too narrow
+  modelBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 42,
+    borderRadius: 21,
+    paddingHorizontal: 10,
+    flexShrink: 1,
+    minWidth: 38,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

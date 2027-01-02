@@ -1179,7 +1179,6 @@ export const HINGLISH: Record<string, string> = {
   'GSTIN (optional)': 'GSTIN (zaroori nahi)',
   "Decides which GST this customer's bills charge": 'Isse tay hota hai ki is customer ke bill par kaunsa GST lagega',
   'Customer Type': 'Customer Kaisa Hai',
-  Normal: 'Aam',
   'Save Changes': 'Badlav Save Karein',
   'Add New Customer': 'Naya Customer Jodein',
   'Udhar Amount (₹) *': 'Udhar Kitna (₹) *',
@@ -1568,8 +1567,8 @@ export const HINGLISH: Record<string, string> = {
     'Local AI sirf Android phone par chalta hai. Store Assistant iske bina bhi chalta hai.',
   'Local AI needs the installed OptiStore Android app. The Store Assistant works without it.':
     'Local AI ke liye installed OptiStore Android app chahiye. Store Assistant iske bina bhi chalta hai.',
-  'The Store Assistant works without a model. To ask in your own words, download one here, then tap + in the assistant and choose Local AI.':
-    'Store Assistant bina model ke chalta hai. Apne shabdon mein poochne ke liye yahan model download karein, phir assistant mein + dabakar Local AI chunein.',
+  'The Store Assistant works without a model. To ask in your own words, download one here, then choose it with the model button in the assistant.':
+    'Store Assistant bina model ke chalta hai. Apne shabdon mein poochne ke liye yahan model download karein, phir assistant mein model button se use chunein.',
   'To ask in your own words, set up Local AI. It is one download, and then it works without internet.':
     'Apne shabdon mein poochne ke liye Local AI set karein. Ek baar download, phir bina internet ke chalta hai.',
   'Set Up Local AI': 'Local AI Set Karein',
@@ -1770,6 +1769,23 @@ export const HINGLISH: Record<string, string> = {
     '{} ki bikri mein kharid daam nahi tha, isliye asli munafa kam hai. Stock mein kharid daam daalein.',
   'Sales with no cost price': 'Bina kharid daam ki bikri',
   'No products yet': 'Abhi koi product nahi',
+  'Ready now, nothing to download': 'Abhi taiyaar, kuch download nahi karna',
+  'On this phone': 'Is phone par',
+  Downloaded: 'Download ho gaya',
+  'Tap to download': 'Download ke liye tap karein',
+  'Reply style': 'Jawab ka tareeka',
+  Concise: 'Chhota',
+  Simple: 'Aasaan',
+  Detailed: 'Poora',
+  'One or two sentences': 'Ek ya do line',
+  'Easy words, for a new owner or staff': 'Aasaan shabd, naye owner ya staff ke liye',
+  'Short and practical': 'Chhota aur kaam ka',
+  'Steps, reasons and an example': 'Step, wajah aur ek example',
+  '{}. For replies an AI model writes, not for figures from your records.':
+    '{}. AI model ke likhe jawab ke liye, aapke record ke hisaab ke liye nahi.',
+  'The model could not be chosen. Please try again.': 'Model nahi chuna gaya. Phir koshish karein.',
+  Store: 'Store',
+  Normal: 'Aam',
   'Products you add to Stock show here, ready to sell with one tap.':
     'Stock mein jode gaye product yahan dikhenge, ek tap mein bechne ke liye.',
   '{} of sales are items with no cost price, so the real profit is lower.':

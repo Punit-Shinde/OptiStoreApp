@@ -5,6 +5,7 @@ import { Modal } from './ui/Modal';
 import { Text } from './ui/Text';
 import { useStyles } from '../styles/useStyles';
 import {
+  bestModel,
   ModelSetupError,
   deleteModel,
   downloads,
@@ -26,7 +27,7 @@ import { useMutation } from '../stores/useMutation';
 const showError = (error: unknown) =>
   Alert.alert('Local AI', error instanceof ModelSetupError ? error.message : 'Please try again.');
 
-export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: Model) => void }) {
+export function ModelManager({ close, onUse }: { close: () => void; onUse?: () => void }) {
   const { s } = useStyles();
   const [{ data }, { data: setData }] = useFields(() => ({
     data: typed<Awaited<ReturnType<typeof inventory>> | undefined>(undefined),
@@ -34,8 +35,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
   const download = useStore(downloads, (state) => state.download);
   const isOpen = useRef(true);
   const ram = Math.round(phoneMemory());
-  // The biggest one that fits
-  const recommended = ram ? models.filter(fitsPhone).at(-1) : undefined;
+  const recommended = bestModel();
 
   const refresh = useCallback(async () => {
     const next = await inventory();
@@ -179,11 +179,7 @@ export function ModelManager({ close, onUse }: { close: () => void; onUse?: (m: 
         )}
         {download && <Text style={s.textMuted}>You can close this screen while it downloads. Keep the app open.</Text>}
         {data?.active && onUse && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.card, s.softPrimary]}
-            onPress={() => onUse(data.active)}
-          >
+          <TouchableOpacity accessibilityRole="button" style={[styles.card, s.softPrimary]} onPress={onUse}>
             <Text style={[styles.title, s.textPrimary]}>Ask {data.active.name}</Text>
           </TouchableOpacity>
         )}

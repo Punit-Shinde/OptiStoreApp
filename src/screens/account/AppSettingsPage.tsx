@@ -85,7 +85,7 @@ export const AppSettingsPage: React.FC = () => {
         <Text style={s.fieldTitle}>Local AI</Text>
         <Text style={s.pageNote}>
           {localAIBlocked() ??
-            'The Store Assistant works without a model. To ask in your own words, download one here, then tap + in the assistant and choose Local AI.'}
+            'The Store Assistant works without a model. To ask in your own words, download one here, then choose it with the model button in the assistant.'}
         </Text>
         <Button
           title="Manage Models"
